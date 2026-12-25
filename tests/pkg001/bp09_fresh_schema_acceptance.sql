@@ -1,6 +1,6 @@
 -- BP09 fresh-schema lifecycle acceptance. Disposable PostgreSQL only.
 INSERT INTO sw_police.organisation_component(component_id) VALUES ('TEST-OWNER-COMPONENT');
-INSERT INTO sw_police.unit_profile(unit_id) VALUES ('TEST-UNIT');
+INSERT INTO sw_police.unit_profile(unit_id) VALUES ('TEST-UNIT'),('TEST-VEHICLE-UNIT');
 INSERT INTO sw_police.personnel(personnel_id) VALUES ('00000000-0000-4000-8000-000000000003');
 INSERT INTO sw_police.personnel_service_current(personnel_id,service_state)
 VALUES ('00000000-0000-4000-8000-000000000003','active');
@@ -53,6 +53,8 @@ BEGIN
   PERFORM sw_police.bp09_register_model(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-MODEL','TEST_VEHICLE','VEHICLE','Test patrol sedan','Disposable fleet acceptance model',
     'vehicle',true,true,false,'BP09-TEST-VEHICLE-MODEL');
+  PERFORM sw_police.bp09_set_unit_requirement(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-UNIT','TEST-VEHICLE-MODEL',1,true,'BP09-TEST-VEHICLE-REQUIREMENT');
   PERFORM sw_police.bp09_set_calibration_requirement(session_id,principal_id,'TEST-BP30',0,
     'TEST-RADIO','TEST-CALIBRATION-STANDARD-V1','TEST-PROCEDURE-V1',100,0.5,'dB',
     'BP09-TEST-CALIBRATION-REQUIREMENT','BP09:TEST:CALIBRATION:REQUIREMENT');
@@ -197,7 +199,7 @@ BEGIN
 
   PERFORM sw_police.bp09_register_asset(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','TEST-VEHICLE-MODEL','TEST-VEHICLE-TAG-01','TEST-OWNER-COMPONENT',
-    'SWPS-UNIT-POOL:TEST-UNIT','good','BP09-TEST-VEHICLE','BP09:TEST:VEHICLE:REGISTER');
+    'SWPS-UNIT-POOL:TEST-VEHICLE-UNIT','good','BP09-TEST-VEHICLE','BP09:TEST:VEHICLE:REGISTER');
   PERFORM sw_police.bp09_change_asset_state(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','registered','serviceable','Vehicle asset passed initial inspection',
     'BP09-TEST-VEHICLE-SERVICEABLE','BP09:TEST:VEHICLE:SERVICEABLE');
@@ -206,7 +208,7 @@ BEGIN
     'BP09-TEST-VEHICLE-ALLOCATION','BP09:TEST:VEHICLE:ALLOCATION');
   event_id:=sw_police.bp09_register_vehicle_profile(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','FLEET-01','TEST-REG-01','patrol','Test patrol sedan',
-    'owned','City Fleet','Central Garage','TEST-UNIT','petrol',60,10,'km',
+    'owned','City Fleet','Central Garage','TEST-VEHICLE-UNIT','petrol',60,10,'km',
     'BP09-TEST-VEHICLE-PROFILE','BP09:TEST:VEHICLE:PROFILE');
   replay_id:=sw_police.bp09_register_vehicle_profile(session_id,principal_id,'TEST-BP30',0,
     'TEST-VEHICLE-01','FLEET-01','TEST-REG-01','patrol','Test patrol sedan',
@@ -280,6 +282,59 @@ BEGIN
     RAISE EXCEPTION 'stock balance did not reconcile to 24 units';
   END IF;
 
+  event_id:=sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECALL','stock_item','TEST-STOCK-ITEM','major',
+    'Supplier quality alert requires consumable stock quarantine',
+    'BP09-TEST-STOCK-RECALL-OPEN','BP09:TEST:STOCK:RECALL:OPEN');
+  replay_id:=sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECALL','stock_item','TEST-STOCK-ITEM','major',
+    'Supplier quality alert requires consumable stock quarantine',
+    'BP09-TEST-STOCK-RECALL-OPEN','BP09:TEST:STOCK:RECALL:OPEN');
+  IF event_id<>replay_id THEN RAISE EXCEPTION 'stock recall opening replay was not idempotent'; END IF;
+  IF (SELECT available_quantity FROM sw_police.resource_stock_balance
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>0 THEN
+    RAISE EXCEPTION 'stock recall did not quarantine available lots';
+  END IF;
+  BEGIN
+    PERFORM sw_police.bp09_set_stock_lot_state(session_id,principal_id,'TEST-BP30',0,
+      (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-001'),
+      'available','Attempted release during active recall','BP09-TEST-RECALL-BLOCK','BP09:TEST:RECALL:BLOCK');
+    RAISE EXCEPTION 'expected active recall to block stock release';
+  EXCEPTION WHEN raise_exception THEN
+    IF position('active recall' IN SQLERRM)=0 THEN RAISE; END IF;
+  END;
+  PERFORM sw_police.bp09_close_recall(session_id,principal_id,'TEST-BP30',0,
+    'TEST-STOCK-RECALL','Supplier investigation closed; lot-by-lot release authorised',
+    'BP09-TEST-STOCK-RECALL-CLOSE','BP09:TEST:STOCK:RECALL:CLOSE');
+  PERFORM sw_police.bp09_set_stock_lot_state(session_id,principal_id,'TEST-BP30',0,
+    (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-001'),
+    'available','Lot inspected and manually released after recall closure',
+    'BP09-TEST-STOCK-RELEASE-1','BP09:TEST:STOCK:RELEASE:1');
+  PERFORM sw_police.bp09_set_stock_lot_state(session_id,principal_id,'TEST-BP30',0,
+    (SELECT stock_lot_id FROM sw_police.resource_stock_lot WHERE stock_item_id='TEST-STOCK-ITEM' AND lot_reference='LOT-002'),
+    'available','Lot inspected and manually released after recall closure',
+    'BP09-TEST-STOCK-RELEASE-2','BP09:TEST:STOCK:RELEASE:2');
+  IF (SELECT available_quantity FROM sw_police.resource_stock_balance
+      WHERE stock_item_id='TEST-STOCK-ITEM' AND location_ref='Central Store')<>24 THEN
+    RAISE EXCEPTION 'stock lots were not manually restored after recall closure';
+  END IF;
+
+  PERFORM sw_police.bp09_open_recall(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-RECALL','asset','TEST-VEHICLE-01','safety_critical',
+    'Safety inspection bulletin requires vehicle withdrawal',
+    'BP09-TEST-VEHICLE-RECALL-OPEN','BP09:TEST:VEHICLE:RECALL:OPEN');
+  IF (SELECT count(*) FROM sw_police.resource_asset_recall_status WHERE asset_id='TEST-VEHICLE-01')<>1
+     OR (SELECT resources_ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-VEHICLE-UNIT') THEN
+    RAISE EXCEPTION 'vehicle recall did not block unit resource readiness';
+  END IF;
+  PERFORM sw_police.bp09_close_recall(session_id,principal_id,'TEST-BP30',0,
+    'TEST-VEHICLE-RECALL','Safety bulletin closed after independent review',
+    'BP09-TEST-VEHICLE-RECALL-CLOSE','BP09:TEST:VEHICLE:RECALL:CLOSE');
+  IF (SELECT count(*) FROM sw_police.resource_asset_recall_status WHERE asset_id='TEST-VEHICLE-01')<>0
+     OR NOT (SELECT resources_ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-VEHICLE-UNIT') THEN
+    RAISE EXCEPTION 'vehicle resource readiness did not recover after recall closure';
+  END IF;
+
   SELECT * INTO STRICT ready FROM sw_police.unit_resource_readiness_projection WHERE unit_id='TEST-UNIT';
   IF ready.resources_ready OR ready.satisfied_requirements<>0 THEN
     RAISE EXCEPTION 'BP09 readiness did not degrade after resource release';
@@ -310,8 +365,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>30 THEN
-    RAISE EXCEPTION 'BP09 expected exactly thirty idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>36 THEN
+    RAISE EXCEPTION 'BP09 expected exactly thirty-six idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>16
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
@@ -329,7 +384,10 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
      OR (SELECT count(*) FROM sw_police.resource_stock_item)<>1
      OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>2
-     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>4 THEN
+     OR (SELECT count(*) FROM sw_police.resource_stock_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_recall)<>2
+     OR (SELECT count(*) FROM sw_police.resource_recall_event)<>4
+     OR (SELECT count(*) FROM sw_police.resource_stock_lot_event)<>4 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_custody WHERE returned_tick IS NOT NULL)<>1 THEN
