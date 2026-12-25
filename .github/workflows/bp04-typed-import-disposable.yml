@@ -13,6 +13,8 @@ on:
       - "scripts/fresh_migrate.py"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/migrate_bp04.py"
+      - "scripts/migrate_bp02.py"
+      - "scripts/migrate_bp03.py"
 
 permissions:
   contents: read
