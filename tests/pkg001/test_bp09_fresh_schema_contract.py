@@ -89,6 +89,10 @@ class BP09FreshSchemaContractTests(unittest.TestCase):
         self.assertIn("sw_police.bp09_grant_digital_entitlement", entitlements)
         self.assertIn("sw_police.bp09_consume_digital_entitlement", entitlements)
         self.assertIn("assigned officer", entitlements)
+        sanitization = Path("db/domain-migrations/bp09/0015_bp09_data_sanitization_before_disposal.sql").read_text(encoding="utf-8")
+        self.assertIn("sw_police.bp09_record_data_sanitization", sanitization)
+        self.assertIn("resource_disposition_data_sanitization_gate", sanitization)
+        self.assertIn("data-bearing asset requires passed sanitisation", sanitization)
 
     def test_bp08_attestation_table_and_bp09_projection_are_distinct(self):
         migration = Path(
