@@ -103,6 +103,11 @@ def prerequisites(conn):
             "AND has_function_privilege(%s,'sw_runtime.lock_committed_world_tick(bigint)','EXECUTE')",
             (OWNER,),
         ).fetchone()[0],
+        "BP37 world tick read projection": conn.execute(
+            "SELECT to_regclass('sw_runtime.state') IS NOT NULL "
+            "AND has_table_privilege(%s,'sw_runtime.state','SELECT')",
+            (OWNER,),
+        ).fetchone()[0],
         "BP42 verified resource writer session context": conn.execute(
             "SELECT to_regprocedure('sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)') IS NOT NULL "
             "AND has_function_privilege(%s,'sw_auth.resource_writer_session_context(uuid,uuid,timestamptz)','EXECUTE')",
