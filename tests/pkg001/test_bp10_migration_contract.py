@@ -8,8 +8,8 @@ BP10 = ROOT / "db" / "domain-migrations" / "bp10"
 class BP10MigrationContractTests(unittest.TestCase):
     def test_owner_chain_is_contiguous_and_complete(self):
         files = sorted(BP10.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual(len(files), 24)
-        self.assertEqual([int(p.name[:4]) for p in files], list(range(1, 25)))
+        self.assertEqual(len(files), 23)
+        self.assertEqual([int(p.name[:4]) for p in files], list(range(1, 24)))
 
     def test_chain_contains_runtime_owned_interfaces(self):
         sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(BP10.glob("*.sql")))

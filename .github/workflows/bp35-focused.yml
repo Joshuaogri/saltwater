@@ -12,6 +12,9 @@ on:
       - "tests/pkg001/test_runtime_kernel.py"
       - "tests/pkg001/test_event_engine.py"
       - "tests/pkg001/test_simulation_director.py"
+      - "db/domain-migrations/bp35/**"
+      - "scripts/migrate_bp35.py"
+      - "tests/pkg001/test_bp35_migration_contract.py"
       - ".github/workflows/bp35-focused.yml"
   workflow_dispatch:
 
@@ -33,5 +36,7 @@ jobs:
           python-version: "3.12"
       - name: Compile BP35 runtime core
         run: python -m compileall -q runtime/kernel.py runtime/event_engine.py runtime/scheduling.py runtime/simulation_director.py
-      - name: Run BP35 runtime, event and Director tests
-        run: python -m unittest tests.pkg001.test_runtime_kernel tests.pkg001.test_event_engine tests.pkg001.test_simulation_director -v
+      - name: Compile BP35 migration runner
+        run: python -m py_compile scripts/migrate_bp35.py
+      - name: Run BP35 runtime, event, Director and migration contract tests
+        run: python -m unittest tests.pkg001.test_runtime_kernel tests.pkg001.test_event_engine tests.pkg001.test_simulation_director tests.pkg001.test_bp35_migration_contract -v

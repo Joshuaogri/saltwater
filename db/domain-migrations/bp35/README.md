@@ -11,3 +11,8 @@ The owner runner is `scripts/migrate_bp35.py`, read-only by default. The owner r
 ## 0003 BP07 career event type and append-only grants
 
 BP35 `0003` seeds the `CAREER_POST_APPOINTED` event type and grants the BP07 career owner append/read/reference access to the shared event log and identity sequences.
+
+
+## 0004 BP35-01 durable event-work queue
+
+Migration 0004 installs the previously disposable-validated BP35-01 event-work, prerequisite and attempt ledgers under `sw_runtime_owner`, with deterministic submit/claim/finalise functions and pause-safe guards. BP10 receives only schema USAGE and EXECUTE on `submit_event_work`; queue claim and finalisation remain with the trusted dispatch worker. The BP35 migration runner switches to `sw_runtime_owner` for this migration and returns to `sw_core_owner` for the BP35 ledger.

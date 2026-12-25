@@ -41,6 +41,12 @@ def ensure_owner(conn):
     schema=conn.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_core'").fetchone()
     if schema is None or schema[0]!=OWNER:
         raise RuntimeError("sw_core schema must already be owned by sw_core_owner")
+    runtime=conn.execute(
+        "SELECT pg_get_userbyid(n.nspowner),pg_has_role(current_user,'sw_runtime_owner','MEMBER') "
+        "FROM pg_namespace n WHERE n.nspname='sw_runtime'"
+    ).fetchone()
+    if runtime is None or runtime[0]!="sw_runtime_owner" or not runtime[1]:
+        raise RuntimeError("migration principal must be able to SET ROLE sw_runtime_owner for BP35-01")
 
 def verify(conn,items):
     if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(LEDGER,)).fetchone()[0]:
@@ -51,6 +57,18 @@ def verify(conn,items):
     for version,name,digest in rows:
         if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
             raise RuntimeError(f"BP35 migration checksum mismatch at {version:04d}")
+    if len(rows)>=4:
+        required=("sw_runtime.event_work","sw_runtime.event_work_prerequisite","sw_runtime.event_work_attempt")
+        missing=[name for name in required if not conn.execute("SELECT to_regclass(%s)",(name,)).fetchone()[0]]
+        if missing: raise RuntimeError("BP35 event-work relations missing: "+", ".join(missing))
+        for signature in (
+            "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
+            "sw_runtime.add_event_prerequisite(bigint,bigint)",
+            "sw_runtime.claim_due_event_work()",
+            "sw_runtime.finish_event_work(bigint,uuid,boolean,text,text,bigint,boolean)",
+        ):
+            if not conn.execute("SELECT to_regprocedure(%s)",(signature,)).fetchone()[0]:
+                raise RuntimeError("BP35 event-work function missing: "+signature)
     print(f"BP35 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
@@ -103,7 +121,14 @@ def main():
                 applied={r[0] for r in rows}
                 for version,(path,digest) in enumerate(items,1):
                     if version in applied: continue
-                    conn.execute(body(path),prepare=False)
+                    if path.name == "0004_bp35_durable_event_work.sql":
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_runtime_owner")
+                        conn.execute(body(path),prepare=False)
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE "+OWNER)
+                    else:
+                        conn.execute(body(path),prepare=False)
                     conn.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
                                  (version,path.stem[5:],digest))
                 verify(conn,items)

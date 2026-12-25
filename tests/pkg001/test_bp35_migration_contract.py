@@ -1,0 +1,39 @@
+from pathlib import Path
+import ast
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+BP35 = ROOT / "db" / "domain-migrations" / "bp35"
+
+class BP35MigrationContractTests(unittest.TestCase):
+    def test_owner_chain_is_contiguous(self):
+        files = sorted(BP35.glob("[0-9][0-9][0-9][0-9]_*.sql"))
+        self.assertEqual(len(files), 4)
+        self.assertEqual([int(p.name[:4]) for p in files], [1, 2, 3, 4])
+
+    def test_bp35_owns_event_work_and_grants_bp10_submit_only(self):
+        sql = (BP35 / "0004_bp35_durable_event_work.sql").read_text(encoding="utf-8")
+        for token in (
+            "CREATE TABLE sw_runtime.event_work",
+            "CREATE TABLE sw_runtime.event_work_prerequisite",
+            "CREATE TABLE sw_runtime.event_work_attempt",
+            "FUNCTION sw_runtime.submit_event_work",
+            "FUNCTION sw_runtime.add_event_prerequisite",
+            "FUNCTION sw_runtime.claim_due_event_work",
+            "FUNCTION sw_runtime.finish_event_work",
+            "TO sw_police_owner",
+        ):
+            self.assertIn(token, sql)
+        self.assertNotIn("GRANT EXECUTE ON FUNCTION sw_runtime.claim_due_event_work() TO sw_police_owner", sql)
+        self.assertNotIn("GRANT EXECUTE ON FUNCTION sw_runtime.finish_event_work", sql)
+        self.assertNotIn("CREATE TABLE sw_runtime.state", sql)
+        self.assertNotIn("CREATE TABLE sw_core.simulation_event", sql)
+
+    def test_runner_switches_to_runtime_owner_for_bp35_01(self):
+        runner = (ROOT / "scripts" / "migrate_bp35.py").read_text(encoding="utf-8")
+        self.assertIn('SET ROLE sw_runtime_owner', runner)
+        self.assertIn('0004_bp35_durable_event_work.sql', runner)
+        ast.parse(runner)
+
+if __name__ == "__main__":
+    unittest.main()

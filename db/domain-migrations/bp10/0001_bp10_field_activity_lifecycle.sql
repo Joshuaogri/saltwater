@@ -155,7 +155,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_STARTED','police','bp10:field-activity:start',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -265,7 +265,7 @@ BEGIN
   IF NOT v_actor_assigned THEN
     RAISE EXCEPTION 'field activity actor is not assigned to deployment crew';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_ARRIVED','police','bp10:field-activity:arrival',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
@@ -381,7 +381,7 @@ BEGIN
   IF p_effective_tick<v_runtime.world_tick OR p_effective_tick<v_activity.arrived_tick THEN
     RAISE EXCEPTION 'field activity completion is earlier than the committed clock or arrival';
   END IF;
-  v_event_id:=sw_police.record_bp10_event(
+  v_event_id:=sw_runtime.submit_event_work(
     'FIELD_ACTIVITY_COMPLETED','police','bp10:field-activity:complete',1,1,
     p_effective_tick,0,p_idempotency_key,p_actor_ref,'bp10',
     p_source_ref,NULL,p_field_activity_id,'police_operational',5
