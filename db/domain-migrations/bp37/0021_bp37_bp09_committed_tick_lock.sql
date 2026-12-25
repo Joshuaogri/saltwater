@@ -30,6 +30,7 @@ BEGIN
 END
 $bp37$;
 ALTER FUNCTION sw_runtime.lock_committed_world_tick(bigint) OWNER TO sw_runtime_owner;
+GRANT USAGE ON SCHEMA sw_runtime TO sw_police_owner;
 REVOKE ALL ON FUNCTION sw_runtime.lock_committed_world_tick(bigint) FROM PUBLIC,sw_game_command,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_runtime.lock_committed_world_tick(bigint) TO sw_police_owner;
 COMMIT;
