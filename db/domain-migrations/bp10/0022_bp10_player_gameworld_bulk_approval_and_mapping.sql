@@ -11,7 +11,7 @@ CREATE TABLE sw_police.bp10_release_gameworld_approval (
   geography_release_id text NOT NULL,
   approved_access_point_count integer NOT NULL CHECK(approved_access_point_count>0),
   approval_kind text NOT NULL CHECK(approval_kind='PLAYER_GAMEWORLD_APPROVAL'),
-  player_principal_id uuid NOT NULL REFERENCES sw_auth.principal(principal_id),
+  player_person_id integer NOT NULL,
   player_session_id uuid NOT NULL REFERENCES sw_auth.session(session_id),
   effective_tick bigint NOT NULL CHECK(effective_tick>=0),
   source_ref text NOT NULL,
@@ -80,7 +80,7 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_geo,sw_auth,sw_runtime
 AS $fn$
 DECLARE
-  v_player sw_auth.principal%ROWTYPE;
+  v_player_person_id integer;
   v_tick bigint;
   v_count integer;
   v_approval uuid;
@@ -91,15 +91,11 @@ BEGIN
     RAISE EXCEPTION 'authenticated player session, source reference and rationale are required';
   END IF;
 
-  SELECT p.* INTO STRICT v_player
-  FROM sw_auth.session s
-  JOIN sw_auth.principal p ON p.principal_id=s.principal_id
-  WHERE s.session_id=p_player_session_id
-    AND s.status='active' AND s.revoked_at IS NULL
-    AND s.expires_at>now()
-    AND p.principal_kind='player' AND p.status='active'
-    AND s.active_person_id=p.person_id
-  FOR SHARE OF s,p;
+  v_player_person_id := sw_auth.active_session_person(p_player_session_id);
+  IF v_player_person_id IS NULL
+     OR NOT sw_auth.is_player_person_bound(v_player_person_id) THEN
+    RAISE EXCEPTION 'session does not resolve to the active player identity';
+  END IF;
 
   SELECT world_tick INTO STRICT v_tick
   FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present;
@@ -118,10 +114,10 @@ BEGIN
 
   INSERT INTO sw_police.bp10_release_gameworld_approval(
     geography_release_id,approved_access_point_count,approval_kind,
-    player_principal_id,player_session_id,effective_tick,source_ref,rationale
+    player_person_id,player_session_id,effective_tick,source_ref,rationale
   ) VALUES (
     'SW-BP02-OPERATIONAL-GEOGRAPHY-V1',v_count,'PLAYER_GAMEWORLD_APPROVAL',
-    v_player.principal_id,p_player_session_id,v_tick,p_source_ref,p_rationale
+    v_player_person_id,p_player_session_id,v_tick,p_source_ref,p_rationale
   )
   ON CONFLICT(geography_release_id,approval_kind) DO NOTHING
   RETURNING approval_id INTO v_approval;
@@ -131,7 +127,7 @@ BEGIN
     FROM sw_police.bp10_release_gameworld_approval
     WHERE geography_release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'
       AND approval_kind='PLAYER_GAMEWORLD_APPROVAL'
-      AND player_principal_id=v_player.principal_id;
+      AND player_person_id=v_player_person_id;
   END IF;
   RETURN v_approval;
 END
@@ -270,12 +266,20 @@ BEGIN
 
     v_connector:=gen_random_uuid();
     v_idem:='bp10-gameworld:'||r.source_id||':'||v_approval.approval_id::text;
-    v_event:=sw_runtime.submit_event_work(
-      'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED','police',
-      'bp10:gameworld-access-node-connector',1,1,v_tick,0,
-      v_idem,'saltwater://npc-director/bp10-access-point-reviewer',
-      'bp10', 'PLAYER_GAMEWORLD_APPROVAL:'||v_approval.approval_id::text,
-      NULL,v_connector,'police_operational',5
+    v_event:=sw_police.record_bp10_event(
+      'PATROL_ACCESS_NODE_CONNECTOR_REGISTERED',v_tick,v_idem,
+      v_approval.approval_id,
+      'PLAYER_GAMEWORLD_APPROVAL:'||v_approval.approval_id::text,
+      jsonb_build_object(
+        'operation','bp10_gameworld_access_point_connector_registered',
+        'connector_id',v_connector::text,
+        'access_point_source_id',r.source_id,
+        'road_node_source_id',r.selected_node,
+        'road_segment_source_id',r.segment_id,
+        'geography_release_id',v_approval.geography_release_id,
+        'approval_id',v_approval.approval_id::text,
+        'player_person_id',v_approval.player_person_id
+      )
     );
 
     INSERT INTO sw_police.patrol_access_node_connector(

@@ -26,15 +26,17 @@ REQUIRED_RELATIONS = (
     "sw_police.unit_membership", "sw_police.personnel_service_current",
     "sw_police.career_episode", "sw_police.unit_profile",
     "sw_police.unit_readiness", "sw_police.unit_resource_readiness",
-    "sw_police.resource_vehicle_readiness", "sw_police.duty_roster_assignment",
+    "sw_police.vehicle_dispatch_readiness", "sw_police.duty_roster_assignment",
     "sw_police.duty_shift_instance", "sw_hr.actual_attendance_reference",
-    "sw_geo.bp02_node", "sw_geo.bp02_segment", "sw_geo.bp02_access_point",
+    "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment", "sw_geo.bp02_access_point",
     "sw_runtime.state", "sw_core.event_type", "sw_core.simulation_event",
-    "sw_auth.principal", "sw_auth.session", "sw_auth.permission_grant",
-    "sw_governance.governance_decision",
+    "sw_auth.session", "sw_auth.permission_grant",
+    "sw_governance.authority_grant", "sw_governance.authority_grant_event", "sw_governance.governance_decision",
 )
 REQUIRED_FUNCTIONS = (
     "sw_auth.is_player_person_bound(integer)",
+    "sw_auth.active_session_person(uuid)",
+    "sw_auth.matching_permission_grants(uuid,text,text,text,timestamp with time zone)",
     "sw_geo.resolve_bp02_location_record(text)",
     "sw_runtime.lock_committed_world_tick(bigint)",
     "sw_hr.employment_availability_at_tick(bigint)",
@@ -89,8 +91,13 @@ def require_prerequisites(conn):
         raise RuntimeError("BP10 upstream prerequisites missing: " + ", ".join(missing))
 
     for ledger, expected in (
+        ("sw_geo.bp02_schema_migration", 7),
         ("sw_police.bp08_schema_migration", 16),
         ("sw_police.bp09_schema_migration", 24),
+        ("sw_governance.bp30_schema_migration", 3),
+        ("sw_core.bp35_schema_migration", 3),
+        ("sw_runtime.bp37_schema_migration", 21),
+        ("sw_auth.bp42_schema_migration", 10),
     ):
         row = conn.execute(f"SELECT count(*),COALESCE(max(version),0) FROM {ledger}").fetchone()
         if row != (expected, expected):
@@ -101,11 +108,29 @@ def require_prerequisites(conn):
             "SELECT has_schema_privilege(%s::name,%s::name,'USAGE')", (OWNER, schema)
         ).fetchone()[0]:
             raise RuntimeError(f"{OWNER} lacks USAGE on {schema}")
-    for table in ("sw_geo.bp02_access_point", "sw_auth.session", "sw_auth.principal"):
+    for table in (
+        "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment",
+        "sw_geo.bp02_access_point", "sw_auth.session", "sw_core.simulation_event",
+    ):
         if not conn.execute(
             "SELECT has_table_privilege(%s::name,%s::text,'REFERENCES')", (OWNER, table)
         ).fetchone()[0]:
             raise RuntimeError(f"{OWNER} lacks REFERENCES on {table}")
+    for table in (
+        "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment",
+        "sw_geo.bp02_access_point", "sw_governance.authority_grant",
+        "sw_governance.authority_grant_event", "sw_governance.governance_decision",
+    ):
+        if not conn.execute(
+            "SELECT has_table_privilege(%s::name,%s::text,'SELECT')", (OWNER, table)
+        ).fetchone()[0]:
+            raise RuntimeError(f"{OWNER} lacks SELECT on {table}")
+    if conn.execute(
+        "SELECT has_table_privilege(%s::name,'sw_auth.session','SELECT') "
+        "OR has_table_privilege(%s::name,'sw_auth.principal','SELECT')",
+        (OWNER, OWNER),
+    ).fetchone()[0]:
+        raise RuntimeError("BP42 private principal/session SELECT must remain denied")
     for table in ("sw_core.event_type", "sw_core.simulation_event"):
         if not conn.execute(
             "SELECT has_table_privilege(%s::name,%s::text,'INSERT')", (OWNER, table)

@@ -27,6 +27,12 @@ class BP10MigrationContractTests(unittest.TestCase):
         sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(BP10.glob("*.sql")))
         self.assertNotIn("CREATE VIEW sw_incident.operational_timeline", sql)
         self.assertNotIn("CREATE TABLE sw_police.patrol_access_node_review", sql)
+        self.assertNotIn("sw_runtime.submit_event_work", sql)
+        self.assertNotRegex(sql, r"(?is)\\b(?:FROM|JOIN)\\s+sw_auth\\.(?:session|principal)\\b")
+        self.assertIn("FUNCTION sw_police.record_bp10_event", sql)
+        self.assertTrue((ROOT / "db" / "domain-migrations" / "bp02" / "0007_bp02_bp10_consumer_reference_grants.sql").exists())
+        self.assertTrue((ROOT / "db" / "domain-migrations" / "bp30" / "0003_bp30_bp10_governance_reader_grant.sql").exists())
+        self.assertTrue((ROOT / "db" / "domain-migrations" / "bp42" / "0010_bp42_bp10_player_session_reference_grant.sql").exists())
         self.assertFalse((ROOT / "db" / "proposals").exists())
 
     def test_migrations_do_not_seed_operational_records(self):
