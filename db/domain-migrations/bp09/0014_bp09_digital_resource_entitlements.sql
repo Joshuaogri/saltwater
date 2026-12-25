@@ -185,7 +185,7 @@ BEGIN
     WHERE p.personnel_id=entitlement.personnel_id
       AND p.service_state='active'
       AND p.service_number IS NOT NULL
-      AND actor='officer:'||p.person_id::text
+      AND actor='officer:'||p.service_number
   ) THEN
     RAISE EXCEPTION 'digital entitlement may only be consumed by its assigned active officer';
   END IF;
