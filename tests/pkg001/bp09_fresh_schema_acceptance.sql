@@ -310,8 +310,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>29 THEN
-    RAISE EXCEPTION 'BP09 expected exactly twenty-nine idempotent canonical events';
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>30 THEN
+    RAISE EXCEPTION 'BP09 expected exactly thirty idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>16
      OR (SELECT count(*) FROM sw_police.resource_allocation_event)<>3
