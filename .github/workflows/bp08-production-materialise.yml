@@ -79,8 +79,8 @@ jobs:
                   raise SystemExit(f"Wrong Neon project/branch: {db}/{project_id}/{branch_id}")
               if size!=expected_bytes:
                   raise SystemExit(f"Exact production target/size mismatch: db={db}, bytes={size}, expected={expected_bytes}")
-              if (state,player,bootstrap,tick)!=(0,False,False,0):
-                  raise SystemExit(f"Opening world must remain offline at tick zero; runtime={(state,player,bootstrap,tick)}")
+              if (state,player,bootstrap,tick)!=(0,False,True,0):
+                  raise SystemExit(f"Opening world must be stopped/player-absent at tick zero with bootstrap open before the BP35 closure step; runtime={(state,player,bootstrap,tick)}")
 
               ledgers={
                 "sw_people.bp03_schema_migration":3,
