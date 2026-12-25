@@ -394,7 +394,7 @@ BEGIN
  IF EXISTS(SELECT 1 FROM sw_core.simulation_event WHERE idempotency_key=p_idempotency_key) THEN
   SELECT e.event_id INTO event_id FROM sw_core.simulation_event e WHERE e.idempotency_key=p_idempotency_key
    AND e.source_ref=p_source_ref AND e.world_tick=p_expected_tick
-   AND e.attributes->>'request_line_id'=p_request_line_id AND e.attributes->>'quantity'=p_quantity::text
+   AND e.attributes->>'request_line_id'=p_request_line_id AND (e.attributes->>'quantity')::numeric=p_quantity
    AND e.attributes->>'actor_ref'=actor AND e.attributes->>'decision_id'=p_decision_id
    AND e.attributes->>'reason'=p_reason;
   IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 stock issue idempotency conflict'; END IF;
