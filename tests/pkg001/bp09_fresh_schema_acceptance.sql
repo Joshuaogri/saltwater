@@ -796,7 +796,7 @@ BEGIN
      OR NOT (SELECT calibration_current FROM sw_police.resource_asset_calibration_status WHERE asset_id='TEST-ASSET-01')
      OR (SELECT count(*) FROM sw_police.resource_vehicle_profile)<>1
      OR (SELECT count(*) FROM sw_police.resource_vehicle_operation_event)<>6
-     OR (SELECT count(*) FROM sw_police.resource_stock_item)<>1
+     OR (SELECT count(*) FROM sw_police.resource_stock_item)<>2
      OR (SELECT count(*) FROM sw_police.resource_stock_lot)<>3
      OR (SELECT count(*) FROM sw_police.resource_stock_event)<>7
      OR (SELECT count(*) FROM sw_police.resource_recall)<>2
