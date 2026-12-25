@@ -36,7 +36,7 @@ BEGIN
 
   -- BP33 owns actual attendance. Until its canonical source table exists,
   -- return roster assignments with explicit not-yet-recorded attendance.
-  -- Never infer absence or create attendance evidence here.
+  -- Never infer absence or create attendance evidence.
   IF to_regclass('sw_hr.actual_attendance_reference') IS NULL THEN
     RETURN QUERY
     SELECT a.roster_assignment_id,a.roster_plan_id,s.shift_instance_id,
@@ -55,39 +55,6 @@ BEGIN
     WHERE a.recorded_tick<=p_tick AND s.start_tick<=p_tick
     ORDER BY s.start_tick,s.shift_ref,c.slot_ref,p.person_id;
     RETURN;
-  END IF;
-
-  RETURN QUERY
-(p_tick bigint)
-RETURNS TABLE (
-  roster_assignment_id uuid,
-  roster_plan_id uuid,
-  shift_instance_id uuid,
-  shift_ref text,
-  unit_id text,
-  coverage_slot_id uuid,
-  slot_ref text,
-  personnel_id uuid,
-  person_id integer,
-  assignment_state text,
-  assignment_from_tick bigint,
-  assignment_to_tick bigint,
-  employment_id text,
-  attendance_ref text,
-  attendance_status text,
-  attendance_verification_status text,
-  attendance_evidence_state text,
-  actual_start_tick bigint,
-  actual_end_tick bigint,
-  attendance_recorded_tick bigint,
-  attendance_source_ref text
-)
-LANGUAGE plpgsql STABLE SECURITY DEFINER
-SET search_path=pg_catalog,sw_police,sw_hr
-AS $bp08_assignment_attendance$
-BEGIN
-  IF p_tick IS NULL OR p_tick<0 THEN
-    RAISE EXCEPTION 'BP08 assignment attendance reconciliation requires a non-negative simulation tick';
   END IF;
 
   RETURN QUERY
@@ -139,7 +106,7 @@ END
 $bp08_assignment_attendance$;
 
 COMMENT ON FUNCTION sw_police.roster_assignment_attendance_at_tick(bigint) IS
-  'Read-only reconciliation of formal BP08 NPC roster assignments to BP33 actual attendance evidence. Matches shift_ref to planned_shift_ref and the canonical person identity, then validates that exact attendance employment_id against BP33 employment availability effective at shift start. Missing attendance is reported as not_yet_recorded and never inferred as absence. BP33 remains authoritative for attendance recording and verification; this projection does not create attendance, assignments or deployment records.';
+  'Read-only reconciliation of formal BP08 NPC roster assignments to BP33 actual attendance evidence. Matches shift_ref to planned_shift_ref and the canonical person identity, then validates that exact attendance employment_id against BP33 employment availability effective at shift start. When the BP33 attendance source is absent, reports not_yet_recorded without inferring absence. BP33 remains authoritative for attendance recording and verification.';
 
 REVOKE ALL ON FUNCTION sw_police.roster_assignment_attendance_at_tick(bigint)
   FROM PUBLIC,sw_game_command,sw_game_readonly;
