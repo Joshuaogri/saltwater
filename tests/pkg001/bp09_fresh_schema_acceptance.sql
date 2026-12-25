@@ -420,7 +420,12 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.unit_resource_requirement)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset)<>2
      OR (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released')<>1 THEN
-    RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile';
+    RAISE EXCEPTION 'BP09 lifecycle writer row counts do not reconcile: categories %, models %, requirements %, assets %, released allocations %',
+      (SELECT count(*) FROM sw_police.resource_category),
+      (SELECT count(*) FROM sw_police.resource_model),
+      (SELECT count(*) FROM sw_police.unit_resource_requirement),
+      (SELECT count(*) FROM sw_police.resource_asset),
+      (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
   IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>41 THEN
     RAISE EXCEPTION 'BP09 expected exactly forty-one idempotent canonical events';
