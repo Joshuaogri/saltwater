@@ -535,6 +535,26 @@ BEGIN
     RAISE EXCEPTION 'vehicle was not safely returned to the fleet after post-loan inspection';
   END IF;
 
+  PERFORM sw_police.bp09_divert_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-DIVERSION-01','TEST-VEHICLE-01','TEST-VEHICLE-UNIT','TEST-UNIT',10,
+    'Emergency patrol coverage diversion approved between units',
+    'BP09:TEST:EVIDENCE:DIVERSION','BP09-TEST-DIVERSION','BP09:TEST:DIVERSION');
+  IF (SELECT effective_unit_id FROM sw_police.resource_asset_effective_assignment
+       WHERE asset_id='TEST-VEHICLE-01')<>'TEST-UNIT'
+     OR (SELECT owning_unit_id FROM sw_police.resource_asset_effective_assignment
+       WHERE asset_id='TEST-VEHICLE-01')<>'TEST-VEHICLE-UNIT' THEN
+    RAISE EXCEPTION 'BP09 temporary diversion changed ownership or failed to change effective assignment';
+  END IF;
+  PERFORM sw_police.bp09_return_diverted_asset(session_id,principal_id,'TEST-BP30',0,
+    'TEST-DIVERSION-01','Emergency coverage completed and vehicle returned to owning unit',
+    'BP09:TEST:EVIDENCE:DIVERSION-RETURN','BP09-TEST-DIVERSION-RETURN','BP09:TEST:DIVERSION:RETURN');
+  IF (SELECT effective_unit_id FROM sw_police.resource_asset_effective_assignment
+       WHERE asset_id='TEST-VEHICLE-01')<>'TEST-VEHICLE-UNIT'
+     OR (SELECT diversion_state FROM sw_police.resource_asset_diversion
+       WHERE diversion_id='TEST-DIVERSION-01')<>'returned' THEN
+    RAISE EXCEPTION 'BP09 diversion return did not restore the owning unit assignment';
+  END IF;
+
   PERFORM sw_police.bp09_register_facility(session_id,principal_id,'TEST-BP30',0,
     'TEST-FACILITY-01','TEST-GARAGE-01','Central Test Garage','vehicle_garage',
     'Central Garage','TEST-OWNER-COMPONENT',1,
@@ -761,7 +781,7 @@ BEGIN
       (SELECT count(*) FROM sw_police.resource_asset),
       (SELECT count(*) FROM sw_police.resource_allocation WHERE status='released');
   END IF;
-  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>64 THEN
+  IF (SELECT count(*) FROM sw_core.simulation_event WHERE source_ref LIKE 'BP09-TEST-%')<>66 THEN
     RAISE EXCEPTION 'BP09 expected exactly fifty-five idempotent canonical events';
   END IF;
   IF (SELECT count(*) FROM sw_police.resource_asset_event)<>24
@@ -819,6 +839,8 @@ BEGIN
      OR (SELECT count(*) FROM sw_police.resource_stock_request_event)<>5
      OR (SELECT count(*) FROM sw_police.resource_stocktake)<>1
      OR (SELECT count(*) FROM sw_police.resource_stocktake_event)<>3
+     OR (SELECT count(*) FROM sw_police.resource_asset_diversion)<>1
+     OR (SELECT count(*) FROM sw_police.resource_asset_diversion_event)<>2
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='accepted')<>1
      OR (SELECT count(*) FROM sw_police.resource_asset_receipt WHERE receipt_state='rejected')<>1 THEN
     RAISE EXCEPTION 'BP09 lifecycle event history does not reconcile';
