@@ -142,15 +142,6 @@ def verify(conn, items):
             "sw_police.resource_allocation_event",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
-            "sw_police.bp09_authorize_mutation",
-            "sw_police.bp09_emit_event",
-            "sw_police.bp09_register_category",
-            "sw_police.bp09_register_model",
-            "sw_police.bp09_set_unit_requirement",
-            "sw_police.bp09_register_asset",
-            "sw_police.bp09_change_asset_state",
-            "sw_police.bp09_allocate_asset",
-            "sw_police.bp09_release_allocation",
         ]
         missing = [
             name for name in expected
@@ -186,6 +177,23 @@ def verify(conn, items):
         ).fetchone()
         if writer_acl != (True, True, False, False):
             raise RuntimeError(f"BP09 writer ACL mismatch: {writer_acl}")
+        writer_functions = [
+            "sw_police.bp09_authorize_mutation(uuid,uuid,text,text,text,text,bigint)",
+            "sw_police.bp09_emit_event(text,bigint,text,text,text,jsonb)",
+            "sw_police.bp09_register_category(uuid,uuid,text,bigint,text,text,text,text)",
+            "sw_police.bp09_register_model(uuid,uuid,text,bigint,text,text,text,text,text,text,boolean,boolean,boolean,text)",
+            "sw_police.bp09_set_unit_requirement(uuid,uuid,text,bigint,text,text,integer,boolean,text)",
+            "sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)",
+            "sw_police.bp09_change_asset_state(uuid,uuid,text,bigint,text,text,text,text,text,text)",
+            "sw_police.bp09_allocate_asset(uuid,uuid,text,bigint,text,text,text,text,text,text)",
+            "sw_police.bp09_release_allocation(uuid,uuid,text,bigint,text,text,text,text)",
+        ]
+        missing_functions = [
+            signature for signature in writer_functions
+            if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL", (signature,)).fetchone()[0]
+        ]
+        if missing_functions:
+            raise RuntimeError("BP09 lifecycle writer functions missing: " + "; ".join(missing_functions))
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
 
