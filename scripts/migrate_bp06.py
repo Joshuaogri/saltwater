@@ -213,6 +213,15 @@ def verify(conn, migrations):
         expected=(True,False,False,False)
         if acl!=expected:
             raise RuntimeError(f"BP06 BP08 qualification-reference ACL mismatch: {acl} != {expected}")
+    if len(conn.execute(f"SELECT version FROM {LEDGER}").fetchall()) >= 18:
+        rank_acl=conn.execute("""
+          SELECT has_table_privilege('sw_police_personnel_owner','sw_police.career_rank_assignment','SELECT'),
+                 has_table_privilege('sw_police_personnel_owner','sw_police.career_rank_assignment','UPDATE'),
+                 has_table_privilege('sw_game_command','sw_police.career_rank_assignment','UPDATE')
+        """).fetchone()
+        expected=(True,True,False)
+        if rank_acl!=expected:
+            raise RuntimeError(f"BP06 controlled rank-writer assignment ACL mismatch: {rank_acl} != {expected}")
 
 
 def main():
@@ -311,7 +320,16 @@ def main():
                         conn.execute("GRANT REFERENCES ON TABLE sw_police.career_episode, sw_police.career_event TO sw_police_personnel_owner")
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE sw_police_personnel_owner")
-                    conn.execute(body(path), prepare=False)
+                    if version == 18:
+                        # Migration 0018 changes an ACL on the BP06-owned career table.
+                        # Execute the grant as its owner; return to the BP06 owner for the ledger.
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_police_career_owner")
+                        conn.execute(body(path), prepare=False)
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_police_personnel_owner")
+                    else:
+                        conn.execute(body(path), prepare=False)
                     conn.execute(
                         f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
                         (version, path.stem[5:], digest)
