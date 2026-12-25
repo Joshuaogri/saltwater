@@ -182,22 +182,22 @@ BEGIN
     'bp09.resources.manage','resource_asset',p_asset_id,p_expected_tick);
   SELECT * INTO prior FROM sw_police.resource_asset WHERE asset_id=p_asset_id;
   IF FOUND THEN
-    IF (prior.resource_model_id,prior.asset_tag,prior.owner_component_id,prior.location_ref,
-        prior.condition_code,prior.source_ref)
-       IS DISTINCT FROM
-       (p_resource_model_id,p_asset_tag,p_owner_component_id,p_location_ref,p_condition_code,p_source_ref) THEN
-      RAISE EXCEPTION 'BP09 asset ID already exists with different content';
-    END IF;
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
-      WHERE idempotency_key=p_idempotency_key AND source_ref=p_source_ref
-        AND world_tick=p_expected_tick AND attributes->>'asset_id'=p_asset_id
-        AND attributes->>'actor_ref'=actor;
+      WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
+        AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
+        AND e.attributes->>'resource_model_id'=p_resource_model_id
+        AND e.attributes->>'asset_tag'=p_asset_tag
+        AND e.attributes->>'owner_component_id'=p_owner_component_id
+        AND e.attributes->>'location_ref'=p_location_ref
+        AND e.attributes->>'condition_code'=p_condition_code
+        AND e.attributes->>'actor_ref'=actor;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset registration idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
   event_id:=sw_police.bp09_emit_event('RESOURCE_ASSET_REGISTERED',p_expected_tick,actor,p_source_ref,
     p_idempotency_key,jsonb_build_object('asset_id',p_asset_id,'resource_model_id',p_resource_model_id,
-      'lifecycle_state','registered','serviceability_state','unknown'));
+      'asset_tag',p_asset_tag,'owner_component_id',p_owner_component_id,'location_ref',p_location_ref,
+      'condition_code',p_condition_code,'lifecycle_state','registered','serviceability_state','unknown'));
   INSERT INTO sw_police.resource_asset(
     asset_id,resource_model_id,asset_tag,lifecycle_state,serviceability_state,condition_code,
     owner_component_id,location_ref,acquired_tick,source_ref
