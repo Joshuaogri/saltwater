@@ -51,3 +51,8 @@ The full-scale disposable acceptance now proves the 500-person opening staffing 
 `scripts/migrate_bp08.py` is read-only by default. Production apply requires explicit `--apply`, `--allow-production`, the expected database name, an approval reference and a database-growth ceiling. CI validates the owner chain in disposable PostgreSQL and exercises NPC assignment/release/reassignment while rejecting player-bound identities. No production cohort materialisation is performed by this migration chain.
 
 
+
+
+## BP10 patrol integration prerequisite (0016)
+
+The current production branch has BP08 migrations 0015/0015 installed. BP10's NPC patrol input adapter requires the read-only `sw_police.roster_assignment_attendance_at_tick(bigint)` projection, which reconciles BP08 duty-roster assignments with BP33 verified attendance. Migration `0016_bp08_assignment_attendance_reconciliation.sql` promotes the previously validated source-proposal 0142 into the executable BP08 owner chain. It creates no roster, attendance or personnel records. Apply it before BP10.
