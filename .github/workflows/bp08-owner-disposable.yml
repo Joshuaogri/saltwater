@@ -148,6 +148,8 @@ jobs:
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts
         run: python scripts/migrate_bp08.py --expected-database saltwater_test
+      - name: Verify BP08 roster-assignment attendance reconciliation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
       - name: Verify empty immutable BP08 opening allocation ledger contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_opening_allocation_ledger_contract_acceptance.sql
       - name: Install full BP08 opening-establishment provider contracts and canonical posts
