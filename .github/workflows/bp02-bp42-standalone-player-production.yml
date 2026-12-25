@@ -1,0 +1,175 @@
+name: Approved BP02 and BP42 standalone-player production install
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_install:
+        description: "Explicitly authorize the reviewed BP02 v6 and BP42 v8 production migrations"
+        required: true
+        type: boolean
+        default: false
+      expected_database_bytes:
+        description: "Exact read-only production database size immediately before apply"
+        required: true
+        type: string
+      approval_reference:
+        description: "Exact approval reference for this BP02/BP42 production operation"
+        required: true
+        type: string
+      max_growth_bytes:
+        description: "Maximum total database growth allowed by these changes"
+        required: true
+        type: number
+        default: 1048576
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp02-bp42-standalone-player-production
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: ${{ inputs.confirm_production_install == true && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+    steps:
+      - name: Check out reviewed main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate explicit approval and production credentials
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY is missing"; exit 1; }
+          [[ "$EXPECTED_DATABASE_BYTES" =~ ^[0-9]+$ ]] || { echo "::error::Invalid exact database byte baseline"; exit 1; }
+          [[ "$MAX_GROWTH_BYTES" =~ ^[0-9]+$ ]] || { echo "::error::Invalid growth ceiling"; exit 1; }
+          test "$APPROVAL_REFERENCE" = "APPROVED:BP02-BP42-STANDALONE-PLAYER-2026-12-25" || { echo "::error::Approval reference mismatch"; exit 1; }
+      - name: Attest the exact production Neon branch and direct endpoint
+        run: python scripts/neon_target_guard.py --read-only
+      - name: Read-only preflight of BP02, BP42, player allocation and API role
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          expected=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              c.execute("SET default_transaction_read_only=on")
+              db,size=c.execute("SELECT current_database(),pg_database_size(current_database())").fetchone()
+              assert db=="neondb",db
+              assert size==expected,(size,expected)
+              bp02=c.execute("SELECT count(*),max(version) FROM sw_geo.bp02_schema_migration").fetchone()
+              bp42=c.execute("SELECT count(*),max(version) FROM sw_auth.bp42_schema_migration").fetchone()
+              global_ledger=c.execute("SELECT count(*),max(version) FROM sw_core.schema_migration").fetchone()
+              assert bp02==(5,5),bp02
+              assert bp42==(7,7),bp42
+              assert global_ledger==(12,12),global_ledger
+              approved=c.execute("""SELECT production_seed_approved FROM sw_geo.bp02_release
+                                    WHERE release_id='SW-BP02-OPERATIONAL-GEOGRAPHY-V1'""").fetchone()
+              assert approved==(True,),approved
+              counts=c.execute("""
+                SELECT (SELECT count(*) FROM sw_people.person),
+                       (SELECT count(*) FROM sw_police.personnel),
+                       (SELECT count(*) FROM sw_geo.entity),
+                       (SELECT count(*) FROM sw_geo.version),
+                       (SELECT count(*) FROM sw_names.name_reservation
+                         WHERE entity_type='GEOGRAPHY' AND status='active'),
+                       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                       (SELECT player_present FROM sw_runtime.state WHERE singleton=1)
+              """).fetchone()
+              assert counts==(9500,500,102,102,102,0,False),counts
+              absent=c.execute("""SELECT to_regclass('sw_auth.player_profile') IS NULL,
+                                         to_regclass('sw_auth.oauth_authorization_code') IS NULL,
+                                         (SELECT count(*) FROM sw_auth.principal),
+                                         (SELECT count(*) FROM sw_auth.session),
+                                         (SELECT count(*) FROM sw_auth.permission_grant),
+                                         (SELECT count(*) FROM sw_auth.policy_version)""").fetchone()
+              assert absent==(True,True,0,0,0,0),absent
+              role=c.execute("""
+                SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolbypassrls,rolinherit,
+                       pg_has_role('saltwater_player_api','sw_game_command','MEMBER'),
+                       pg_has_role('saltwater_player_api','sw_auth_owner','MEMBER')
+                FROM pg_roles WHERE rolname='saltwater_player_api'
+              """).fetchone()
+              assert role==(True,False,False,False,False,True,True,False),role
+              print(f"PRE-FLIGHT PASS: {db}; {size} bytes; BP02=5; BP42=7; 9,500 people; 500 police; tick 0; approved graph intact; least-privilege API role ready.")
+          PY
+      - name: Apply BP02 migration 0006 — game-command graph read access
+        run: python scripts/migrate_bp02.py --apply --expected-database neondb --allow-production --through-version 6
+      - name: Apply BP42 migration 0008 — standalone player profile, OAuth codes and minimal player policy
+        run: python scripts/migrate_bp42.py --apply --expected-database neondb --allow-production --approval-reference "$APPROVAL_REFERENCE" --max-growth-bytes "$MAX_GROWTH_BYTES"
+      - name: Verify both domain ledgers and production invariants
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp42.py --apply --expected-database neondb --allow-production --approval-reference "$APPROVAL_REFERENCE" --max-growth-bytes "$MAX_GROWTH_BYTES"
+          python scripts/neon_target_guard.py --read-only
+          python - <<'PY'
+          import os
+          import psycopg
+          baseline=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
+              c.execute("SET default_transaction_read_only=on")
+              size=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              bp02=c.execute("SELECT count(*),max(version) FROM sw_geo.bp02_schema_migration").fetchone()
+              bp42=c.execute("SELECT count(*),max(version) FROM sw_auth.bp42_schema_migration").fetchone()
+              global_ledger=c.execute("SELECT count(*),max(version) FROM sw_core.schema_migration").fetchone()
+              assert bp02==(6,6),bp02
+              assert bp42==(8,8),bp42
+              assert global_ledger==(12,12),global_ledger
+              invariants=c.execute("""
+                SELECT (SELECT count(*) FROM sw_people.person),
+                       (SELECT count(*) FROM sw_police.personnel),
+                       (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                       (SELECT player_present FROM sw_runtime.state WHERE singleton=1),
+                       (SELECT count(*) FROM sw_geo.entity),
+                       (SELECT count(*) FROM sw_geo.version),
+                       (SELECT count(*) FROM sw_names.name_reservation
+                         WHERE entity_type='GEOGRAPHY' AND status='active'),
+                       (SELECT count(*) FROM sw_auth.player_profile),
+                       (SELECT count(*) FROM sw_auth.principal),
+                       (SELECT count(*) FROM sw_auth.session),
+                       (SELECT count(*) FROM sw_auth.permission_grant
+                         WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                           AND principal_kind='player' AND purpose='gameplay' AND effect='allow'),
+                       (SELECT count(*) FROM sw_auth.policy_version
+                         WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND active)
+              """).fetchone()
+              assert invariants==(9500,500,0,False,102,102,102,0,0,0,14,1),invariants
+              grants=c.execute("""
+                SELECT pg_has_role('saltwater_player_api','sw_game_command','MEMBER'),
+                       pg_has_role('saltwater_player_api','sw_auth_owner','MEMBER'),
+                       has_table_privilege('saltwater_player_api','sw_auth.player_profile','SELECT'),
+                       has_table_privilege('saltwater_player_api','sw_auth.oauth_authorization_code','SELECT'),
+                       has_table_privilege('saltwater_player_api','sw_auth.oauth_authorization_code','INSERT'),
+                       has_table_privilege('saltwater_player_api','sw_auth.oauth_authorization_code','UPDATE'),
+                       has_table_privilege('saltwater_player_api','sw_auth.session','SELECT'),
+                       has_table_privilege('saltwater_player_api','sw_auth.session','INSERT'),
+                       has_table_privilege('saltwater_player_api','sw_auth.audit','INSERT'),
+                       has_function_privilege('saltwater_player_api','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE'),
+                       has_function_privilege('saltwater_player_api','sw_auth.matching_permission_grants(uuid,text,text,text,timestamptz)','EXECUTE'),
+                       has_table_privilege('sw_game_command','sw_geo.bp02_segment','SELECT'),
+                       has_table_privilege('sw_game_readonly','sw_geo.bp02_segment','SELECT'),
+                       has_table_privilege('sw_game_command','sw_auth.player_profile','SELECT'),
+                       has_function_privilege('sw_game_command','sw_auth.register_standalone_player(uuid,uuid,text)','EXECUTE')
+              """).fetchone()
+              assert grants==(True,False,True,True,True,True,True,True,True,True,True,True,False,False,False),grants
+              if size<baseline or size-baseline>ceiling:
+                  raise SystemExit(f"Production storage growth outside ceiling: before={baseline}, after={size}, ceiling={ceiling}")
+              print(f"PRODUCTION PASS: BP02=6; BP42=8; global=12; 9,500 people; 500 police; tick=0; no player person/profile yet; all 14 player grants least-privilege; database growth={size-baseline} bytes ({(size-baseline)/1000000:.3f} MB).")
+          PY
