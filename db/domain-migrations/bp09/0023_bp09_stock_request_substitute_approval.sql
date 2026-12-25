@@ -25,6 +25,12 @@ CREATE TABLE sw_police.resource_stock_request_substitute_approval (
  CHECK(requested_stock_item_id<>substitute_stock_item_id)
 );
 
+ALTER TABLE sw_police.resource_stock_request_event
+ DROP CONSTRAINT resource_stock_request_event_event_kind_check;
+ALTER TABLE sw_police.resource_stock_request_event
+ ADD CONSTRAINT resource_stock_request_event_event_kind_check
+ CHECK(event_kind IN ('submitted','approved','reserved','issued','queued','denied','cancelled','released','substitute_approved'));
+
 CREATE FUNCTION sw_police.reject_stock_substitute_approval_mutation()
 RETURNS trigger LANGUAGE plpgsql
 AS $guard$
@@ -112,7 +118,7 @@ BEGIN
  SELECT unit_of_measure INTO STRICT requested_uom FROM sw_police.resource_stock_item
   WHERE stock_item_id=line.stock_item_id;
  SELECT unit_of_measure INTO STRICT substitute_uom FROM sw_police.resource_stock_item
-  WHERE stock_item_id=p_substitute_stock_item_id;
+  WHERE stock_item_id=p_substitute_stock_item_id AND active=true;
  IF requested_uom IS DISTINCT FROM substitute_uom THEN
   RAISE EXCEPTION 'BP09 substitute stock item must use the same unit of measure as the requested item';
  END IF;
