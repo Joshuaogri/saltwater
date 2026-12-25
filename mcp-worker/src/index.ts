@@ -433,7 +433,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }, extra) => {
       if (!extra.authInfo?.scopes?.includes(PRODUCTION_SCOPE)) {
         return {
-          content: [{ type: "text", text: "Production workflow dispatch requires the separate saltwater:production-workflows permission. Re-authorize Saltwater and explicitly grant that permission before dispatching." }],
+          content: [{ type: "text", text: "Production workflow dispatch requires the separate saltwater:production-workflows permission. Re-authorize Saltwater, review the additional permission on the consent screen, and explicitly grant it before dispatching." }],
           isError: true
         };
       }
