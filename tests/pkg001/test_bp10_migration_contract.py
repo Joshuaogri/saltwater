@@ -1,6 +1,7 @@
 from pathlib import Path
 import ast
 import unittest
+import re
 
 ROOT = Path(__file__).resolve().parents[2]
 BP10 = ROOT / "db" / "domain-migrations" / "bp10"
@@ -43,12 +44,20 @@ class BP10MigrationContractTests(unittest.TestCase):
 
     def test_migrations_do_not_seed_operational_records(self):
         sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(BP10.glob("*.sql")))
+        # Runtime function bodies legitimately INSERT their own operational
+        # records when the game runs. Strip those deferred bodies and reject
+        # only migration-time data seeding in top-level SQL/DO blocks.
+        migration_time_sql = re.sub(
+            r"(?is)CREATE\s+(?:OR\s+REPLACE\s+)?FUNCTION\b.*?\bAS\s+(\$[A-Za-z_][A-Za-z0-9_]*\$|\$\$).*?\1\s*;",
+            "",
+            sql,
+        )
         for table in (
             "field_activity", "patrol_beat", "patrol_coverage_plan",
             "patrol_access_node_connector", "bp10_release_gameworld_approval",
             "bp10_access_point_mapping_review", "bp10_access_point_mapping_resolution",
         ):
-            self.assertNotRegex(sql, rf"(?is)INSERT\s+INTO\s+sw_police\.{table}\s*\(")
+            self.assertNotRegex(migration_time_sql, rf"(?is)INSERT\s+INTO\s+sw_police\.{table}\s*\(")
 
     def test_runner_is_guarded_and_read_only_by_default(self):
         runner = (ROOT / "scripts" / "migrate_bp10.py").read_text(encoding="utf-8")
