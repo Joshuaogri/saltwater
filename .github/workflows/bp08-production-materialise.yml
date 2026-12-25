@@ -91,13 +91,15 @@ jobs:
                 "sw_police.bp08_schema_migration":14,
                 "sw_hr.bp33_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":9,
                 "sw_auth.bp42_schema_migration":7,
               }
               for ledger,version in ledgers.items():
                   rows=c.execute(f"SELECT version FROM {ledger} ORDER BY version").fetchall()
                   if rows!=[(n,) for n in range(1,version+1)]:
                       raise SystemExit(f"{ledger} is not installed at {version}/{version}: {rows}")
+              bp37_rows=[r[0] for r in c.execute("SELECT version FROM sw_runtime.bp37_schema_migration ORDER BY version").fetchall()]
+              if bp37_rows not in (list(range(1,10)),list(range(1,11))):
+                  raise SystemExit(f"BP37 ledger must be 9/9 or 10/10 before controlled update: {bp37_rows}")
               bp32_rows=[r[0] for r in c.execute("SELECT version FROM sw_training.bp32_schema_migration ORDER BY version").fetchall()]
               if bp32_rows not in (list(range(1,9)),list(range(1,10))):
                   raise SystemExit(f"BP32 ledger must be 8/8 or 9/9 before controlled update: {bp32_rows}")
@@ -214,8 +216,10 @@ jobs:
                     f"HR={employment}/{policies}, rosters={plans}/{shifts}/{slots}/{assignments}, "
                     f"deployments={deployments}/{deployed_members}/{resources}, approval={os.environ['BP08_APPROVAL_REFERENCE']}")
           PY
-      - name: Install BP32 and BP06 controlled offline NPC qualification writers
+      - name: Install BP37, BP32 and BP06 controlled offline NPC qualification writers
         run: |
+          python scripts/migrate_bp37.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
+          python scripts/migrate_bp37.py --expected-database neondb
           python scripts/migrate_bp32.py --apply --allow-production --expected-database neondb --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 1048576
           python scripts/migrate_bp32.py --expected-database neondb
           python scripts/migrate_bp06.py --apply --allow-production --expected-database neondb --through-version 23 --approval-reference "$BP08_APPROVAL_REFERENCE" --max-growth-bytes 2097152
