@@ -227,12 +227,12 @@ LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_police,sw_core
 AS $bp09_return$
 DECLARE actor text; custody sw_police.resource_asset_custody%ROWTYPE; asset sw_police.resource_asset%ROWTYPE;
-  event_id bigint; attrs jsonb;
+  v_asset_id text; event_id bigint; attrs jsonb;
 BEGIN
-  SELECT custody.asset_id INTO STRICT asset.asset_id
+  SELECT custody.asset_id INTO STRICT v_asset_id
     FROM sw_police.resource_asset_custody custody WHERE custody.custody_id=p_custody_id;
   actor:=sw_police.bp09_authorize_mutation(p_session_id,p_principal_id,p_decision_id,
-    'bp09.resources.manage','resource_asset',asset.asset_id,p_expected_tick);
+    'bp09.resources.manage','resource_asset',v_asset_id,p_expected_tick);
   IF p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 10 AND 1000 THEN
     RAISE EXCEPTION 'BP09 asset return requires a reason';
   END IF;
