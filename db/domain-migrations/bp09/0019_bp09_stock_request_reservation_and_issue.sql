@@ -227,8 +227,8 @@ BEGIN
   p_priority,p_required_tick,p_required_location_ref,p_justification,'open',p_decision_id,
   p_expected_tick,actor,p_source_ref,event_id);
  INSERT INTO sw_police.resource_stock_request_line(
-  request_line_id,request_id,stock_item_id,quantity_requested,source_ref
- ) VALUES(p_request_line_id,p_request_id,p_stock_item_id,p_quantity,p_source_ref||':LINE');
+  request_line_id,request_id,stock_item_id,quantity_requested,line_state,source_ref
+ ) VALUES(p_request_line_id,p_request_id,p_stock_item_id,p_quantity,'open',p_source_ref||':LINE');
  INSERT INTO sw_police.resource_stock_request_event(
   request_id,request_line_id,event_kind,quantity,detail,effective_tick,actor_ref,decision_id,source_ref,source_event_id
  ) VALUES(p_request_id,p_request_line_id,'submitted',p_quantity,p_justification,p_expected_tick,actor,
