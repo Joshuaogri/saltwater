@@ -509,7 +509,7 @@ test("TypeScript command help is catalogue-driven and hides the bingo trigger", 
   assert.match(help,/workspace <id>/);
   assert.match(help,/travel \[start car\|walk/);
   assert.equal(help.includes("bingo"),false);
-  assert.match(help,/resources \\[readiness\\|inventory <unit-id>\\]/);
+  assert.ok(help.includes("resources [readiness|inventory <unit-id>]"));
 });
 
 test("TypeScript player interface handles help, profile, workspace and runtime status", async () => {
