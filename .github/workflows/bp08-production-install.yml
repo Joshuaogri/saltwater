@@ -110,7 +110,7 @@ jobs:
                 "sw_police.bp06_schema_migration":(15,17,18,19,20,21),
                 "sw_police.bp07_schema_migration":(9,10),
                 "sw_core.bp35_schema_migration":(3,),
-                "sw_runtime.bp37_schema_migration":(7,8),
+                "sw_runtime.bp37_schema_migration":(7,8,9),
                 "sw_auth.bp42_schema_migration":(7,),
                 "sw_hr.bp33_schema_migration":(8,10),
                 "sw_police.bp08_schema_migration":(4,14),
@@ -312,7 +312,7 @@ jobs:
                 "sw_police.bp06_schema_migration":21,
                 "sw_police.bp07_schema_migration":10,
                 "sw_core.bp35_schema_migration":3,
-                "sw_runtime.bp37_schema_migration":8,
+                "sw_runtime.bp37_schema_migration":9,
                 "sw_auth.bp42_schema_migration":7,
               }
               for ledger,latest in ledgers.items():
