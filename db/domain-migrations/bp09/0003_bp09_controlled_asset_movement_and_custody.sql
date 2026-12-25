@@ -131,7 +131,8 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
-        AND e.attributes->>'destination_ref'=p_destination_ref AND e.attributes->>'actor_ref'=actor;
+        AND e.attributes->>'destination_ref'=p_destination_ref AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset movement idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
@@ -175,7 +176,9 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=p_asset_id
-        AND e.attributes->>'custody_id'=custody_id AND e.attributes->>'actor_ref'=actor;
+        AND e.attributes->>'custody_id'=custody_id AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'custodian_personnel_id'=p_custodian_personnel_id::text
+        AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset issue idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
@@ -244,7 +247,8 @@ BEGIN
     SELECT e.event_id INTO event_id FROM sw_core.simulation_event e
       WHERE e.idempotency_key=p_idempotency_key AND e.source_ref=p_source_ref
         AND e.world_tick=p_expected_tick AND e.attributes->>'asset_id'=custody.asset_id
-        AND e.attributes->>'custody_id'=p_custody_id AND e.attributes->>'actor_ref'=actor;
+        AND e.attributes->>'custody_id'=p_custody_id AND e.attributes->>'actor_ref'=actor
+        AND e.attributes->>'reason'=p_reason;
     IF event_id IS NULL THEN RAISE EXCEPTION 'BP09 asset return idempotency key conflicts'; END IF;
     RETURN event_id;
   END IF;
