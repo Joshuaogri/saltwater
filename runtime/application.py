@@ -1195,8 +1195,6 @@ def create_postgres_player_application(
 
     bp13_classification.bind_access_policy(simulation_director.game_access_policy)
 
-    bp13_classification.bind_access_policy(simulation_director.game_access_policy)
-
     def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
         simulation_director.game_access_policy.require(
             simulation_director.director_actor,
