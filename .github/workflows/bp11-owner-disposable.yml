@@ -1,0 +1,67 @@
+name: BP11 fresh-schema owner acceptance
+
+on:
+  push:
+    branches:
+      - recovery/bp11-fresh-schema-install
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  bp11-owner-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install focused BP11 test dependencies
+        run: python -m pip install "fastapi>=0.110" "pydantic>=2" "psycopg[binary]>=3.2,<4" "mcp==1.30.0" "pytest>=8"
+      - name: Create upstream owner contracts (no operational data)
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_fresh_schema_owner_fixture.sql
+      - name: Bootstrap BP11 owner role
+        run: python scripts/bootstrap_bp11_owner.py --apply --allow-disposable --expected-database saltwater_test --approval-reference bp11-disposable-role-bootstrap
+      - name: Apply BP03 person-reference grant
+        run: psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0004_bp03_bp11_person_reference_grant.sql
+      - name: Apply BP04 partner-service registry
+        run: psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp04/0040_bp04_interagency_service_registry.sql
+      - name: Apply BP09 communications configuration
+        run: psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp09/0025_bp09_communications_configuration.sql
+      - name: Apply BP37 runtime-state reader grant
+        run: psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0022_bp37_bp11_runtime_state_reader_grant.sql
+      - name: Apply BP10 deployment reader grant
+        run: psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp10/0024_bp10_bp11_deployment_reader_grant.sql
+      - name: Apply BP11 communications migrations
+        run: python scripts/migrate_bp11.py --apply --allow-disposable --expected-database saltwater_test --approval-reference bp11-disposable-owner-acceptance
+      - name: Apply BP10 readiness and sign-off readers
+        run: psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp10/0025_bp10_bp11_readiness_readers.sql
+      - name: Verify cross-blueprint readiness contracts
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
+      - name: Run BP11 runtime and domain unit tests
+        run: pytest -q tests/pkg001/test_bp11_*.py

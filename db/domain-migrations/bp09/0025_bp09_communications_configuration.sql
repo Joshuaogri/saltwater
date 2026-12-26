@@ -2,6 +2,7 @@
 -- Configuration only: actual assets, devices and entitlements remain BP09-owned.
 -- No consoles, channels, recipients or devices are pre-seeded.
 BEGIN;
+SET LOCAL ROLE sw_police_owner;
 
 CREATE TABLE sw_police.bp09_communications_console (
   console_ref text PRIMARY KEY CHECK(length(btrim(console_ref)) BETWEEN 3 AND 200),
@@ -67,4 +68,5 @@ COMMENT ON TABLE sw_police.bp09_communications_recipient IS
 COMMENT ON TABLE sw_police.bp09_communications_fallback IS
  'BP09-owned logical fallback-console mapping inside the single Saltwater communications centre; it does not create a second physical centre or imply readiness without a live fallback console asset and entitlement.';
 
+RESET ROLE;
 COMMIT;
