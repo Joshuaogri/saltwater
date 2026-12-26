@@ -47,6 +47,35 @@ class BP16BP09AssetReservationPostgresTests(unittest.TestCase):
                 "GRANT INSERT,SELECT ON sw_police.bp16_test_snapshot TO sw_game_command"
             )
 
+    def _register_test_asset(self):
+        with connect_as_game_command() as conn:
+            conn.execute(
+                "SELECT sw_police.bp09_register_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    SESSION_ID, PRINCIPAL_ID, "TEST-BP30", 0,
+                    "BP16-TEST-ASSET-02", "TEST-RADIO", "BP16-TEST-ASSET-TAG-02",
+                    "TEST-OWNER-COMPONENT", "SWPS-UNIT-POOL:TEST-UNIT", "good",
+                    "BP16 test asset registration", "BP16:TEST:ASSET:REGISTER",
+                ),
+            )
+            conn.execute(
+                "SELECT sw_police.bp09_change_asset_state(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    SESSION_ID, PRINCIPAL_ID, "TEST-BP30", 0,
+                    "BP16-TEST-ASSET-02", "registered", "serviceable",
+                    "Passed BP16 disposable asset inspection",
+                    "BP16:TEST:ASSET:SERVICEABLE", "BP16-TEST-ASSET-SERVICEABLE",
+                ),
+            )
+            conn.execute(
+                "SELECT sw_police.bp09_allocate_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                (
+                    SESSION_ID, PRINCIPAL_ID, "TEST-BP30", 0,
+                    "BP16-TEST-ALLOCATION-02", "BP16-TEST-ASSET-02", "TEST-UNIT",
+                    "unit_pool", "Allocate BP16 test asset to patrol unit",
+                ),
+            )
+
     def _port(self, investigation, *, fail_save=False):
         class Port:
             def __init__(self):
@@ -143,12 +172,12 @@ class BP16BP09AssetReservationPostgresTests(unittest.TestCase):
             actor_ref="player", tick=0, reason="Create asset-dependent work",
             required_capabilities=("records",),
             required_authorities=("case-read",),
-            required_asset_refs=("TEST-ASSET-01",),
+            required_asset_refs=("BP16-TEST-ASSET-02",),
         )
 
     def _reservation(self, suffix):
         return ({
-            "asset_ref": "TEST-ASSET-01",
+            "asset_ref": "BP16-TEST-ASSET-02",
             "reservation_id": f"BP16-TEST-RES-{suffix}",
             "reserved_for_ref": PERSONNEL_ID,
             "expires_tick": 10,
@@ -186,6 +215,7 @@ class BP16BP09AssetReservationPostgresTests(unittest.TestCase):
             )
 
     def test_bp16_assignment_uses_real_bp09_writer_and_shares_snapshot_transaction(self):
+        self._register_test_asset()
         first_task = "TASK-BP09-ASSET"
         first_port = self._port(self._investigation(first_task))
         first_service = self._service(first_port)
