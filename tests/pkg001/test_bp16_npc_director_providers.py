@@ -44,6 +44,9 @@ class _Cursor:
             self._many = [identity] if identity else []
         elif "FROM sw_governance.bp30_authorised_decision_refs" in sql:
             actor_ref, action, scope_ref, world_tick = params
+            self.connection.last_authority_params = (
+                actor_ref, action, scope_ref, world_tick
+            )
             self._one = self.connection.decisions.get(
                 (actor_ref, action, scope_ref, world_tick)
             )
@@ -69,6 +72,7 @@ class _Connection:
         self.snapshot = snapshot
         self.personnel = personnel or {}
         self.decisions = decisions or {}
+        self.last_authority_params = None
 
     def __enter__(self):
         return self
@@ -196,6 +200,13 @@ class BP16NPCDirectorProviderTests(unittest.TestCase):
             ),
             "BP30:ASSIGNMENT-DECISION",
         )
+        self.assertEqual(
+            connection.last_authority_params,
+            (
+                "npc-director:main", "investigative_task_assignment",
+                "investigation:INV-PROVIDER-ASSIGN", 3,
+            ),
+        )
         proposal = providers.next_assignment(3)
         self.assertIsNotNone(proposal)
         self.assertEqual(proposal["npc_ref"], "npc-director:SWP-00000001")
@@ -246,6 +257,13 @@ class BP16NPCDirectorProviderTests(unittest.TestCase):
                 "INV-PROVIDER-1", 3,
             ),
             "BP30:START-DECISION",
+        )
+        self.assertEqual(
+            connection.last_authority_params,
+            (
+                "npc-director:officer-1", "investigative_task_start",
+                "investigation:INV-PROVIDER-1", 3,
+            ),
         )
         action = providers.next_task_action(3)
         self.assertIsNotNone(action)
