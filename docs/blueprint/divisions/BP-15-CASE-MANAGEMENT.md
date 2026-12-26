@@ -2,7 +2,7 @@
 
 **Saltwater fictional game | One human player | NPC Director controls NPCs**  
 **Status:** COMPLETE — agreed persistent case-ledger and lifecycle scope verified  
-**Neon:** no writes, migrations or uploads
+**Neon:** BP15 core migrations 0001/0002 installed; BP16 chronology migration 0003 deferred until BP16 is installed
 
 ## Purpose
 
@@ -30,7 +30,7 @@ A case reference to an incident or classification is a link only. It does not pr
 
 ## Game implementation
 
-`runtime/bp15_case_management.py` provides immutable in-memory domain records for deterministic previews and unit tests. Durable game records are stored by `db/proposals/0250_bp15_persistent_case_ledger.sql` in `sw_police.case_record` and the append-only `sw_police.case_event` ledger. `runtime/postgres_case_port.py` is the trusted PostgreSQL adapter for registration, reads, state changes, ownership transfer and history. Actors and all timestamps remain game entities and Saltwater simulation ticks.
+`runtime/bp15_case_management.py` provides immutable in-memory domain records for deterministic previews and unit tests. Durable game records are stored by `db/domain-migrations/bp15/0001_bp15_persistent_case_ledger.sql` in `sw_police.case_record` and the append-only `sw_police.case_event` ledger. `runtime/postgres_case_port.py` is the trusted PostgreSQL adapter for registration, reads, state changes, ownership transfer and history. Actors and all timestamps remain game entities and Saltwater simulation ticks.
 
 ## Acceptance coverage
 
@@ -77,7 +77,7 @@ The deterministic case-management metrics helper reports total, open/closed, una
 
 The expanded immutable domain API is in `runtime/bp15_case_management.py`; focused acceptance coverage is in `tests/pkg001/test_bp15_case_management.py`. It adds administrative profile updates, team references, related-case links, BP17 party references, document-version links, supervisory review, referrals, acknowledged handovers, closure controls and deterministic management metrics.
 
-**Persistence implementation:** proposal `db/proposals/0251_bp15_case_administration_persistence.sql` additively extends the existing `sw_police.case_record` with a versioned JSONB administrative snapshot and extends the existing append-only `sw_police.case_event` with immutable administrative snapshots. The atomic `sw_police.update_case_administration` writer enforces optimistic version checks, idempotency, monotonic simulation ticks, bounded payload size, known fields and typed top-level values. Only `sw_game_command` receives execute permission; read-only roles cannot invoke the writer. `runtime/postgres_case_port.py` now saves and reads the snapshots, while `case_administration_payload` serializes the immutable runtime case into the durable format.
+**Persistence implementation:** migration `db/domain-migrations/bp15/0002_bp15_case_administration.sql` additively extends the existing `sw_police.case_record` with a versioned JSONB administrative snapshot and extends the existing append-only `sw_police.case_event` with immutable administrative snapshots. The atomic `sw_police.update_case_administration` writer enforces optimistic version checks, idempotency, monotonic simulation ticks, bounded payload size, known fields and typed top-level values. Only `sw_game_command` receives execute permission; read-only roles cannot invoke the writer. `runtime/postgres_case_port.py` now saves and reads the snapshots, while `case_administration_payload` serializes the immutable runtime case into the durable format.
 
 **Verification:** the expanded BP15 domain and adapter tests passed in the focused fast-feedback case-management job [48281390466](https://github.com/Joshuaogri/saltwater/actions/runs/48281390466) (commit `11859cb0fc28c551af3b49129c637fd3f3ab1cb6`). The full disposable PostgreSQL validation [48281390635](https://github.com/Joshuaogri/saltwater/actions/runs/48281390635) also passed on that same commit. It applied proposals 0250 and 0251 to isolated PostgreSQL 16 and exercised durable administrative snapshot writes, version increment, idempotent replay, persisted field readback, stale-version rejection, append-only event protection and writer/read-only permission boundaries through the BP08/BP15 integration acceptance. The fast-feedback workflow also passed compilation and all 40 jobs. **The additive BP15 administration scope is now CI-verified and durably integrated in the disposable PostgreSQL acceptance environment.** No production Neon migration, write or upload has been performed; the proposal remains unexecuted against production.
 
@@ -94,3 +94,14 @@ The existing BP15 case-owner writer is now connected to the authenticated player
 - The player application registers the handler and the BP41 mailbox recognises the event as **Case owner assigned**. The existing BP42-authorised NPC Director and BP38-backed notification path are reused.
 
 Focused verification passed in [Saltwater fast feedback run 48670061172](https://github.com/Joshuaogri/saltwater/actions/runs/48670061172): compile, BP15 case-management, runtime orchestration, BP41 notifications/reporting and player-interface groups all passed. The separate disposable PostgreSQL workflow also passed [run 48669605280](https://github.com/Joshuaogri/saltwater/actions/runs/48669605280), but it is not evidence that this new BP15 event writer was exercised against PostgreSQL. No live PostgreSQL runtime or BP41 notification write has been exercised. No production Neon migration/write/import or Vercel operation was performed.
+
+
+## Production Neon installation — 2026-12-26
+
+- BP15 migration 0001 `bp15_persistent_case_ledger` is installed in Neon under `sw_police_owner`.
+- BP15 migration 0002 `bp15_case_administration` is installed in Neon under `sw_police_owner`.
+- The BP15 migration ledger records both source SHA-256 checksums. The case tables remain empty; no operational case was seeded.
+- BP35 migration 0005 registers the `CASE_OWNER_ASSIGNED` canonical event type required by the BP15 owner-assignment notification bridge.
+- BP35 migration 0006 makes the existing event-intake function SECURITY DEFINER under `sw_runtime_owner` and grants execute-only access to `sw_game_command`, so the authenticated game API can enqueue owner-assignment notifications without direct event-work table access.
+- BP15 migration 0003 (`bp15_bp16_investigation_chronology`) is deliberately deferred: it references `sw_police.investigation_record`, which belongs to BP16 and is not yet installed in this Neon database. It must be applied after BP16 migration 0001, not fabricated early.
+- Runtime state remains STOPPED, player_present=false, world_tick=0. No cases, case events, simulation events or event-work items were created by installation.
