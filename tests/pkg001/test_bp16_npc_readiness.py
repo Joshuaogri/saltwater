@@ -37,11 +37,12 @@ class BP16NPCReadinessTests(unittest.TestCase):
         return PostgresBP16NPCReadinessReader(lambda: Connection(cursor)), cursor
 
     def test_requires_active_bp06_npc_and_verified_bp08_assigned_roster(self):
-        reader, cursor = self.reader(("active", True, False, True))
+        reader, cursor = self.reader(("active", True, False, "SWPS-UNIT-PATROL"))
         result = require_bp06_bp08_npc_readiness(reader, "PERSONNEL-1", world_tick=44)
         self.assertTrue(result.eligible)
         self.assertEqual(result.personnel_id, "PERSONNEL-1")
         self.assertEqual(result.roster_state, "eligible_for_controlled_assignment_only")
+        self.assertEqual(result.unit_id, "SWPS-UNIT-PATROL")
         self.assertEqual(cursor.params, (44, 44, 44, 44, 44, "PERSONNEL-1", 44))
         # Guard every authoritative predicate used by the SQL readiness decision.
         self.assertIn("p.dossier_state", cursor.query)
@@ -54,7 +55,7 @@ class BP16NPCReadinessTests(unittest.TestCase):
         self.assertIn("ce.effective_from_tick<=%s", cursor.query)
         self.assertIn("ce.effective_to_tick IS NULL", cursor.query)
         self.assertNotIn("sw_player.identity_binding", cursor.query)
-        self.assertNotIn("ce.player_id", cursor.query)
+        self.assertIn("ce.player_id IS NULL", cursor.query)
         self.assertIn("roster_slot_eligibility_at_tick", cursor.query)
         self.assertIn("a.assignment_state='assigned'", cursor.query)
         self.assertIn("a.effective_from_tick<=%s", cursor.query)
@@ -63,7 +64,7 @@ class BP16NPCReadinessTests(unittest.TestCase):
 
 
     def test_missing_bp08_or_bp42_owner_interfaces_fail_closed_before_assignment(self):
-        reader, cursor = self.reader(("active", True, False, True), interfaces=(False, False))
+        reader, cursor = self.reader(("active", True, False, "SWPS-UNIT-PATROL"), interfaces=(False, False))
         with self.assertRaisesRegex(
             BP16NPCReadinessError,
             "missing owner interfaces: BP08 roster eligibility reader, BP42 player-person binding reader, sw_hr.employment, sw_hr.work_rest_policy_version, sw_hr.actual_attendance_reference, sw_hr.leave_decision, sw_hr.leave_cancellation_event",
@@ -74,7 +75,7 @@ class BP16NPCReadinessTests(unittest.TestCase):
 
     def test_missing_bp33_hr_tables_fail_closed_even_when_bp08_and_bp42_readers_exist(self):
         reader, cursor = self.reader(
-            ("active", True, False, True),
+            ("active", True, False, "SWPS-UNIT-PATROL"),
             interfaces=(True, True, False, False, False, False, False),
         )
         with self.assertRaisesRegex(
@@ -86,10 +87,10 @@ class BP16NPCReadinessTests(unittest.TestCase):
 
     def test_rejects_inactive_or_unverified_personnel_and_roster(self):
         for row in (
-            ("suspended", True, False, True),
-            ("active", False, False, True),
-            ("active", True, True, True),
-            ("active", True, False, False),
+            ("suspended", True, False, "SWPS-UNIT-PATROL"),
+            ("active", False, False, "SWPS-UNIT-PATROL"),
+            ("active", True, True, "SWPS-UNIT-PATROL"),
+            ("active", True, False, None),
         ):
             with self.subTest(row=row):
                 reader, _ = self.reader(row)
@@ -105,7 +106,7 @@ class BP16NPCReadinessTests(unittest.TestCase):
             require_bp06_bp08_npc_readiness(broken, "PERSONNEL-1", world_tick=44)
 
     def test_invalid_tick_or_personnel_reference_rejected_before_query(self):
-        reader, _ = self.reader(("active", True, False, True))
+        reader, _ = self.reader(("active", True, False, "SWPS-UNIT-PATROL"))
         with self.assertRaises(ValueError):
             reader.read("PERSONNEL-1", world_tick=-1)
         with self.assertRaises(ValueError):
