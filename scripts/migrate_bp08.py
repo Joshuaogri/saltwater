@@ -59,6 +59,8 @@ def prerequisites(conn):
       "BP33 employment/leave/attendance/work-rest":conn.execute("SELECT to_regclass('sw_hr.employment') IS NOT NULL AND to_regclass('sw_hr.leave_decision') IS NOT NULL AND to_regclass('sw_hr.leave_cancellation_event') IS NOT NULL AND to_regclass('sw_hr.actual_attendance_reference') IS NOT NULL AND to_regclass('sw_hr.work_rest_policy_version') IS NOT NULL").fetchone()[0],
       "BP33 availability and leave readers":conn.execute("SELECT to_regprocedure('sw_hr.employment_availability_at_tick(bigint)') IS NOT NULL AND to_regprocedure('sw_hr.approved_leave_at_tick(bigint)') IS NOT NULL").fetchone()[0],
       "BP35 simulation event ledger":conn.execute("SELECT to_regclass('sw_core.event_type') IS NOT NULL AND to_regclass('sw_core.simulation_event') IS NOT NULL").fetchone()[0],
+      "BP35 deployment-resource event type":conn.execute("SELECT EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='UNIT_DEPLOYMENT_RESOURCE_ASSIGNED')").fetchone()[0],
+      "BP09 resource inventory":conn.execute("SELECT to_regclass('sw_police.resource_asset') IS NOT NULL AND to_regclass('sw_police.resource_model') IS NOT NULL AND to_regclass('sw_police.resource_allocation') IS NOT NULL").fetchone()[0],
       "BP37 runtime state":conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0],
        "BP02 accepted geography resolver":conn.execute("SELECT to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NOT NULL AND has_schema_privilege(%s,'sw_geo','USAGE') AND has_function_privilege(%s,'sw_geo.resolve_bp02_location_record(text)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
        "BP37 temporal configuration reader":conn.execute("SELECT to_regprocedure('sw_runtime.get_active_temporal_configuration()') IS NOT NULL AND has_function_privilege(%s,'sw_runtime.get_active_temporal_configuration()','EXECUTE')",(OWNER,)).fetchone()[0],
@@ -87,9 +89,9 @@ def verify(conn,items):
         if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
             raise RuntimeError(f"BP08 migration checksum/identity mismatch at {version:04d}")
     if len(rows)==len(items):
-        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement","sw_police.unit_capability_qualification_requirement","sw_police.unit_capability_qualification_readiness","sw_police.opening_personnel_allocation","sw_police.unit_resource_readiness"]
+        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement","sw_police.unit_capability_qualification_requirement","sw_police.unit_capability_qualification_readiness","sw_police.opening_personnel_allocation","sw_police.unit_resource_readiness","sw_police.unit_deployment_resource","sw_police.unit_deployment_resource_event"]
         missing=[o for o in objects if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(o,)).fetchone()[0]]
-        funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)","sw_police.guard_unit_capability_qualification_requirement()","sw_police.reject_unit_capability_requirement_mutation()","sw_police.unit_roster_at_tick(uuid,text,bigint)","sw_police.bp08_command_authority_matches_unit(text,text,text,bigint)","sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)","sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)","sw_police.create_bp08_opening_roster_plan(text,uuid,text,text,integer,text,text)","sw_police.record_unit_resource_readiness(text,text,text,text,text,bigint,text,text)"]
+        funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)","sw_police.guard_unit_capability_qualification_requirement()","sw_police.reject_unit_capability_requirement_mutation()","sw_police.unit_roster_at_tick(uuid,text,bigint)","sw_police.bp08_command_authority_matches_unit(text,text,text,bigint)","sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)","sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)","sw_police.create_bp08_opening_roster_plan(text,uuid,text,text,integer,text,text)","sw_police.record_unit_resource_readiness(text,text,text,text,text,bigint,text,text)","sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,integer,text,text,text,text,bigint)","sw_police.transition_unit_deployment(uuid,text,text,text,text,text,text,text,bigint)","sw_police.assign_unit_deployment_vehicle(uuid,text,text,text,text,text,text,text,bigint)","sw_police.release_deployment_vehicles_on_terminal_event()","sw_police.reject_deployment_resource_event_mutation()"]
         missing += [f for f in funcs if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL",(f,)).fetchone()[0]]
         if missing: raise RuntimeError("BP08 installed objects missing: "+"; ".join(missing))
         deployment_acl=conn.execute("""SELECT
@@ -101,6 +103,22 @@ def verify(conn,items):
           has_table_privilege('sw_game_command','sw_police.unit_deployment','UPDATE')
         """).fetchone()
         if deployment_acl!=(True,True,False,False,False,False): raise RuntimeError(f"BP08 deployment-writer ACL mismatch: {deployment_acl}")
+        incident_dispatch_acl=conn.execute("""SELECT
+          has_function_privilege('sw_game_command','sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,integer,text,text,text,text,bigint)','EXECUTE'),
+          has_function_privilege('sw_game_readonly','sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,integer,text,text,text,text,bigint)','EXECUTE'),
+          has_function_privilege('sw_game_command','sw_police.transition_unit_deployment(uuid,text,text,text,text,text,text,text,bigint)','EXECUTE'),
+          has_function_privilege('sw_game_readonly','sw_police.transition_unit_deployment(uuid,text,text,text,text,text,text,text,bigint)','EXECUTE'),
+          has_function_privilege('sw_game_command','sw_police.assign_unit_deployment_vehicle(uuid,text,text,text,text,text,text,text,bigint)','EXECUTE'),
+          has_function_privilege('sw_game_readonly','sw_police.assign_unit_deployment_vehicle(uuid,text,text,text,text,text,text,text,bigint)','EXECUTE'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource','SELECT'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource','INSERT'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','SELECT'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','INSERT')
+        """).fetchone()
+        if incident_dispatch_acl!=(True,False,True,False,True,False,True,False,True,False):
+            raise RuntimeError(f"BP08 incident-dispatch ACL mismatch: {incident_dispatch_acl}")
+        task_capability=conn.execute("SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='sw_police' AND table_name='unit_deployment' AND column_name='task_capability_code')").fetchone()[0]
+        if not task_capability: raise RuntimeError("BP08 unit deployment task capability column is missing")
         opening_roster_acl=conn.execute("""SELECT
           has_function_privilege('sw_game_command','sw_police.create_bp08_opening_roster_plan(text,uuid,text,text,integer,text,text)','EXECUTE'),
           has_function_privilege('sw_game_readonly','sw_police.create_bp08_opening_roster_plan(text,uuid,text,text,integer,text,text)','EXECUTE'),
@@ -171,10 +189,12 @@ def verify(conn,items):
                  (SELECT count(*) FROM sw_police.duty_roster_assignment),
                  (SELECT count(*) FROM sw_police.duty_roster_plan_event),
                  (SELECT count(*) FROM sw_police.opening_personnel_allocation),
-                 (SELECT count(*) FROM sw_police.unit_resource_readiness)
+                 (SELECT count(*) FROM sw_police.unit_resource_readiness),
+                 (SELECT count(*) FROM sw_police.unit_deployment_resource),
+                 (SELECT count(*) FROM sw_police.unit_deployment_resource_event)
         """).fetchone()
-        empty_opening=(0,0,0,0,0,0,0,0,0)
-        completed_opening=(384,14,14,14,25,384,42,500,5)
+        empty_opening=(0,0,0,0,0,0,0,0,0,0,0)
+        completed_opening=(384,14,14,14,25,384,42,500,5,0,0)
         if operational_counts not in (empty_opening,completed_opening):
             raise RuntimeError(
               "BP08 operational records must be either wholly unmaterialised or match "
@@ -192,6 +212,12 @@ def verify(conn,items):
           WHERE n.nspname='sw_police' AND c.relname='unit_resource_readiness'
         """).fetchone()[0]
         if resource_owner!=OWNER: raise RuntimeError(f"BP08 resource-readiness owner mismatch: {resource_owner}")
+        dispatch_resource_owner=conn.execute("""
+          SELECT pg_get_userbyid(c.relowner) FROM pg_class c
+          JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE n.nspname='sw_police' AND c.relname='unit_deployment_resource'
+        """).fetchone()[0]
+        if dispatch_resource_owner!=OWNER: raise RuntimeError(f"BP08 deployment-resource owner mismatch: {dispatch_resource_owner}")
     print(f"BP08 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
