@@ -41,3 +41,7 @@ The BP31 downstream view is evidence for BP07 eligibility review; it does not
 by itself impose a promotion ban or determine career consequences. BP07 must
 apply its own BP30/BP42 decision and permission gates. Synthetic test matters
 are created only in disposable PostgreSQL and never copied to production.
+
+## Production Neon installation — 2026-12-26
+
+**Installed and independently verified in production Neon:** BP31 migrations 0001/0002 are recorded in `sw_professional_standards.bp31_schema_migration` (2/2). The schema and its four owner tables plus downstream finding-reference view are owned by `sw_professional_standards_owner`. The four game-command writer functions are executable by `sw_game_command`; direct matter-table reads remain denied to both game roles; `sw_game_readonly` and `sw_police_career_owner` receive only the downstream finding-reference view. Migration checksums match the current `main` SQL files. No matters, allegations, investigator assignments or findings were seeded (all counts zero). Database size increased from 156,131,328 to 156,532,736 bytes (401,408 bytes, approximately 0.38 MiB), below the runner's 2 MiB growth ceiling.
