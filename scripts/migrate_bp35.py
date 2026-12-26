@@ -73,6 +73,13 @@ def verify(conn,items):
             ):
                 if not conn.execute("SELECT to_regprocedure(%s)",(signature,)).fetchone()[0]:
                     raise RuntimeError("BP35 event-work function missing: "+signature)
+    if len(rows)>=7:
+        if not conn.execute(
+            "SELECT EXISTS(SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema='sw_core' AND table_name='simulation_event' "
+            "AND column_name='subject_ref' AND data_type='text')"
+        ).fetchone()[0]:
+            raise RuntimeError("BP35 canonical text subject_ref column is missing")
     print(f"BP35 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
