@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-11 of the fixed 44-division structure  
-**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** COMPLETE FOR ACCEPTED PLAYABLE SCOPE | **Test:** PASS (disposable PostgreSQL + fast feedback) | **Verification:** COM-001–COM-120 OWNER-BOUNDARY REGISTER AND DIRECT BP-11 SOURCE MAPPINGS CLOSED; whole-blueprint semantic audit remains a separate project-wide activity
+**Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** COMPLETE FOR ACCEPTED DATABASE SCOPE | **Test:** PASS (fresh-schema disposable PostgreSQL owner acceptance + focused runtime tests) | **Verification:** BP11 17/17 SHA-256 migrations installed in production Neon; owner, ACL, empty-table and cross-blueprint checks passed; COM-001–COM-120 direct source mappings closed. BP12 incident-master and BP38/BP39 retention interfaces remain explicitly gated; whole-blueprint semantic audit remains a separate project-wide activity.
 
 ## 1. Purpose
 
