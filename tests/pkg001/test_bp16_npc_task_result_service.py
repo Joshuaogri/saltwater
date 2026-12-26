@@ -2,6 +2,7 @@ import unittest
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock
+from uuid import UUID
 
 from runtime.bp16_investigation import (
     create_investigation, add_task, update_task, investigation_snapshot,
@@ -44,15 +45,20 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.port.save.return_value = {"record_version": 10, "replayed": False}
         self.readiness = Mock()
         self.readiness.read.return_value = SimpleNamespace(
-            eligible=True, world_tick=5,
+            eligible=True, world_tick=5, personnel_state="active",
+            npc_career_active=True, player_bound=False,
+            roster_state="eligible_for_controlled_assignment_only",
+            unit_id="TEST-UNIT",
         )
         self.authority = Mock()
         self.context = lambda *args: {
-            "personnel_id": "PERS-1",
+            "personnel_id": "00000000-0000-4000-8000-000000000101",
             "capabilities": ("records",),
             "authorities": ("case-read",),
             "known_source_refs": ("BP19:STATEMENT-1",),
             "simulation_paused": False,
+            "bp09_session_id": "00000000-0000-4000-8000-000000000001",
+            "bp09_principal_id": "00000000-0000-4000-8000-000000000002",
         }
         self.access = GameAccessPolicy(
             (GameGrant(GameActorKind.NPC_DIRECTOR, "write",
@@ -69,7 +75,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
 
     def submit(self, **overrides):
         args = {
-            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "npc_ref": "npc-director:one", "personnel_id": "00000000-0000-4000-8000-000000000101",
             "authority_ref": "AUTH:INVESTIGATIVE-RESULT", "world_tick": 5,
             "result_category": "NO_HIT",
             "result_summary": "No matching record located.",
@@ -90,7 +96,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.port.get_versioned.return_value = (assigned, 9)
         result = self.service.start_task(
             "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
-            personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
+            personnel_id="00000000-0000-4000-8000-000000000101", authority_ref="AUTH:INVESTIGATIVE-START",
             world_tick=5, reason="NPC began assigned task", event_id="EV-START-DB",
             idempotency_key="bp16-start-001", simulation_paused=False,
         )
@@ -120,14 +126,15 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         connection = MagicMock()
         cursor = connection.cursor.return_value.__enter__.return_value
         cursor.fetchall.return_value = [(
-            "RES-CAMERA-01", "ASSET-CAMERA-01", "TASK-RESULT", "PERS-1",
-            "active", 5, 20,
+            "RES-CAMERA-01", "ASSET-CAMERA-01", "TEST-UNIT",
+            UUID("00000000-0000-4000-8000-000000000101"),
+            "reserved", 5, 20, "BP16:INV-RESULT:TASK-RESULT",
         )]
         self.port.transaction.return_value = nullcontext(connection)
         self.port.save_in_transaction.return_value = {"record_version": 10, "replayed": False}
         result = self.service.start_task(
             "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
-            personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
+            personnel_id="00000000-0000-4000-8000-000000000101", authority_ref="AUTH:INVESTIGATIVE-START",
             world_tick=5, reason="NPC began assigned task", event_id="EV-START-ASSET",
             idempotency_key="bp16-start-asset-001", simulation_paused=False,
         )
@@ -155,15 +162,16 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         connection = MagicMock()
         cursor = connection.cursor.return_value.__enter__.return_value
         cursor.fetchall.return_value = [(
-            "RES-CAMERA-01", "ASSET-CAMERA-01", "TASK-RESULT", "OTHER-PERSON",
-            "active", 1, 5,
+            "RES-CAMERA-01", "ASSET-CAMERA-01", "TEST-UNIT",
+            UUID("00000000-0000-4000-8000-000000000102"),
+            "reserved", 1, 5, "BP16:INV-RESULT:TASK-RESULT",
         )]
         self.port.transaction.return_value = nullcontext(connection)
         self.port.save_in_transaction.return_value = {"record_version": 10, "replayed": False}
         with self.assertRaises(BP16NPCTaskResultError):
             self.service.start_task(
                 "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
-                personnel_id="PERS-1", authority_ref="AUTH:INVESTIGATIVE-START",
+                personnel_id="00000000-0000-4000-8000-000000000101", authority_ref="AUTH:INVESTIGATIVE-START",
                 world_tick=5, reason="NPC began assigned task", event_id="EV-START-ASSET-DENY",
                 idempotency_key="bp16-start-asset-deny-001", simulation_paused=False,
             )
@@ -177,7 +185,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         assigned = replace(self.inv, tasks=(assigned_task,))
         self.port.get_versioned.return_value = (assigned, 9)
         args = {
-            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "npc_ref": "npc-director:one", "personnel_id": "00000000-0000-4000-8000-000000000101",
             "authority_ref": "AUTH:INVESTIGATIVE-START", "world_tick": 5,
             "reason": "NPC began assigned task", "event_id": "EV-START-DB",
             "idempotency_key": "bp16-start-001", "simulation_paused": False,
@@ -199,7 +207,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
 
     def test_result_replay_returns_prior_success_without_duplicate_event(self):
         args = {
-            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "npc_ref": "npc-director:one", "personnel_id": "00000000-0000-4000-8000-000000000101",
             "authority_ref": "AUTH:INVESTIGATIVE-RESULT", "world_tick": 5,
             "result_category": "NO_HIT",
             "result_summary": "No matching record located.",
@@ -232,7 +240,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         assigned = replace(self.inv, tasks=(assigned_task,))
         self.port.get_versioned.return_value = (assigned, 9)
         args = {
-            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "npc_ref": "npc-director:one", "personnel_id": "00000000-0000-4000-8000-000000000101",
             "authority_ref": "AUTH:INVESTIGATIVE-START", "world_tick": 5,
             "reason": "Original start reason", "event_id": "EV-START-DB",
             "idempotency_key": "bp16-start-conflict", "simulation_paused": False,
@@ -265,6 +273,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         changes = ({
             "asset_ref": "ASSET-CAMERA-01", "reservation_id": "RES-CAMERA-01",
             "action": "release", "authority_ref": "AUTH:ASSET-RELEASE",
+            "bp09_decision_id": "TEST-BP30",
             "reason": "Release unused scene camera after task",
             "source_ref": "BP16:RELEASE-CAMERA-01",
             "idempotency_key": "release-camera-0001",
@@ -272,11 +281,17 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         result = self.submit(reservation_changes=changes)
         self.assertEqual(result["record_version"], 10)
         self.assertEqual(cursor.execute.call_count, 1)
-        self.assertIn("change_resource_asset_reservation", cursor.execute.call_args.args[0])
+        self.assertIn("bp09_complete_asset_reservation", cursor.execute.call_args.args[0])
+        params = cursor.execute.call_args.args[1]
+        self.assertEqual(params[0], UUID("00000000-0000-4000-8000-000000000001"))
+        self.assertEqual(params[1], UUID("00000000-0000-4000-8000-000000000002"))
+        self.assertEqual(params[2], "TEST-BP30")
+        self.assertEqual(params[3:6], (5, "RES-CAMERA-01", "cancelled"))
         saved = self.port.save_in_transaction.call_args.args[1]
         self.assertEqual(saved.tasks[0].asset_reservation_changes, (
             ("ASSET-CAMERA-01", "RES-CAMERA-01", "release", "AUTH:ASSET-RELEASE",
-             "Release unused scene camera after task", "BP16:RELEASE-CAMERA-01", "release-camera-0001"),
+             "TEST-BP30", "Release unused scene camera after task",
+             "BP16:RELEASE-CAMERA-01", "release-camera-0001"),
         ))
         self.assertEqual(self.authority.require_authority.call_count, 2)
 
@@ -314,7 +329,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.assertEqual(result["record_version"], 10)
         self.assertEqual(result["result_category"], "NO_HIT")
         self.authority.require_authority.assert_called_once()
-        self.readiness.read.assert_called_once_with("PERS-1", world_tick=5)
+        self.readiness.read.assert_called_once_with("00000000-0000-4000-8000-000000000101", world_tick=5)
         self.port.save.assert_called_once()
         changed = self.port.save.call_args.args[0]
         self.assertEqual(changed.tasks[0].status, "COMPLETED")
@@ -329,7 +344,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             service.record_result(
                 "INV-RESULT", "TASK-RESULT",
-                npc_ref="npc-director:one", personnel_id="PERS-1",
+                npc_ref="npc-director:one", personnel_id="00000000-0000-4000-8000-000000000101",
                 authority_ref="AUTH", world_tick=5, result_category="NO_HIT",
                 result_summary="No result", result_source_refs=(),
                 reason="Denied", event_id="EV-DENY",
@@ -360,7 +375,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             service.record_result(
                 "INV-RESULT", "TASK-RESULT", npc_ref="npc-director:one",
-                personnel_id="PERS-1", authority_ref="AUTH", world_tick=5,
+                personnel_id="00000000-0000-4000-8000-000000000101", authority_ref="AUTH", world_tick=5,
                 result_category="NO_HIT", result_summary="No result",
                 result_source_refs=("BP19:STATEMENT-1",), reason="Denied source",
                 event_id="EV-DENY-SOURCE", idempotency_key="bp16-deny-source",
