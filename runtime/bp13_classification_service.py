@@ -146,9 +146,9 @@ class PostgresBP13ClassificationService:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        """SELECT (sw_crime.record_classification(
+                        """SELECT * FROM sw_crime.record_classification(
                             %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
-                        )).*""",
+                        )""",
                         (decision_ref, source_type, source_ref, incident_id,
                          category_code, family_code, status, actor_ref, reason,
                          effective_tick, supersedes_decision_ref),
