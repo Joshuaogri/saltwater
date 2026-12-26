@@ -797,6 +797,7 @@ if __name__ == "__main__":
     unittest.main()
 
     def test_npc_task_reassignment_persists_one_current_owner_and_full_history(self):
+        """C09: the durable record has one current owner and preserves every transfer."""
         from runtime.bp16_investigation import update_task
 
         def connect():
