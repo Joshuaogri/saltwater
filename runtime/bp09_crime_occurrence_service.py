@@ -11,7 +11,9 @@ from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
 from runtime.crime_occurrence import CrimeOccurrence
-from runtime.crime_occurrence_persistence import build_crime_persistence_payload
+from runtime.crime_occurrence_persistence import (
+    build_crime_persistence_payload, build_expanded_crime_persistence_payload,
+)
 
 
 class CrimeOccurrencePersistenceServiceError(RuntimeError):
@@ -50,19 +52,29 @@ class PostgresCrimeOccurrencePersistenceService:
         as_of_tick: int | None = None,
     ) -> PersistedCrimeOccurrence:
         """Persist one occurrence and return only its safe player projection."""
-        payload = build_crime_persistence_payload(
-            occurrence,
-            person_id_map=person_id_map,
-            location_identity=location_identity,
+        from runtime.bp14_occurrence_expansion import (
+            ExpandedCrimeOccurrence, expanded_player_occurrence_view,
+        )
+        expanded = occurrence if isinstance(occurrence, ExpandedCrimeOccurrence) else None
+        base_occurrence = expanded.occurrence if expanded is not None else occurrence
+        payload = (
+            build_expanded_crime_persistence_payload(
+                expanded, person_id_map=person_id_map,
+                location_identity=location_identity,
+            )
+            if expanded is not None else build_crime_persistence_payload(
+                base_occurrence, person_id_map=person_id_map,
+                location_identity=location_identity,
+            )
         )
         # Never trust a caller-supplied projection tick: the in-memory occurrence
         # contains future facts, so the simulation clock is the read boundary.
         current_tick = self._current_tick()
-        if type(current_tick) is not int or current_tick < occurrence.occurred_tick:
+        if type(current_tick) is not int or current_tick < base_occurrence.occurred_tick:
             raise ValueError("trusted simulation clock is invalid for this occurrence")
         if as_of_tick is None:
             as_of_tick = current_tick
-        if (type(as_of_tick) is not int or as_of_tick < occurrence.occurred_tick
+        if (type(as_of_tick) is not int or as_of_tick < base_occurrence.occurred_tick
                 or as_of_tick > current_tick):
             raise ValueError("player projection tick must be between occurrence and current simulation time")
 
@@ -84,7 +96,10 @@ class PostgresCrimeOccurrencePersistenceService:
                         raise ValueError("BP09 writer returned an invalid incident identity")
                     incident_id = row[0]
                 conn.commit()
-            player_brief = occurrence.player_brief(as_of_tick)
+            player_brief = (
+                expanded_player_occurrence_view(expanded, current_tick=as_of_tick)
+                if expanded is not None else base_occurrence.player_brief(as_of_tick)
+            )
             # Public identity references must use canonical BP03 person IDs,
             # never the generator's temporary source identifiers.
             player_brief["affected_person_ids"] = tuple(
