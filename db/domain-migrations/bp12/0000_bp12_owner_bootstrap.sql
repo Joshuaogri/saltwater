@@ -7,6 +7,7 @@ BEGIN
   END IF;
 END
 $bp12$;
+GRANT sw_incident_owner TO CURRENT_USER;
 CREATE SCHEMA IF NOT EXISTS sw_incident AUTHORIZATION sw_incident_owner;
 ALTER SCHEMA sw_incident OWNER TO sw_incident_owner;
 CREATE TABLE IF NOT EXISTS sw_incident.bp12_schema_migration (
