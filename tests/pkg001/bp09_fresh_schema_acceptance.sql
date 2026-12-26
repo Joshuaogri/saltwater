@@ -915,6 +915,12 @@ BEGIN
     RAISE EXCEPTION 'BP09 game-role least-privilege boundary is incorrect';
   END IF;
   IF NOT has_function_privilege('sw_game_command',
+    'sw_police.bp09_read_asset_reservations(text[])','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+    'sw_police.bp09_read_asset_reservations(text[])','EXECUTE') THEN
+    RAISE EXCEPTION 'BP09 reservation read-lock function grant is incorrect';
+  END IF;
+  IF NOT has_function_privilege('sw_game_command',
     'sw_police.bp09_register_asset(uuid,uuid,text,bigint,text,text,text,text,text,text,text,text)','EXECUTE')
      OR NOT has_function_privilege('sw_game_command',
     'sw_police.bp09_release_allocation(uuid,uuid,text,bigint,text,text,text,text)','EXECUTE') THEN
