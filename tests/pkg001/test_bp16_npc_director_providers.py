@@ -10,6 +10,8 @@ from runtime.bp16_investigation import (
     update_task,
 )
 from runtime.bp16_npc_director_providers import PostgresBP16NPCDirectorProviders
+from runtime.bp16_player_service import player_investigation_access_policy
+from runtime.bp42_game_access import GameActor, GameActorKind
 
 
 class _Cursor:
@@ -41,7 +43,7 @@ class _Cursor:
             identity = self.connection.personnel.get((service_number, world_tick))
             self._many = [identity] if identity else []
         elif "FROM sw_governance.bp30_authorised_decision_refs" in sql:
-            actor_ref, action, _scope_kind, scope_ref, world_tick = params
+            actor_ref, action, scope_ref, world_tick = params
             self._one = self.connection.decisions.get(
                 (actor_ref, action, scope_ref, world_tick)
             )
@@ -275,6 +277,23 @@ class BP16NPCDirectorProviderTests(unittest.TestCase):
                 asset_task, member, assigned=False
             )
         )
+
+    def test_bp42_policy_allows_only_the_explicit_npc_investigation_write_purposes(self):
+        policy = player_investigation_access_policy()
+        actor = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+        for purpose in (
+            "npc_task_assignment",
+            "assign_investigative_task",
+            "start_npc_task",
+            "record_npc_task_result",
+        ):
+            self.assertTrue(
+                policy.require(
+                    actor, action="write",
+                    resource="investigation:INV-POLICY-1",
+                    purpose=purpose,
+                )
+            )
 
     def test_team_membership_is_effective_dated_and_explicit(self):
         inv = self._investigation(task_status="ASSIGNED")
