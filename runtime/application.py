@@ -1072,9 +1072,6 @@ def create_postgres_player_application(
     scheduler.register_owner_handler("police_chief_renewal", chief_renewal_appointment_handler)
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.register_owner_handler("police_chief_succession", ChiefSuccessionCycleScheduleHandler(chief_selection_cycle))
-    bp13_classification = PostgresBP13ClassificationService(
-        connect, simulation_director.game_access_policy
-    )
     event_engine = (
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
@@ -1091,11 +1088,6 @@ def create_postgres_player_application(
         event_engine.register(
             bp10_field_activity_handover_handler_spec(
                 PostgresFieldActivityHandoverReader(connect)
-            )
-        )
-        event_engine.register(
-            bp12_incident_created_handler_spec(
-                PostgresIncidentCreatedReader(connect), bp13_classification
             )
         )
         event_engine.register(
@@ -1194,6 +1186,16 @@ def create_postgres_player_application(
         ),
     )
     simulation_director_holder["director"] = simulation_director
+
+    bp13_classification = PostgresBP13ClassificationService(
+        connect, simulation_director.game_access_policy
+    )
+    if event_engine is not None:
+        event_engine.register(
+            bp12_incident_created_handler_spec(
+                PostgresIncidentCreatedReader(connect), bp13_classification
+            )
+        )
 
     def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
         simulation_director.game_access_policy.require(
