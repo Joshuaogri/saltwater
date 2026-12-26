@@ -81,7 +81,7 @@ def require_prerequisites(conn):
         "sw_police.unit_profile",
         "sw_police.unit_membership",
         "sw_police.career_episode",
-        "sw_police.career_current_rank",
+        "sw_police.career_rank_assignment",
         "sw_police.rank_definition",
         "sw_police.unit_deployment_member",
         "sw_police.field_activity",
