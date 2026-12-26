@@ -31,6 +31,7 @@ GRANT EXECUTE ON FUNCTION sw_comms.bp11_interagency_service_available(text,bigin
 -- The BP10-owned sign-off/readiness functions are SECURITY DEFINER under
 -- sw_police_owner. Grant only the exact communications rows those functions read.
 GRANT USAGE ON SCHEMA sw_comms TO sw_police_owner;
+GRANT SELECT ON sw_comms.bp11_schema_migration TO sw_police_owner;
 -- Column-level reads only: no caller narratives, message bodies or unrelated PII.
 GRANT SELECT (contact_id,current_state,actor_ref)
  ON sw_comms.contact TO sw_police_owner;
