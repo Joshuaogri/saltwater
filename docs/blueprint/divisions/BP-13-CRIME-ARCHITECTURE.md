@@ -63,9 +63,9 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
 - `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
-- `runtime/bp13_classification_service.py`: BP42-authorised player/NPC Director adapter, BP12 incident linkage, durable append-only decisions, optional family selection and hidden-truth source rejection.
+- `runtime/bp13_classification_service.py`: BP42-authorised player/NPC Director adapter, BP12 incident linkage through a narrow BP13-owned source view, durable append-only decisions, optional family selection and hidden-truth source rejection.
 - `runtime/bp12_incident_created_handler.py`: on canonical incident-created event, the NPC Director records an initial provisional BP13 classification using only the explicit BP12 category code; unknown codes remain unclassified. The handler is idempotent and never reads report narrative or BP14 hidden truth.
-- `db/domain-migrations/bp13/`: four owner-scoped production migrations, including the 29/8/196 catalogue, immutable decision chain, family-level decisions, history views and database-level hidden-truth firewall.
+- `db/domain-migrations/bp13/`: five owner-scoped production migrations, including the 29/8/196 catalogue, immutable decision chain, family-level decisions, history views and database-level hidden-truth firewall.
 - `api/server.py`: authenticated player catalogue, incident classification history and classification-decision endpoints.
 - `tests/pkg001/test_bp13_classification_service.py`: durable service access, player/NPC attribution, family validation and hidden-truth rejection tests.
 - `data/crime/bp13_classification_acceptance_100_v1.json`: deterministic 100-case acceptance fixture covering all 29 crime categories, all 8 non-crime categories and 2 unclassified outcomes.
