@@ -14,8 +14,9 @@ BP13 owns the Saltwater crime/non-crime classification catalogue and classificat
 | 2 | `0002_bp13_classification_decisions.sql` | Append-only decisions, reclassification chain, history/current views and controlled writer |
 | 3 | `0003_bp13_owner_security_grants.sql` | Object ownership, default-deny direct DML and command/read grants |
 | 4 | `0004_bp13_family_and_hidden_truth_firewall.sql` | Persist optional gameplay family and enforce BP14 hidden-truth exclusion in the database |
+| 5 | `0005_bp13_incident_source_projection.sql` | Expose only the BP12 incident identity, category and created tick needed by the BP13 event adapter |
 
-All four migrations are installed in production with SHA-256 source checksums. The ledger is contiguous 4/4.
+All five migrations are installed in production with SHA-256 source checksums. The ledger is contiguous 5/5.
 
 ## Installed catalogue
 
@@ -48,4 +49,4 @@ The player API verifies the signed-in player principal and active game tick. The
 
 The production acceptance test used a transaction-local DO block to create a temporary root decision, a successor/reclassification, a non-crime result and an unclassified result; it checked the current/history views and immutable update rejection, then rolled the entire test back. A subsequent read confirmed zero test decisions remain.
 
-The BP13 code changes add a persistent Postgres service, trusted application composition, automatic BP12 incident-created NPC classification, and authenticated player API routes. CI and the hosted API still need to be run/activated before claiming a fully live end-to-end player workflow. No Vercel or Render build/deploy was performed. No simulation time was advanced.
+The BP13 code changes add a persistent Postgres service, trusted application composition, automatic BP12 incident-created NPC classification, and authenticated player API routes. A BP13-owned read-only projection grants the game command role access only to the BP12 incident ID, reference, event ID, category code and created tick; it does not grant direct BP12 table access. CI and the hosted API still need to be run/activated before claiming a fully live end-to-end player workflow. No Vercel or Render build/deploy was performed. No simulation time was advanced.
