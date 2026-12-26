@@ -47,7 +47,7 @@ A subsequent read-only production query verified that the BP16 readiness reader'
 - BP33/HR employment, work/rest policy, attendance and leave decision/cancellation relations.
 - 500 current personnel-service rows, 500 active NPC careers, 500 HR employment rows and 384 NPCs eligible under the BP16 roster/readiness predicate at world tick 0.
 
-The canonical runtime state remains stopped, `player_present=false`, `world_tick=0`; no NPC work was started. BP09 production remains at migration 0026/26. BP09 migration 0027 adds the SECURITY DEFINER locked reservation reader required by BP16 asset-dependent task start/result and has passed disposable integration, but is not installed in Neon. BP16 asset-dependent NPC tasks therefore remain fail-closed in production until the BP09 owner migration is explicitly approved and installed.
+The canonical runtime state remains stopped, `player_present=false`, `world_tick=0`; no NPC work was started. BP09 production remains at migration 0026/26. BP09 migration 0027 adds the SECURITY DEFINER locked reservation reader required by BP16 asset-dependent task start/result and has passed disposable integration, but is not installed in Neon. BP16 asset-dependent NPC tasks therefore remain fail-closed in production until the BP09 owner migration is explicitly approved and installed. Separately, the hosted player API's `api/server.py::_adapter` does not yet inject trusted BP16 NPC Director proposal, context and task-action providers, so its composed `npc_investigation_supervisor` remains unset. The API host wiring must be completed before claiming live NPC task execution.
 
 ## Measured database growth
 
