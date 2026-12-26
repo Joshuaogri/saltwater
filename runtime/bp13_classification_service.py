@@ -48,7 +48,7 @@ class PostgresBP13ClassificationService:
     def catalogue() -> dict[str, Any]:
         """Return native Saltwater selectable categories and families."""
         from runtime.bp13_game_crime_hierarchy import (
-            GAME_CRIME_HIERARCHY, family_catalogue_summary,
+            game_crime_hierarchy, game_crime_hierarchy_summary,
         )
         return {
             "crime_categories": [
@@ -60,8 +60,11 @@ class PostgresBP13ClassificationService:
                 {"code": code, "label": item["label"]}
                 for code, item in NON_CRIME_CATEGORIES.items()
             ],
-            "families": GAME_CRIME_HIERARCHY,
-            "summary": family_catalogue_summary(),
+            "families": game_crime_hierarchy(),
+            "summary": {
+                **game_crime_hierarchy_summary(),
+                "gameplay_families": game_crime_hierarchy_summary()["families"],
+            },
         }
 
     @staticmethod
