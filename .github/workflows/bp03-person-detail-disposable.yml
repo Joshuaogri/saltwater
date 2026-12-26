@@ -108,6 +108,8 @@ jobs:
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
           RESET ROLE;
           SQL
+      - name: Provision the disposable BP11 communications owner required by BP03 person-reference grants
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE ROLE sw_comms_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
       - name: Apply BP03 owner migrations to disposable PostgreSQL
         run: |
           set -euo pipefail
