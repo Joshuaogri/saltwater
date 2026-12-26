@@ -14,8 +14,9 @@ SELECT event_type_id,transaction_timestamp(),700,'bp03-test-knowledge-source-2',
 FROM sw_core.event_type WHERE event_code='BP03_TEST_KNOWLEDGE_SOURCE'
 ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING;
 RESET ROLE;
-SELECT event_id AS source_event_id FROM sw_core.simulation_event
-WHERE idempotency_key='bp03-test-knowledge-source-2' \gset
+INSERT INTO pg_temp.bp03_test_source_event(event_id)
+SELECT event_id FROM sw_core.simulation_event
+WHERE idempotency_key='bp03-test-knowledge-source-2';
 
 SET LOCAL ROLE sw_game_command;
 DO $knowledge$
@@ -36,7 +37,7 @@ BEGIN
  IF NOT EXISTS (
   SELECT 1 FROM sw_people.person_knowledge_item
   WHERE knowledge_id=first_id AND person_id=1 AND source_person_id=2
-   AND source_event_id=source_event_id AND acquired_tick=700
+   AND person_knowledge_item.source_event_id=source_event_id AND acquired_tick=700
    AND recorded_tick=700 AND confidence=0.850
  ) THEN RAISE EXCEPTION 'knowledge provenance/chronology mismatch'; END IF;
  IF NOT EXISTS (
