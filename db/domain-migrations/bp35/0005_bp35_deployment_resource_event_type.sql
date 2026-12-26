@@ -7,4 +7,3 @@ VALUES (
   'A vehicle or other police resource was reserved to an authorised unit deployment.'
 )
 ON CONFLICT(event_code) DO NOTHING;
-COMMIT;

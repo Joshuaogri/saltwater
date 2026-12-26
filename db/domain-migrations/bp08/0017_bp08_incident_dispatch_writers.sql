@@ -1374,4 +1374,3 @@ COMMENT ON TABLE sw_police.unit_deployment_resource
 COMMENT ON FUNCTION sw_police.create_authorised_unit_deployment(
  text,text,integer,uuid[],text,integer,text,text,text,text,bigint
 ) IS 'Creates an incident deployment only when BP12 incident master and location interfaces exist; otherwise returns a rejected result without creating a deployment.';
-COMMIT;
