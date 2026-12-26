@@ -293,39 +293,3 @@ FROM sw_police.resource_asset a
 JOIN sw_police.resource_model m ON m.resource_model_id=a.resource_model_id
 WHERE m.category_code='vehicle';
 RESET ROLE;
-
-
--- Minimal BP09 resource-provider contract for BP08 incident-dispatch reservation tests.
--- These are empty schema fixtures, not operational assets or allocations.
-SET ROLE sw_police_owner;
-CREATE TABLE sw_police.resource_model(
-  resource_model_id text PRIMARY KEY,
-  category_code text NOT NULL
-);
-CREATE TABLE sw_police.resource_asset(
-  asset_id text PRIMARY KEY,
-  resource_model_id text NOT NULL REFERENCES sw_police.resource_model(resource_model_id),
-  lifecycle_state text NOT NULL,
-  serviceability_state text NOT NULL
-);
-CREATE TABLE sw_police.resource_allocation(
-  allocation_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  asset_id text NOT NULL REFERENCES sw_police.resource_asset(asset_id),
-  unit_id text NOT NULL,
-  status text NOT NULL,
-  effective_to_tick bigint
-);
-CREATE VIEW sw_police.resource_vehicle_readiness AS
-SELECT a.asset_id,
-       (a.lifecycle_state='allocated'
-        AND a.serviceability_state='serviceable'
-        AND EXISTS (
-          SELECT 1 FROM sw_police.resource_allocation ra
-          WHERE ra.asset_id=a.asset_id
-            AND ra.status='active'
-            AND ra.effective_to_tick IS NULL
-        )) AS vehicle_resource_ready
-FROM sw_police.resource_asset a
-JOIN sw_police.resource_model m ON m.resource_model_id=a.resource_model_id
-WHERE m.category_code='vehicle';
-RESET ROLE;
