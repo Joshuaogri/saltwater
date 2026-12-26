@@ -53,7 +53,7 @@ def migration_files(through_version=None):
     files = [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths]
     if through_version is not None:
         if through_version < 1 or through_version > len(files):
-            raise RuntimeError(f\"invalid BP10 through-version: {through_version}\")
+            raise RuntimeError(f"invalid BP10 through-version: {through_version}")
         files = files[:through_version]
     return files
 
