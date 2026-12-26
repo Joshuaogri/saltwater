@@ -55,7 +55,7 @@ class BP16BP09AssetReservationPostgresTests(unittest.TestCase):
                     SESSION_ID, PRINCIPAL_ID, "TEST-BP30", 0,
                     "BP16-TEST-ASSET-02", "TEST-RADIO", "BP16-TEST-ASSET-TAG-02",
                     "TEST-OWNER-COMPONENT", "SWPS-UNIT-POOL:TEST-UNIT", "good",
-                    "BP16 test asset registration", "BP16:TEST:ASSET:REGISTER",
+                    "BP16-TEST-ASSET-REGISTER", "BP16:TEST:ASSET:REGISTER",
                 ),
             )
             conn.execute(
@@ -64,15 +64,15 @@ class BP16BP09AssetReservationPostgresTests(unittest.TestCase):
                     SESSION_ID, PRINCIPAL_ID, "TEST-BP30", 0,
                     "BP16-TEST-ASSET-02", "registered", "serviceable",
                     "Passed BP16 disposable asset inspection",
-                    "BP16:TEST:ASSET:SERVICEABLE", "BP16-TEST-ASSET-SERVICEABLE",
+                    "BP16-TEST-ASSET-SERVICEABLE", "BP16:TEST:ASSET:SERVICEABLE",
                 ),
             )
             conn.execute(
-                "SELECT sw_police.bp09_allocate_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                "SELECT sw_police.bp09_allocate_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                 (
                     SESSION_ID, PRINCIPAL_ID, "TEST-BP30", 0,
                     "BP16-TEST-ALLOCATION-02", "BP16-TEST-ASSET-02", "TEST-UNIT",
-                    "unit_pool", "Allocate BP16 test asset to patrol unit",
+                    "unit_pool", "BP16-TEST-ALLOCATION-02", "BP16:TEST:ALLOCATION:CREATE",
                 ),
             )
 
