@@ -3,6 +3,7 @@ BEGIN;
 DO $bp30$
 DECLARE
   v_ok boolean;
+  v_refs text[];
   v_id text := 'TEST-BP30-REORG-DECISION';
 BEGIN
   INSERT INTO sw_governance.authority_grant(
@@ -28,6 +29,23 @@ BEGIN
     'police_service','SWPS-DEP-001',5
   ) INTO v_ok;
   IF NOT v_ok THEN RAISE EXCEPTION 'valid BP30 governance decision was not authorised'; END IF;
+
+  SELECT array_agg(decision_id) INTO v_refs
+  FROM sw_governance.bp30_authorised_decision_refs(
+    'TEST-APPROVER','organisation_reorganisation',
+    'police_service','SWPS-DEP-001',5
+  );
+  IF v_refs IS NULL OR NOT (v_id=ANY(v_refs)) THEN
+    RAISE EXCEPTION 'BP30 scoped decision-reference reader omitted a live matching decision';
+  END IF;
+  SELECT array_agg(decision_id) INTO v_refs
+  FROM sw_governance.bp30_authorised_decision_refs(
+    'OTHER-APPROVER','organisation_reorganisation',
+    'police_service','SWPS-DEP-001',5
+  );
+  IF v_refs IS NOT NULL THEN
+    RAISE EXCEPTION 'BP30 scoped decision-reference reader disclosed another actor decision';
+  END IF;
 
 
   INSERT INTO sw_governance.authority_grant(
@@ -288,6 +306,12 @@ BEGIN
   IF NOT has_function_privilege('sw_game_command',
        'sw_governance.decision_authorises(text,text,text,text,text,bigint)','EXECUTE') THEN
     RAISE EXCEPTION 'BP05 command role cannot call BP30 decision authority resolver';
+  END IF;
+  IF NOT has_function_privilege('sw_game_command',
+       'sw_governance.bp30_authorised_decision_refs(text,text,text,text,bigint)','EXECUTE')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_governance.bp30_authorised_decision_refs(text,text,text,text,bigint)','EXECUTE') THEN
+    RAISE EXCEPTION 'BP30 scoped decision-reference reader has incorrect game-role privileges';
   END IF;
   IF NOT has_function_privilege('sw_game_command',
        'sw_governance.decision_execution_authorises(text,text,text,text,text,bigint)','EXECUTE')
