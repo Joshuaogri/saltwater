@@ -41,7 +41,6 @@ CREATE TABLE sw_core.simulation_event (
   idempotency_key text,
   subject_kind text,
   subject_id bigint,
-  subject_ref text,
   source_ref text,
   attributes jsonb NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(attributes)='object')
 );
