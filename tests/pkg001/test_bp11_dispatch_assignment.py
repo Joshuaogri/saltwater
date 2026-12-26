@@ -169,13 +169,12 @@ class PostgresAutomaticDispatchAssignmentTests(unittest.TestCase):
         self.assertEqual(command["idempotency_key"], "dispatch:SWI-0000005")
         self.assertEqual(auth.calls[0][1]["action"], "bp11.dispatch.create")
         self.assertTrue(any("unit_readiness" in query for query, _ in cursor.calls))
-        crew_query = next(
-            query for query, _ in cursor.calls
-            if "FROM sw_police.unit_membership m" in query
+        crew_call = next(
+            (query, params) for query, params in cursor.calls
+            if "bp11_dispatch_crew_candidates_at_tick" in query
         )
-        self.assertIn("JOIN sw_police.personnel personnel", crew_query)
-        self.assertIn("JOIN sw_people.person person", crew_query)
-        self.assertIn("sw_player.identity_binding player_binding", crew_query)
+        self.assertIn("bp11_dispatch_crew_candidates_at_tick", crew_call[0])
+        self.assertEqual(crew_call[1], ("SWPS-UNIT-TRAFFIC", 50, 3))
 
     def test_service_principal_dispatches_without_officer_person_identity(self):
         cursor = Cursor(crews={
