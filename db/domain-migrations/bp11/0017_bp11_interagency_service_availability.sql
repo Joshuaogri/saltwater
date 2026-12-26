@@ -31,10 +31,21 @@ GRANT EXECUTE ON FUNCTION sw_comms.bp11_interagency_service_available(text,bigin
 -- The BP10-owned sign-off/readiness functions are SECURITY DEFINER under
 -- sw_police_owner. Grant only the exact communications rows those functions read.
 GRANT USAGE ON SCHEMA sw_comms TO sw_police_owner;
-GRANT SELECT ON sw_comms.contact,sw_comms.contact_event,
- sw_comms.message,sw_comms.message_recipient,
- sw_comms.interagency_request,sw_comms.operator_console_session,
- sw_comms.service_outage TO sw_police_owner;
+-- Column-level reads only: no caller narratives, message bodies or unrelated PII.
+GRANT SELECT (contact_id,current_state,actor_ref)
+ ON sw_comms.contact TO sw_police_owner;
+GRANT SELECT (contact_event_id,contact_id,event_type,actor_ref)
+ ON sw_comms.contact_event TO sw_police_owner;
+GRANT SELECT (message_id,actor_ref)
+ ON sw_comms.message TO sw_police_owner;
+GRANT SELECT (message_id,delivery_state,acknowledgement_state)
+ ON sw_comms.message_recipient TO sw_police_owner;
+GRANT SELECT (request_id,actor_ref,state,responsibility_transferred)
+ ON sw_comms.interagency_request TO sw_police_owner;
+GRANT SELECT (session_id,actor_ref,state)
+ ON sw_comms.operator_console_session TO sw_police_owner;
+GRANT SELECT (service_code,state,effective_tick)
+ ON sw_comms.service_outage TO sw_police_owner;
 
 COMMENT ON FUNCTION sw_comms.bp11_interagency_service_available(text,bigint) IS
  'Returns true only for an existing BP04-registered service that is tick-valid and available, with no open BP11 outage. Does not create agencies or infer service capacity.';
