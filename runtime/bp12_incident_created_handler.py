@@ -29,7 +29,7 @@ class PostgresIncidentCreatedReader:
                         """
                         SELECT incident_id, created_event_id, incident_ref,
                                category_code, created_tick
-                        FROM sw_incident.incident
+                        FROM sw_crime.bp13_incident_classification_source
                         WHERE incident_id=%s
                         """,
                         (incident_id,),
