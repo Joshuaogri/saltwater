@@ -18,10 +18,16 @@ RESET ROLE;
 CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
 SET ROLE sw_runtime_owner;
 CREATE TABLE sw_runtime.state (
-  singleton integer PRIMARY KEY CHECK(singleton=1),
-  world_tick bigint NOT NULL CHECK(world_tick>=0)
+  singleton smallint PRIMARY KEY CHECK(singleton=1),
+  state smallint NOT NULL CHECK(state BETWEEN 0 AND 5),
+  player_present boolean NOT NULL DEFAULT false,
+  bootstrap_open boolean NOT NULL DEFAULT true,
+  world_tick bigint NOT NULL CHECK(world_tick>=0),
+  last_event_id bigint,
+  updated_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
-INSERT INTO sw_runtime.state(singleton,world_tick) VALUES (1,83003);
+INSERT INTO sw_runtime.state(singleton,state,player_present,bootstrap_open,world_tick)
+VALUES (1,0,false,true,83003);
 RESET ROLE;
 
 SET ROLE sw_core_owner;
@@ -35,6 +41,7 @@ CREATE TABLE sw_core.simulation_event (
   idempotency_key text,
   subject_kind text,
   subject_id bigint,
+  subject_ref text,
   source_ref text,
   attributes jsonb NOT NULL DEFAULT '{}'::jsonb CHECK(jsonb_typeof(attributes)='object')
 );
