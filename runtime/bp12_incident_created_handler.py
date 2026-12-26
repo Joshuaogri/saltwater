@@ -40,6 +40,8 @@ class PostgresIncidentCreatedReader:
                         "incident_id": row[0],
                         "created_event_id": row[1],
                         "incident_ref": row[2],
+                        "category_code": row[3],
+                        "created_tick": row[4],
                     }
         finally:
             conn.close()
@@ -48,10 +50,16 @@ class PostgresIncidentCreatedReader:
 class BP12IncidentCreatedReconciler:
     """Confirms the canonical incident and causation link; never recreates it."""
 
-    def __init__(self, reader):
+    def __init__(self, reader, classification_service=None):
         if not callable(getattr(reader, "get_created_event", None)):
             raise TypeError("reader must expose get_created_event")
+        if classification_service is not None and any(
+            not callable(getattr(classification_service, name, None))
+            for name in ("get_decision", "record_npc_decision")
+        ):
+            raise TypeError("classification service must expose decision lookup and NPC writer")
         self.reader = reader
+        self.classification_service = classification_service
 
     def handle(self, work: EventWork, world_tick: int) -> HandlerReceipt:
         match = _INCIDENT_REF.fullmatch(work.source_ref or "")
@@ -86,13 +94,57 @@ class BP12IncidentCreatedReconciler:
                 False, error_code="incident_created_provenance_mismatch",
                 retry_after_tick=world_tick, retryable=False,
             )
+        if self.classification_service is not None:
+            category_code = record.get("category_code")
+            category_code = category_code.upper() if isinstance(category_code, str) else None
+            from runtime.bp13_crime_classification import CRIME_CATEGORIES, NON_CRIME_CATEGORIES
+            if category_code not in CRIME_CATEGORIES and category_code not in NON_CRIME_CATEGORIES:
+                category_code = None
+            created_tick = record.get("created_tick")
+            if type(created_tick) is not int or created_tick < 0:
+                return HandlerReceipt(
+                    False, error_code="bp13_classification_tick_unavailable",
+                    retry_after_tick=world_tick, retryable=True,
+                )
+            decision_ref = f"BP13-INCIDENT-{incident_id}-INITIAL"
+            expected = {
+                "source_type": "incident", "source_ref": f"incident:{incident_id}",
+                "incident_id": incident_id, "category_code": category_code,
+                "family_code": None, "status": "PROVISIONAL",
+                "actor_ref": "npc-director:main", "effective_tick": created_tick,
+            }
+            try:
+                existing = self.classification_service.get_decision(decision_ref)
+                if existing is None:
+                    reason = (
+                        "Initial NPC Director classification from the explicit BP12 category code."
+                        if category_code is not None else
+                        "BP12 supplied no recognised BP13 category code; retained as unclassified."
+                    )
+                    self.classification_service.record_npc_decision(
+                        decision_ref=decision_ref, actor_ref="npc-director:main",
+                        source_type="incident", source_ref=f"incident:{incident_id}",
+                        incident_id=incident_id, category_code=category_code,
+                        family_code=None, status="PROVISIONAL", reason=reason,
+                        effective_tick=created_tick,
+                    )
+                elif any(existing.get(key) != value for key, value in expected.items()):
+                    return HandlerReceipt(
+                        False, error_code="bp13_initial_classification_conflict",
+                        retry_after_tick=world_tick, retryable=False,
+                    )
+            except Exception:
+                return HandlerReceipt(
+                    False, error_code="bp13_initial_classification_unavailable",
+                    retry_after_tick=world_tick, retryable=True,
+                )
         return HandlerReceipt(
             True, outcome_ref=f"bp12:incident:{record['incident_ref']}"
         )
 
 
-def bp12_incident_created_handler_spec(reader) -> HandlerSpec:
-    reconciler = BP12IncidentCreatedReconciler(reader)
+def bp12_incident_created_handler_spec(reader, classification_service=None) -> HandlerSpec:
+    reconciler = BP12IncidentCreatedReconciler(reader, classification_service)
     return HandlerSpec(
         owner_domain="police",
         handler_key="bp12:incident:created",
