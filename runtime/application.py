@@ -1072,6 +1072,7 @@ def create_postgres_player_application(
     scheduler.register_owner_handler("police_chief_renewal", chief_renewal_appointment_handler)
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.register_owner_handler("police_chief_succession", ChiefSuccessionCycleScheduleHandler(chief_selection_cycle))
+    bp13_classification = PostgresBP13ClassificationService(connect)
     event_engine = (
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
@@ -1091,7 +1092,9 @@ def create_postgres_player_application(
             )
         )
         event_engine.register(
-            bp12_incident_created_handler_spec(PostgresIncidentCreatedReader(connect))
+            bp12_incident_created_handler_spec(
+                PostgresIncidentCreatedReader(connect), bp13_classification
+            )
         )
         event_engine.register(
             bp15_case_owner_assigned_handler_spec(PostgresCaseOwnerAssignedReader(connect))
@@ -1218,7 +1221,6 @@ def create_postgres_player_application(
             person_id=profile.officer_person_id,
             actor_ref=f"player:{profile.player_id}",
         )
-    bp13_classification = PostgresBP13ClassificationService(connect)
     social_context = None
     if bp36_credential_for_player is not None:
         social_context = BP36PostgresWriter(
