@@ -23,7 +23,7 @@ BEGIN
  WHERE n.nspname='sw_police' AND p.proname='create_authorised_unit_deployment';
  IF v_owner<>'sw_police_owner'
     OR position('SECURITY DEFINER' IN v_definition)=0
-    OR position('BP12 incident owner' IN v_definition)=0 THEN
+    OR position('BP12 owns incident records' IN v_definition)=0 THEN
   RAISE EXCEPTION 'BP08 dispatch writer owner/security/BP12 fail-closed contract is incorrect';
  END IF;
  IF NOT has_function_privilege('sw_game_command','sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,integer,text,text,text,text,bigint)','EXECUTE')
