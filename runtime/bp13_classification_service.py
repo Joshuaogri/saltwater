@@ -196,7 +196,7 @@ class PostgresBP13ClassificationService:
                     cur.execute(
                         """SELECT decision_ref,source_type,source_ref,incident_id,
                                   category_code,family_code,status,actor_ref,reason,effective_tick
-                           FROM sw_crime.classification_decision WHERE decision_ref=%s""",
+                           FROM sw_crime.classification_history WHERE decision_ref=%s""",
                         (decision_ref,),
                     )
                     row = cur.fetchone()
