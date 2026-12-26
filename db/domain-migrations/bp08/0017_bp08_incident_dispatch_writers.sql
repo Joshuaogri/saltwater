@@ -101,7 +101,7 @@ LEFT JOIN capability_summary cap USING(unit_id)
 LEFT JOIN sw_police.unit_resource_readiness_projection resource USING(unit_id);
 
 COMMENT ON VIEW sw_police.unit_readiness
- IS 'BP08 unit readiness read model; BP09 unit_resource_readiness_projection is the authoritative resource readiness source.'; does not infer missing readiness.';
+ IS 'BP08 unit readiness read model; BP09 unit_resource_readiness_projection is the authoritative resource readiness source.';
 
 
 -- BP11: reserve a unit's serviceable vehicle to one authorised deployment at a time.
