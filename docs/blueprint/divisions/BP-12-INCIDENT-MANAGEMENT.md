@@ -37,9 +37,10 @@ Keep the workflow small: create, assess, assign command, coordinate, resolve, cl
 - **BP08/BP09:** NPC staffing, unit eligibility, equipment and availability.
 - **BP10:** patrol activity, deployment and field events.
 - **BP04/BP02:** organisations, properties and canonical locations.
+- **BP13:** crime/non-crime classification decisions and reclassification history.
 - **BP14/BP15 and later case blueprints:** crime occurrence and investigation records.
 
-BP12 links to those records; it does not duplicate them or change their authoritative state.
+BP12 links to those records; it does not duplicate them or change their authoritative state. When a canonical incident-created event is processed, the BP12 handler calls BP13's NPC Director adapter using only the explicit BP12 category code and created tick. BP13 owns the resulting provisional classification decision. Unknown category codes remain unclassified; the handler does not inspect report narrative or BP14 hidden occurrence truth.
 
 ## Command and succession
 
@@ -71,7 +72,7 @@ BP12 is complete when all of the following work:
 
 ## Implementation boundary
 
-The existing BP12 SQL proposals, runtime adapters and acceptance tests are the implementation. Keep changes on the GitHub `main` branch. Run database acceptance only against disposable PostgreSQL. **Do not apply, upload or migrate anything to Neon.**
+The BP12 production schema and migrations are installed in Saltwater Neon. BP13's cross-blueprint classification handoff does not add BP12 tables or operational records; BP12 remains the authoritative incident master. The BP13-owned read-only source projection exposes only the incident ID/reference, created event ID, explicit category code and creation tick required by the handler.
 
 No additional BP12 features are required for this scope.
 
