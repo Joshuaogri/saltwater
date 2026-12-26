@@ -40,6 +40,8 @@ on:
       - "tests/pkg001/test_bp16_npc_readiness.py"
       - "tests/pkg001/test_bp16_npc_assignment_service.py"
       - "tests/pkg001/test_bp16_npc_task_result_service.py"
+      - "tests/pkg001/test_bp16_postgres_integration.py"
+      - ".github/workflows/bp15-bp16-disposable.yml"
       - "tests/pkg001/test_bp16_access.py"
       - "tests/pkg001/test_bp16_case_bridge.py"
       - "tests/pkg001/test_bp16_specialist_bridge.py"
