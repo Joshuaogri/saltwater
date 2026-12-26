@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from typing import Any, Callable, Mapping
+from uuid import UUID
 
 from runtime.bp16_investigation import assign_npc_task, restore_investigation
 from runtime.bp16_npc_readiness import (
@@ -50,7 +51,8 @@ class PostgresBP16NPCAssignmentService:
             seen.add(asset_ref)
             fields = {
                 "reservation_id": (1, 160), "reserved_for_ref": (1, 200),
-                "authority_ref": (1, 160), "reason": (10, 1000),
+                "authority_ref": (1, 160), "bp09_decision_id": (1, 160),
+                "reason": (10, 1000),
                 "source_ref": (3, 200), "idempotency_key": (8, 180),
             }
             row = {"asset_ref": asset_ref}
@@ -135,17 +137,31 @@ class PostgresBP16NPCAssignmentService:
         }
 
     def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
-                                 actor_ref, world_tick, reason, idempotency_key,
+                                 actor_ref, personnel_id, unit_id, bp09_session_id,
+                                 bp09_principal_id, world_tick, reason, idempotency_key,
                                  expected_version, authority_ref):
+        if not unit_id:
+            raise BP16NPCAssignmentError(
+                "BP09 asset reservation requires the assigned NPC's verified BP08 unit"
+            )
+        try:
+            session_id = UUID(str(bp09_session_id))
+            principal_id = UUID(str(bp09_principal_id))
+            beneficiary_id = UUID(str(personnel_id))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise BP16NPCAssignmentError(
+                "BP09 asset reservation requires a trusted verified officer session and principal"
+            ) from exc
         reservation_refs = []
         with conn.cursor() as cur:
             for row in reservations:
                 cur.execute(
-                    "SELECT sw_police.reserve_resource_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    "SELECT sw_police.bp09_reserve_asset(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     (
-                        row["reservation_id"], row["asset_ref"], task.task_id,
-                        row["reserved_for_ref"], world_tick, row["expires_tick"],
-                        actor_ref, row["authority_ref"], row["reason"],
+                        session_id, principal_id, row["bp09_decision_id"], world_tick,
+                        row["reservation_id"], row["asset_ref"], unit_id, beneficiary_id,
+                        world_tick, row["expires_tick"],
+                        f"BP16 investigative task {task.task_id}", row["reason"],
                         row["source_ref"], row["idempotency_key"],
                     ),
                 )
@@ -254,6 +270,21 @@ class PostgresBP16NPCAssignmentService:
             raise BP16NPCAssignmentError(
                 "asset reservations must name the assigned BP06 personnel as beneficiary"
             )
+        bp09_session_id = context.get("bp09_session_id")
+        bp09_principal_id = context.get("bp09_principal_id")
+        if reservations:
+            if not readiness.unit_id:
+                raise BP16NPCAssignmentError(
+                    "BP09 asset reservation requires the assigned NPC's verified BP08 unit"
+                )
+            try:
+                UUID(str(bp09_session_id))
+                UUID(str(bp09_principal_id))
+                UUID(str(personnel_id))
+            except (TypeError, ValueError, AttributeError) as exc:
+                raise BP16NPCAssignmentError(
+                    "asset-dependent assignments require a trusted BP09 officer session context and canonical personnel ID"
+                ) from exc
         if reservations:
             replay = self._replay_asset_assignment(
                 investigation_id, task_id, npc_ref=npc_ref, actor_ref=actor_ref,
@@ -285,6 +316,9 @@ class PostgresBP16NPCAssignmentService:
             with self._port.transaction() as conn:
                 saved = self._reserve_assets_and_save(
                     conn, changed, task, reservations, actor_ref=actor_ref,
+                    personnel_id=personnel_id, unit_id=readiness.unit_id,
+                    bp09_session_id=bp09_session_id,
+                    bp09_principal_id=bp09_principal_id,
                     world_tick=world_tick, reason=reason,
                     idempotency_key=idempotency_key,
                     expected_version=record_version, authority_ref=authority_ref,
