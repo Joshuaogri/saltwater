@@ -61,3 +61,8 @@ The current production branch has BP08 migrations 0015/0015 installed. BP10's NP
 ## 0017 BP11 incident-dispatch deployment boundary
 
 Migration 0017 installs BP11's incident deployment writer and deployment-to-vehicle reservation ledger under BP08 ownership. It consumes BP09's canonical vehicle readiness projection and BP35's event catalogue; it does not create an incident master or seed deployments, vehicles, crews, or route records. The dispatch selector receives a narrow NPC crew-candidate function and read-only access to the operational rows it must inspect. Direct game-role DML remains denied. BP12 remains authoritative for incident facts and receives the separate narrow reader grant in BP12 migration 0004.
+
+
+## 0018 Opening roster plan replay correction
+
+Migration 0018 aligns opening-plan replay validation with the actual draft-to-published lifecycle. The command appointment remains the authority input used for the unit-scoped command check; the plan stores its stable workflow approval reference. Replay now permits lifecycle actor fields to remain unset on a draft, while rejecting any later non-null submit/authorise/publish actor that differs from the original NPC command actor. This makes the initial create/replay operation idempotent without weakening the command, NPC, or approved BP33 work/rest checks.
