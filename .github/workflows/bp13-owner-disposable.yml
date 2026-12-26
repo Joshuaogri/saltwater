@@ -77,11 +77,14 @@ jobs:
           SET ROLE sw_incident_owner;
           CREATE TABLE sw_incident.incident (
             incident_id integer PRIMARY KEY,
-            incident_ref text NOT NULL UNIQUE
+            incident_ref text NOT NULL UNIQUE,
+            created_event_id bigint NOT NULL,
+            category_code text NOT NULL,
+            created_tick bigint NOT NULL
           );
           RESET ROLE;
           SQL
-      - name: Apply BP13 owner bootstrap and four migrations
+      - name: Apply BP13 owner bootstrap and five migrations
         shell: bash
         run: |
           set -euo pipefail
