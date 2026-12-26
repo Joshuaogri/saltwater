@@ -84,6 +84,7 @@ jobs:
                   """)
                   c.execute("RESET ROLE")
                   fn="sw_governance.decision_authorises(text,text,text,text,text,bigint)"
+                  fn_refs="sw_governance.bp30_authorised_decision_refs(text,text,text,text,bigint)"
                   check=lambda actor,action,scope,tick: c.execute(
                     "SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)",
                     ("DEC-BP30-TEST",actor,action,"personnel",scope,tick)
@@ -118,7 +119,7 @@ jobs:
                   assert c.execute("SELECT count(*) FROM sw_governance.authority_grant").fetchone()[0]==1
                   assert c.execute("SELECT count(*) FROM sw_governance.governance_decision").fetchone()[0]==1
                   assert c.execute("SELECT count(*) FROM sw_governance.authority_grant_event").fetchone()[0]==3
-                  assert c.execute("SELECT count(*) FROM sw_governance.bp30_schema_migration").fetchone()[0]==3
+                  assert c.execute("SELECT count(*) FROM sw_governance.bp30_schema_migration").fetchone()[0]==7
                   assert c.execute("SELECT has_schema_privilege('sw_game_command','sw_governance','USAGE')").fetchone()[0]
                   assert c.execute("SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','SELECT')").fetchone()[0] is False
                   assert c.execute("SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','INSERT')").fetchone()[0] is False
@@ -132,6 +133,10 @@ jobs:
                   assert c.execute("SELECT has_table_privilege('sw_police_career_owner','sw_governance.governance_decision','SELECT')").fetchone()[0] is False
                   assert c.execute("SELECT has_table_privilege('sw_police_career_owner','sw_governance.authority_grant_event','SELECT')").fetchone()[0] is False
                   assert c.execute("SELECT has_function_privilege('sw_game_readonly',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
+                  assert c.execute("SELECT has_function_privilege('sw_game_command',%s,'EXECUTE')",(fn_refs,)).fetchone()[0]
+                  assert c.execute("SELECT has_function_privilege('sw_game_readonly',%s,'EXECUTE')",(fn_refs,)).fetchone()[0] is False
+                  assert c.execute("SELECT has_function_privilege('public',%s,'EXECUTE')",(fn_refs,)).fetchone()[0] is False
+                  assert c.execute("SELECT prosecdef AND pg_get_userbyid(proowner)='sw_governance_owner' FROM pg_proc WHERE oid=%s::regprocedure",(fn_refs,)).fetchone()[0]
                   assert c.execute("SELECT has_function_privilege('public',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
                   try:
                     with c.transaction():
