@@ -123,7 +123,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
             3, "RES-CAMERA-01", "ASSET-CAMERA-01", "SWPS-UNIT-PATROL",
             UUID("00000000-0000-4000-8000-000000000101"), 3, 20,
         ))
-        self.assertEqual(first_params[10], "BP16 investigative task TASK-ASSET")
+        self.assertEqual(first_params[10], "BP16:INV-READY:TASK-ASSET")
         saved = self.port.save_in_transaction.call_args.args[1]
         saved_task = next(task for task in saved.tasks if task.task_id == "TASK-ASSET")
         self.assertEqual(saved_task.asset_reservation_refs, (
