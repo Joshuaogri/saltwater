@@ -1204,6 +1204,7 @@ def _bp13_verified_player(authorization: str | None):
         expected_principal = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
         if (session is None or session.principal_kind != PrincipalKind.PLAYER
                 or session.principal_id != expected_principal
+                or session.principal_status.value != "active"
                 or session.session_status.value != "active"):
             raise HTTPException(status_code=401, detail="Player session unavailable.")
         return session
