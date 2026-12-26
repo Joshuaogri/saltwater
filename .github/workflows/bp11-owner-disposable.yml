@@ -64,4 +64,4 @@ jobs:
       - name: Verify cross-blueprint readiness contracts
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_cross_blueprint_readiness_acceptance.sql
       - name: Run BP11 runtime and domain unit tests
-        run: pytest -q tests/pkg001/test_bp11_*.py
+        run: python -m pytest -q tests/pkg001/test_bp11_*.py
