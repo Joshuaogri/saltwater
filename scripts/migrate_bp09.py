@@ -25,11 +25,15 @@ LOCK_KEY = 0x425030395343484D
 DISPOSABLE_DATABASES = {"saltwater_bp09_test", "saltwater_test"}
 
 
-def migration_files():
+def migration_files(through_version=None):
     files = sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
     versions = [int(path.name[:4]) for path in files]
     if not files or versions != list(range(1, len(files) + 1)):
         raise RuntimeError(f"BP09 migrations must be contiguous from 0001; found {versions}")
+    if through_version is not None:
+        if through_version < 1 or through_version > len(files):
+            raise RuntimeError(f"invalid BP09 through-version: {through_version}")
+        files = files[:through_version]
     return [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in files]
 
 
@@ -127,7 +131,7 @@ def prerequisites(conn):
 
     if conn.execute("SELECT to_regclass('sw_police.bp09_schema_migration') IS NOT NULL").fetchone()[0]:
         latest=conn.execute("SELECT COALESCE(max(version),0) FROM sw_police.bp09_schema_migration").fetchone()[0]
-        if latest>=25:
+        if latest>=26:
             bp08_ready=conn.execute(
                 "SELECT COALESCE(max(version),0)>=17 AND to_regclass('sw_police.unit_deployment_resource') IS NOT NULL "
                 "FROM sw_police.bp08_schema_migration"
@@ -745,6 +749,7 @@ def main():
     parser.add_argument("--expected-database", default="saltwater_bp09_test")
     parser.add_argument("--approval-reference", default="")
     parser.add_argument("--max-growth-bytes", type=int)
+    parser.add_argument("--through-version", type=int)
     args = parser.parse_args()
     if args.apply and (args.allow_disposable == args.allow_production or not args.approval_reference.strip()):
         raise SystemExit("--apply requires exactly one target guard and an approval reference")
