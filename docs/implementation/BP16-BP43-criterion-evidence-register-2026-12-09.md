@@ -175,3 +175,14 @@ Verified against Neon production project `misty-breeze-20463094`, branch `br-sti
 - The Saltwater command runtime reports running/player present/world tick 68, while the inspected Neon production `sw_runtime.state` row reports stopped/player absent/world tick 0. The runtime-to-Neon connection/branch discrepancy is unresolved; these states must not be treated as one accepted runtime.
 
 **Revised C09 position:** the previously listed missing BP08/BP33/BP42/BP03 schema dependencies are now present in production, and the tick-zero roster reader returns eligible personnel. C09 remains PARTIAL pending a reconciled runtime-to-Neon connection and reproducible full NPC assignment/start/result acceptance using authorised investigation/team/authority records. No investigation or authority records were created by this audit. No production data writes or Vercel deployments were performed.
+
+## C09 durable ownership acceptance — 2026-12-26
+
+This addendum supersedes the earlier C09-only PARTIAL statement above for the narrowly defined C09 ownership/reassignment criterion. It does not claim that the separate NPC task-result lifecycle or live production NPC execution is complete.
+
+- C09 disposable PostgreSQL acceptance passed in BP15–BP16 workflow run [51997644138](https://github.com/Joshuaogri/saltwater/actions/runs/51997644138), including the dedicated step **Verify durable C09 NPC task ownership and reassignment history**.
+- The test creates a task, assigns it to one NPC, reassigns it to a second NPC, persists and reloads the investigation, and verifies the second NPC is the sole current owner.
+- The persisted assignment history retains both owners, assigning actors, ticks and reasons; an idempotent replay does not create a duplicate task version.
+- Fast-feedback run [51997644145](https://github.com/Joshuaogri/saltwater/actions/runs/51997644145) also passed all jobs after the readiness-fixture correction.
+
+**C09 disposition: PASS (disposable PostgreSQL criterion acceptance).** This is not a claim of live production NPC execution. INV-AT-039 remains separately PARTIAL until the BP09/Director integrated lifecycle and production runtime reconciliation gates are satisfied. No production investigation records were created and no production writes or deployments were performed.
