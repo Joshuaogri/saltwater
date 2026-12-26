@@ -28,7 +28,7 @@ BEGIN
   'npc-director:00000000-0000-4000-8000-000000000001','Disposable acceptance fact'
  );
  replay_id := sw_people.record_person_knowledge(
-  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',:source_event_id,2,700,0.850,
+  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',source_event_id,2,700,0.850,
   'BP03-KNOWLEDGE:TEST:RECEIVED-01',
   'npc-director:00000000-0000-4000-8000-000000000001','Idempotent replay'
  );
@@ -36,7 +36,7 @@ BEGIN
  IF NOT EXISTS (
   SELECT 1 FROM sw_people.person_knowledge_item
   WHERE knowledge_id=first_id AND person_id=1 AND source_person_id=2
-   AND source_event_id=:source_event_id AND acquired_tick=700
+   AND source_event_id=source_event_id AND acquired_tick=700
    AND recorded_tick=700 AND confidence=0.850
  ) THEN RAISE EXCEPTION 'knowledge provenance/chronology mismatch'; END IF;
  IF NOT EXISTS (
@@ -45,7 +45,7 @@ BEGIN
  ) THEN RAISE EXCEPTION 'knowledge summary mismatch'; END IF;
  BEGIN
   PERFORM sw_people.record_person_knowledge(1,'received','SW-INFO:BP03-TEST:FUTURE',
-   :source_event_id,2,701,0.5,'BP03-KNOWLEDGE:TEST:FUTURE',
+   source_event_id,2,701,0.5,'BP03-KNOWLEDGE:TEST:FUTURE',
    'npc-director:00000000-0000-4000-8000-000000000001','Future');
   RAISE EXCEPTION 'future acquisition was accepted';
  EXCEPTION WHEN raise_exception THEN
@@ -53,7 +53,7 @@ BEGIN
  END;
  BEGIN
   PERFORM sw_people.record_person_knowledge(1,'received','hidden_truth:case:1',
-   :source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:HIDDEN',
+   source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:HIDDEN',
    'npc-director:00000000-0000-4000-8000-000000000001','Hidden truth');
   RAISE EXCEPTION 'hidden truth reference was accepted';
  EXCEPTION WHEN raise_exception THEN
@@ -61,7 +61,7 @@ BEGIN
  END;
  BEGIN
   PERFORM sw_people.record_person_knowledge(1,'received','SW-INFO:BP03-TEST:BAD-ACTOR',
-   :source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:BAD-ACTOR',
+   source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:BAD-ACTOR',
    'test:untrusted','Untrusted');
   RAISE EXCEPTION 'untrusted actor was accepted';
  EXCEPTION WHEN raise_exception THEN
