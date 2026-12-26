@@ -493,20 +493,20 @@ END;
 $f$;
 CREATE OR REPLACE FUNCTION sw_training.record_qualification_award(
  p_award_ref text,p_personnel_id uuid,p_qualification_ref text,p_qualification_version text,
- p_issuer_ref text,p_authority_ref text,p_actor_ref text,p_evidence_ref text,
- p_effective_from_tick bigint,p_effective_to_tick bigint,p_source_ref text,p_idempotency_key text
+ p_issuer_ref text,p_award_decision_ref text,p_approver_ref text,p_effective_from_tick bigint,
+ p_valid_to_tick bigint,p_evidence_ref text,p_source_ref text,p_idempotency_key text
 ) RETURNS text LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_training,sw_governance
 AS $f$
 BEGIN
- IF NOT sw_governance.decision_authorises(p_authority_ref,p_actor_ref,'qualification_award','qualification',p_qualification_ref,p_effective_from_tick)
+ IF NOT sw_governance.decision_authorises(p_award_decision_ref,p_approver_ref,'qualification_award','qualification',p_qualification_ref,p_effective_from_tick)
  THEN RAISE EXCEPTION 'qualification award lacks approved BP30 authority'; END IF;
  IF NOT EXISTS(SELECT 1 FROM sw_training.opening_baseline_qualification_evidence
   WHERE evidence_ref=p_evidence_ref AND personnel_id=p_personnel_id AND qualification_ref=p_qualification_ref)
  THEN RAISE EXCEPTION 'qualification award lacks matching evidence'; END IF;
  INSERT INTO sw_training.qualification_award_authority VALUES(
   p_award_ref,p_personnel_id,p_qualification_ref,p_qualification_version,p_issuer_ref,
-  p_authority_ref,p_actor_ref,p_evidence_ref,p_effective_from_tick,p_effective_to_tick,
+  p_award_decision_ref,p_approver_ref,p_evidence_ref,p_effective_from_tick,p_valid_to_tick,
   p_source_ref,p_idempotency_key
  ) ON CONFLICT(award_ref) DO NOTHING;
  IF NOT EXISTS(SELECT 1 FROM sw_training.qualification_award_authority
