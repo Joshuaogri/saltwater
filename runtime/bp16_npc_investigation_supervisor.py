@@ -55,8 +55,12 @@ class BP16NPCInvestigationSupervisor:
                 "actor_ref", "authority_ref", "reason", "event_id",
                 "idempotency_key", "simulation_paused",
             }
-            if set(proposal) != required:
-                raise ValueError("NPC Director assignment proposal must contain exactly the required fields")
+            allowed = required | {"asset_reservations"}
+            if not required.issubset(proposal) or not set(proposal).issubset(allowed):
+                raise ValueError("NPC Director assignment proposal has missing or unexpected fields")
+            asset_reservations = proposal.get("asset_reservations", ())
+            if not isinstance(asset_reservations, tuple):
+                raise ValueError("NPC Director asset reservations must be an explicit tuple")
             try:
                 self.last_result = self._service.assign(
                     proposal["investigation_id"], proposal["task_id"],
@@ -65,6 +69,7 @@ class BP16NPCInvestigationSupervisor:
                     world_tick=world_tick, reason=proposal["reason"],
                     event_id=proposal["event_id"], idempotency_key=proposal["idempotency_key"],
                     simulation_paused=proposal["simulation_paused"],
+                    asset_reservations=asset_reservations,
                 )
                 return {"status": "ASSIGNED", "world_tick": world_tick, **self.last_result}
             except (PermissionError, RuntimeError, ValueError) as exc:
