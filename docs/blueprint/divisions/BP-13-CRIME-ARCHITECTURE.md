@@ -63,7 +63,8 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
 - `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
-- `runtime/bp13_classification_service.py`: BP42-authorised player/NPC Director adapter, BP12 incident linkage, durable append-only decisions and hidden-truth source rejection.
+- `runtime/bp13_classification_service.py`: BP42-authorised player/NPC Director adapter, BP12 incident linkage, durable append-only decisions, optional family selection and hidden-truth source rejection.
+- `runtime/bp12_incident_created_handler.py`: on canonical incident-created event, the NPC Director records an initial provisional BP13 classification using only the explicit BP12 category code; unknown codes remain unclassified. The handler is idempotent and never reads report narrative or BP14 hidden truth.
 - `db/domain-migrations/bp13/`: four owner-scoped production migrations, including the 29/8/196 catalogue, immutable decision chain, family-level decisions, history views and database-level hidden-truth firewall.
 - `api/server.py`: authenticated player catalogue, incident classification history and classification-decision endpoints.
 - `tests/pkg001/test_bp13_classification_service.py`: durable service access, player/NPC attribution, family validation and hidden-truth rejection tests.
@@ -90,7 +91,9 @@ BP13 acceptance verifies selectable catalogue integrity, NPC Director classifica
 | Crime families have stable unique codes and category lookup | test_every_category_has_unique_playable_families; test_known_category_returns_expected_family; test_unknown_category_is_rejected |
 | Classification remains separate from BP14 hidden occurrence truth | tests.pkg001.test_hidden_truth_firewall; tests.pkg001.test_crime_occurrence; tests.pkg001.test_bp14_crime_generation; BP13 database source constraint and writer guard |
 | Player classification is authenticated and persisted against BP12 incidents | `/api/player/incidents/{incident_id}/classification`; `PostgresBP13ClassificationService.record_player_incident` |
-| NPC Director classifications are attributable and persisted | `PostgresBP13ClassificationService.record_npc_decision` |
+| NPC Director classifications are attributable and persisted | `PostgresBP13ClassificationService.record_npc_decision`; automatic BP12 incident-created integration |
+| Initial NPC classification is idempotent and uses only explicit BP12 category codes | `tests.pkg001.test_bp12_incident_created_handler` |
+| Player can inspect catalogue and decision history and submit a review/reclassification | authenticated BP13 player API routes and `tests.pkg001.test_bp13_player_api` |
 | Family-level choices persist with category consistency | `classification_decision.family_code`; migration 0004 |
 | Reclassification history is durable and append-only | `classification_history`, `current_classification`; migration 0002 and 0004 |
 | Representative 100-case acceptance covers every active crime and non-crime category | test_100_case_acceptance_catalogue_covers_all_crime_and_non_crime_categories using data/crime/bp13_classification_acceptance_100_v1.json |
