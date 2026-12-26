@@ -107,7 +107,7 @@ class PostgresCrimeOccurrencePersistenceService:
                 for source_person_id in player_brief["affected_person_ids"]
             )
             return PersistedCrimeOccurrence(
-                occurrence_id=occurrence.occurrence_id,
+                occurrence_id=base_occurrence.occurrence_id,
                 incident_id=incident_id,
                 player_brief=player_brief,
             )
