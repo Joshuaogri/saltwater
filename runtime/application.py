@@ -110,6 +110,7 @@ from runtime.bp12_incident_supervision import (
     PostgresNPCCommanderSelector,
     PostgresIncidentAssessmentWriter, PostgresIncidentDecisionWriter,
 )
+from runtime.bp13_classification_service import PostgresBP13ClassificationService
 from runtime.event_engine import EventEngine, HandlerSpec, PostgresEventWorkStore
 from runtime.bp10_field_activity_operations_read import (PostgresAuthorisedFieldActivityOperationsReader, PostgresFieldActivityOperationsReadPort)
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
@@ -218,6 +219,7 @@ class PostgresPlayerApplication:
     npc_action_game_state_store: InMemoryNPCActionGameStateStore | None = None
     social_context: BP36PostgresWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
+    bp13_classification: PostgresBP13ClassificationService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
         """Expose durable unfinished BP11 work to the NPC Director before resuming."""
@@ -1070,6 +1072,7 @@ def create_postgres_player_application(
     scheduler.register_owner_handler("police_chief_renewal", chief_renewal_appointment_handler)
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.register_owner_handler("police_chief_succession", ChiefSuccessionCycleScheduleHandler(chief_selection_cycle))
+    bp13_classification = PostgresBP13ClassificationService(connect)
     event_engine = (
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
@@ -1089,7 +1092,9 @@ def create_postgres_player_application(
             )
         )
         event_engine.register(
-            bp12_incident_created_handler_spec(PostgresIncidentCreatedReader(connect))
+            bp12_incident_created_handler_spec(
+                PostgresIncidentCreatedReader(connect), bp13_classification
+            )
         )
         event_engine.register(
             bp15_case_owner_assigned_handler_spec(PostgresCaseOwnerAssignedReader(connect))
@@ -1188,6 +1193,8 @@ def create_postgres_player_application(
     )
     simulation_director_holder["director"] = simulation_director
 
+    bp13_classification.bind_access_policy(simulation_director.game_access_policy)
+
     def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
         simulation_director.game_access_policy.require(
             simulation_director.director_actor,
@@ -1240,6 +1247,7 @@ def create_postgres_player_application(
         npc_action_game_state_store=npc_action_game_state_store,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
+        bp13_classification=bp13_classification,
         simulation_director=simulation_director,
         event_engine=event_engine,
         event_handler_count=(len(event_handlers) + (5 if event_engine is not None else 0)

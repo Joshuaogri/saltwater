@@ -2,7 +2,8 @@ import unittest
 from types import SimpleNamespace
 
 from runtime.bp12_incident_created_handler import (
-    BP12IncidentCreatedReconciler, bp12_incident_created_handler_spec,
+    BP12IncidentCreatedReconciler, PostgresIncidentCreatedReader,
+    bp12_incident_created_handler_spec,
 )
 
 
@@ -31,7 +32,37 @@ def work(**overrides):
     return SimpleNamespace(**values)
 
 
+class ClassificationService:
+    def __init__(self, existing=None):
+        self.existing = existing
+        self.writes = []
+        self.lookups = []
+
+    def get_decision(self, decision_ref):
+        self.lookups.append(decision_ref)
+        return self.existing
+
+    def record_npc_decision(self, **kwargs):
+        self.writes.append(kwargs)
+        return {"decision_ref": kwargs["decision_ref"]}
+
+
 class BP12IncidentCreatedHandlerTests(unittest.TestCase):
+    def test_postgres_reader_returns_bp12_category_and_created_tick_for_bp13(self):
+        from unittest.mock import MagicMock
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.fetchone.return_value = (71, 91, "SWI-0000071", "THEFT", 3)
+        connection.cursor.return_value = cursor
+        record = PostgresIncidentCreatedReader(lambda: connection).get_created_event(71)
+        self.assertEqual(record["category_code"], "THEFT")
+        self.assertEqual(record["created_tick"], 3)
+        self.assertIn("category_code, created_tick", cursor.execute.call_args.args[0])
+        self.assertIn("sw_crime.bp13_incident_classification_source", cursor.execute.call_args.args[0])
+        connection.close.assert_called_once()
+
     def test_handler_reconciles_canonical_incident_and_causation(self):
         reader = Reader({
             "incident_id": 71,
@@ -58,6 +89,53 @@ class BP12IncidentCreatedHandlerTests(unittest.TestCase):
             Reader({"incident_id": 71, "created_event_id": 91, "incident_ref": "SWI-0000071"})
         ).handle(work(source_division="bp15"), 4)
         self.assertFalse(receipt.success)
+
+    def test_bp13_npc_classification_uses_only_explicit_bp12_category_code(self):
+        reader = Reader({
+            "incident_id": 71, "created_event_id": 91,
+            "incident_ref": "SWI-0000071", "category_code": "THEFT",
+            "created_tick": 3,
+        })
+        classifier = ClassificationService()
+        receipt = BP12IncidentCreatedReconciler(reader, classifier).handle(work(), 4)
+        self.assertTrue(receipt.success)
+        self.assertEqual(len(classifier.writes), 1)
+        decision = classifier.writes[0]
+        self.assertEqual(decision["actor_ref"], "npc-director:main")
+        self.assertEqual(decision["category_code"], "THEFT")
+        self.assertEqual(decision["source_ref"], "incident:71")
+        self.assertEqual(decision["effective_tick"], 3)
+        self.assertEqual(decision["status"], "PROVISIONAL")
+
+    def test_bp13_npc_classification_keeps_unknown_bp12_category_unclassified(self):
+        reader = Reader({
+            "incident_id": 71, "created_event_id": 91,
+            "incident_ref": "SWI-0000071", "category_code": "made_up",
+            "created_tick": 3,
+        })
+        classifier = ClassificationService()
+        receipt = BP12IncidentCreatedReconciler(reader, classifier).handle(work(), 4)
+        self.assertTrue(receipt.success)
+        self.assertIsNone(classifier.writes[0]["category_code"])
+        self.assertIn("unclassified", classifier.writes[0]["reason"])
+
+    def test_bp13_incident_classification_is_idempotent_on_event_retry(self):
+        existing = {
+            "source_type": "incident", "source_ref": "incident:71",
+            "incident_id": 71, "category_code": "THEFT", "family_code": None,
+            "status": "PROVISIONAL", "actor_ref": "npc-director:main",
+            "effective_tick": 3,
+        }
+        reader = Reader({
+            "incident_id": 71, "created_event_id": 91,
+            "incident_ref": "SWI-0000071", "category_code": "THEFT",
+            "created_tick": 3,
+        })
+        classifier = ClassificationService(existing)
+        receipt = BP12IncidentCreatedReconciler(reader, classifier).handle(work(), 4)
+        self.assertTrue(receipt.success)
+        self.assertEqual(classifier.lookups, ["BP13-INCIDENT-71-INITIAL"])
+        self.assertEqual(classifier.writes, [])
 
     def test_registered_spec_is_scoped_to_bp12_incident_created(self):
         spec = bp12_incident_created_handler_spec(Reader(None))

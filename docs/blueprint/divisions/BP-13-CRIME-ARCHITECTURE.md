@@ -2,8 +2,8 @@
 
 **Project:** Saltwater, fictional one-city police simulation  
 **Gameplay model:** One human player. Every other person and officer is an NPC controlled by the NPC Director.  
-**Status:** COMPLETE — agreed simple classification scope, 100-case acceptance and criterion-to-test reconciliation verified in CI  
-**Production database:** Unchanged; Neon is not used.
+**Status:** IMPLEMENTED — catalogue, durable Neon persistence, access controls and player API added; hosted API activation and final end-to-end verification remain deployment-gated  
+**Production database:** Installed in Saltwater Neon production under `sw_crime`; see `db/domain-migrations/bp13/README.md`.
 
 ## Purpose
 
@@ -63,6 +63,11 @@ BP13 links to incidents and occurrences; it does not duplicate them or decide gu
 - `runtime/bp13_iccs_crosswalk.py`: read-only crosswalk loader and integrity checks.
 - `tests/pkg001/test_bp13_iccs_crosswalk.py`: crosswalk coverage, target validity and ambiguity checks.
 - `runtime/bp13_crime_classification.py`: explicit-code classification rules.
+- `runtime/bp13_classification_service.py`: BP42-authorised player/NPC Director adapter, BP12 incident linkage through a narrow BP13-owned source view, durable append-only decisions, optional family selection and hidden-truth source rejection.
+- `runtime/bp12_incident_created_handler.py`: on canonical incident-created event, the NPC Director records an initial provisional BP13 classification using only the explicit BP12 category code; unknown codes remain unclassified. The handler is idempotent and never reads report narrative or BP14 hidden truth.
+- `db/domain-migrations/bp13/`: five owner-scoped production migrations, including the 29/8/196 catalogue, immutable decision chain, family-level decisions, history views and database-level hidden-truth firewall.
+- `api/server.py`: authenticated player catalogue, incident classification history and classification-decision endpoints.
+- `tests/pkg001/test_bp13_classification_service.py`: durable service access, player/NPC attribution, family validation and hidden-truth rejection tests.
 - `data/crime/bp13_classification_acceptance_100_v1.json`: deterministic 100-case acceptance fixture covering all 29 crime categories, all 8 non-crime categories and 2 unclassified outcomes.
 - `tests/pkg001/test_bp13_crime_classification.py`: focused rules and 100-case acceptance tests.
 
@@ -84,16 +89,22 @@ BP13 acceptance verifies selectable catalogue integrity, NPC Director classifica
 | Reclassification links to the previous decision without erasing it | test_reclassification_preserves_previous_decision_reference |
 | Invalid categories, actors, statuses and missing reasons are rejected | test_unknown_category_and_unapproved_actor_are_rejected; test_invalid_status_and_missing_reason_are_rejected |
 | Crime families have stable unique codes and category lookup | test_every_category_has_unique_playable_families; test_known_category_returns_expected_family; test_unknown_category_is_rejected |
-| Classification remains separate from BP14 hidden occurrence truth | tests.pkg001.test_hidden_truth_firewall; tests.pkg001.test_crime_occurrence; tests.pkg001.test_bp14_crime_generation |
+| Classification remains separate from BP14 hidden occurrence truth | tests.pkg001.test_hidden_truth_firewall; tests.pkg001.test_crime_occurrence; tests.pkg001.test_bp14_crime_generation; BP13 database source constraint and writer guard |
+| Player classification is authenticated and persisted against BP12 incidents | `/api/player/incidents/{incident_id}/classification`; `PostgresBP13ClassificationService.record_player_incident` |
+| NPC Director classifications are attributable and persisted | `PostgresBP13ClassificationService.record_npc_decision`; automatic BP12 incident-created integration |
+| Initial NPC classification is idempotent and uses only explicit BP12 category codes | `tests.pkg001.test_bp12_incident_created_handler` |
+| Player can inspect catalogue and decision history and submit a review/reclassification | authenticated BP13 player API routes and `tests.pkg001.test_bp13_player_api` |
+| Family-level choices persist with category consistency | `classification_decision.family_code`; migration 0004 |
+| Reclassification history is durable and append-only | `classification_history`, `current_classification`; migration 0002 and 0004 |
 | Representative 100-case acceptance covers every active crime and non-crime category | test_100_case_acceptance_catalogue_covers_all_crime_and_non_crime_categories using data/crime/bp13_classification_acceptance_100_v1.json |
 
 The 100 cases are a deterministic classification acceptance fixture, not 100 new BP14 occurrence templates. Existing 1,600 BP14 archetypes remain unchanged.
 
-**Latest verification:** Saltwater fast-feedback run [49138888829](https://github.com/Joshuaogri/saltwater/actions/runs/49138888829) passed all 30/30 jobs on commit `51444006e38e619c7aaafe12139af57e6e3e3a51`, including compilation, the focused BP13 crime-classification group and the BP14 crime/hidden-truth regression group. The 100-case BP13 fixture and all ten criterion-to-test mappings are therefore CI-verified at the current main-branch commit. BP11 disposable PostgreSQL acceptance [49138888815](https://github.com/Joshuaogri/saltwater/actions/runs/49138888815) also passed. No production Neon activation or write is part of BP13.
+**Latest verification:** BP13 disposable PostgreSQL workflow [#20](https://github.com/Joshuaogri/saltwater/actions/runs/51951417709) passed the five-migration owner bootstrap, rollback-safe PostgreSQL acceptance, Python compilation and **135 targeted tests**. Coverage includes the 100-case catalogue, all 29 categories and 196 families, BP13 persistence and player API, BP12 incident-created NPC classification, BP42 access policy, Simulation Director and application composition. Earlier fast-feedback run [49138888829](https://github.com/Joshuaogri/saltwater/actions/runs/49138888829) passed 30/30 jobs for the original BP13 catalogue and BP14 hidden-truth regression suite. These verify source and disposable PostgreSQL acceptance; hosted API activation remains deployment-gated.
 
-Source references: UNODC, *International Classification of Crime for Statistical Purposes*, Version 1.0 (2015), Part Two, pp. 23–31; UNSD Classification Registry confirms 11 Level 1 sections, 63 Level 2 divisions, 162 Level 3 groups and 229 Level 4 classes. The ICCS is a behavioural statistical classification, not a national legal code. Keep BP13 small. No separate legal-code engine, human-player accounts, duplicate occurrence store or production database migration is required for this game scope.
+Source references: UNODC, *International Classification of Crime for Statistical Purposes*, Version 1.0 (2015), Part Two, pp. 23–31; UNSD Classification Registry confirms 11 Level 1 sections, 63 Level 2 divisions, 162 Level 3 groups and 229 Level 4 classes. The ICCS is a behavioural statistical classification, not a national legal code. Keep BP13 small. No separate legal-code engine, human-player accounts or duplicate occurrence store is required for this game scope. The BP13-owned production schema and classification persistence are installed under the user's explicit authorization; this does not create a separate occurrence store.
 
-All changes stay on GitHub `main`. Database tests, if needed later, must use disposable PostgreSQL only. **Do not upload, migrate or write anything to Neon.**
+The user explicitly authorised full BP13 installation, superseding this document's former no-Neon instruction. Production installation is limited to BP13-owned schema, migration ledger, catalogue rows and controlled classification APIs. No incidents, occurrences, NPC decisions or player decisions have been seeded. The database is installed, but no Vercel or Render operation was performed; hosted API deployment remains separately gated.
 
 ## Added crime coverage
 

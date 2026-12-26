@@ -52,6 +52,9 @@ from runtime.bp38_record_store import PostgresRecordStore
 from runtime.academy_recruitment import (
     academy_application_record_references, initial_academy_review_fields,
 )
+from runtime.bp13_classification_service import (
+    PostgresBP13ClassificationService, BP13ClassificationServiceError,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -139,6 +142,15 @@ class SignInRequest(BaseModel):
 class PlayerCommandRequest(BaseModel):
     command_text: str = Field(min_length=1, max_length=256)
     request_reference: str | None = Field(default=None, min_length=1, max_length=128)
+
+
+class BP13ClassificationRequest(BaseModel):
+    decision_ref: str = Field(min_length=1, max_length=128)
+    category_code: str | None = Field(default=None, max_length=64)
+    family_code: str | None = Field(default=None, max_length=64)
+    status: str = Field(default="PROVISIONAL", min_length=1, max_length=16)
+    reason: str = Field(min_length=1, max_length=2000)
+    supersedes_decision_ref: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 
@@ -1179,6 +1191,89 @@ def get_recruit_application(authorization: str | None = Header(default=None)):
         raise
     except Exception:
         raise HTTPException(status_code=503, detail="Recruit application record unavailable.")
+
+
+def _bp13_verified_player(authorization: str | None):
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    credential = authorization[7:].strip()
+    if not credential or len(credential) > 512:
+        raise HTTPException(status_code=401, detail="Sign in to the player session.")
+    try:
+        session = PostgresSessionVerifier(_connect).verify(credential)
+        expected_principal = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
+        if (session is None or session.principal_kind != PrincipalKind.PLAYER
+                or session.principal_id != expected_principal
+                or session.principal_status.value != "active"
+                or session.session_status.value != "active"):
+            raise HTTPException(status_code=401, detail="Player session unavailable.")
+        return session
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(status_code=503, detail="Player session verification is unavailable.")
+
+
+@app.get("/api/player/crime-classification/catalogue")
+def bp13_classification_catalogue(authorization: str | None = Header(default=None)):
+    _bp13_verified_player(authorization)
+    try:
+        return PostgresBP13ClassificationService.catalogue()
+    except Exception:
+        raise HTTPException(status_code=503, detail="BP13 classification catalogue is unavailable.")
+
+
+@app.get("/api/player/incidents/{incident_id}/classification")
+def bp13_incident_classification_history(
+    incident_id: int, authorization: str | None = Header(default=None),
+):
+    _bp13_verified_player(authorization)
+    try:
+        return {"incident_id": incident_id,
+                "decisions": PostgresBP13ClassificationService(_connect).incident_history(incident_id)}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Classification access denied.")
+    except BP13ClassificationServiceError:
+        raise HTTPException(status_code=503, detail="BP13 classification history is unavailable.")
+
+
+@app.post("/api/player/incidents/{incident_id}/classification")
+def bp13_player_classify_incident(
+    incident_id: int, payload: BP13ClassificationRequest,
+    authorization: str | None = Header(default=None),
+):
+    _bp13_verified_player(authorization)
+    if type(incident_id) is not int or incident_id < 1:
+        raise HTTPException(status_code=422, detail="A positive incident ID is required.")
+    try:
+        with _connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT world_tick FROM sw_runtime.state WHERE singleton=1 AND state=2 AND player_present"
+                )
+                tick_row = cur.fetchone()
+                if tick_row is None or type(tick_row[0]) is not int or tick_row[0] < 0:
+                    raise HTTPException(status_code=409, detail="Classification requires an active player-present simulation.")
+                tick = tick_row[0]
+        result = PostgresBP13ClassificationService(_connect).record_player_incident(
+            decision_ref=payload.decision_ref, incident_id=incident_id,
+            category_code=payload.category_code, family_code=payload.family_code,
+            status=payload.status, reason=payload.reason, effective_tick=tick,
+            supersedes_decision_ref=payload.supersedes_decision_ref,
+        )
+        return {"ok": True, "decision": result}
+    except HTTPException:
+        raise
+    except PermissionError:
+        raise HTTPException(status_code=403, detail="Classification action denied.")
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    except BP13ClassificationServiceError:
+        raise HTTPException(status_code=409, detail="Classification decision could not be committed; check the current decision history.")
+    except Exception:
+        raise HTTPException(status_code=503, detail="BP13 classification service is unavailable.")
 
 
 @app.post("/api/player/command")

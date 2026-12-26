@@ -1,0 +1,116 @@
+name: BP13 classification PostgreSQL acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp13/**"
+      - "runtime/bp13_classification_service.py"
+      - "runtime/bp12_incident_created_handler.py"
+      - "runtime/application.py"
+      - "api/server.py"
+      - "tests/pkg001/bp13_classification_acceptance.sql"
+      - "tests/pkg001/test_bp13_*.py"
+      - "tests/pkg001/test_bp12_incident_created_handler.py"
+      - ".github/workflows/bp13-owner-disposable.yml"
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp13/**"
+      - "runtime/bp13_classification_service.py"
+      - "runtime/bp12_incident_created_handler.py"
+      - "runtime/application.py"
+      - "api/server.py"
+      - "tests/pkg001/bp13_classification_acceptance.sql"
+      - "tests/pkg001/test_bp13_*.py"
+      - "tests/pkg001/test_bp12_incident_created_handler.py"
+      - ".github/workflows/bp13-owner-disposable.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  bp13-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install PostgreSQL client and Python dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Create isolated BP12 and game-role contracts
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_migration_executor NOLOGIN NOINHERIT;
+          CREATE ROLE sw_incident_owner NOLOGIN NOINHERIT;
+          CREATE ROLE sw_game_command NOLOGIN NOINHERIT;
+          CREATE ROLE sw_game_readonly NOLOGIN NOINHERIT;
+          CREATE SCHEMA sw_incident AUTHORIZATION sw_incident_owner;
+          SET ROLE sw_incident_owner;
+          CREATE TABLE sw_incident.incident (
+            incident_id integer PRIMARY KEY,
+            incident_ref text NOT NULL UNIQUE,
+            created_event_id bigint NOT NULL,
+            category_code text NOT NULL,
+            created_tick bigint NOT NULL
+          );
+          RESET ROLE;
+          SQL
+      - name: Apply BP13 owner bootstrap and five migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp13/0000_bp13_owner_bootstrap.sql
+          for version in 1 2 3 4 5; do
+            file=$(find db/domain-migrations/bp13 -maxdepth 1 -type f -name "$(printf '%04d' "$version")_*.sql" -print -quit)
+            psql -v ON_ERROR_STOP=1 -f "$file"
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            name=$(basename "$file")
+            psql -v ON_ERROR_STOP=1 -v version="$version" -v name="$name" -v hash="$hash" <<'SQL'
+          INSERT INTO sw_crime.bp13_schema_migration(version,migration_name,source_sha256)
+          VALUES(:'version',:'name',:'hash');
+          SQL
+          done
+      - name: Run rollback-safe PostgreSQL acceptance
+        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp13_classification_acceptance.sql
+      - name: Compile runtime and run BP13/BP12 integration tests
+        run: |
+          python -m compileall -q api runtime tests
+          python -m unittest -v \
+            tests.pkg001.test_bp13_crime_classification \
+            tests.pkg001.test_bp13_classification_service \
+            tests.pkg001.test_bp13_player_api \
+            tests.pkg001.test_bp13_game_crime_hierarchy \
+            tests.pkg001.test_bp12_incident_created_handler \
+            tests.pkg001.test_simulation_director \
+            tests.pkg001.test_bp42_game_access \
+            tests.pkg001.test_player_application \
+            tests.pkg001.test_bp11_application

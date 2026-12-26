@@ -141,6 +141,18 @@ class SimulationDirector:
             (
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "crime_classification:*",
+                    "npc_classification",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "write",
+                    "crime_classification:*",
+                    "npc_classification",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
                     "npc.act",
                     "npc/simulation/activity",
                     "simulation_cycle",
