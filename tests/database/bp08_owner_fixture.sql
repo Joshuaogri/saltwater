@@ -301,3 +301,20 @@ SELECT NULL::text AS unit_id,
        0::integer AS satisfied_requirements
 WHERE false;
 RESET ROLE;
+
+-- Minimal BP10 patrol coverage provider tables required for the BP11
+-- dispatch selector's read-only contract. No coverage plans or beats are seeded.
+SET ROLE sw_police_owner;
+CREATE TABLE sw_police.patrol_coverage_plan(
+  coverage_plan_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  unit_id text NOT NULL,
+  plan_status text NOT NULL DEFAULT 'draft',
+  effective_from_tick bigint NOT NULL DEFAULT 0,
+  effective_to_tick bigint
+);
+CREATE TABLE sw_police.patrol_coverage_plan_beat(
+  coverage_plan_id uuid NOT NULL REFERENCES sw_police.patrol_coverage_plan(coverage_plan_id),
+  beat_ref text NOT NULL,
+  PRIMARY KEY(coverage_plan_id,beat_ref)
+);
+RESET ROLE;
