@@ -103,5 +103,6 @@ Focused verification passed in [Saltwater fast feedback run 48670061172](https:/
 - The BP15 migration ledger records both source SHA-256 checksums. The case tables remain empty; no operational case was seeded.
 - BP35 migration 0005 registers the `CASE_OWNER_ASSIGNED` canonical event type required by the BP15 owner-assignment notification bridge.
 - BP35 migration 0006 makes the existing event-intake function SECURITY DEFINER under `sw_runtime_owner` and grants execute-only access to `sw_game_command`, so the authenticated game API can enqueue owner-assignment notifications without direct event-work table access.
+- BP35 migration 0007 adds `sw_core.simulation_event.subject_ref` as a bounded text reference while preserving legacy numeric `subject_id`; this matches the BP15 case-ID contract and its notification reader.
 - BP15 migration 0003 (`bp15_bp16_investigation_chronology`) is deliberately deferred: it references `sw_police.investigation_record`, which belongs to BP16 and is not yet installed in this Neon database. It must be applied after BP16 migration 0001, not fabricated early.
 - Runtime state remains STOPPED, player_present=false, world_tick=0. No cases, case events, simulation events or event-work items were created by installation.
