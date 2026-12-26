@@ -1,6 +1,5 @@
 -- BP12 incident master, source links, location, parties and event-driven lifecycle.
 BEGIN;
-CREATE SCHEMA IF NOT EXISTS sw_incident;
 CREATE SEQUENCE sw_incident.incident_id_seq;
 
 CREATE TABLE sw_incident.incident (
