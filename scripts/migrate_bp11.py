@@ -225,22 +225,9 @@ def apply(conn, files, args):
     applied = []
     with conn.transaction():
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
-        database_name = conn.execute("SELECT current_database()").fetchone()[0]
-        # PostgreSQL requires CREATE on the database for the schema owner role.
-        # Grant it only for this transaction, create the owner schema, then revoke it.
-        conn.execute(
-            sql.SQL("GRANT CREATE ON DATABASE {} TO {}").format(
-                sql.Identifier(database_name), sql.Identifier(OWNER)
-            )
-        )
-        conn.execute("SET LOCAL ROLE " + OWNER)
-        conn.execute("CREATE SCHEMA IF NOT EXISTS sw_comms AUTHORIZATION " + OWNER)
-        conn.execute("RESET ROLE")
-        conn.execute(
-            sql.SQL("REVOKE CREATE ON DATABASE {} FROM {}").format(
-                sql.Identifier(database_name), sql.Identifier(OWNER)
-            )
-        )
+        if conn.execute("SELECT to_regnamespace('sw_comms') IS NULL").fetchone()[0]:
+            conn.execute("CREATE SCHEMA sw_comms")
+            conn.execute("ALTER SCHEMA sw_comms OWNER TO " + OWNER)
         schema_owner = conn.execute(
             "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_comms'"
         ).fetchone()[0]
