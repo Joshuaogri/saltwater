@@ -327,7 +327,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             authority_ref="AUTH:BP30:OWNER", actor_ref="player", tick=81002,
             reason="Player requests BP19 interview")
         investigation_port = PostgresInvestigationPort(connect)
-        investigation_port.save(inv, expected_version=0, actor_ref="player", tick=81002,
+        investigation_port.save(inv, expected_version=0, actor_ref="player",
+            authority_ref="AUTH:BP30:OWNER", tick=81002,
             reason="Persist BP19 specialist request", idempotency_key="bp16:owner:inv:save:1")
 
         interview = bp19_interviews.create_interview(
@@ -412,8 +413,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             purpose="Record victim or witness role", authority_ref="AUTH:BP30:BP17",
             actor_ref="player", tick=81102, reason="Register BP17 participant")
         investigation_port.save(participant_inv, expected_version=0,
-            actor_ref="player", tick=81102, reason="Persist BP17 request",
-            idempotency_key="bp17:owner:inv:save")
+            actor_ref="player", authority_ref="AUTH:BP30:BP17", tick=81102,
+            reason="Persist BP17 request", idempotency_key="bp17:owner:inv:save")
         participant = bp17_victims_witnesses.create_participant(
             participant_id="PART-BP17-OWNER", person_ref="PERSON-BP17-OWNER",
             case_id="SW-CASE-BP17-OWNER", role="WITNESS",
