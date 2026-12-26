@@ -374,7 +374,7 @@ def award_opening_qualification(
     cur.execute(
         """
         SELECT sw_training.record_opening_baseline_qualification_evidence(
-          %s,%s,%s,%s,%s,%s,%s,%s
+          %s,%s::uuid,%s,%s,%s,%s,%s,%s
         )
         """,
         (
@@ -387,7 +387,7 @@ def award_opening_qualification(
     cur.execute(
         """
         SELECT sw_training.record_qualification_award(
-          %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+          %s,%s::uuid,%s,%s,%s,%s,%s,%s::bigint,%s::bigint,%s,%s,%s
         )
         """,
         (
