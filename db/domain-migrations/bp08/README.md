@@ -56,3 +56,8 @@ The full-scale disposable acceptance now proves the 500-person opening staffing 
 ## BP10 patrol integration prerequisite (0016)
 
 The current production branch has BP08 migrations 0015/0015 installed. BP10's NPC patrol input adapter requires the read-only `sw_police.roster_assignment_attendance_at_tick(bigint)` projection, which reconciles BP08 duty-roster assignments with BP33 verified attendance. Migration `0016_bp08_assignment_attendance_reconciliation.sql` promotes the previously validated source-proposal 0142 into the executable BP08 owner chain. It creates no roster, attendance or personnel records. Apply it before BP10.
+
+
+## 0017 BP11 incident-dispatch deployment boundary
+
+Migration 0017 installs BP11's incident deployment writer and deployment-to-vehicle reservation ledger under BP08 ownership. It consumes BP09's canonical vehicle readiness projection and BP35's event catalogue; it does not create an incident master or seed deployments, vehicles, crews, or route records. The dispatch selector receives a narrow NPC crew-candidate function and read-only access to the operational rows it must inspect. Direct game-role DML remains denied. BP12 remains authoritative for incident facts and receives the separate narrow reader grant in BP12 migration 0004.

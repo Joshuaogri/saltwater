@@ -9,8 +9,8 @@ BP10 = ROOT / "db" / "domain-migrations" / "bp10"
 class BP10MigrationContractTests(unittest.TestCase):
     def test_owner_chain_is_contiguous_and_complete(self):
         files = sorted(BP10.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual(len(files), 23)
-        self.assertEqual([int(p.name[:4]) for p in files], list(range(1, 24)))
+        self.assertEqual(len(files), 26)
+        self.assertEqual([int(p.name[:4]) for p in files], list(range(1, 27)))
 
     def test_chain_contains_runtime_owned_interfaces(self):
         sql = "\n".join(p.read_text(encoding="utf-8") for p in sorted(BP10.glob("*.sql")))
@@ -20,6 +20,7 @@ class BP10MigrationContractTests(unittest.TestCase):
             "record_field_activity_observation", "create_patrol_coverage_plan",
             "patrol_coverage_evidence", "resolve_patrol_access_node",
             "submit_field_activity_report", "request_field_activity_external_handoff",
+            "record_dispatch_route_assessment",
             "authorise_bp02_gameworld_access_points", "resolve_bp10_distance_exceptions",
         ):
             self.assertIn("FUNCTION sw_police." + name, sql)
@@ -55,7 +56,7 @@ class BP10MigrationContractTests(unittest.TestCase):
         for table in (
             "field_activity", "patrol_beat", "patrol_coverage_plan",
             "patrol_access_node_connector", "bp10_release_gameworld_approval",
-            "bp10_access_point_mapping_review", "bp10_access_point_mapping_resolution",
+            "bp10_access_point_mapping_review", "bp10_access_point_mapping_resolution", "dispatch_route_assessment",
         ):
             self.assertNotRegex(migration_time_sql, rf"(?is)INSERT\s+INTO\s+sw_police\.{table}\s*\(")
 

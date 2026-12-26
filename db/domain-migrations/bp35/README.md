@@ -28,3 +28,8 @@ BP35 0006 changes `sw_runtime.submit_event_work` to a fixed-search-path SECURITY
 ## 0007 BP35 canonical text subject references
 
 BP35 0007 adds nullable `subject_ref` text to `sw_core.simulation_event`, retaining the existing numeric `subject_id` for older event producers. Text-first domain identifiers such as BP15 case IDs are stored without lossy numeric conversion.
+
+
+## 0008 BP08 deployment-resource event type
+
+Migration 0008 registers `UNIT_DEPLOYMENT_RESOURCE_ASSIGNED`, emitted when BP08 reserves a BP09-managed vehicle/resource against an authorised deployment. BP35 owns the event catalogue; no operational records are seeded.

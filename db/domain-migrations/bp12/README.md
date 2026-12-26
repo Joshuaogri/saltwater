@@ -50,3 +50,8 @@ On 2026-12-26, BP12 was installed in production Neon:
 - no incident, dispatch, caller, personnel or command-handover records were seeded.
 
 BP12's existing disposable PostgreSQL acceptance remains the behavioral test source. Production verification here establishes schema, ownership, access and empty-state installation; it does not claim a new live gameplay session or API deployment.
+
+
+## 0004 BP08 incident-reader grants
+
+Migration 0004 grants BP08's owner and the trusted game-command role column-limited SELECT access to incident identity, status, category, priority and location facts. It grants no incident mutations or direct table DML; BP12 remains the sole incident master.

@@ -25,11 +25,15 @@ LOCK_KEY = 0x425030395343484D
 DISPOSABLE_DATABASES = {"saltwater_bp09_test", "saltwater_test"}
 
 
-def migration_files():
+def migration_files(through_version=None):
     files = sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
     versions = [int(path.name[:4]) for path in files]
     if not files or versions != list(range(1, len(files) + 1)):
         raise RuntimeError(f"BP09 migrations must be contiguous from 0001; found {versions}")
+    if through_version is not None:
+        if through_version < 1 or through_version > len(files):
+            raise RuntimeError(f"invalid BP09 through-version: {through_version}")
+        files = files[:through_version]
     return [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in files]
 
 
@@ -702,6 +706,28 @@ def verify(conn, items):
         if receipt_acl != (True, True, True, True, True, False, False, True, False, True, True):
             raise RuntimeError(f"BP09 staged receipt ACL mismatch: {receipt_acl}")
 
+    if len(rows)>=26:
+        trigger=conn.execute("""
+          SELECT EXISTS(
+            SELECT 1 FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='sw_police'
+              AND c.relname='unit_deployment_resource'
+              AND t.tgname='unit_deployment_vehicle_bp09_readiness'
+              AND NOT t.tgisinternal
+          )
+        """).fetchone()[0]
+        function=conn.execute("SELECT to_regprocedure('sw_police.guard_deployment_vehicle_bp09_readiness()') IS NOT NULL").fetchone()[0]
+        if not trigger or not function:
+            raise RuntimeError("BP09 deployment vehicle readiness trigger/function is missing")
+        owner=conn.execute("""
+          SELECT pg_get_userbyid(p.proowner) FROM pg_proc p
+          JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname='sw_police' AND p.proname='guard_deployment_vehicle_bp09_readiness'
+        """).fetchone()[0]
+        if owner!='sw_police_owner':
+            raise RuntimeError(f"BP09 vehicle guard owner mismatch: {owner}")
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
 
@@ -713,6 +739,7 @@ def main():
     parser.add_argument("--expected-database", default="saltwater_bp09_test")
     parser.add_argument("--approval-reference", default="")
     parser.add_argument("--max-growth-bytes", type=int)
+    parser.add_argument("--through-version", type=int)
     args = parser.parse_args()
     if args.apply and (args.allow_disposable == args.allow_production or not args.approval_reference.strip()):
         raise SystemExit("--apply requires exactly one target guard and an approval reference")
@@ -735,7 +762,7 @@ def main():
             raise SystemExit(f"refusing BP09 production apply: {exc}") from exc
         if target["database"] != "neondb" or identity["database"] != "neondb":
             raise SystemExit("BP09 production target attestation mismatch")
-    items = migration_files()
+    items = migration_files(args.through_version)
     with psycopg.connect(dsn, autocommit=True) as conn:
         database = conn.execute("SELECT current_database()").fetchone()[0]
         if database != args.expected_database:

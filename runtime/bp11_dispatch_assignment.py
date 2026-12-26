@@ -359,56 +359,10 @@ class PostgresAutomaticDispatchAssignmentService:
                         for route_ticks, _, _, unit_id, domain, capability_code, minimum, target, route_evidence in ranked:
                             cur.execute(
                                 """
-                                SELECT m.membership_id, rd.rank_order, rd.rank_group
-                                FROM sw_police.unit_membership m
-                                JOIN sw_police.personnel_service_current p USING(personnel_id)
-                                JOIN sw_police.personnel personnel
-                                  ON personnel.personnel_id=m.personnel_id
-                                JOIN sw_people.person person
-                                  ON person.person_id=personnel.person_id
-                                LEFT JOIN sw_police.career_episode ce
-                                  ON ce.personnel_id=m.personnel_id
-                                 AND ce.career_status='active'
-                                LEFT JOIN sw_police.career_current_rank cr
-                                  ON cr.career_id=ce.career_id
-                                 AND cr.personnel_id=m.personnel_id
-                                LEFT JOIN sw_police.rank_definition rd
-                                  ON rd.rank_code=cr.rank_code
-                                CROSS JOIN sw_runtime.state runtime
-                                WHERE m.unit_id=%s
-                                  AND m.membership_type IN
-                                    ('primary','attachment','temporary_task_group')
-                                  AND m.effective_from_tick<=runtime.world_tick
-                                  AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=runtime.world_tick)
-                                  AND (m.actual_end_tick IS NULL OR m.actual_end_tick>=runtime.world_tick)
-                                  AND sw_police.authorised_post_component_owner_at(
-                                    m.post_id,runtime.world_tick
-                                  )=m.unit_id
-                                  AND p.service_state IN ('active','probationary')
-                                  AND NOT EXISTS (
-                                    SELECT 1 FROM sw_player.identity_binding player_binding
-                                    WHERE player_binding.person_id=person.person_id
-                                  )
-                                  AND NOT EXISTS (
-                                    SELECT 1
-                                    FROM sw_police.unit_deployment_member dm
-                                    JOIN sw_police.unit_deployment d
-                                      ON d.deployment_id=dm.deployment_id
-                                    WHERE dm.membership_id=m.membership_id
-                                      AND dm.released_tick IS NULL
-                                      AND d.status IN
-                                        ('authorised','issued','acknowledged','mobilising','active','paused')
-                                  )
-                                  AND runtime.singleton=1
-                                ORDER BY
-                                  CASE WHEN rd.rank_order>=2
-                                    AND rd.rank_group IN ('supervisory','management','executive')
-                                    THEN 0 ELSE 1 END,
-                                  rd.rank_order DESC NULLS LAST,
-                                  m.membership_id
-                                LIMIT %s
+                                SELECT membership_id,rank_order,rank_group
+                                FROM sw_police.bp11_dispatch_crew_candidates_at_tick(%s,%s,%s)
                                 """,
-                                (unit_id, target),
+                                (unit_id,effective_tick,target),
                             )
                             crew_rows = cur.fetchall()
                             crew = [self._as_uuid(item[0]) for item in crew_rows]

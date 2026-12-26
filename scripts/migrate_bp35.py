@@ -80,6 +80,8 @@ def verify(conn,items):
             "AND column_name='subject_ref' AND data_type='text')"
         ).fetchone()[0]:
             raise RuntimeError("BP35 canonical text subject_ref column is missing")
+    if len(rows)>=8 and not conn.execute("SELECT EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='UNIT_DEPLOYMENT_RESOURCE_ASSIGNED')").fetchone()[0]:
+        raise RuntimeError("BP35 deployment-resource event type is missing")
     print(f"BP35 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():

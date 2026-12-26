@@ -59,6 +59,9 @@ class Cursor:
             self._one = None
             excluded = set(params[0]) if params else set()
             self._many = [row for row in self.units if row[0] not in excluded]
+        elif "bp11_dispatch_crew_candidates_at_tick" in query:
+            self._one = None
+            self._many = self.crews.get(params[0], [])
         elif "FROM sw_police.unit_membership m" in query:
             self._one = None
             self._many = self.crews.get(params[0], [])

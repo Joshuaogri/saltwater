@@ -1,0 +1,19 @@
+\set ON_ERROR_STOP on
+DO $accept$
+BEGIN
+ IF NOT has_table_privilege('sw_police_owner','sw_incident.incident','SELECT')
+    OR NOT has_table_privilege('sw_police_owner','sw_incident.incident_location','SELECT')
+    OR NOT has_table_privilege('sw_game_command','sw_incident.incident','SELECT')
+    OR NOT has_table_privilege('sw_game_command','sw_incident.incident_location','SELECT') THEN
+  RAISE EXCEPTION 'BP12 BP08/dispatch read grants are missing';
+ END IF;
+ IF has_table_privilege('sw_game_command','sw_incident.incident','INSERT')
+    OR has_table_privilege('sw_game_command','sw_incident.incident','UPDATE')
+    OR has_table_privilege('sw_game_command','sw_incident.incident','DELETE')
+    OR has_table_privilege('sw_game_command','sw_incident.incident_location','INSERT')
+    OR has_table_privilege('sw_game_command','sw_incident.incident_location','UPDATE')
+    OR has_table_privilege('sw_game_command','sw_incident.incident_location','DELETE') THEN
+  RAISE EXCEPTION 'BP12 direct incident DML was exposed to game command';
+ END IF;
+END
+$accept$;

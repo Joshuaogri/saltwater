@@ -88,3 +88,8 @@ The database grew from 143,384,576 bytes to 148,348,928 bytes: 4,964,352 bytes (
 ### BP11 communications consumer configuration — migration 0025
 
 Migration 0025 adds BP09-owned console, channel, recipient and fallback-console registries. It creates configuration structure only; no console, channel, recipient, entitlement or asset records are seeded. `sw_comms_owner` receives SELECT-only access for BP11 readiness checks. The BP09 runner verifies the four table owners, the communications consumer grants and the absence of direct game-role DML.
+
+
+## 0026 BP08 deployment vehicle reservation guard
+
+Migration 0026 adds a BP09-owned trigger at the BP08 deployment-resource reservation boundary. It requires the canonical `sw_police.resource_vehicle_readiness.vehicle_resource_ready` projection to be true before a vehicle asset can be attached to a deployment. BP08 owns the deployment reservation; BP09 remains authoritative for vehicle serviceability and readiness. No vehicle, deployment, or allocation records are seeded. Apply only after BP08 migration 0017.
