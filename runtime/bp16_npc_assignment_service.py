@@ -88,7 +88,8 @@ class PostgresBP16NPCAssignmentService:
 
     def _replay_asset_assignment(self, investigation_id, task_id, *, npc_ref,
                                  actor_ref, authority_ref, world_tick, reason,
-                                 event_id, idempotency_key, reservations) -> dict | None:
+                                 event_id, idempotency_key, reservations, personnel_id,
+                                 unit_id, bp09_session_id, bp09_principal_id) -> dict | None:
         prior = self._port.find_idempotent_snapshot(investigation_id, idempotency_key)
         if prior is None:
             return None
@@ -128,6 +129,17 @@ class PostgresBP16NPCAssignmentService:
                 action="resource.asset.reserve", scope_ref=row["asset_ref"],
                 tick=world_tick, scope_kind="resource_asset",
             )
+        if reservations:
+            if not callable(getattr(self._port, "transaction", None)):
+                raise BP16NPCAssignmentError(
+                    "asset-dependent replay requires the shared BP09/BP16 transaction writer"
+                )
+            with self._port.transaction() as conn:
+                self._reserve_bp09_assets(
+                    conn, task, reservations, personnel_id=personnel_id,
+                    unit_id=unit_id, bp09_session_id=bp09_session_id,
+                    bp09_principal_id=bp09_principal_id, world_tick=world_tick,
+                )
         return {
             "investigation_id": investigation_id, "task_id": task_id,
             "npc_ref": npc_ref, "personnel_id": task.owner_ref,
@@ -136,10 +148,9 @@ class PostgresBP16NPCAssignmentService:
             "replayed": True,
         }
 
-    def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
-                                 actor_ref, personnel_id, unit_id, bp09_session_id,
-                                 bp09_principal_id, world_tick, reason, idempotency_key,
-                                 expected_version, authority_ref):
+    @staticmethod
+    def _reserve_bp09_assets(conn, task, reservations, *, personnel_id, unit_id,
+                             bp09_session_id, bp09_principal_id, world_tick):
         if not unit_id:
             raise BP16NPCAssignmentError(
                 "BP09 asset reservation requires the assigned NPC's verified BP08 unit"
@@ -170,6 +181,17 @@ class PostgresBP16NPCAssignmentService:
                         "BP09 asset reservation writer returned no event"
                     )
                 reservation_refs.append((row["asset_ref"], row["reservation_id"]))
+        return tuple(reservation_refs)
+
+    def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
+                                 actor_ref, personnel_id, unit_id, bp09_session_id,
+                                 bp09_principal_id, world_tick, reason, idempotency_key,
+                                 expected_version, authority_ref):
+        reservation_refs = self._reserve_bp09_assets(
+            conn, task, reservations, personnel_id=personnel_id, unit_id=unit_id,
+            bp09_session_id=bp09_session_id, bp09_principal_id=bp09_principal_id,
+            world_tick=world_tick,
+        )
         changed_task = next(item for item in changed.tasks if item.task_id == task.task_id)
         changed_task = replace(changed_task, asset_reservation_refs=tuple(reservation_refs))
         changed = replace(changed, tasks=tuple(
@@ -290,7 +312,9 @@ class PostgresBP16NPCAssignmentService:
                 investigation_id, task_id, npc_ref=npc_ref, actor_ref=actor_ref,
                 authority_ref=authority_ref, world_tick=world_tick, reason=reason,
                 event_id=event_id, idempotency_key=idempotency_key,
-                reservations=reservations,
+                reservations=reservations, personnel_id=personnel_id,
+                unit_id=readiness.unit_id, bp09_session_id=bp09_session_id,
+                bp09_principal_id=bp09_principal_id,
             )
             if replay is not None:
                 return replay
