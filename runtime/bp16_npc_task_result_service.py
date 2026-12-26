@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from typing import Any, Callable, Mapping
+from uuid import UUID
 
 from runtime.bp16_access import (require_investigation_access, require_source_read,
                                  require_resource_asset_read)
@@ -47,8 +48,10 @@ class PostgresBP16NPCTaskResultService:
             if not isinstance(item, Mapping):
                 raise BP16NPCTaskResultError("each reservation change must be a mapping")
             asset_ref = item.get("asset_ref")
-            if (not isinstance(asset_ref, str) or not asset_ref.strip()
-                    or asset_ref in seen):
+            if not isinstance(asset_ref, str) or not asset_ref.strip():
+                raise BP16NPCTaskResultError("reservation change asset refs must be unique")
+            asset_ref = asset_ref.strip()
+            if asset_ref in seen:
                 raise BP16NPCTaskResultError("reservation change asset refs must be unique")
             seen.add(asset_ref)
             reservation_id = item.get("reservation_id")
@@ -62,8 +65,9 @@ class PostgresBP16NPCTaskResultService:
             if not isinstance(action, str) or action not in {"release", "fulfil"}:
                 raise BP16NPCTaskResultError("reservation action must be release or fulfil")
             fields = {
-                "authority_ref": (1, 160), "reason": (10, 1000),
-                "source_ref": (3, 200), "idempotency_key": (8, 180),
+                "authority_ref": (1, 160), "bp09_decision_id": (1, 160),
+                "reason": (10, 1000), "source_ref": (3, 200),
+                "idempotency_key": (8, 180),
             }
             row = {"asset_ref": asset_ref, "reservation_id": reservation_id, "action": action}
             for field, (minimum, maximum) in fields.items():
@@ -89,28 +93,45 @@ class PostgresBP16NPCTaskResultService:
         return tuple(sorted(rows, key=lambda row: row["asset_ref"]))
 
     @staticmethod
-    def _reservation_change_signature(rows) -> tuple[tuple[str, str, str, str, str, str, str], ...]:
+    def _reservation_change_signature(rows) -> tuple[tuple[str, str, str, str, str, str, str, str], ...]:
         return tuple((row["asset_ref"], row["reservation_id"], row["action"],
-                      row["authority_ref"], row["reason"], row["source_ref"],
-                      row["idempotency_key"]) for row in rows)
+                      row["authority_ref"], row["bp09_decision_id"], row["reason"],
+                      row["source_ref"], row["idempotency_key"]) for row in rows)
 
-    def _change_reservations_and_save(self, conn, changed, rows, *,
-                                      actor_ref, world_tick, reason, idempotency_key,
-                                      expected_version, authority_ref):
+    @staticmethod
+    def _complete_bp09_reservations(conn, rows, *, bp09_session_id,
+                                    bp09_principal_id, world_tick):
+        try:
+            session_id = UUID(str(bp09_session_id))
+            principal_id = UUID(str(bp09_principal_id))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise BP16NPCTaskResultError(
+                "BP09 reservation completion requires a trusted officer session and principal"
+            ) from exc
         with conn.cursor() as cur:
             for row in rows:
+                completion_kind = "fulfilled" if row["action"] == "fulfil" else "cancelled"
                 cur.execute(
-                    "SELECT sw_police.change_resource_asset_reservation(%s,%s,%s,%s,%s,%s,%s)",
+                    "SELECT sw_police.bp09_complete_asset_reservation(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                     (
-                        row["reservation_id"], row["action"], actor_ref,
-                        row["authority_ref"], row["reason"], row["source_ref"],
-                        row["idempotency_key"],
+                        session_id, principal_id, row["bp09_decision_id"], world_tick,
+                        row["reservation_id"], completion_kind, row["reason"],
+                        row["source_ref"], row["idempotency_key"],
                     ),
                 )
                 if cur.fetchone() is None:
                     raise BP16NPCTaskResultError(
-                        "BP09 reservation change writer returned no event"
+                        "BP09 reservation completion writer returned no event"
                     )
+
+    def _change_reservations_and_save(self, conn, changed, rows, *,
+                                      actor_ref, bp09_session_id, bp09_principal_id,
+                                      world_tick, reason, idempotency_key,
+                                      expected_version, authority_ref):
+        self._complete_bp09_reservations(
+            conn, rows, bp09_session_id=bp09_session_id,
+            bp09_principal_id=bp09_principal_id, world_tick=world_tick,
+        )
         return self._port.save_in_transaction(
             conn, changed, expected_version=expected_version, actor_ref=actor_ref,
             authority_ref=authority_ref, tick=world_tick, reason=reason,
@@ -148,6 +169,7 @@ class PostgresBP16NPCTaskResultService:
         result_summary: str | None = None,
         result_source_refs: tuple[str, ...] = (),
         reservation_changes: tuple[Mapping[str, Any], ...] = (),
+        personnel_id: str | None = None,
     ) -> dict | None:
         prior = self._port.find_idempotent_snapshot(investigation_id, idempotency_key)
         if prior is None:
@@ -189,6 +211,25 @@ class PostgresBP16NPCTaskResultService:
                     scope_ref=row["asset_ref"], tick=world_tick,
                     scope_kind="resource_asset",
                 )
+            if rows:
+                context = self._director_context(investigation_id, npc_ref, world_tick)
+                if (not isinstance(context, Mapping)
+                        or context.get("personnel_id") != personnel_id
+                        or context.get("simulation_paused") is not False):
+                    raise BP16NPCTaskResultError(
+                        "BP09 reservation replay requires the matching active NPC Director context"
+                    )
+                if not callable(getattr(self._port, "transaction", None)):
+                    raise BP16NPCTaskResultError(
+                        "BP09 reservation replay requires the shared BP09/BP16 transaction writer"
+                    )
+                with self._port.transaction() as conn:
+                    self._complete_bp09_reservations(
+                        conn, rows,
+                        bp09_session_id=context.get("bp09_session_id"),
+                        bp09_principal_id=context.get("bp09_principal_id"),
+                        world_tick=world_tick,
+                    )
         return {
             "investigation_id": investigation_id,
             "task_id": task_id,
@@ -200,8 +241,9 @@ class PostgresBP16NPCTaskResultService:
             "replayed": True,
         }
 
-    def _require_active_asset_reservations(self, conn, task, *, npc_ref: str,
-                                           personnel_id: str, world_tick: int) -> None:
+    def _require_active_asset_reservations(self, conn, task, *, investigation_id: str,
+                                           npc_ref: str, personnel_id: str,
+                                           unit_id: str | None, world_tick: int) -> None:
         if not task.required_asset_refs:
             if task.asset_reservation_refs or task.asset_reservation_changes:
                 raise BP16NPCTaskResultError(
@@ -224,8 +266,8 @@ class PostgresBP16NPCTaskResultService:
         try:
             with conn.cursor() as cur:
                 cur.execute(
-                    """SELECT reservation_id,asset_id,task_ref,reserved_for_ref,
-                              reservation_state,effective_from_tick,expires_tick
+                    """SELECT reservation_id,asset_id,unit_id,reserved_for_personnel_id,
+                              reservation_state,start_tick,end_tick,purpose
                        FROM sw_police.resource_asset_reservation
                        WHERE reservation_id = ANY(%s)
                        FOR SHARE""",
@@ -241,14 +283,26 @@ class PostgresBP16NPCTaskResultService:
             raise BP16NPCTaskResultError(
                 "one or more required BP09 asset reservations are missing"
             )
+        if not unit_id:
+            raise BP16NPCTaskResultError(
+                "asset-dependent task start requires the assigned NPC's verified BP08 unit"
+            )
+        try:
+            beneficiary_id = UUID(str(personnel_id))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise BP16NPCTaskResultError(
+                "asset-dependent task start requires a canonical BP06 personnel ID"
+            ) from exc
+        expected_purpose = f"BP16:{investigation_id}:{task.task_id}"
         for asset_ref, reservation_id in reserved.items():
             row = by_id[reservation_id]
-            if (row[1] != asset_ref or row[2] != task.task_id
-                    or row[3] != personnel_id or row[4] != "active"
+            if (row[1] != asset_ref or row[2] != unit_id
+                    or row[3] != beneficiary_id or row[4] != "reserved"
                     or type(row[5]) is not int or type(row[6]) is not int
-                    or row[5] > world_tick or row[6] <= world_tick):
+                    or row[5] > world_tick or row[6] <= world_tick
+                    or row[7] != expected_purpose):
                 raise BP16NPCTaskResultError(
-                    "required BP09 asset reservation is expired, inactive or assigned to another task/person"
+                    "required BP09 asset reservation is expired, inactive or assigned to another task/person/unit"
                 )
 
     def start_task(
@@ -329,8 +383,9 @@ class PostgresBP16NPCTaskResultService:
                 )
             with self._port.transaction() as conn:
                 self._require_active_asset_reservations(
-                    conn, task, npc_ref=npc_ref, personnel_id=personnel_id,
-                    world_tick=world_tick,
+                    conn, task, investigation_id=investigation_id,
+                    npc_ref=npc_ref, personnel_id=personnel_id,
+                    unit_id=readiness.unit_id, world_tick=world_tick,
                 )
                 saved = self._port.save_in_transaction(
                     conn, changed, expected_version=record_version, actor_ref=npc_ref,
