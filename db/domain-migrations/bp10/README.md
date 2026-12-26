@@ -54,3 +54,8 @@ The 26 SQL sources were recovered from the last pre-retirement repository state 
 ## 0026 BP11 dispatch route evidence
 
 Migration 0026 adds an append-only BP10-owned route-assessment ledger and controlled writer for the BP11 dispatch selector and deployment port. It stores feasible BP02/BP10 route evidence used at the committed dispatch tick, checks that the assessment matches an authorised BP08 deployment, and enforces idempotency. The database never fabricates or recalculates the route. No operational records are seeded.
+
+
+## 0028 Dispatch route acknowledgement source/port contract
+
+Migration 0028 aligns the acknowledgement writer with the BP11 runtime port: the port resolves the route-update queue row from the assessment, then submits the update ID, issued authority, source reference and idempotency key. The BP12 timeline records the supplied source reference; only the assigned non-player crew member can acknowledge the latest route at the current world tick.

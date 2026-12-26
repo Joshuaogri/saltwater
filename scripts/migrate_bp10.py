@@ -18,11 +18,12 @@ MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp10"
 OWNER = "sw_police_owner"
 LEDGER = "sw_police.bp10_schema_migration"
 LOCK_KEY = 1010
-EXPECTED_MIGRATIONS = 26
+EXPECTED_MIGRATIONS = 28
 DISPOSABLE_DATABASES = {"saltwater_test", "saltwater_bp10_test", "postgres", "neondb_disposable"}
 
 REQUIRED_RELATIONS = (
     "sw_police.unit_deployment", "sw_police.unit_deployment_member", "sw_police.unit_deployment_resource",
+    "sw_police.dispatch_route_update_queue", "sw_police.dispatch_route_update_acknowledgement",
     "sw_police.unit_membership", "sw_police.personnel_service_current",
     "sw_police.career_episode", "sw_police.unit_profile",
     "sw_police.unit_readiness", "sw_police.unit_resource_readiness",
@@ -44,6 +45,8 @@ REQUIRED_FUNCTIONS = (
     "sw_police.roster_assignment_attendance_at_tick(bigint)",
     "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
     "sw_police.record_dispatch_route_assessment(uuid,integer,text,text,bigint,jsonb,text)",
+    "sw_police.record_dispatch_route_correction(uuid,integer,text,text,bigint,jsonb,text,text,text,text,text,text)",
+    "sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,text,bigint)",
 )
 
 def migration_files(through_version=None):
@@ -112,11 +115,12 @@ def require_prerequisites(conn):
             raise RuntimeError(f"BP35 event-work function missing: {signature}")
 
     for ledger, expected in (
-        ("sw_geo.bp02_schema_migration", 7),
+        ("sw_geo.bp02_schema_migration", 8),
         ("sw_police.bp08_schema_migration", 17),
         ("sw_police.bp09_schema_migration", 26),
+        ("sw_incident.bp12_schema_migration", 5),
         ("sw_governance.bp30_schema_migration", 6),
-        ("sw_core.bp35_schema_migration", 8),
+        ("sw_core.bp35_schema_migration", 9),
         ("sw_runtime.bp37_schema_migration", 22),
         ("sw_auth.bp42_schema_migration", 10),
     ):

@@ -1,3 +1,5 @@
+import hashlib
+import json
 import unittest
 from uuid import uuid4
 
@@ -74,14 +76,15 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
     def test_corrected_destination_calls_atomic_bp12_bp11_writer(self):
         deployment_id = uuid4()
         assessment_id = uuid4()
-        cursor = Cursor((901, assessment_id, 4, False))
+        update_id = uuid4()
+        cursor = Cursor((update_id, assessment_id, 901, False))
         port = PostgresDeploymentPort(lambda: Connection(cursor))
         evidence = {
             "feasible": True,
             "world_tick": 54,
             "destination_node_ref": "bp02:node:corrected",
             "destination_location_ref": "bp02:location:corrected",
-            "destination_location_type": "road",
+            "destination_location_type": "canonical_spatial",
             "destination_description": "Corrected destination from caller update",
             "destination_confidence": "high",
             "destination_source_ref": "CAD:CALL-1:location-correction",
@@ -99,22 +102,29 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
             idempotency_key="route:corrected:call-1",
         )
 
+        self.assertEqual(result["update_id"], update_id)
         self.assertEqual(result["location_id"], 901)
         self.assertEqual(result["assessment_id"], assessment_id)
         self.assertIn("record_dispatch_route_correction", cursor.calls[0][0])
-        self.assertEqual(cursor.calls[0][1][0:5], (
+        self.assertEqual(cursor.calls[0][1], (
             deployment_id, 12, "SWPS-UNIT-PATROL",
             "npc-director:00000000-0000-0000-0000-000000000001", 54,
+            json.dumps(evidence),
+            "dispatch-route-correction:" + hashlib.sha256(b"route:corrected:call-1").hexdigest()[:40],
+            "bp02:location:corrected", "canonical_spatial",
+            "Corrected destination from caller update", "high",
+            "CAD:CALL-1:location-correction",
         ))
 
     def test_route_update_acknowledgement_calls_controlled_database_writer(self):
         assessment_id = uuid4()
         acknowledgement_id = uuid4()
         deployment_id = uuid4()
-        cursor = Cursor((
-            acknowledgement_id, assessment_id, deployment_id,
-            "SWPS-UNIT-PATROL", False,
-        ))
+        update_id = uuid4()
+        cursor = Cursor(rows=[
+            (update_id, "AUTH:19", deployment_id, "SWPS-UNIT-PATROL"),
+            (acknowledgement_id, 904, False),
+        ])
         port = PostgresDeploymentPort(lambda: Connection(cursor))
 
         result = port.record_route_update_acknowledgement(
@@ -127,10 +137,17 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
 
         self.assertEqual(result["acknowledgement_id"], acknowledgement_id)
         self.assertEqual(result["assessment_id"], assessment_id)
-        self.assertIn("acknowledge_dispatch_route_update", cursor.calls[0][0])
-        self.assertEqual(cursor.calls[0][1], (
-            assessment_id, "officer-person:19",
-            "CAD:CALL-1:route-correction", "route-update-ack:call-1:19", 54,
+        self.assertEqual(result["deployment_id"], deployment_id)
+        self.assertEqual(result["unit_id"], "SWPS-UNIT-PATROL")
+        self.assertEqual(result["event_id"], 904)
+        self.assertIn("dispatch_route_update_queue", cursor.calls[0][0])
+        self.assertEqual(cursor.calls[0][1], (assessment_id,))
+        self.assertIn("acknowledge_dispatch_route_update", cursor.calls[1][0])
+        self.assertEqual(cursor.calls[1][1], (
+            update_id, "officer-person:19", "AUTH:19",
+            "CAD:CALL-1:route-correction",
+            "dispatch-route-ack:" + hashlib.sha256(b"route-update-ack:call-1:19").hexdigest()[:40],
+            54,
         ))
 
     def test_create_calls_authorised_deployment_function(self):

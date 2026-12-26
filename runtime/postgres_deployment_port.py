@@ -1,11 +1,11 @@
 """PostgreSQL adapter for the BP08 unit deployment lifecycle ledger."""
 from __future__ import annotations
 
-from typing import Any, Callable
-from uuid import UUID
 import hashlib
 import json
 import re
+from typing import Any, Callable
+from uuid import UUID
 
 
 class PostgresDeploymentPortError(RuntimeError):
@@ -365,7 +365,7 @@ class PostgresDeploymentPort:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT location_id,assessment_id,total_ticks,replayed
+                        SELECT update_id,assessment_id,location_id,replayed
                         FROM sw_police.record_dispatch_route_correction(
                           %s,%s,%s,%s,%s::bigint,%s::jsonb,%s,%s,%s,%s,%s,%s
                         )
@@ -373,8 +373,9 @@ class PostgresDeploymentPort:
                         (
                             deployment_id, incident_id, unit_id, actor_ref,
                             effective_tick, json.dumps(route_evidence),
+                            "dispatch-route-correction:" + hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()[:40],
                             location_ref, location_type, description,
-                            confidence, source_ref, idempotency_key,
+                            confidence, source_ref,
                         ),
                     )
                     row = cur.fetchone()
@@ -383,9 +384,9 @@ class PostgresDeploymentPort:
                     "BP11 route correction writer returned no result."
                 )
             return {
-                "location_id": row[0],
+                "update_id": row[0],
                 "assessment_id": row[1],
-                "total_ticks": row[2],
+                "location_id": row[2],
                 "replayed": bool(row[3]),
             }
         except PostgresDeploymentPortError:
@@ -414,15 +415,30 @@ class PostgresDeploymentPort:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT acknowledgement_id,assessment_id,deployment_id,
-                               unit_id,replayed
+                        SELECT update_id,authority_ref,deployment_id,unit_id
+                        FROM sw_police.dispatch_route_update_queue
+                        WHERE assessment_id=%s
+                        ORDER BY effective_tick DESC,created_at DESC
+                        LIMIT 1
+                        """,
+                        (assessment_id,),
+                    )
+                    update = cur.fetchone()
+                    if update is None:
+                        raise PostgresDeploymentPortError(
+                            "Corrected route update was not found for this assessment."
+                        )
+                    cur.execute(
+                        """
+                        SELECT acknowledgement_id,event_id,replayed
                         FROM sw_police.acknowledge_dispatch_route_update(
-                          %s,%s,%s,%s,%s::bigint
+                          %s,%s,%s,%s,%s,%s::bigint
                         )
                         """,
                         (
-                            assessment_id, actor_ref, source_ref,
-                            idempotency_key, effective_tick,
+                            update[0], actor_ref, update[1], source_ref,
+                            "dispatch-route-ack:" + hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()[:40],
+                            effective_tick,
                         ),
                     )
                     row = cur.fetchone()
@@ -432,10 +448,11 @@ class PostgresDeploymentPort:
                 )
             return {
                 "acknowledgement_id": row[0],
-                "assessment_id": row[1],
-                "deployment_id": row[2],
-                "unit_id": row[3],
-                "replayed": bool(row[4]),
+                "assessment_id": assessment_id,
+                "deployment_id": update[2],
+                "unit_id": update[3],
+                "event_id": row[1],
+                "replayed": bool(row[2]),
             }
         except PostgresDeploymentPortError:
             raise

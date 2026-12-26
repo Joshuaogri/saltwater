@@ -61,7 +61,7 @@ BEGIN
   -- Corrected destination delivery is a separate acknowledged task update.
   IF to_regclass('sw_police.dispatch_route_update_acknowledgement') IS NULL
      OR to_regclass('sw_police.dispatch_route_update_queue') IS NULL
-     OR to_regprocedure('sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,text,bigint)') IS NULL
      OR to_regprocedure('sw_police.record_dispatch_route_correction(uuid,integer,text,text,bigint,jsonb,text,text,text,text,text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP11 corrected-destination bridge, pending-update queue or crew acknowledgement writer missing';
   END IF;
@@ -75,7 +75,7 @@ BEGIN
   END IF;
 
   SELECT pg_get_functiondef(
-    'sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)'::regprocedure
+    'sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,text,bigint)'::regprocedure
   ) INTO v_definition;
   IF position('v_runtime.world_tick<>p_effective_tick' IN v_definition)=0
      OR position('WHERE a.assessment_id=p_assessment_id' IN v_definition)=0
