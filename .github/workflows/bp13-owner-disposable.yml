@@ -111,6 +111,7 @@ jobs:
             tests.pkg001.test_bp13_game_crime_hierarchy \
             tests.pkg001.test_bp12_incident_created_handler \
             tests.pkg001.test_simulation_director \
+            tests.pkg001.test_bp14_crime_generation_supervisor \
             tests.pkg001.test_bp42_game_access \
             tests.pkg001.test_player_application \
             tests.pkg001.test_bp11_application
