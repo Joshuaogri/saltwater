@@ -10,6 +10,10 @@ on:
       - "db/domain-migrations/bp42/0009_bp42_bp09_verified_resource_writer_context.sql"
       - "scripts/migrate_bp09.py"
       - "runtime/bp09_resource_service.py"
+      - "runtime/bp16_npc_assignment_service.py"
+      - "runtime/bp16_npc_readiness.py"
+      - "runtime/bp16_npc_investigation_supervisor.py"
+      - "tests/pkg001/test_bp16_bp09_asset_reservation_postgres.py"
       - "runtime/player_commands.py"
       - "runtime/player_interface.py"
       - "runtime/application.py"
@@ -24,6 +28,10 @@ on:
   pull_request:
     paths:
       - "db/domain-migrations/bp09/**"
+      - "runtime/bp16_npc_assignment_service.py"
+      - "runtime/bp16_npc_readiness.py"
+      - "runtime/bp16_npc_investigation_supervisor.py"
+      - "tests/pkg001/test_bp16_bp09_asset_reservation_postgres.py"
       - "scripts/migrate_bp09.py"
       - "tests/pkg001/bp09_fresh_schema_fixture.sql"
       - "tests/pkg001/bp09_fresh_schema_acceptance.sql"
@@ -81,5 +89,7 @@ jobs:
         run: python scripts/migrate_bp09.py --apply --allow-disposable --expected-database saltwater_bp09_test --approval-reference BP09-DISPOSABLE-CI --through-version 25
       - name: Verify BP09 resource inventory, readiness degradation and ownership boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_fresh_schema_acceptance.sql
+      - name: Verify BP16 NPC assignment calls the real BP09 writer in one transaction
+        run: python -m unittest tests.pkg001.test_bp16_bp09_asset_reservation_postgres -v
       - name: Verify BP09 runtime and migration source contracts
         run: python -m unittest tests.pkg001.test_bp09_fresh_schema_contract tests.pkg001.test_bp09_resource_service tests.pkg001.test_bp09_player_resource_command -v
