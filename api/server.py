@@ -147,6 +147,7 @@ class PlayerCommandRequest(BaseModel):
 class BP13ClassificationRequest(BaseModel):
     decision_ref: str = Field(min_length=1, max_length=128)
     category_code: str | None = Field(default=None, max_length=64)
+    family_code: str | None = Field(default=None, max_length=64)
     status: str = Field(default="PROVISIONAL", min_length=1, max_length=16)
     reason: str = Field(min_length=1, max_length=2000)
     supersedes_decision_ref: str | None = Field(default=None, min_length=1, max_length=128)
@@ -1257,8 +1258,8 @@ def bp13_player_classify_incident(
                 tick = tick_row[0]
         result = PostgresBP13ClassificationService(_connect).record_player_incident(
             decision_ref=payload.decision_ref, incident_id=incident_id,
-            category_code=payload.category_code, status=payload.status,
-            reason=payload.reason, effective_tick=tick,
+            category_code=payload.category_code, family_code=payload.family_code,
+            status=payload.status, reason=payload.reason, effective_tick=tick,
             supersedes_decision_ref=payload.supersedes_decision_ref,
         )
         return {"ok": True, "decision": result}
