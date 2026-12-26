@@ -38,6 +38,17 @@ BP16 migration 0002, `bp16_specialist_owner_record_persistence`:
 - Post-test counts for the temporary case, case events, investigation and investigation events are all zero.
 - Runtime remains STOPPED, `player_present=false`, `world_tick=0`.
 
+## Read-only BP16 NPC readiness preflight — 2026-12-26
+
+A subsequent read-only production query verified that the BP16 readiness reader's required owner interfaces are now present:
+
+- BP08 `roster_slot_eligibility_at_tick` and BP42 `is_player_person_bound`.
+- BP06 `personnel_service_current` and career history.
+- BP33/HR employment, work/rest policy, attendance and leave decision/cancellation relations.
+- 500 current personnel-service rows, 500 active NPC careers, 500 HR employment rows and 384 NPCs eligible under the BP16 roster/readiness predicate at world tick 0.
+
+The canonical runtime state remains stopped, `player_present=false`, `world_tick=0`; no NPC work was started. BP09 production remains at migration 0026/26. BP09 migration 0027 adds the SECURITY DEFINER locked reservation reader required by BP16 asset-dependent task start/result and has passed disposable integration, but is not installed in Neon. BP16 asset-dependent NPC tasks therefore remain fail-closed in production until the BP09 owner migration is explicitly approved and installed.
+
 ## Measured database growth
 
 - Pre-install database size: 156,884,992 bytes.
