@@ -12,6 +12,11 @@ LEDGER = Path("docs/blueprint/divisions/BP-16-INV-AT-RECONCILIATION.md")
 EVIDENCE = Path("docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md")
 
 RUNS = {
+    "51999587291": {
+        "commit": "38a732aecaacb426ac22987c6d15f411f069809c",
+        "environment": "current-main BP15/BP16 disposable PostgreSQL persistence, focused BP16 adapter/NPC/readiness/assignment and C09 acceptance",
+        "executed_at": datetime(2026, 12, 26, 19, 49, 6, tzinfo=timezone.utc),
+    },
     "51124154285": {
         "commit": "413aceefc592660ca5bfae72364d8f5b36f63081",
         "environment": "current-main disposable PostgreSQL BP15/BP16/BP35 persistence, BP03/BP42 owner fixtures, BP16 full suite and BP08/BP33/BP42 fail-closed readiness",
