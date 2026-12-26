@@ -52,3 +52,5 @@ REVOKE ALL ON FUNCTION sw_police.guard_deployment_vehicle_bp09_readiness()
 
 COMMENT ON FUNCTION sw_police.guard_deployment_vehicle_bp09_readiness()
  IS 'BP09 reservation guard: requires the canonical resource_vehicle_readiness projection to report vehicle_resource_ready=true before a vehicle is attached to a deployment.';
+
+COMMIT;
