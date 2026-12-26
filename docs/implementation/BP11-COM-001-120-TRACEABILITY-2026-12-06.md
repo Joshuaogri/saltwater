@@ -1,5 +1,19 @@
 # BP11 COM-001–COM-120 traceability and acceptance register
 
+## Current production integration status — 2026-12-26
+
+The historical COM-001–COM-120 acceptance evidence below records the earlier disposable/legacy integration. It is not, by itself, evidence that every upstream owner interface is installed in the current production database.
+
+- **BP11 core communications schema:** installed in Saltwater production Neon, migration ledger 17/17, all 17 source checksums match the recovered source. The `sw_comms` schema contains 21 operational tables, 2 views and 50 functions, all owned by `sw_comms_owner`. Game roles have no direct table DML. All 21 operational tables are empty.
+- **BP04/BP09 readiness registries:** their owner migrations are installed, but the interagency service registry, communications consoles, channels, recipients and fallback mappings are empty. Consequently no partner service or communications channel is assumed operational.
+- **BP08/BP09/BP35 dispatch writer recovery:** BP08 0017, BP09 0026 and BP35 0005 are being recovered as owner-separated migrations with disposable acceptance. They are not yet installed in production.
+- **BP12 incident master:** not installed in production. BP11 must not create a competing incident master. Incident deployment creation and incident transitions remain fail-closed until BP12 provides its incident and incident-location owner interfaces.
+- **BP38/BP39 records and retention:** not established in production. BP11 text capture does not imply that legal hold, retention, evidence export or final records disposition is live.
+- **Gameplay/runtime boundary:** the BP11 database schema is installed, but full game API/NPC Director command wiring has not yet been independently verified. The player remains a recruit and does not receive dispatcher authority.
+
+The G1–G10 results below should therefore be read as historical accepted-scope/disposable evidence. Live production readiness is governed by the owner dependencies above, not by the historical PASS labels alone.
+
+
 **As of:** 2026-12-07 (latest successful full PKG-001 run: 47913755998; BP11 SQL acceptance: 47913756071; fast-feedback: 47913756092)  
 **Specification:** approved operating defaults; text-first/no audio  
 **Implementation:** COMPLETE FOR THE ACCEPTED BP11 OWNER SCOPE  
