@@ -332,8 +332,16 @@ BEGIN
     ON CONFLICT(idempotency_key) DO NOTHING;
   END IF;
 
-  IF to_regclass('sw_core.current_record_retention_policy') IS NULL
-     OR to_regclass('sw_core.current_record_legal_hold') IS NULL THEN
+  IF NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_class c
+       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+       WHERE n.nspname='sw_core' AND c.relname='current_record_retention_policy'
+     )
+     OR NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_class c
+       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+       WHERE n.nspname='sw_core' AND c.relname='current_record_legal_hold'
+     ) THEN
     RETURN QUERY SELECT p_text_record_id,'BP38'::text,false,'policy_unavailable'::text;
     RETURN;
   END IF;

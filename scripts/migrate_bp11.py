@@ -194,11 +194,17 @@ def verify_schema(conn, files):
         "tables": len(tables), "views": len(views), "functions": len(functions),
         "operational_tables_empty": True,
         "bp12_incident_owner_available": conn.execute(
-            "SELECT to_regclass('sw_incident.incident') IS NOT NULL"
+            "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace "
+            "WHERE n.nspname='sw_incident' AND c.relname='incident')"
         ).fetchone()[0],
         "bp38_retention_owner_available": conn.execute(
-            "SELECT to_regclass('sw_core.current_record_retention_policy') IS NOT NULL "
-            "AND to_regclass('sw_core.current_record_legal_hold') IS NOT NULL"
+            "SELECT EXISTS (SELECT 1 FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace "
+            "WHERE n.nspname='sw_core' AND c.relname='current_record_retention_policy') "
+            "AND EXISTS (SELECT 1 FROM pg_catalog.pg_class c "
+            "JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace "
+            "WHERE n.nspname='sw_core' AND c.relname='current_record_legal_hold')"
         ).fetchone()[0],
     }
 

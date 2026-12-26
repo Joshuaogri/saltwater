@@ -339,7 +339,11 @@ BEGIN
     END IF;
     IF p_payload->>'disposition_code'='duplicate_linked' THEN
       IF to_regclass('sw_comms.contact_incident_link') IS NULL
-         OR to_regclass('sw_incident.incident') IS NULL THEN
+         OR NOT EXISTS (
+           SELECT 1 FROM pg_catalog.pg_class c
+           JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
+           WHERE n.nspname='sw_incident' AND c.relname='incident'
+         ) THEN
         RAISE EXCEPTION 'BP12 incident owner is not installed; duplicate linkage is unavailable';
       END IF;
       IF (
