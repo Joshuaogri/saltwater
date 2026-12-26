@@ -2,7 +2,6 @@
 -- Disposable PostgreSQL validation only until a separate production release approval.
 BEGIN;
 
-CREATE SCHEMA IF NOT EXISTS sw_comms;
 
 CREATE TABLE sw_comms.contact (
   contact_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
