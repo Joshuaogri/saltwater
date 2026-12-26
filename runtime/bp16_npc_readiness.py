@@ -69,7 +69,8 @@ class PostgresBP16NPCReadinessReader:
                           to_regclass('sw_hr.work_rest_policy_version') IS NOT NULL,
                           to_regclass('sw_hr.actual_attendance_reference') IS NOT NULL,
                           to_regclass('sw_hr.leave_decision') IS NOT NULL,
-                          to_regclass('sw_hr.leave_cancellation_event') IS NOT NULL
+                          to_regclass('sw_hr.leave_cancellation_event') IS NOT NULL,
+                          to_regclass('sw_police.personnel_service_current') IS NOT NULL
                         """,
                         (),
                     )
@@ -90,6 +91,8 @@ class PostgresBP16NPCReadinessReader:
                         for relation, index in hr_dependencies:
                             if not interfaces or len(interfaces) <= index or not bool(interfaces[index]):
                                 missing.append(relation)
+                        if not interfaces or len(interfaces) < 8 or not bool(interfaces[7]):
+                            missing.append("BP06 personnel service reader")
                         raise BP16NPCReadinessError(
                             "NPC task assignment is fail-closed; missing owner interfaces: "
                             + ", ".join(missing)
