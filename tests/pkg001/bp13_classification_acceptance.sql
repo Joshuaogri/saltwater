@@ -15,7 +15,7 @@ BEGIN
  IF (SELECT count(*) FROM sw_crime.crime_family)<>196 THEN
   RAISE EXCEPTION 'Expected 196 BP13 gameplay families';
  END IF;
- IF (SELECT count(*) FROM sw_crime.bp13_schema_migration)<>4 THEN
+ IF (SELECT count(*) FROM sw_crime.bp13_schema_migration)<>5 THEN
   RAISE EXCEPTION 'Expected BP13 migration ledger 5/5';
  END IF;
  root:=sw_crime.record_classification('BP13-TEST-ROOT','occurrence','bp13-test:occurrence-1',NULL,'THEFT','THEFT-F01','PROVISIONAL','npc-director:acceptance','test root',1,NULL);
@@ -68,6 +68,12 @@ BEGIN
  END IF;
  IF has_function_privilege('public','sw_crime.record_classification(text,text,text,integer,text,text,text,text,text,bigint,text)','EXECUTE') THEN
   RAISE EXCEPTION 'BP13 writer is executable by PUBLIC';
+ END IF;
+ IF NOT has_table_privilege('sw_game_command','sw_crime.bp13_incident_classification_source','SELECT') THEN
+  RAISE EXCEPTION 'Game command role cannot read BP13 incident source projection';
+ END IF;
+ IF has_table_privilege('sw_game_command','sw_incident.incident','SELECT') THEN
+  RAISE EXCEPTION 'Game command role has direct BP12 incident table access';
  END IF;
  IF NOT has_table_privilege('sw_game_readonly','sw_crime.current_classification','SELECT') THEN
   RAISE EXCEPTION 'Read-only role cannot read BP13 current view';
