@@ -30,17 +30,20 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         }
         self.readiness = Mock()
         self.readiness.read.return_value = SimpleNamespace(
-            eligible=True, personnel_id="PERS-1", world_tick=3,
+            eligible=True, personnel_id="00000000-0000-4000-8000-000000000101", world_tick=3,
             personnel_state="active",
             roster_state="eligible_for_controlled_assignment_only",
+            unit_id="SWPS-UNIT-PATROL",
         )
         self.authority = Mock()
         self.context = lambda investigation_id, npc_ref, tick: {
-            "personnel_id": "PERS-1",
+            "personnel_id": "00000000-0000-4000-8000-000000000101",
             "capabilities": ("records",),
             "authorities": ("case-read",),
             "known_source_refs": (),
             "simulation_paused": False,
+            "bp09_session_id": "00000000-0000-4000-8000-000000000001",
+            "bp09_principal_id": "00000000-0000-4000-8000-000000000002",
         }
         self.access = GameAccessPolicy(
             (GameGrant(GameActorKind.PLAYER, "write", "investigation:*",
@@ -59,13 +62,13 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         assign.return_value = changed
         result = self.service.assign(
             "INV-READY", "TASK-READY", npc_ref="npc-director:one",
-            personnel_id="PERS-1", actor_ref="player",
+            personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
             authority_ref="BP30:DECISION:INVESTIGATION", world_tick=3,
             reason="NPC Director assignment", event_id="EV-READY",
             idempotency_key="bp16-npc-ready-001", simulation_paused=False,
         )
         self.authority.require_authority.assert_called_once()
-        self.readiness.read.assert_called_once_with("PERS-1", world_tick=3)
+        self.readiness.read.assert_called_once_with("00000000-0000-4000-8000-000000000101", world_tick=3)
         assign.assert_called_once()
         self.port.save.assert_called_once()
         self.assertEqual(self.port.save.call_args.kwargs["expected_version"], 7)
@@ -91,17 +94,17 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         }
         reservations = (
             {"asset_ref":"ASSET-CAMERA-01","reservation_id":"RES-CAMERA-01",
-             "reserved_for_ref":"PERS-1","expires_tick":20,
-             "authority_ref":"AUTH-CAMERA","reason":"Reserve scene camera for task",
+             "reserved_for_ref":"00000000-0000-4000-8000-000000000101","expires_tick":20,
+             "authority_ref":"AUTH-CAMERA","bp09_decision_id":"BP30:DECISION:CAMERA","reason":"Reserve scene camera for task",
              "source_ref":"BP16:RES-CAMERA-01","idempotency_key":"reserve-camera-001"},
             {"asset_ref":"ASSET-VAN-02","reservation_id":"RES-VAN-02",
-             "reserved_for_ref":"PERS-1","expires_tick":20,
-             "authority_ref":"AUTH-VAN","reason":"Reserve scene vehicle for task",
+             "reserved_for_ref":"00000000-0000-4000-8000-000000000101","expires_tick":20,
+             "authority_ref":"AUTH-VAN","bp09_decision_id":"BP30:DECISION:VAN","reason":"Reserve scene vehicle for task",
              "source_ref":"BP16:RES-VAN-02","idempotency_key":"reserve-van-0001"},
         )
         result = self.service.assign(
             "INV-READY", "TASK-ASSET", npc_ref="npc-director:one",
-            personnel_id="PERS-1", actor_ref="player",
+            personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
             authority_ref="BP30:DECISION:INVESTIGATION", world_tick=3,
             reason="NPC Director asset assignment", event_id="EV-ASSET",
             idempotency_key="bp16-asset-assignment-001", simulation_paused=False,
@@ -109,8 +112,17 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         )
         self.assertEqual(result["record_version"], 8)
         self.assertEqual(cursor.execute.call_count, 2)
-        self.assertIn("reserve_resource_asset", cursor.execute.call_args_list[0].args[0])
-        self.assertIn("reserve_resource_asset", cursor.execute.call_args_list[1].args[0])
+        self.assertIn("bp09_reserve_asset", cursor.execute.call_args_list[0].args[0])
+        self.assertIn("bp09_reserve_asset", cursor.execute.call_args_list[1].args[0])
+        first_params = cursor.execute.call_args_list[0].args[1]
+        self.assertEqual(first_params[0], UUID("00000000-0000-4000-8000-000000000001"))
+        self.assertEqual(first_params[1], UUID("00000000-0000-4000-8000-000000000002"))
+        self.assertEqual(first_params[2], "BP30:DECISION:CAMERA")
+        self.assertEqual(first_params[3:10], (
+            3, "RES-CAMERA-01", "ASSET-CAMERA-01", "SWPS-UNIT-PATROL",
+            UUID("00000000-0000-4000-8000-000000000101"), 3, 20,
+        ))
+        self.assertEqual(first_params[10], "BP16 investigative task TASK-ASSET")
         saved = self.port.save_in_transaction.call_args.args[1]
         saved_task = next(task for task in saved.tasks if task.task_id == "TASK-ASSET")
         self.assertEqual(saved_task.asset_reservation_refs, (
@@ -135,12 +147,12 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.port.save_in_transaction.return_value = {"record_version": 8, "replayed": False}
         reservations = ({
             "asset_ref":"ASSET-VAN-02","reservation_id":"RES-VAN-REPLAY",
-            "reserved_for_ref":"PERS-1","expires_tick":20,
-            "authority_ref":"AUTH-VAN","reason":"Reserve scene vehicle for task",
+            "reserved_for_ref":"00000000-0000-4000-8000-000000000101","expires_tick":20,
+            "authority_ref":"AUTH-VAN","bp09_decision_id":"BP30:DECISION:VAN","reason":"Reserve scene vehicle for task",
             "source_ref":"BP16:RES-VAN-REPLAY","idempotency_key":"reserve-van-replay-1"},
         )
         args = {
-            "npc_ref":"npc-director:one","personnel_id":"PERS-1","actor_ref":"player",
+            "npc_ref":"npc-director:one","personnel_id":"00000000-0000-4000-8000-000000000101","actor_ref":"player",
             "authority_ref":"AUTH:INVESTIGATION","world_tick":3,
             "reason":"NPC Director asset assignment","event_id":"EV-ASSET-REPLAY",
             "idempotency_key":"bp16-asset-assignment-replay","simulation_paused":False,
@@ -171,7 +183,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         with self.assertRaisesRegex(BP16NPCAssignmentError, "cover every required asset"):
             self.service.assign(
                 "INV-READY", "TASK-ASSET-REQUIRED", npc_ref="npc-director:one",
-                personnel_id="PERS-1", actor_ref="player",
+                personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
                 authority_ref="AUTH", world_tick=3, reason="Assignment",
                 event_id="EV-ASSET-REQUIRED", idempotency_key="bp16-asset-required",
                 simulation_paused=False, asset_reservations=(),
@@ -187,7 +199,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             service.assign(
                 "INV-READY", "TASK-READY", npc_ref="npc-director:one",
-                personnel_id="PERS-1", actor_ref="player",
+                personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
                 authority_ref="AUTH", world_tick=3, reason="Denied",
                 event_id="EV-DENY", idempotency_key="bp16-npc-denied",
                 simulation_paused=False,
@@ -200,7 +212,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.service.assign(
                 "INV-READY", "TASK-READY", npc_ref="npc-director:one",
-                personnel_id="PERS-1", actor_ref="player",
+                personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
                 authority_ref="AUTH", world_tick=3, reason="Paused",
                 event_id="EV-1", idempotency_key="bp16-npc-ready-002",
                 simulation_paused=True,
@@ -208,7 +220,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         with self.assertRaises(PermissionError):
             self.service.assign(
                 "INV-READY", "TASK-READY", npc_ref="player",
-                personnel_id="PERS-1", actor_ref="player",
+                personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
                 authority_ref="AUTH", world_tick=3, reason="Invalid actor",
                 event_id="EV-2", idempotency_key="bp16-npc-ready-003",
                 simulation_paused=False,
@@ -241,7 +253,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         assignment = Assignment()
         proposal = {
             "investigation_id": "INV-READY", "task_id": "TASK-READY",
-            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "npc_ref": "npc-director:one", "personnel_id": "00000000-0000-4000-8000-000000000101",
             "actor_ref": "player", "authority_ref": "AUTH",
             "reason": "Director assignment", "event_id": "EV-SUP",
             "idempotency_key": "bp16-supervisor-001", "simulation_paused": False,
@@ -269,14 +281,14 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
             {
                 "action": "START_TASK", "investigation_id": "INV-READY",
                 "task_id": "TASK-READY", "npc_ref": "npc-director:one",
-                "personnel_id": "PERS-1", "authority_ref": "AUTH",
+                "personnel_id": "00000000-0000-4000-8000-000000000101", "authority_ref": "AUTH",
                 "reason": "NPC starts assigned work", "event_id": "EV-START",
                 "idempotency_key": "bp16-start-cycle-1", "simulation_paused": False,
             },
             {
                 "action": "RECORD_RESULT", "investigation_id": "INV-READY",
                 "task_id": "TASK-READY", "npc_ref": "npc-director:one",
-                "personnel_id": "PERS-1", "authority_ref": "AUTH",
+                "personnel_id": "00000000-0000-4000-8000-000000000101", "authority_ref": "AUTH",
                 "reason": "NPC records outcome", "event_id": "EV-RESULT",
                 "idempotency_key": "bp16-result-cycle-2", "simulation_paused": False,
                 "result_category": "NO_HIT", "result_summary": "No match located.",
@@ -318,7 +330,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
                 raise PermissionError("BP08 roster is not ready")
         proposal = {
             "investigation_id": "INV-READY", "task_id": "TASK-READY",
-            "npc_ref": "npc-director:one", "personnel_id": "PERS-1",
+            "npc_ref": "npc-director:one", "personnel_id": "00000000-0000-4000-8000-000000000101",
             "actor_ref": "player", "authority_ref": "AUTH",
             "reason": "Director assignment", "event_id": "EV-SUP",
             "idempotency_key": "bp16-supervisor-002", "simulation_paused": False,
@@ -337,7 +349,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         with self.assertRaises(BP16NPCAssignmentError):
             self.service.assign(
                 "INV-READY", "TASK-READY", npc_ref="npc-director:one",
-                personnel_id="PERS-1", actor_ref="player",
+                personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
                 authority_ref="AUTH", world_tick=3, reason="Mismatch",
                 event_id="EV-3", idempotency_key="bp16-npc-ready-004",
                 simulation_paused=False,
@@ -349,7 +361,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         for state in ("deceased", "separated", "unavailable"):
             with self.subTest(personnel_state=state):
                 self.readiness.read.return_value = SimpleNamespace(
-                    eligible=False, personnel_id="PERS-1", world_tick=3,
+                    eligible=False, personnel_id="00000000-0000-4000-8000-000000000101", world_tick=3,
                     personnel_state=state,
                     npc_career_active=False,
                     player_bound=False,
@@ -359,7 +371,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):
                     self.service.assign(
                         "INV-READY", "TASK-READY", npc_ref="npc-director:one",
-                        personnel_id="PERS-1", actor_ref="player",
+                        personnel_id="00000000-0000-4000-8000-000000000101", actor_ref="player",
                         authority_ref="AUTH", world_tick=3, reason="Readiness rejection",
                         event_id=f"EV-{state.upper()}",
                         idempotency_key=f"bp16-reject-{state}",
