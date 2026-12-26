@@ -136,6 +136,14 @@ def main():
                         conn.execute(body(path),prepare=False)
                         conn.execute("RESET ROLE")
                         conn.execute("SET ROLE "+OWNER)
+                    elif path.name == "0006_bp35_submit_event_work_definer_access.sql":
+                        # The SECURITY DEFINER intake function is owned by the
+                        # queue owner; callers receive execute-only access.
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE sw_runtime_owner")
+                        conn.execute(body(path),prepare=False)
+                        conn.execute("RESET ROLE")
+                        conn.execute("SET ROLE "+OWNER)
                     else:
                         conn.execute(body(path),prepare=False)
                     conn.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
