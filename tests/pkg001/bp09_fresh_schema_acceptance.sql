@@ -898,7 +898,11 @@ BEGIN
   IF (SELECT count(*) FROM sw_police.unit_resource_readiness)<>0 THEN
     RAISE EXCEPTION 'BP09 mutated the BP08-owned attestation table';
   END IF;
-  IF has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','INSERT')
+  IF NOT has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','SELECT')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','INSERT')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','UPDATE')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_reservation','DELETE')
+     OR has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.resource_asset_inspection','UPDATE')
      OR has_table_privilege('sw_game_command','sw_police.resource_asset_defect','INSERT')
      OR has_table_privilege('sw_game_command','sw_police.resource_asset_defect','UPDATE')
