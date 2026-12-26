@@ -537,7 +537,7 @@ RESET ROLE;
 GRANT USAGE ON SCHEMA sw_training TO sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_training.register_qualification_definition(text,text,text,text,jsonb,text,text,bigint,bigint,text),
  sw_training.record_opening_baseline_qualification_evidence(text,uuid,text,text,text,text,text,text),
- sw_training.record_qualification_award(text,uuid,text,text,text,text,text,text,bigint,bigint,text,text),
+ sw_training.record_qualification_award(text,uuid,text,text,text,text,text,bigint,bigint,text,text,text),
  sw_training.publish_qualification_award_to_bp06(text,text,text) TO sw_game_command;
 GRANT USAGE ON SCHEMA sw_police TO sw_training_owner,sw_police_career_owner,sw_police_personnel_owner;
 GRANT USAGE ON SCHEMA sw_runtime,sw_core TO sw_police_career_owner,sw_police_personnel_owner,sw_police_owner;
