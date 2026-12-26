@@ -226,19 +226,33 @@ def apply(conn, files, args):
     with conn.transaction():
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
         database_name = conn.execute("SELECT current_database()").fetchone()[0]
-        conn.execute(
-            sql.SQL("GRANT CREATE ON DATABASE {} TO {}").format(
-                sql.Identifier(database_name), sql.Identifier(OWNER)
+        principal = conn.execute(
+            "SELECT current_user,session_user,rolsuper,has_database_privilege(current_user,current_database(),'CREATE') "
+            "FROM pg_roles WHERE rolname=current_user"
+        ).fetchone()
+        print({"bp11_schema_bootstrap_principal": principal, "database": database_name})
+        try:
+            conn.execute(
+                sql.SQL("GRANT CREATE ON DATABASE {} TO {}").format(
+                    sql.Identifier(database_name), sql.Identifier(OWNER)
+                )
             )
-        )
+        except Exception as exc:
+            raise RuntimeError(f"temporary CREATE grant for {OWNER} failed under {principal}") from exc
         if conn.execute("SELECT to_regnamespace('sw_comms') IS NULL").fetchone()[0]:
-            conn.execute("CREATE SCHEMA sw_comms")
-            conn.execute("ALTER SCHEMA sw_comms OWNER TO " + OWNER)
-        conn.execute(
-            sql.SQL("REVOKE CREATE ON DATABASE {} FROM {}").format(
-                sql.Identifier(database_name), sql.Identifier(OWNER)
+            try:
+                conn.execute("CREATE SCHEMA sw_comms")
+                conn.execute("ALTER SCHEMA sw_comms OWNER TO " + OWNER)
+            except Exception as exc:
+                raise RuntimeError(f"creating/transferring sw_comms schema failed under {principal}") from exc
+        try:
+            conn.execute(
+                sql.SQL("REVOKE CREATE ON DATABASE {} FROM {}").format(
+                    sql.Identifier(database_name), sql.Identifier(OWNER)
+                )
             )
-        )
+        except Exception as exc:
+            raise RuntimeError(f"temporary CREATE revoke for {OWNER} failed under {principal}") from exc
         schema_owner = conn.execute(
             "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_comms'"
         ).fetchone()[0]
