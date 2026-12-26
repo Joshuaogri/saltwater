@@ -73,11 +73,16 @@ BEGIN
  IF v_result.status<>'rejected' OR v_result.deployment_id IS NOT NULL THEN
   RAISE EXCEPTION 'BP11 dispatch did not fail closed while BP12 incident owner was absent';
  END IF;
+END
+$fail_closed$;
+RESET ROLE;
+
+DO $no_write$
+BEGIN
  IF EXISTS(SELECT 1 FROM sw_police.unit_deployment WHERE idempotency_key='bp08-bp12-absent-probe') THEN
   RAISE EXCEPTION 'BP11 created a deployment without BP12 incident master';
  END IF;
 END
-$fail_closed$;
-RESET ROLE;
+$no_write$;
 
 ROLLBACK;
