@@ -101,7 +101,10 @@ END
 $bp13$;
 
 CREATE OR REPLACE VIEW sw_crime.classification_history AS
- SELECT d.*,c.label AS category_label,f.label AS family_label,c.offence_concept_code
+ SELECT d.decision_id,d.decision_ref,d.source_type,d.source_ref,d.incident_id,
+        d.category_code,d.classification_kind,d.status,d.actor_ref,d.reason,
+        d.effective_tick,d.supersedes_decision_id,d.created_at,
+        c.label AS category_label,c.offence_concept_code,d.family_code,f.label AS family_label
  FROM sw_crime.classification_decision d
  LEFT JOIN sw_crime.classification_category c USING(category_code)
  LEFT JOIN sw_crime.crime_family f USING(family_code);
