@@ -259,7 +259,13 @@ def main():
                 applied35 = verify_bp35_ledger(conn, bp35)
                 for item in bp35:
                     if item[0] not in applied35:
-                        if item[1] == "bp35_submit_event_work_definer_access":
+                        if item[1] == "bp35_durable_event_work":
+                            conn.execute("SET ROLE sw_core_owner")
+                            conn.execute("GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner")
+                            conn.execute("GRANT SELECT, REFERENCES ON TABLE sw_core.simulation_event TO sw_runtime_owner")
+                            conn.execute("RESET ROLE")
+                            apply_item(conn, item, BP35_LEDGER, "sw_runtime_owner", ledger_owner="sw_core_owner")
+                        elif item[1] == "bp35_submit_event_work_definer_access":
                             apply_item(conn, item, BP35_LEDGER, "sw_runtime_owner", ledger_owner="sw_core_owner")
                         else:
                             apply_item(conn, item, BP35_LEDGER, "sw_core_owner")
