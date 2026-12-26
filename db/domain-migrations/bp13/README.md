@@ -32,6 +32,7 @@ The catalogue rows are BP13-owned reference data. No incidents, occurrence recor
 - `GET /api/player/incidents/{incident_id}/classification` — authenticated decision history for a BP12 incident.
 - `POST /api/player/incidents/{incident_id}/classification` — authenticated player decision/reclassification. Request body: `decision_ref`, `category_code` (nullable), `family_code` (optional), `status`, `reason`, and `supersedes_decision_ref` (optional).
 - `PostgresBP13ClassificationService.record_npc_decision` — trusted NPC Director interface for explicit-code classification of incidents or opaque source references.
+- BP12's canonical incident-created event handler invokes the BP13 NPC Director adapter. It records an idempotent provisional decision from the explicit BP12 category code only; unknown codes stay unclassified. It does not inspect report narrative or BP14 hidden truth.
 
 The player API verifies the signed-in player principal and active game tick. The service uses the BP42 game-access policy. The database writer enforces canonical BP12 incident references, actor/status/category/family consistency, a single append-only decision chain per source, and a database-level hidden-truth source firewall. The classifier never infers a category from narrative text or determines guilt.
 
@@ -47,4 +48,4 @@ The player API verifies the signed-in player principal and active game tick. The
 
 The production acceptance test used a transaction-local DO block to create a temporary root decision, a successor/reclassification, a non-crime result and an unclassified result; it checked the current/history views and immutable update rejection, then rolled the entire test back. A subsequent read confirmed zero test decisions remain.
 
-The BP13 code changes add a persistent Postgres service, trusted application composition and authenticated player API routes. CI and the hosted API still need to be run/activated before claiming a fully live end-to-end player workflow. No Vercel or Render build/deploy was performed. No simulation time was advanced.
+The BP13 code changes add a persistent Postgres service, trusted application composition, automatic BP12 incident-created NPC classification, and authenticated player API routes. CI and the hosted API still need to be run/activated before claiming a fully live end-to-end player workflow. No Vercel or Render build/deploy was performed. No simulation time was advanced.
