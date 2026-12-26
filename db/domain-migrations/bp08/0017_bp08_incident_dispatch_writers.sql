@@ -685,7 +685,7 @@ SELECT
  up.unit_id,
  CASE WHEN up.dispatchable AND up.lifecycle_state='active'
       THEN 'available'::text ELSE 'unavailable'::text END AS operational_status,
- COALESCE(latest.readiness_state='ready',false) AS resources_ready,
+ COALESCE(latest.readiness_state='verified_ready',false) AS resources_ready,
  (up.dispatchable AND up.lifecycle_state='active'
    AND COALESCE(latest.readiness_state='ready',false)) AS dispatch_eligible
 FROM sw_police.unit_profile up
