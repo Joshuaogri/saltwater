@@ -34,7 +34,7 @@ The 26 SQL sources were recovered from the last pre-retirement repository state 
 
 ## Dependencies and deliberate exclusions
 
-- Requires BP02 7/7, BP08 17/17 (including migration 0017), BP09 26/26, BP30 6/6, BP35 8/8, BP37 21/21 and BP42 10/10. Provider-owned consumer grants give sw_police_owner only the BP02 geography reads, BP30 governance reads, BP42 session reference and boolean/session-validation interfaces it needs.
+- Requires BP02 8/8, BP08 17/17, BP09 26/26, BP12 5/5, BP30 6/6, BP35 9/9, BP37 21/21 and BP42 10/10. Provider-owned consumer grants give sw_police_owner only the BP02 geography reads, BP30 governance reads, BP42 session reference and boolean/session-validation interfaces it needs.
 - Does not install the BP12-owned incident timeline projection (historical proposal 0144 / BP12 migration 0097). Incident field activities are rejected by migration 0001 until \`sw_incident.incident\` exists. Non-incident patrol activity remains available.
 - Does not install the separate access-point review queue proposal (historical proposal 0194): its durable worker identity and database adapter are not wired in the current runtime.
 - Uses BP35's durable sw_runtime event-work API (submit, prerequisite, claim and finish) backed by the append-only sw_core.simulation_event log. BP35 migration 0004 must install the queue and grant BP10's owner role before BP10 can be applied. BP10 does not read BP42 principal/session tables directly. Creates schema and functions only. It does not create beats, coverage plans, player approvals, access-point mapping decisions, connectors, field activities, reports or handoff records. Those require their own authoritative runtime actions.

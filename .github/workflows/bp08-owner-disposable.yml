@@ -65,6 +65,11 @@ on:
       - "db/domain-migrations/bp08/0017_bp08_incident_dispatch_writers.sql"
       - "db/domain-migrations/bp09/0026_bp09_dispatch_vehicle_reservation_guard.sql"
       - "db/domain-migrations/bp10/0026_bp10_dispatch_route_assessment.sql"
+      - "db/domain-migrations/bp10/0027_bp10_corrected_destination_queue_and_acknowledgement.sql"
+      - "db/domain-migrations/bp02/0008_bp02_bp10_corrected_destination_address_reader.sql"
+      - "db/domain-migrations/bp12/0005_bp12_route_correction_consumer_grants.sql"
+      - "db/domain-migrations/bp35/0009_bp35_dispatch_route_update_acknowledged.sql"
+      - "tests/pkg001/bp11_route_assessment_history_acceptance.sql"
       - "tests/database/bp10_dispatch_route_assessment_acceptance.sql"
       - "db/domain-migrations/bp35/0008_bp35_deployment_resource_event_type.sql"
       - "scripts/migrate_bp08.py"
@@ -77,6 +82,11 @@ on:
       - "db/domain-migrations/bp08/0017_bp08_incident_dispatch_writers.sql"
       - "db/domain-migrations/bp09/0026_bp09_dispatch_vehicle_reservation_guard.sql"
       - "db/domain-migrations/bp10/0026_bp10_dispatch_route_assessment.sql"
+      - "db/domain-migrations/bp10/0027_bp10_corrected_destination_queue_and_acknowledgement.sql"
+      - "db/domain-migrations/bp02/0008_bp02_bp10_corrected_destination_address_reader.sql"
+      - "db/domain-migrations/bp12/0005_bp12_route_correction_consumer_grants.sql"
+      - "db/domain-migrations/bp35/0009_bp35_dispatch_route_update_acknowledged.sql"
+      - "tests/pkg001/bp11_route_assessment_history_acceptance.sql"
       - "tests/database/bp10_dispatch_route_assessment_acceptance.sql"
       - "db/domain-migrations/bp35/0008_bp35_deployment_resource_event_type.sql"
       - "scripts/migrate_bp08.py"
@@ -174,6 +184,10 @@ jobs:
         run: psql "$DATABASE_URL" --single-transaction -v ON_ERROR_STOP=1 -f db/domain-migrations/bp09/0026_bp09_dispatch_vehicle_reservation_guard.sql
       - name: Install BP10 dispatch route assessment writer
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp10/0026_bp10_dispatch_route_assessment.sql
+      - name: Install BP10 corrected destination queue and crew acknowledgement
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp10/0027_bp10_corrected_destination_queue_and_acknowledgement.sql
+      - name: Verify BP11 corrected destination and append-only route history contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp11_route_assessment_history_acceptance.sql
       - name: Verify BP10 dispatch route assessment contract
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp10_dispatch_route_assessment_acceptance.sql
       - name: Verify BP08 incident-dispatch fail-closed integration

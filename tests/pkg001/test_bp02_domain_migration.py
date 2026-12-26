@@ -4,7 +4,7 @@ from scripts.migrate_bp02 import MIGRATION, MIGRATIONS, migration_checksum, migr
 
 class BP02DomainMigrationTests(unittest.TestCase):
     def test_bp02_migration_stream_is_contiguous_and_independent(self):
-        self.assertEqual(len(MIGRATIONS), 7)
+        self.assertEqual(len(MIGRATIONS), 8)
         self.assertEqual([p.name for p in MIGRATIONS], [
             "0001_source_archive.sql",
             "0002_operational_geography.sql",
@@ -13,17 +13,19 @@ class BP02DomainMigrationTests(unittest.TestCase):
             "0005_bp02_canonical_location_record_resolver.sql",
             "0006_bp02_player_graph_reader_grants.sql",
             "0007_bp02_bp10_consumer_reference_grants.sql",
+            "0008_bp02_bp10_corrected_destination_address_reader.sql",
         ])
         self.assertEqual(MIGRATION, MIGRATIONS[0])
         plan = migration_plan()
-        self.assertEqual([row["version"] for row in plan], [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual([row["version"] for row in plan], [1, 2, 3, 4, 5, 6, 7, 8])
         self.assertEqual([row["migration_name"] for row in plan], [
             "0001_source_archive", "0002_operational_geography",
             "0003_bp02_sw_uns_geography_verifier",
             "0004_bp02_spatial_location_resolver",
             "0005_bp02_canonical_location_record_resolver",
             "0006_bp02_player_graph_reader_grants",
-            "0007_bp02_bp10_consumer_reference_grants",
+            "bp02_bp10_consumer_reference_grants",
+            "bp02_bp10_corrected_destination_address_reader",
         ])
         self.assertTrue(all(len(row["checksum_sha256"]) == 64 for row in plan))
         self.assertEqual(migration_checksum(), plan[0]["checksum_sha256"])

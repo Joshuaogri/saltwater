@@ -33,3 +33,8 @@ BP35 0007 adds nullable `subject_ref` text to `sw_core.simulation_event`, retain
 ## 0008 BP08 deployment-resource event type
 
 Migration 0008 registers `UNIT_DEPLOYMENT_RESOURCE_ASSIGNED`, emitted when BP08 reserves a BP09-managed vehicle/resource against an authorised deployment. BP35 owns the event catalogue; no operational records are seeded.
+
+
+## 0009 BP11 corrected-route crew acknowledgement event
+
+Migration 0009 registers `DISPATCH_ROUTE_UPDATE_ACKNOWLEDGED` for BP12 incident timeline records emitted when a currently assigned deployment crew member acknowledges a corrected destination route.

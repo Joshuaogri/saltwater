@@ -28,7 +28,7 @@ REQUIRED_RELATIONS = (
     "sw_police.unit_readiness", "sw_police.unit_resource_readiness",
     "sw_police.resource_vehicle_readiness", "sw_police.duty_roster_assignment",
     "sw_police.duty_shift_instance",
-    "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment", "sw_geo.bp02_access_point",
+    "sw_geo.bp02_release", "sw_geo.bp02_node", "sw_geo.bp02_segment", "sw_geo.bp02_access_point", "sw_geo.bp02_address",
     "sw_runtime.state", "sw_runtime.event_work", "sw_runtime.event_work_prerequisite",
     "sw_runtime.event_work_attempt", "sw_core.event_type", "sw_core.simulation_event",
     "sw_auth.session", "sw_auth.permission_grant",

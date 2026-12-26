@@ -55,3 +55,8 @@ BP12's existing disposable PostgreSQL acceptance remains the behavioral test sou
 ## 0004 BP08 incident-reader grants
 
 Migration 0004 grants BP08's owner and the trusted game-command role column-limited SELECT access to incident identity, status, category, priority and location facts. It grants no incident mutations or direct table DML; BP12 remains the sole incident master.
+
+
+## 0005 BP10 corrected-destination consumer grant
+
+Migration 0005 extends the BP12 operational timeline writer to accept the corrected-route crew acknowledgement event and grants BP08/BP10's police owner execute-only access to BP12's canonical incident-location writer. BP12 remains the owner and writer of incident-location and timeline records.

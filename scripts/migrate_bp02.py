@@ -32,9 +32,10 @@ def migration_plan() -> list[dict]:
         prefix, _, name = path.name.partition("_")
         if not prefix.isdigit() or int(prefix) != index:
             raise RuntimeError(f"BP02 migration sequence must be contiguous; found {path.name}")
+        migration_name = path.stem if index < 7 else path.stem.split("_", 1)[1]
         plan.append({
             "version": index,
-            "migration_name": path.stem,
+            "migration_name": migration_name,
             "checksum_sha256": migration_checksum(path),
             "path": path,
         })
@@ -201,6 +202,17 @@ def verify_bp02(conn, expected_database: str) -> dict:
             if graph_acl != (True,True,True,True,False,False,False,False):
                 raise RuntimeError(f"BP02 player graph reader ACL failed: {graph_acl!r}")
             graph_reader_ready = True
+        address_reader_ready = False
+        if len(rows) >= 8:
+            address_acl = conn.execute("""
+              SELECT has_table_privilege('sw_police_owner','sw_geo.bp02_address','SELECT'),
+                     has_table_privilege('sw_police_owner','sw_geo.bp02_address','INSERT'),
+                     has_table_privilege('sw_police_owner','sw_geo.bp02_address','UPDATE'),
+                     has_table_privilege('sw_police_owner','sw_geo.bp02_address','DELETE')
+            """).fetchone()
+            if address_acl != (True, False, False, False):
+                raise RuntimeError(f"BP02 corrected-destination address reader ACL failed: {address_acl!r}")
+            address_reader_ready = True
         pending = [item["migration_name"] for item in plan[len(rows):]]
         return {
             "status": "verified",
@@ -209,6 +221,7 @@ def verify_bp02(conn, expected_database: str) -> dict:
             "spatial_location_resolver_ready": resolver_ready,
             "canonical_location_record_resolver_ready": record_resolver_ready,
             "player_graph_reader_ready": graph_reader_ready,
+            "corrected_destination_address_reader_ready": address_reader_ready,
             "independent_ledger": "sw_geo.bp02_schema_migration",
             "global_migration_ledger_touched": False,
             "database_write_performed": False,
