@@ -22,6 +22,7 @@ class NPCReadiness:
     npc_career_active: bool
     player_bound: bool
     roster_state: str
+    unit_id: str | None = None
 
     @property
     def eligible(self) -> bool:
@@ -109,20 +110,23 @@ class PostgresBP16NPCReadinessReader:
                                    AND ce.player_id IS NULL
                                ) AS npc_career_active,
                                sw_auth.is_player_person_bound(p.person_id) AS player_bound,
-                               EXISTS (
-                                 SELECT 1
-                                 FROM sw_police.duty_roster_assignment a
-                                 JOIN sw_police.roster_slot_eligibility_at_tick(%s) e
-                                   ON e.shift_instance_id=a.shift_instance_id
-                                  AND e.coverage_slot_id=a.coverage_slot_id
-                                  AND e.personnel_id=a.personnel_id
-                                 WHERE a.personnel_id=p.personnel_id
-                                   AND a.assignment_state='assigned'
-                                   AND a.effective_from_tick<=%s
-                                   AND (a.effective_to_tick IS NULL OR a.effective_to_tick>%s)
-                                   AND e.eligibility_state='eligible_for_controlled_assignment_only'
-                               ) AS roster_ready
+                               roster.unit_id
                         FROM sw_police.personnel_service_current p
+                        LEFT JOIN LATERAL (
+                          SELECT e.unit_id
+                          FROM sw_police.duty_roster_assignment a
+                          JOIN sw_police.roster_slot_eligibility_at_tick(%s) e
+                            ON e.shift_instance_id=a.shift_instance_id
+                           AND e.coverage_slot_id=a.coverage_slot_id
+                           AND e.personnel_id=a.personnel_id
+                          WHERE a.personnel_id=p.personnel_id
+                            AND a.assignment_state='assigned'
+                            AND a.effective_from_tick<=%s
+                            AND (a.effective_to_tick IS NULL OR a.effective_to_tick>%s)
+                            AND e.eligibility_state='eligible_for_controlled_assignment_only'
+                          ORDER BY a.effective_from_tick DESC,e.unit_id
+                          LIMIT 1
+                        ) roster ON true
                         WHERE p.personnel_id=%s
                           AND p.current_tick=%s
                         """,
@@ -132,7 +136,7 @@ class PostgresBP16NPCReadinessReader:
                     row = cur.fetchone()
             if row is None:
                 raise BP16NPCReadinessError("BP06 personnel record does not exist")
-            personnel_state, npc_career_active, player_bound, roster_ready = row
+            personnel_state, npc_career_active, player_bound, unit_id = row
             return NPCReadiness(
                 personnel_id=personnel_id,
                 world_tick=world_tick,
@@ -141,8 +145,9 @@ class PostgresBP16NPCReadinessReader:
                 player_bound=bool(player_bound),
                 roster_state=(
                     "eligible_for_controlled_assignment_only"
-                    if roster_ready else "no_verified_active_BP08_roster_assignment"
+                    if unit_id else "no_verified_active_BP08_roster_assignment"
                 ),
+                unit_id=unit_id,
             )
         except BP16NPCReadinessError:
             raise
