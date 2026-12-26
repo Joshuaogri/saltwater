@@ -793,8 +793,6 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         self.assertEqual(len(port.history("INV-BP16-PORT")), 3)
 
 
-if __name__ == "__main__":
-    unittest.main()
 
     def test_npc_task_reassignment_persists_one_current_owner_and_full_history(self):
         """C09: the durable record has one current owner and preserves every transfer."""
@@ -904,3 +902,7 @@ if __name__ == "__main__":
         self.assertEqual(replayed_task.owner_ref, "npc-director:officer-bravo")
         self.assertEqual(replayed_task.assignment_history, task.assignment_history)
 
+
+
+if __name__ == "__main__":
+    unittest.main()
