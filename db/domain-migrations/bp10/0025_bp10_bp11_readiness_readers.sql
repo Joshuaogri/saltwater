@@ -289,8 +289,7 @@ $bp10_bp12$;
 
 REVOKE ALL ON sw_police.bp09_communications_console,
  sw_police.bp09_communications_channel,sw_police.bp09_communications_recipient,
- sw_police.bp09_communications_fallback,
- sw_property.bp04_interagency_service_registry FROM PUBLIC;
+ sw_police.bp09_communications_fallback FROM PUBLIC;
 REVOKE ALL ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text),
  sw_police.bp11_console_ready(text,bigint),
  sw_police.bp11_fallback_console_ready(text,bigint),
@@ -301,8 +300,7 @@ REVOKE ALL ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text)
  FROM PUBLIC;
 GRANT SELECT ON sw_police.bp09_communications_console,
  sw_police.bp09_communications_channel,sw_police.bp09_communications_recipient,
- sw_police.bp09_communications_fallback,
- sw_property.bp04_interagency_service_registry TO sw_game_readonly,sw_game_command;
+ sw_police.bp09_communications_fallback TO sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text),
  sw_police.bp11_console_ready(text,bigint),
  sw_police.bp11_fallback_console_ready(text,bigint),
