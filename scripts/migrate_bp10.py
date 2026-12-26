@@ -18,7 +18,7 @@ MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp10"
 OWNER = "sw_police_owner"
 LEDGER = "sw_police.bp10_schema_migration"
 LOCK_KEY = 1010
-EXPECTED_MIGRATIONS = 24
+EXPECTED_MIGRATIONS = 25
 DISPOSABLE_DATABASES = {"saltwater_test", "saltwater_bp10_test", "postgres", "neondb_disposable"}
 
 REQUIRED_RELATIONS = (
@@ -45,12 +45,17 @@ REQUIRED_FUNCTIONS = (
     "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
 )
 
-def migration_files():
+def migration_files(through_version=None):
     paths = sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
     versions = [int(path.name[:4]) for path in paths]
     if len(paths) != EXPECTED_MIGRATIONS or versions != list(range(1, EXPECTED_MIGRATIONS + 1)):
         raise RuntimeError(f"BP10 requires {EXPECTED_MIGRATIONS} contiguous migrations; found {versions}")
-    return [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths]
+    files = [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths]
+    if through_version is not None:
+        if through_version < 1 or through_version > len(files):
+            raise RuntimeError(f\"invalid BP10 through-version: {through_version}\")
+        files = files[:through_version]
+    return files
 
 def migration_body(path: Path) -> str:
     sql = path.read_text(encoding="utf-8")
@@ -108,7 +113,7 @@ def require_prerequisites(conn):
     for ledger, expected in (
         ("sw_geo.bp02_schema_migration", 7),
         ("sw_police.bp08_schema_migration", 16),
-        ("sw_police.bp09_schema_migration", 24),
+        ("sw_police.bp09_schema_migration", 25),
         ("sw_governance.bp30_schema_migration", 6),
         ("sw_core.bp35_schema_migration", 4),
         ("sw_runtime.bp37_schema_migration", 21),
@@ -303,6 +308,7 @@ def main():
     parser.add_argument("--expected-database-bytes", type=int)
     parser.add_argument("--max-growth-bytes", type=int)
     parser.add_argument("--approval-reference")
+    parser.add_argument("--through-version", type=int)
     args = parser.parse_args()
 
     if args.allow_disposable and args.allow_production:
@@ -337,7 +343,7 @@ def main():
             if identity.get("database_bytes") != args.expected_database_bytes:
                 raise RuntimeError("production database size changed since reviewed preflight")
 
-    files = migration_files()
+    files = migration_files(args.through_version)
     with psycopg.connect(dsn) as conn:
         report = apply(conn, files, args) if args.apply else preflight(conn, files)
     report.update({

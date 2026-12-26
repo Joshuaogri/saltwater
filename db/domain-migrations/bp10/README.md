@@ -2,7 +2,7 @@
 
 This is the canonical BP10 PostgreSQL owner-migration chain. It restores the already implemented BP10 field-activity and patrol persistence interfaces into the current owner-migration architecture; it does **not** restore the retired \`db/proposals\` tree.
 
-The 23 SQL sources were recovered from the last pre-retirement repository state (\`777ad61ff589f2f9b25702c05934d281531dba91\`) and assigned unique, contiguous BP10 versions. Migration 0001 adds a fail-closed guard for incident deployments when the BP12 incident owner is not installed.
+The 25 SQL sources were recovered from the last pre-retirement repository state (\`777ad61ff589f2f9b25702c05934d281531dba91\`) and assigned unique, contiguous BP10 versions. Migration 0001 adds a fail-closed guard for incident deployments when the BP12 incident owner is not installed.
 
 ## Migration contents
 
@@ -40,3 +40,10 @@ The 23 SQL sources were recovered from the last pre-retirement repository state 
 ## Installation
 
 \`scripts/migrate_bp10.py\` is read-only by default. It checks upstream ledgers, owner privileges, checksums, object ownership, game-role ACLs and that all BP10 operational tables remain empty. Production apply requires explicit \`--allow-production\`, a reviewed database-size baseline, a maximum growth ceiling and an approval reference. All pending migrations execute in one transaction.
+
+
+## BP11 owner-boundary extensions
+
+- Migration 0024 grants the BP11 communications owner read-only access to the canonical BP08 deployment ledger for restart reconciliation.
+- Migration 0025 installs BP11 operator duty/qualification, BP09 console/channel/recipient/fallback readiness and BP10 handover-aware sign-off readers under `sw_police_owner`. It is applied only after BP11 migrations 0001–0017 exist.
+- The runner supports `--through-version 0024` so the deployment reader grant can be installed before BP11, then `--through-version 0025` after BP11. The final BP10 ledger is 25/25.
