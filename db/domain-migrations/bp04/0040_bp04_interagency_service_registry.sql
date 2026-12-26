@@ -21,5 +21,4 @@ GRANT SELECT,REFERENCES ON sw_property.business TO sw_comms_owner;
 GRANT SELECT ON sw_property.bp04_interagency_service_registry TO sw_comms_owner,sw_police_owner;
 COMMENT ON TABLE sw_property.bp04_interagency_service_registry IS
  'BP04-owned authoritative fictional partner-service register. No agencies or service availability are invented; availability is tick-bound and BP11 outages can make a registered service unavailable.';
-RESET ROLE;
 COMMIT;

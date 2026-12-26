@@ -11,5 +11,4 @@ END
 $preflight$;
 GRANT USAGE ON SCHEMA sw_runtime TO sw_comms_owner;
 GRANT SELECT ON sw_runtime.state TO sw_comms_owner;
-RESET ROLE;
 COMMIT;

@@ -320,5 +320,4 @@ COMMENT ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text) IS
 COMMENT ON FUNCTION sw_police.bp11_operator_can_sign_off(integer,uuid,bigint) IS
  'BP11 sign-off gate requires the open operator session, no live contact still owned by the operator, and no active incident deployment lacking an accepted BP10 handover. Deployments without a field-activity row also block sign-off. BP12 projects accepted handovers into the incident timeline.';
 
-RESET ROLE;
 COMMIT;

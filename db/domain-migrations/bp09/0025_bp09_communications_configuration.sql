@@ -68,5 +68,4 @@ COMMENT ON TABLE sw_police.bp09_communications_recipient IS
 COMMENT ON TABLE sw_police.bp09_communications_fallback IS
  'BP09-owned logical fallback-console mapping inside the single Saltwater communications centre; it does not create a second physical centre or imply readiness without a live fallback console asset and entitlement.';
 
-RESET ROLE;
 COMMIT;
