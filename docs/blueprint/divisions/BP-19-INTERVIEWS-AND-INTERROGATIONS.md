@@ -5,7 +5,7 @@
 **Specification:** GAMEPLAY-SCOPE — simplified playable interview system  
 **Implementation:** PARTIAL  
 **Verification:** PARTIAL — focused interview tests and disposable PostgreSQL checks have passed on earlier commits; latest player-interface fixes await fast-feedback CI.  
-**Persistence:** Uses the existing BP38 canonical record store. No new database schema or production Neon write is required.
+**Persistence:** Interview records use the existing BP38 canonical record store. The BP03 per-person knowledge boundary is now installed in production Neon as BP03 migration 0005; BP19 does not own or duplicate that schema.
 
 ## 1. Purpose
 
@@ -31,9 +31,9 @@ BP-19 references existing cases and people. It does not create duplicate people 
 
 NPC replies must come from information that the NPC is already allowed to know. The player must not receive hidden BP14 occurrence truth through an interview.
 
-The player-command interface already accepts an NPC Director responder and validates its returned source references. The shared NPC Director and BP16 investigation supervisor do not currently provide interview dialogue. The existing BP03 person-knowledge table has no runtime reader connected to this command.
+The player-command interface already accepts an NPC Director responder and validates its returned source references. The shared NPC Director and BP16 investigation supervisor do not currently provide interview dialogue. The BP03 `sw_people.person_knowledge_item` table and BP42-authorized reader adapter are now present in production; the responder/provider is not yet wired into the command composition.
 
-**Outstanding:** connect one simple provider to existing NPC-known facts and return a reply or non-answer with its source. Reuse the current responder hook. Do not build another Director, a new dialogue engine, or a new knowledge database. Do not invent facts when no known source is available.
+**Outstanding:** connect one simple provider to the installed BP03 person-knowledge reader and authorized information-source content, then return a reply or non-answer with its source. Reuse the current responder hook. Do not build another Director, a new dialogue engine, or a new knowledge database. Do not invent facts when no known source is available.
 
 ## 4. Player commands
 
@@ -90,6 +90,6 @@ BP-19 is complete when:
 - [x] Interview records restore through the existing BP38 store in a new interface instance.
 - [x] NPC responses are source-checked and hidden BP14 truth is rejected.
 - [ ] The latest focused player-interface and interview tests pass on the current `main` commit.
-- [ ] The existing NPC Director is connected to an actual NPC-known-facts provider for interview replies.
+- [ ] The existing NPC Director is connected to an actual NPC-known-facts provider for interview replies using the installed BP03 knowledge boundary.
 
 The formal 12-criterion BP19 acceptance catalogue and the legacy-to-streamlined crosswalk remain the tracking references. Their older procedural detail is traceability material, not a request to build a real-world police platform. Do not mark BP-19 complete until the two outstanding items above are evidenced.
