@@ -140,7 +140,7 @@ class PostgresBP16NPCAssignmentService:
                 )
             with self._port.transaction() as conn:
                 self._reserve_bp09_assets(
-                    conn, task, reservations, personnel_id=personnel_id,
+                    conn, investigation_id, task, reservations, personnel_id=personnel_id,
                     unit_id=unit_id, bp09_session_id=bp09_session_id,
                     bp09_principal_id=bp09_principal_id, world_tick=world_tick,
                 )
@@ -155,8 +155,9 @@ class PostgresBP16NPCAssignmentService:
         }
 
     @staticmethod
-    def _reserve_bp09_assets(conn, task, reservations, *, personnel_id, unit_id,
-                             bp09_session_id, bp09_principal_id, world_tick):
+    def _reserve_bp09_assets(conn, investigation_id, task, reservations, *,
+                             personnel_id, unit_id, bp09_session_id,
+                             bp09_principal_id, world_tick):
         if not unit_id:
             raise BP16NPCAssignmentError(
                 "BP09 asset reservation requires the assigned NPC's verified BP08 unit"
@@ -178,7 +179,7 @@ class PostgresBP16NPCAssignmentService:
                         session_id, principal_id, row["bp09_decision_id"], world_tick,
                         row["reservation_id"], row["asset_ref"], unit_id, beneficiary_id,
                         world_tick, row["expires_tick"],
-                        f"BP16 investigative task {task.task_id}", row["reason"],
+                        f"BP16:{investigation_id}:{task.task_id}", row["reason"],
                         row["source_ref"], row["idempotency_key"],
                     ),
                 )
@@ -190,11 +191,11 @@ class PostgresBP16NPCAssignmentService:
         return tuple(reservation_refs)
 
     def _reserve_assets_and_save(self, conn, changed, task, reservations, *,
-                                 actor_ref, personnel_id, unit_id, bp09_session_id,
-                                 bp09_principal_id, world_tick, reason, idempotency_key,
+                                 actor_ref, investigation_id, personnel_id, unit_id,
+                                 bp09_session_id, bp09_principal_id, world_tick, reason, idempotency_key,
                                  expected_version, authority_ref):
         reservation_refs = self._reserve_bp09_assets(
-            conn, task, reservations, personnel_id=personnel_id, unit_id=unit_id,
+            conn, investigation_id, task, reservations, personnel_id=personnel_id, unit_id=unit_id,
             bp09_session_id=bp09_session_id, bp09_principal_id=bp09_principal_id,
             world_tick=world_tick,
         )
@@ -346,7 +347,8 @@ class PostgresBP16NPCAssignmentService:
             with self._port.transaction() as conn:
                 saved = self._reserve_assets_and_save(
                     conn, changed, task, reservations, actor_ref=actor_ref,
-                    personnel_id=personnel_id, unit_id=readiness.unit_id,
+                    investigation_id=investigation_id, personnel_id=personnel_id,
+                    unit_id=readiness.unit_id,
                     bp09_session_id=bp09_session_id,
                     bp09_principal_id=bp09_principal_id,
                     world_tick=world_tick, reason=reason,
