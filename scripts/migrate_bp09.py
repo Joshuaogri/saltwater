@@ -125,6 +125,16 @@ def prerequisites(conn):
     if missing:
         raise RuntimeError("BP09 upstream contract barrier: " + "; ".join(missing))
 
+    if conn.execute("SELECT to_regclass('sw_police.bp09_schema_migration') IS NOT NULL").fetchone()[0]:
+        latest=conn.execute("SELECT COALESCE(max(version),0) FROM sw_police.bp09_schema_migration").fetchone()[0]
+        if latest>=25:
+            bp08_ready=conn.execute(
+                "SELECT COALESCE(max(version),0)>=17 AND to_regclass('sw_police.unit_deployment_resource') IS NOT NULL "
+                "FROM sw_police.bp08_schema_migration"
+            ).fetchone()[0]
+            if not bp08_ready:
+                raise RuntimeError("BP09 0026 requires BP08 0017 deployment-resource table")
+
 
 def verify(conn, items):
     if not conn.execute("SELECT to_regclass(%s) IS NOT NULL", (LEDGER,)).fetchone()[0]:
@@ -702,6 +712,28 @@ def verify(conn, items):
         if receipt_acl != (True, True, True, True, True, False, False, True, False, True, True):
             raise RuntimeError(f"BP09 staged receipt ACL mismatch: {receipt_acl}")
 
+    if len(rows)>=26:
+        trigger=conn.execute("""
+          SELECT EXISTS(
+            SELECT 1 FROM pg_trigger t
+            JOIN pg_class c ON c.oid=t.tgrelid
+            JOIN pg_namespace n ON n.oid=c.relnamespace
+            WHERE n.nspname='sw_police'
+              AND c.relname='unit_deployment_resource'
+              AND t.tgname='unit_deployment_vehicle_bp09_readiness'
+              AND NOT t.tgisinternal
+          )
+        """).fetchone()[0]
+        function=conn.execute("SELECT to_regprocedure('sw_police.guard_deployment_vehicle_bp09_readiness()') IS NOT NULL").fetchone()[0]
+        if not trigger or not function:
+            raise RuntimeError("BP09 deployment vehicle readiness trigger/function is missing")
+        owner=conn.execute("""
+          SELECT pg_get_userbyid(p.proowner) FROM pg_proc p
+          JOIN pg_namespace n ON n.oid=p.pronamespace
+          WHERE n.nspname='sw_police' AND p.proname='guard_deployment_vehicle_bp09_readiness'
+        """).fetchone()[0]
+        if owner!='sw_police_owner':
+            raise RuntimeError(f"BP09 vehicle guard owner mismatch: {owner}")
     print(f"BP09 ledger verified: {len(rows)} applied; pending={[p.name for p, _ in items if int(p.name[:4]) > len(rows)]}")
 
 
