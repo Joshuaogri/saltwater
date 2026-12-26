@@ -117,9 +117,7 @@ class PostgresBP16NPCTaskResultService:
             cur.execute(
                 """SELECT reservation_id,asset_id,unit_id,reserved_for_personnel_id,
                           reservation_state,purpose
-                   FROM sw_police.resource_asset_reservation
-                   WHERE reservation_id = ANY(%s)
-                   FOR SHARE""",
+                   FROM sw_police.bp09_read_asset_reservations(%s)""",
                 (list(expected),),
             )
             found = cur.fetchall()
@@ -313,9 +311,7 @@ class PostgresBP16NPCTaskResultService:
                 cur.execute(
                     """SELECT reservation_id,asset_id,unit_id,reserved_for_personnel_id,
                               reservation_state,start_tick,end_tick,purpose
-                       FROM sw_police.resource_asset_reservation
-                       WHERE reservation_id = ANY(%s)
-                       FOR SHARE""",
+                       FROM sw_police.bp09_read_asset_reservations(%s)""",
                     (list(reserved.values()),),
                 )
                 rows = cur.fetchall()
