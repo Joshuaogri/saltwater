@@ -46,7 +46,10 @@ class PostgresBP16NPCAssignmentService:
             if not isinstance(item, Mapping):
                 raise BP16NPCAssignmentError("each asset reservation must be a mapping")
             asset_ref = item.get("asset_ref")
-            if not isinstance(asset_ref, str) or not asset_ref.strip() or asset_ref in seen:
+            if not isinstance(asset_ref, str) or not asset_ref.strip():
+                raise BP16NPCAssignmentError("asset reservation refs must be unique non-empty strings")
+            asset_ref = asset_ref.strip()
+            if asset_ref in seen:
                 raise BP16NPCAssignmentError("asset reservation refs must be unique non-empty strings")
             seen.add(asset_ref)
             fields = {
@@ -89,7 +92,8 @@ class PostgresBP16NPCAssignmentService:
     def _replay_asset_assignment(self, investigation_id, task_id, *, npc_ref,
                                  actor_ref, authority_ref, world_tick, reason,
                                  event_id, idempotency_key, reservations, personnel_id,
-                                 unit_id, bp09_session_id, bp09_principal_id) -> dict | None:
+                                 unit_id, bp09_session_id, bp09_principal_id,
+                                 readiness) -> dict | None:
         prior = self._port.find_idempotent_snapshot(investigation_id, idempotency_key)
         if prior is None:
             return None
@@ -142,9 +146,11 @@ class PostgresBP16NPCAssignmentService:
                 )
         return {
             "investigation_id": investigation_id, "task_id": task_id,
-            "npc_ref": npc_ref, "personnel_id": task.owner_ref,
-            "readiness_tick": world_tick, "bp06_personnel_state": None,
-            "bp08_roster_state": None, "record_version": prior["record_version"],
+            "npc_ref": npc_ref, "personnel_id": personnel_id,
+            "readiness_tick": world_tick,
+            "bp06_personnel_state": readiness.personnel_state,
+            "bp08_roster_state": readiness.roster_state,
+            "record_version": prior["record_version"],
             "replayed": True,
         }
 
@@ -314,7 +320,7 @@ class PostgresBP16NPCAssignmentService:
                 event_id=event_id, idempotency_key=idempotency_key,
                 reservations=reservations, personnel_id=personnel_id,
                 unit_id=readiness.unit_id, bp09_session_id=bp09_session_id,
-                bp09_principal_id=bp09_principal_id,
+                bp09_principal_id=bp09_principal_id, readiness=readiness,
             )
             if replay is not None:
                 return replay
