@@ -98,6 +98,46 @@ class PostgresBP16NPCTaskResultService:
                       row["authority_ref"], row["bp09_decision_id"], row["reason"],
                       row["source_ref"], row["idempotency_key"]) for row in rows)
 
+    def _verify_asset_reservation_bindings(self, conn, investigation_id, task, rows, *,
+                                           personnel_id, unit_id):
+        if not unit_id:
+            raise BP16NPCTaskResultError(
+                "asset completion requires the assigned NPC's verified BP08 unit"
+            )
+        try:
+            beneficiary_id = UUID(str(personnel_id))
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise BP16NPCTaskResultError(
+                "asset completion requires a canonical BP06 personnel ID"
+            ) from exc
+        expected = {row["reservation_id"]: row["asset_ref"] for row in rows}
+        if len(expected) != len(rows):
+            raise BP16NPCTaskResultError("asset completion reservation IDs must be unique")
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT reservation_id,asset_id,unit_id,reserved_for_personnel_id,
+                          reservation_state,purpose
+                   FROM sw_police.resource_asset_reservation
+                   WHERE reservation_id = ANY(%s)
+                   FOR SHARE""",
+                (list(expected),),
+            )
+            found = cur.fetchall()
+        by_id = {row[0]: row for row in found}
+        if len(by_id) != len(expected) or set(by_id) != set(expected):
+            raise BP16NPCTaskResultError(
+                "BP09 reservation set changed before BP16 task result"
+            )
+        expected_purpose = f"BP16:{investigation_id}:{task.task_id}"
+        for reservation_id, asset_ref in expected.items():
+            row = by_id[reservation_id]
+            if (row[1] != asset_ref or row[2] != unit_id
+                    or row[3] != beneficiary_id or row[4] != "reserved"
+                    or row[5] != expected_purpose):
+                raise BP16NPCTaskResultError(
+                    "BP09 reservation is not bound to this investigation, task, unit and personnel"
+                )
+
     @staticmethod
     def _complete_bp09_reservations(conn, rows, *, bp09_session_id,
                                     bp09_principal_id, world_tick):
@@ -124,10 +164,15 @@ class PostgresBP16NPCTaskResultService:
                         "BP09 reservation completion writer returned no event"
                     )
 
-    def _change_reservations_and_save(self, conn, changed, rows, *,
-                                      actor_ref, bp09_session_id, bp09_principal_id,
-                                      world_tick, reason, idempotency_key,
-                                      expected_version, authority_ref):
+    def _change_reservations_and_save(self, conn, changed, task, rows, *,
+                                      investigation_id, actor_ref, personnel_id, unit_id,
+                                      bp09_session_id, bp09_principal_id, world_tick,
+                                      reason, idempotency_key, expected_version,
+                                      authority_ref):
+        self._verify_asset_reservation_bindings(
+            conn, investigation_id, task, rows,
+            personnel_id=personnel_id, unit_id=unit_id,
+        )
         self._complete_bp09_reservations(
             conn, rows, bp09_session_id=bp09_session_id,
             bp09_principal_id=bp09_principal_id, world_tick=world_tick,
@@ -519,7 +564,9 @@ class PostgresBP16NPCTaskResultService:
                 )
             with self._port.transaction() as conn:
                 saved = self._change_reservations_and_save(
-                    conn, changed, rows, actor_ref=npc_ref,
+                    conn, changed, task, rows, investigation_id=investigation_id,
+                    actor_ref=npc_ref, personnel_id=personnel_id,
+                    unit_id=readiness.unit_id,
                     bp09_session_id=context.get("bp09_session_id"),
                     bp09_principal_id=context.get("bp09_principal_id"),
                     world_tick=world_tick, reason=reason,
