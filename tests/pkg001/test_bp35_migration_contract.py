@@ -8,8 +8,8 @@ BP35 = ROOT / "db" / "domain-migrations" / "bp35"
 class BP35MigrationContractTests(unittest.TestCase):
     def test_owner_chain_is_contiguous(self):
         files = sorted(BP35.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual(len(files), 7)
-        self.assertEqual([int(p.name[:4]) for p in files], [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(len(files), 8)
+        self.assertEqual([int(p.name[:4]) for p in files], [1, 2, 3, 4, 5, 6, 7, 8])
 
     def test_bp35_owns_event_work_and_grants_bp10_submit_only(self):
         sql = (BP35 / "0004_bp35_durable_event_work.sql").read_text(encoding="utf-8")
@@ -42,6 +42,11 @@ class BP35MigrationContractTests(unittest.TestCase):
         sql = (BP35 / "0005_bp35_bp15_case_owner_assigned_event.sql").read_text(encoding="utf-8")
         self.assertIn("'CASE_OWNER_ASSIGNED'", sql)
         self.assertIn("BP15 case-owner event type conflicts", sql)
+
+    def test_bp08_deployment_resource_event_is_registered(self):
+        sql = (BP35 / '0008_bp35_deployment_resource_event_type.sql').read_text(encoding='utf-8')
+        self.assertIn('UNIT_DEPLOYMENT_RESOURCE_ASSIGNED', sql)
+        self.assertIn('SET LOCAL ROLE sw_core_owner', sql)
 
     def test_submit_event_work_is_guarded_definer_for_game_commands(self):
         sql = (BP35 / "0006_bp35_submit_event_work_definer_access.sql").read_text(encoding="utf-8")
