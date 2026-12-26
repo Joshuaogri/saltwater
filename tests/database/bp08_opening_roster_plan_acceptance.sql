@@ -111,14 +111,14 @@ BEGIN
   v_plan:=sw_police.create_bp08_opening_roster_plan(
     'SWPS-UNIT-PATROL',v_actor,v_authority,
     'SWPS-BP08-TEST',1,
-    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL:FULL-ESTABLISHMENT',
-    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL:FULL-ESTABLISHMENT'
+    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL',
+    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL'
   );
   v_replay:=sw_police.create_bp08_opening_roster_plan(
     'SWPS-UNIT-PATROL',v_actor,v_authority,
     'SWPS-BP08-TEST',1,
-    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL:FULL-ESTABLISHMENT',
-    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL:FULL-ESTABLISHMENT'
+    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL',
+    'BP08:OPENING:ROSTER:SWPS-UNIT-PATROL'
   );
   IF v_plan IS NULL OR v_replay<>v_plan THEN
     RAISE EXCEPTION 'BP08 opening roster plan creation/replay was not idempotent';
@@ -140,7 +140,7 @@ BEGIN
   SELECT roster_plan_id INTO STRICT v_plan
   FROM sw_police.duty_roster_plan
   WHERE plan_ref='BP08-OPENING-SWPS-UNIT-PATROL-V1'
-    AND source_ref='BP08:OPENING:ROSTER:SWPS-UNIT-PATROL:FULL-ESTABLISHMENT';
+    AND source_ref='BP08:OPENING:ROSTER:SWPS-UNIT-PATROL';
 
   SELECT count(*) INTO v_shifts
   FROM sw_police.duty_shift_instance
@@ -201,7 +201,7 @@ BEGIN
   END IF;
 
   IF (SELECT count(*) FROM sw_police.duty_roster_plan
-      WHERE source_ref='BP08:OPENING:ROSTER:SWPS-UNIT-PATROL:FULL-ESTABLISHMENT')<>1 THEN
+      WHERE source_ref='BP08:OPENING:ROSTER:SWPS-UNIT-PATROL')<>1 THEN
     RAISE EXCEPTION 'BP08 opening roster idempotency created duplicate plans';
   END IF;
 END
