@@ -150,11 +150,14 @@ def create_ledger(conn, ledger: str, owner: str):
     conn.execute("RESET ROLE")
 
 
-def apply_item(conn, item, ledger: str, owner: str):
+def apply_item(conn, item, ledger: str, owner: str, ledger_owner: str | None = None):
     version, name, path, checksum = item
     conn.execute(f"SET ROLE {owner}")
     with conn.transaction():
         conn.execute(body(path), prepare=False)
+        if ledger_owner is not None:
+            conn.execute("RESET ROLE")
+            conn.execute(f"SET ROLE {ledger_owner}")
         conn.execute(
             f"INSERT INTO {ledger}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
             (version, name, checksum),
@@ -256,12 +259,15 @@ def main():
                 applied35 = verify_bp35_ledger(conn, bp35)
                 for item in bp35:
                     if item[0] not in applied35:
-                        apply_item(conn, item, BP35_LEDGER, "sw_core_owner")
+                        if item[1] == "bp35_submit_event_work_definer_access":
+                            apply_item(conn, item, BP35_LEDGER, "sw_runtime_owner", ledger_owner="sw_core_owner")
+                        else:
+                            apply_item(conn, item, BP35_LEDGER, "sw_core_owner")
                 applied15 = verify_ledger(conn, BP15_LEDGER, bp15, 'sw_police_owner', ('case_record','case_event'))
                 applied16 = verify_ledger(conn, BP16_LEDGER, bp16, 'sw_police_investigation_owner', ('investigation_record','investigation_event','investigation_specialist_owner_record','investigation_specialist_owner_event'))
                 applied35 = verify_bp35_ledger(conn, bp35)
-                if applied15 != {1, 2, 3} or applied16 != {1, 2} or applied35 != {1, 2, 3}:
-                    raise RuntimeError(f"incomplete final ledgers: BP15={sorted(applied15)} BP16={sorted(applied16)} BP35={sorted(applied35)}")
+                if applied15 != {1, 2, 3} or applied16 != {1, 2} or applied35 != {item[0] for item in bp35}:
+                    raise RuntimeError(f"incomplete final ledgers: BP15={sorted(applied15)} BP16={sorted(applied16)} BP35={sorted(applied35)} expected={sorted(item[0] for item in bp35)}")
                 print(f"BP15 3/3, BP16 2/2 and BP35 3/3 installed on disposable database {database}; approval={args.approval_reference}")
             finally:
                 conn.execute("RESET ROLE")
