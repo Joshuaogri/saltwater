@@ -1,3 +1,4 @@
+BEGIN;
 -- BP35-owned event catalogue entry required by BP08 deployment resource reservations.
 BEGIN;
 SET LOCAL ROLE sw_core_owner;
@@ -7,3 +8,4 @@ VALUES (
   'A vehicle or other police resource was reserved to an authorised unit deployment.'
 )
 ON CONFLICT(event_code) DO NOTHING;
+COMMIT;
