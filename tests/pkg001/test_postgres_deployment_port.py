@@ -84,7 +84,7 @@ class BP08PostgresDeploymentPortTests(unittest.TestCase):
             "world_tick": 54,
             "destination_node_ref": "bp02:node:corrected",
             "destination_location_ref": "bp02:location:corrected",
-            "destination_location_type": "canonical_spatial",
+            "destination_location_type": "address",
             "destination_description": "Corrected destination from caller update",
             "destination_confidence": "high",
             "destination_source_ref": "CAD:CALL-1:location-correction",

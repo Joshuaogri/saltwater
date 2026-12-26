@@ -374,7 +374,7 @@ class PostgresDeploymentPort:
                             deployment_id, incident_id, unit_id, actor_ref,
                             effective_tick, json.dumps(route_evidence),
                             "dispatch-route-correction:" + hashlib.sha256(idempotency_key.encode("utf-8")).hexdigest()[:40],
-                            location_ref, location_type, description,
+                            location_ref, "canonical_spatial", description,
                             confidence, source_ref,
                         ),
                     )
