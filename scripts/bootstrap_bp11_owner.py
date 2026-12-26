@@ -9,7 +9,7 @@ import sys
 import psycopg
 from psycopg import sql
 
-from scripts.neon_target_guard import EXPECTED_DATABASE, verify_database, verify_provider_target
+from neon_target_guard import EXPECTED_DATABASE, verify_database, verify_provider_target
 
 DISPOSABLE_DATABASES = {"saltwater_bp11_test", "saltwater_test", "postgres", "neondb_disposable"}
 

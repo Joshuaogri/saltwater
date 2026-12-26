@@ -12,7 +12,7 @@ from pathlib import Path
 
 import psycopg
 
-from scripts.neon_target_guard import EXPECTED_DATABASE, verify_database, verify_provider_target
+from neon_target_guard import EXPECTED_DATABASE, verify_database, verify_provider_target
 
 ROOT = Path(__file__).resolve().parents[1]
 MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp11"
