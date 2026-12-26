@@ -47,7 +47,7 @@ A subsequent read-only production query verified that the BP16 readiness reader'
 - BP33/HR employment, work/rest policy, attendance and leave decision/cancellation relations.
 - 500 current personnel-service rows, 500 active NPC careers, 500 HR employment rows and 384 NPCs eligible under the BP16 roster/readiness predicate at world tick 0.
 
-The canonical runtime state remains stopped, `player_present=false`, `world_tick=0`; no NPC work was started. BP09 production remains at migration 0026/26. BP09 migration 0027 adds the SECURITY DEFINER locked reservation reader required by BP16 asset-dependent task start/result and has passed disposable integration, but is not installed in Neon. BP16 asset-dependent NPC tasks therefore remain fail-closed in production until the BP09 owner migration is explicitly approved and installed. Separately, the hosted player API's `api/server.py::_adapter` does not yet inject trusted BP16 NPC Director proposal, context and task-action providers, so its composed `npc_investigation_supervisor` remains unset. The API host wiring must be completed before claiming live NPC task execution.
+The canonical runtime state remains stopped, `player_present=false`, `world_tick=0`; no NPC work was started. BP09 migration 0027 was subsequently installed and verified in Neon production: its locked SECURITY DEFINER reservation reader is owned by `sw_police_owner`, executable by `sw_game_command` only, and leaves direct runtime table privileges read-only. The hosted API adapter now injects the BP16 NPC Director assignment, context and task-action providers. The first provider implementation deliberately proposes only explicitly rostered tasks with no source-knowledge or asset prerequisites, and it can start assigned work only; it never fabricates task results. It resolves personnel by the canonical BP06 service number and discovers exact active BP30 decisions through the new scoped decision-reference reader. BP30 migration 0007 provides that reader and is committed on `main`, but is not yet installed in Neon production (BP30 production ledger remains 6/6). The live production dataset currently has zero investigations, zero investigation events, zero active investigation-team memberships and zero `sw_crime.fact_knowledge` rows; the runtime remains stopped and the player is absent. Consequently the supervisor is now composed in code, but no live NPC investigation can yet run. The remaining gates are BP30 0007 installation, an actual player-created investigation/task/team membership, exact BP30 assignment/start decisions, and owner-backed source-knowledge and asset-result providers for tasks requiring those domains. No Vercel deployment was performed.
 
 ## Measured database growth
 
@@ -63,3 +63,17 @@ On 2026-12-26, 50 repository branches including `main` were compared against `ma
 ## Boundaries
 
 This installation does not start the simulation, create operational cases or investigations, assign the player to police service, advance the world tick, or prove that the hosted Vercel API is live. Hosted deployment remains a separate gate.
+
+
+## BP16 hosted API provider wiring — 2026-12-26
+
+The following source changes are committed directly to `main`:
+
+- `runtime/bp16_npc_director_providers.py` supplies read-only, database-backed assignment proposals, investigation-team context and task-start proposals.
+- `api/server.py::_adapter` injects those three providers into `PostgresPlayerCommandRuntime`, which forwards them to `create_postgres_player_application` and the `BP16NPCInvestigationSupervisor`.
+- The provider requires an active simulation with the player present, an effective `TEAM_MEMBER` record, a unique current BP06 personnel identity, matching recorded capabilities/authorities and an effective BP30 decision for the exact actor/action/investigation scope.
+- Tasks with `knowledge_refs` or `required_asset_refs` are deliberately not proposed until their authoritative owner-backed context providers are available. The task-action provider starts assigned tasks but does not synthesize `RECORD_RESULT`; results require verified owner-source evidence.
+- BP30 migration 0007, `bp30_authorised_decision_reference_reader`, is required for decision discovery. It exposes only matching decision IDs through a SECURITY DEFINER function; game roles retain no direct governance-table access. It remains pending production installation.
+- GitHub Actions BP15-BP16 disposable persistence run `51979691352` passed, including the five new NPC Director provider tests. BP30 disposable migration/ACL validation is being rerun after correcting its owner-role fixture and migration-chain assertions.
+
+This is source/API composition evidence, not a hosted deployment or live NPC-shift acceptance.
