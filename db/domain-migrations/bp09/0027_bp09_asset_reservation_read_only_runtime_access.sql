@@ -14,8 +14,7 @@ BEGIN
 END
 $preflight$;
 
-GRANT SELECT ON sw_police.resource_asset_reservation TO sw_game_command;
-REVOKE SELECT ON sw_police.resource_asset_reservation FROM sw_game_readonly;
+GRANT SELECT ON sw_police.resource_asset_reservation TO sw_game_command,sw_game_readonly;
 REVOKE INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER
  ON sw_police.resource_asset_reservation
  FROM PUBLIC,sw_game_command,sw_game_readonly;
