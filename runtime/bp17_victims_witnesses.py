@@ -57,6 +57,7 @@ class ParticipantRole:
     status: str
     source_ref: str
     created_tick: int
+    effective_periods: tuple[tuple[int, int | None], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +113,7 @@ class ParticipantRecord:
 
 
 def create_participant(*, participant_id, person_ref, case_id, role,
-                       source_ref, actor_ref, tick):
+                       source_ref, actor_ref, tick, source_version=1):
     pid, person, case, source = (_required(participant_id, "participant_id"),
         _required(person_ref, "person_ref"), _required(case_id, "case_id"),
         _required(source_ref, "source_ref"))
@@ -121,12 +122,14 @@ def create_participant(*, participant_id, person_ref, case_id, role,
     actor = _actor(actor_ref)
     if type(tick) is not int or tick < 0:
         raise ParticipantError("tick must be a non-negative integer")
+    if type(source_version) is not int or source_version < 1:
+        raise ParticipantError("source version must be a positive integer")
     item = ParticipantRole(pid, person, case, role, "PROPOSED", source, tick)
     event = ParticipantEvent(f"{pid}:E001", "ROLE_PROPOSED", actor, tick,
                               "Participant role recorded as provisional", pid,
-                              source_ref=source, source_version=1)
+                              source_ref=source, source_version=source_version)
     return ParticipantRecord((item,), None, (), "NOT_ASSESSED", (source,), (event,),
-                             source_versions=((source, 1),))
+                             source_versions=((source, source_version),))
 
 
 def _append(record, *, event_id, kind, actor_ref, tick, reason, participant_id,
@@ -160,15 +163,27 @@ def change_role_status(record, *, participant_id, new_status, actor_ref,
         raise ParticipantError(f"invalid role transition: {role.status} -> {new_status}")
     events = _append(record, event_id=event_id, kind="ROLE_" + new_status,
         actor_ref=actor_ref, tick=tick, reason=reason, participant_id=participant_id)
-    roles = tuple(replace(r, status=new_status) if r.participant_id == participant_id else r
-                  for r in record.roles)
+    periods = role.effective_periods
+    if new_status in {"ACTIVE", "REOPENED"}:
+        if not periods or periods[-1][1] is not None:
+            periods = periods + ((tick, None),)
+    elif new_status in {"WITHDRAWN", "ENDED", "MISTAKEN"}:
+        if periods and periods[-1][1] is None:
+            periods = periods[:-1] + ((periods[-1][0], tick),)
+    roles = tuple(
+        replace(r, status=new_status, effective_periods=periods)
+        if r.participant_id == participant_id else r
+        for r in record.roles
+    )
     return replace(record, roles=roles, events=events)
 
 
 def add_role(record, *, participant_id, person_ref, case_id, role, source_ref,
-             actor_ref, tick, reason, event_id):
+             actor_ref, tick, reason, event_id, source_version=1):
     if role not in ROLES:
         raise ParticipantError("unsupported participant role")
+    if type(source_version) is not int or source_version < 1:
+        raise ParticipantError("source version must be a positive integer")
     pid = _required(participant_id, "participant_id")
     if any(r.participant_id == pid for r in record.roles):
         raise ParticipantError("participant IDs must be unique")
@@ -180,10 +195,11 @@ def add_role(record, *, participant_id, person_ref, case_id, role, source_ref,
         _required(case_id, "case_id"), role, "PROPOSED",
         _required(source_ref, "source_ref"), tick)
     events = _append(record, event_id=event_id, kind="ROLE_PROPOSED",
-        actor_ref=actor_ref, tick=tick, reason=reason, participant_id=pid)
+        actor_ref=actor_ref, tick=tick, reason=reason, participant_id=pid,
+        source_ref=item.source_ref, source_version=source_version)
     return replace(record, roles=record.roles + (item,),
                    source_refs=record.source_refs + (item.source_ref,),
-                   source_versions=record.source_versions + ((item.source_ref, 1),),
+                   source_versions=record.source_versions + ((item.source_ref, source_version),),
                    events=events)
 
 

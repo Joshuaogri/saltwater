@@ -453,7 +453,9 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             reason="Record reported concern", concern_id="SAFE-17",
             safeguarding_basis="Participant reported unwanted contact",
             uncertainty="UNVERIFIED", source_ref="BP19:STATEMENT-17",
-            authority_ref="AUTH:BP30:SAFEGUARD-17")
+            source_version=4, authority_ref="AUTH:BP30:SAFEGUARD-17")
+        self.assertEqual(participant.safeguarding[0].source_version, 4)
+        self.assertIn(("BP19:STATEMENT-17", 4), participant.source_versions)
         reg, participant = progress_bp17_participant(self.inv, reg, request_id="REQ-17",
             actor_ref="player", tick=7, access_policy=self.access_policy,
             operation="SAFEGUARDING_STATUS", event_id="EV-17-SAFE-REVIEW",

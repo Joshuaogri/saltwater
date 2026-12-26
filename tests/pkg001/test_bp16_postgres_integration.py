@@ -417,7 +417,8 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
         participant = bp17_victims_witnesses.create_participant(
             participant_id="PART-BP17-OWNER", person_ref="PERSON-BP17-OWNER",
             case_id="SW-CASE-BP17-OWNER", role="WITNESS",
-            source_ref="BP19:STATEMENT-BP17", actor_ref="player", tick=81103)
+            source_ref="BP19:STATEMENT-BP17", actor_ref="player", tick=81103,
+            source_version=2)
         participant = bp17_victims_witnesses.set_confidentiality(
             participant, state="RESTRICTED", authority_ref="AUTH:BP30:BP17-PRIVACY",
             actor_ref="player", tick=81104, reason="Protect participant details",
@@ -430,23 +431,51 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
             tick=81104, reason="Persist BP17 participant",
             event_id="EV-BP17-OWNER", idempotency_key="bp17:owner:save")
         self.assertEqual(participant_owner, {"record_version":1,"replayed":False})
+        workflow_policy = GameAccessPolicy((
+            GameGrant(GameActorKind.PLAYER, "dispatch_specialist",
+                      "investigation:INV-BP17-OWNER", "specialist_request", True),
+            GameGrant(GameActorKind.PLAYER, "read", "source:*",
+                      "specialist_owner_record_read", True),
+            GameGrant(GameActorKind.PLAYER, "read", "source:*",
+                      "participant_confidential_read", True),
+            GameGrant(GameActorKind.PLAYER, "read", "source:*",
+                      "specialist_progress_source", True),
+        ), InMemoryGameAccessAudit(), "bp17-durable-workflow")
+        class DurableAuthority:
+            def require_authority(self, **kwargs):
+                return None
+        service = PostgresBP16SpecialistWorkflowService(
+            connect, investigation_port, owner_port, workflow_policy, DurableAuthority())
+        progressed = service.progress(
+            "INV-BP17-OWNER", "REQ-BP17-OWNER", "PARTICIPANT", operation="NEED_DETAIL",
+            actor_ref="player", authority_ref="AUTH:BP30:BP17", tick=81105,
+            reason="Record participant accessibility need", event_id="EV-BP17-NEED",
+            idempotency_key="bp17:owner:need-detail", need_category="ACCESSIBILITY",
+            need_detail="Step-free access requested", source_ref="BP19:STATEMENT-BP17",
+            source_version=4, attributed_to="PARTICIPANT")
+        self.assertEqual(progressed["owner_record_version"], 2)
+        replayed = service.progress(
+            "INV-BP17-OWNER", "REQ-BP17-OWNER", "PARTICIPANT", operation="NEED_DETAIL",
+            actor_ref="player", authority_ref="AUTH:BP30:BP17", tick=81105,
+            reason="Record participant accessibility need", event_id="EV-BP17-NEED",
+            idempotency_key="bp17:owner:need-detail", need_category="ACCESSIBILITY",
+            need_detail="Step-free access requested", source_ref="BP19:STATEMENT-BP17",
+            source_version=4, attributed_to="PARTICIPANT")
+        self.assertTrue(replayed["replayed"])
         with self.assertRaises(PermissionError):
             owner_port.get_dispatches("INV-BP17-OWNER",
                 access_policy=self._owner_read_policy(), actor_ref="player")
-        confidential_policy = GameAccessPolicy((
-            GameGrant(GameActorKind.PLAYER, "read", "source:*",
-                      "specialist_owner_record_read"),
-            GameGrant(GameActorKind.PLAYER, "read", "source:*",
-                      "participant_confidential_read"),
-        ), InMemoryGameAccessAudit(), "bp17-confidential-read")
+        confidential_policy = workflow_policy
         restored_participants = owner_port.get_dispatches(
             "INV-BP17-OWNER", access_policy=confidential_policy, actor_ref="player")
         self.assertEqual(len(restored_participants), 1)
         restored_participant = restored_participants[0].dispatch.source_record
         self.assertIsInstance(restored_participant, bp17_victims_witnesses.ParticipantRecord)
         self.assertEqual(restored_participant.confidentiality_state, "RESTRICTED")
+        self.assertEqual(restored_participant.needs_details[0].detail,
+                         "Step-free access requested")
         self.assertEqual(restored_participant.source_versions,
-                         (("BP19:STATEMENT-BP17", 1),))
+                         (("BP19:STATEMENT-BP17", 2), ("BP19:STATEMENT-BP17", 4)))
 
     def test_bp16_npc_readiness_reader_executes_against_canonical_bp06_bp08_schema(self):
         def connect():

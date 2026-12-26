@@ -244,6 +244,30 @@ class BP17ParticipantTests(unittest.TestCase):
         self.assertIn(("INTERVIEW-2", 3), p.source_versions)
 
 
+    def test_role_effective_periods_survive_end_and_reopening(self):
+        p = change_role_status(self.p, participant_id="P-1", new_status="ACTIVE",
+            actor_ref="player", tick=2, reason="Role confirmed", event_id="E-2")
+        self.assertEqual(p.roles[0].effective_periods, ((2, None),))
+        p = change_role_status(p, participant_id="P-1", new_status="ENDED",
+            actor_ref="player", tick=3, reason="Role ended", event_id="E-3")
+        self.assertEqual(p.roles[0].effective_periods, ((2, 3),))
+        p = change_role_status(p, participant_id="P-1", new_status="REOPENED",
+            actor_ref="player", tick=4, reason="New source reopens role", event_id="E-4")
+        self.assertEqual(p.roles[0].effective_periods, ((2, 3), (4, None)))
+
+    def test_initial_and_added_roles_preserve_exact_source_versions(self):
+        p = create_participant(participant_id="P-VERSIONED", person_ref="PERSON-1",
+            case_id="CASE-1", role="WITNESS", source_ref="STATEMENT-1",
+            actor_ref="player", tick=1, source_version=7)
+        self.assertEqual(p.source_versions, (("STATEMENT-1", 7),))
+        self.assertEqual(p.events[0].source_version, 7)
+        p = add_role(p, participant_id="P-SECOND", person_ref="PERSON-1",
+            case_id="CASE-1", role="AFFECTED_PERSON", source_ref="CALL-2",
+            actor_ref="player", tick=2, reason="Separate role", event_id="E-2",
+            source_version=9)
+        self.assertIn(("CALL-2", 9), p.source_versions)
+        self.assertEqual(p.events[-1].source_version, 9)
+
 
 if __name__ == "__main__":
     unittest.main()

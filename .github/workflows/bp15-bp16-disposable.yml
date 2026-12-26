@@ -36,6 +36,7 @@ on:
       - "runtime/postgres_investigation_port.py"
       - "runtime/postgres_case_port.py"
       - "runtime/postgres_bp16_specialist_owner_port.py"
+      - "runtime/bp17_victims_witnesses.py"
       - "runtime/postgres_bp16_specialist_workflow_service.py"
       - "tests/pkg001/test_bp16_npc_readiness.py"
       - "tests/pkg001/test_bp16_npc_assignment_service.py"
@@ -45,6 +46,7 @@ on:
       - "tests/pkg001/test_bp16_access.py"
       - "tests/pkg001/test_bp16_case_bridge.py"
       - "tests/pkg001/test_bp16_specialist_bridge.py"
+      - "tests/pkg001/test_bp17_victims_witnesses.py"
       - "tests/pkg001/test_bp16_task_deadline_notifications.py"
       - "tests/pkg001/test_bp16_player_commands.py"
       - "tests/pkg001/test_bp16_durable_correction_postgres.py"
@@ -156,7 +158,9 @@ jobs:
       - name: Verify durable investigation, idempotency, chronology and permissions
         run: psql -h localhost -U saltwater -d saltwater_bp16_test -v ON_ERROR_STOP=1 -f tests/pkg001/bp16_investigation_persistence_acceptance.sql
       - name: Run focused BP16 adapter, NPC, owner and correction tests
-        run: python -m unittest tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_npc_investigation_supervisor tests.pkg001.test_bp16_npc_director_providers tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_task_deadline_notifications tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_durable_correction_postgres tests.pkg001.test_bp16_bp03_promotion_postgres tests.pkg001.test_bp16_acceptance_reconciliation tests.pkg001.test_bp16_compact_acceptance_catalogue tests.pkg001.test_bp16_bp43_evidence_reconciliation -v
+        run: python -m unittest tests.pkg001.test_bp17_victims_witnesses tests.pkg001.test_postgres_investigation_port tests.pkg001.test_bp16_npc_readiness tests.pkg001.test_bp16_npc_assignment_service tests.pkg001.test_bp16_npc_task_result_service tests.pkg001.test_bp16_npc_investigation_supervisor tests.pkg001.test_bp16_npc_director_providers tests.pkg001.test_bp16_access tests.pkg001.test_bp16_case_bridge tests.pkg001.test_bp16_specialist_bridge tests.pkg001.test_bp16_task_deadline_notifications tests.pkg001.test_bp16_player_commands tests.pkg001.test_bp16_specialist_owner_integrity tests.pkg001.test_bp16_investigation tests.pkg001.test_bp16_durable_correction_postgres tests.pkg001.test_bp16_bp03_promotion_postgres tests.pkg001.test_bp16_acceptance_reconciliation tests.pkg001.test_bp16_compact_acceptance_catalogue tests.pkg001.test_bp16_bp43_evidence_reconciliation -v
+      - name: Verify BP17 participant persistence, source versions, confidentiality and workflow progression
+        run: python -m unittest tests.pkg001.test_bp16_postgres_integration.BP16PostgresIntegrationTests.test_bp16_specialist_owner_record_is_durable_typed_versioned_and_progressable -v
       - name: Verify durable C09 NPC task ownership and reassignment history
         run: python -m unittest tests.pkg001.test_bp16_postgres_integration.BP16PostgresIntegrationTests.test_npc_task_reassignment_persists_one_current_owner_and_full_history -v
       - name: Verify migration checksums without writes

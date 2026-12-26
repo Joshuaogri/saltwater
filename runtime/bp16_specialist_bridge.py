@@ -70,6 +70,12 @@ def _refs(payload: Mapping[str, Any], key: str) -> tuple[str, ...]:
         raise SpecialistDispatchError(f"{key} must contain non-empty references")
     return tuple(value)
 
+def _positive_version(payload: Mapping[str, Any], key: str = "source_version") -> int:
+    value = payload.get(key, 1)
+    if type(value) is not int or value < 1:
+        raise SpecialistDispatchError(f"{key} must be a positive integer")
+    return value
+
 def _digest(payload: Mapping[str, Any]) -> str:
     try:
         raw = json.dumps(dict(payload), sort_keys=True, separators=(",", ":"), allow_nan=False)
@@ -102,7 +108,8 @@ def _create_source_record(owner: str, payload: Mapping[str, Any], *,
     if owner == "BP17":
         return bp17.create_participant(participant_id=_text(payload, "participant_id"),
             person_ref=_text(payload, "person_ref"), case_id=investigation.case_id,
-            role=_text(payload, "role"), source_ref=_text(payload, "source_ref"), **common)
+            role=_text(payload, "role"), source_ref=_text(payload, "source_ref"),
+            source_version=_positive_version(payload), **common)
     if owner == "BP18":
         return bp18.create_role(role_id=_text(payload, "role_id"),
             person_ref=_text(payload, "person_ref"), case_id=investigation.case_id,
@@ -940,7 +947,8 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
         elif operation == 'ADD_ROLE':
             changed = bp17.add_role(record, participant_id=participant_id,
                 person_ref=new_person_ref, case_id=investigation.case_id, role=new_role,
-                source_ref=source_ref, actor_ref=actor_ref, tick=tick, reason=reason, event_id=event_id)
+                source_ref=source_ref, actor_ref=actor_ref, tick=tick, reason=reason,
+                event_id=event_id, source_version=source_version)
         elif operation == 'NEED_DETAIL':
             changed = bp17.record_need(record, category=need_category, detail=need_detail,
                 source_ref=source_ref, attributed_to=attributed_to, actor_ref=actor_ref,
@@ -949,7 +957,7 @@ def progress_bp17_participant(investigation, registry, *, request_id, actor_ref,
             changed = bp17.record_safeguarding_concern(record, concern_id=concern_id,
                 basis=safeguarding_basis, uncertainty=uncertainty, source_ref=source_ref,
                 authority_ref=authority_ref, actor_ref=actor_ref, tick=tick,
-                reason=reason, event_id=event_id)
+                reason=reason, event_id=event_id, source_version=source_version)
         elif operation == 'SAFEGUARDING_STATUS':
             changed = bp17.update_safeguarding_status(record, concern_id=concern_id,
                 status=new_status, authority_ref=authority_ref, actor_ref=actor_ref,
