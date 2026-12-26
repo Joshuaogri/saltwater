@@ -66,3 +66,25 @@ identity and permission integration. No authority has been invented or seeded.
 ## BP10 governance-reader grant (0006)
 
 Migration 0006 grants the BP10 owner role read-only access to the BP30 authority-grant, authority-grant-event and governance-decision records used by field-activity handover and external-handoff checks. It grants no write privileges and does not expose these records to game roles.
+
+
+## 0007 BP16 scoped decision-reference reader
+
+Adds `sw_governance.bp30_authorised_decision_refs(actor, action, scope, tick)`,
+a `SECURITY DEFINER` reader that returns decision IDs only when the
+decision and its linked authority grant are approved, effective, unexpired,
+unsuspended and an exact match for the requested actor, action and scope.
+The game-command role receives EXECUTE only; the read-only role and PUBLIC
+cannot execute it, and neither game role receives direct governance-table
+access. BP16 uses this interface to discover the exact BP30 decision reference
+that its existing `decision_authorises` mutation gate will independently
+revalidate.
+
+The function exposes no rationale, conditions, proposer, approver or other
+governance record fields. It does not create, change or seed any authority
+decision or grant.
+
+- Source migration: `0007_bp30_authorised_decision_reference_reader.sql`.
+- Production status at this change: BP30 ledger 6/6; 0007 is committed on
+  `main` but is not installed in Neon production.
+- Production authority grants and decisions are unchanged by this migration.
