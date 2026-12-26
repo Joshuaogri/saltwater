@@ -185,5 +185,3 @@ LANGUAGE sql STABLE AS $bp12$
   WHERE h.incident_id=p_incident_id
   ORDER BY h.effective_world_tick,h.command_handover_id
 $bp12$;
-
-COMMIT;
