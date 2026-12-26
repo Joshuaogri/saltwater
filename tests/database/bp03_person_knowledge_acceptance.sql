@@ -21,16 +21,16 @@ RESET ROLE;
 
 SET LOCAL ROLE sw_game_command;
 DO $knowledge$
-DECLARE first_id bigint; replay_id bigint; source_event_id bigint;
+DECLARE first_id bigint; replay_id bigint; v_source_event_id bigint;
 BEGIN
- SELECT event_id INTO STRICT source_event_id FROM pg_temp.bp03_test_source_event;
+ SELECT event_id INTO STRICT v_source_event_id FROM pg_temp.bp03_test_source_event;
  first_id := sw_people.record_person_knowledge(
-  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',source_event_id,2,700,0.850,
+  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',v_source_event_id,2,700,0.850,
   'BP03-KNOWLEDGE:TEST:RECEIVED-01',
   'npc-director:00000000-0000-4000-8000-000000000001','Disposable acceptance fact'
  );
  replay_id := sw_people.record_person_knowledge(
-  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',source_event_id,2,700,0.850,
+  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',v_source_event_id,2,700,0.850,
   'BP03-KNOWLEDGE:TEST:RECEIVED-01',
   'npc-director:00000000-0000-4000-8000-000000000001','Idempotent replay'
  );
@@ -38,7 +38,7 @@ BEGIN
  IF NOT EXISTS (
   SELECT 1 FROM sw_people.person_knowledge_item
   WHERE knowledge_id=first_id AND person_id=1 AND source_person_id=2
-   AND person_knowledge_item.source_event_id=source_event_id AND acquired_tick=700
+   AND person_knowledge_item.source_event_id=v_source_event_id AND acquired_tick=700
    AND recorded_tick=700 AND confidence=0.850
  ) THEN RAISE EXCEPTION 'knowledge provenance/chronology mismatch'; END IF;
  IF NOT EXISTS (
