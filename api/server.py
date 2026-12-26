@@ -55,6 +55,7 @@ from runtime.academy_recruitment import (
 from runtime.bp13_classification_service import (
     PostgresBP13ClassificationService, BP13ClassificationServiceError,
 )
+from runtime.bp14_crime_candidate_provider import PostgresBP14CrimeCandidateProvider
 
 
 logger = logging.getLogger(__name__)
@@ -198,7 +199,10 @@ def _adapter() -> TrustedPlayerHostAdapter:
         PostgresAuditSink(connect),
         PostgresGrantProvider(connect),
     )
-    runtime = PostgresPlayerCommandRuntime(connect, verifier, authorization)
+    runtime = PostgresPlayerCommandRuntime(
+        connect, verifier, authorization,
+        bp14_crime_candidate_provider=PostgresBP14CrimeCandidateProvider(connect),
+    )
     return TrustedPlayerHostAdapter(_BearerCredentialProvider(), runtime)
 
 

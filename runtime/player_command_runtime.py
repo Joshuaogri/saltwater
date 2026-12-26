@@ -132,6 +132,7 @@ class PostgresPlayerCommandRuntime:
         allow_test_principals: bool = False,
         context_resolver: Any | None = None,
         case_selection_store: Any | None = None,
+        bp14_crime_candidate_provider: Callable[[int], Any] | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
@@ -178,6 +179,9 @@ class PostgresPlayerCommandRuntime:
             case_selection_store if case_selection_store is not None
             else InMemoryPlayerCaseSelectionStore()
         )
+        if bp14_crime_candidate_provider is not None and not callable(bp14_crime_candidate_provider):
+            raise TypeError("BP14 crime candidate provider must be callable")
+        self._bp14_crime_candidate_provider = bp14_crime_candidate_provider
         self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
         self._npc_investigation_context_provider = npc_investigation_context_provider
         self._npc_investigation_task_action_provider = npc_investigation_task_action_provider
@@ -260,6 +264,7 @@ class PostgresPlayerCommandRuntime:
                 npc_interview_responder=self._npc_interview_responder,
                 npc_source_authorizer=self._npc_source_authorizer,
                 training_record_store=self._bp32_training_record_store,
+                bp14_crime_candidate_provider=self._bp14_crime_candidate_provider,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id

@@ -8,6 +8,8 @@ on:
       - "runtime/bp13_classification_service.py"
       - "runtime/bp12_incident_created_handler.py"
       - "runtime/application.py"
+      - "runtime/bp14_crime_candidate_provider.py"
+      - "runtime/player_command_runtime.py"
       - "api/server.py"
       - "tests/pkg001/bp13_classification_acceptance.sql"
       - "tests/pkg001/test_bp13_*.py"
@@ -20,6 +22,8 @@ on:
       - "runtime/bp13_classification_service.py"
       - "runtime/bp12_incident_created_handler.py"
       - "runtime/application.py"
+      - "runtime/bp14_crime_candidate_provider.py"
+      - "runtime/player_command_runtime.py"
       - "api/server.py"
       - "tests/pkg001/bp13_classification_acceptance.sql"
       - "tests/pkg001/test_bp13_*.py"
@@ -111,6 +115,8 @@ jobs:
             tests.pkg001.test_bp13_game_crime_hierarchy \
             tests.pkg001.test_bp12_incident_created_handler \
             tests.pkg001.test_simulation_director \
+            tests.pkg001.test_bp14_crime_generation_supervisor \
+            tests.pkg001.test_bp14_crime_candidate_provider \
             tests.pkg001.test_bp42_game_access \
             tests.pkg001.test_player_application \
             tests.pkg001.test_bp11_application

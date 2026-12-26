@@ -6,6 +6,7 @@ inside the trusted persistence boundary and never return it to player reads.
 """
 from __future__ import annotations
 
+from dataclasses import asdict, is_dataclass
 from typing import Any, Mapping
 
 from runtime.crime_occurrence import CrimeOccurrence
@@ -110,3 +111,56 @@ def build_crime_persistence_payload(
         },
         "facts": facts,
     }
+
+
+def _json_profile(value: Any) -> Any:
+    """Convert dataclass profile values to JSON-safe dictionaries."""
+    return asdict(value) if is_dataclass(value) else value
+
+
+def build_expanded_crime_persistence_payload(
+    expanded: Any, *, person_id_map: Mapping[str, int],
+    location_identity: Mapping[str, object],
+) -> dict[str, Any]:
+    """Build BP14 payload with player context and hidden relationships separated."""
+    from runtime.bp14_occurrence_expansion import ExpandedCrimeOccurrence
+    if not isinstance(expanded, ExpandedCrimeOccurrence):
+        raise CrimeOccurrencePersistenceError("a trusted ExpandedCrimeOccurrence is required")
+    payload = build_crime_persistence_payload(
+        expanded.occurrence, person_id_map=person_id_map,
+        location_identity=location_identity,
+    )
+    detailed = expanded.detailed_archetype or {}
+    payload["source_ref"] = f"bp14:occurrence:{expanded.occurrence.occurrence_id}"
+    payload["context_payload"] = {
+        "expansion_version": "SW-BP14-EXPANSION-V1",
+        "detailed_archetype_id": detailed.get("scenario_type_id"),
+        "gameplay_family_code": detailed.get("gameplay_family_code"),
+        "gameplay_family_label": detailed.get("gameplay_family_label"),
+        "scenario_detail_title": detailed.get("scenario_title"),
+        "variation_profile_code": expanded.variation_profile_code,
+        "setting_context": _json_profile(expanded.setting_context),
+        "impact_profile": _json_profile(expanded.impact_profile),
+        "reporting_path": _json_profile(expanded.reporting_path),
+        "witness_context": _json_profile(expanded.witness_context),
+        "uncertainty_factors": [_json_profile(row) for row in expanded.uncertainty_factors],
+        "aftermath_profile": _json_profile(expanded.aftermath_profile),
+        "recurrence_profile": _json_profile(expanded.recurrence_profile),
+        "environmental_context": _json_profile(expanded.environmental_context),
+        "economic_context": _json_profile(expanded.economic_context),
+        "affected_party_context": _json_profile(expanded.affected_party_context),
+        "institutional_context": _json_profile(expanded.institutional_context),
+        "chronology_profile": _json_profile(expanded.chronology_profile),
+        "contextual_timeline": [_json_profile(row) for row in expanded.contextual_timeline],
+        "variation_effects": _json_profile(expanded.variation_effects),
+    }
+    relationship = dict(expanded.hidden_relationship_context)
+    for key in ("perpetrator_person_id", "victim_person_id"):
+        source_id = relationship.get(key)
+        if source_id not in person_id_map:
+            raise CrimeOccurrencePersistenceError(
+                f"hidden relationship context has no canonical mapping for {key}"
+            )
+        relationship[key] = person_id_map[source_id]
+    payload["hidden_truth"]["hidden_context"] = {"relationship_context": relationship}
+    return payload
