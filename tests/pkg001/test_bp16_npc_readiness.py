@@ -9,7 +9,7 @@ from runtime.bp16_npc_readiness import (
 
 
 class Cursor:
-    def __init__(self, row, interfaces=(True, True, True, True, True, True, True)):
+    def __init__(self, row, interfaces=(True, True, True, True, True, True, True, True)):
         self.row = row
         self.interfaces = interfaces
         self.query = None
@@ -64,10 +64,13 @@ class BP16NPCReadinessTests(unittest.TestCase):
 
 
     def test_missing_bp08_or_bp42_owner_interfaces_fail_closed_before_assignment(self):
-        reader, cursor = self.reader(("active", True, False, "SWPS-UNIT-PATROL"), interfaces=(False, False))
+        reader, cursor = self.reader(
+            ("active", True, False, "SWPS-UNIT-PATROL"),
+            interfaces=(False, False, False, False, False, False, False, False),
+        )
         with self.assertRaisesRegex(
             BP16NPCReadinessError,
-            "missing owner interfaces: BP08 roster eligibility reader, BP42 player-person binding reader, sw_hr.employment, sw_hr.work_rest_policy_version, sw_hr.actual_attendance_reference, sw_hr.leave_decision, sw_hr.leave_cancellation_event",
+            "missing owner interfaces: BP08 roster eligibility reader, BP42 player-person binding reader, sw_hr.employment, sw_hr.work_rest_policy_version, sw_hr.actual_attendance_reference, sw_hr.leave_decision, sw_hr.leave_cancellation_event, BP06 personnel service reader",
         ):
             reader.read("PERSONNEL-1", world_tick=44)
         self.assertIn("pg_proc", cursor.query)
@@ -76,11 +79,11 @@ class BP16NPCReadinessTests(unittest.TestCase):
     def test_missing_bp33_hr_tables_fail_closed_even_when_bp08_and_bp42_readers_exist(self):
         reader, cursor = self.reader(
             ("active", True, False, "SWPS-UNIT-PATROL"),
-            interfaces=(True, True, False, False, False, False, False),
+            interfaces=(True, True, False, False, False, False, False, True),
         )
         with self.assertRaisesRegex(
             BP16NPCReadinessError,
-            "missing owner interfaces: sw_hr.employment, sw_hr.work_rest_policy_version",
+            "missing owner interfaces: sw_hr.employment, sw_hr.work_rest_policy_version, sw_hr.actual_attendance_reference, sw_hr.leave_decision, sw_hr.leave_cancellation_event",
         ):
             reader.read("PERSONNEL-1", world_tick=44)
         self.assertIn("to_regclass", cursor.query)
