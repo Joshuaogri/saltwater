@@ -13,6 +13,8 @@ from uuid import UUID
 from runtime.kernel import PostgresRuntimeStore, RuntimeKernel
 from runtime.player_interface import CommandResult, PlayerCommandInterface, PlayerProfile
 from runtime.bp14_case_hidden_truth_revealer import PostgresCaseHiddenTruthRevealer
+from runtime.bp09_crime_occurrence_service import PostgresCrimeOccurrencePersistenceService
+from runtime.bp14_crime_generation_supervisor import BP14CrimeGenerationSupervisor
 from runtime.recruitment import PostgresRecruitmentService
 from runtime.postgres_sessions import PostgresSessionLifecycle
 from runtime.player_activation import PostgresPlayerActivationService
@@ -565,6 +567,7 @@ def create_postgres_player_application(
     mailbox_authorize: Callable[[str, str, str, str], bool] | None = None,
     case_selection_store=None,
     case_selection_key: str | None = None,
+    bp14_crime_candidate_provider: Callable[[int], Iterable[Mapping[str, Any]]] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -592,6 +595,8 @@ def create_postgres_player_application(
         not isinstance(case_selection_key, str) or not case_selection_key.strip()
     ):
         raise ValueError("case_selection_key must be non-empty text")
+    if bp14_crime_candidate_provider is not None and not callable(bp14_crime_candidate_provider):
+        raise TypeError("bp14_crime_candidate_provider must be a trusted candidate provider")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if hidden_truth_revealer is None:
@@ -1177,6 +1182,16 @@ def create_postgres_player_application(
             extension_action_executor=npc_action_extension_executor,
         )
 
+    crime_generation_supervisor = None
+    if bp14_crime_candidate_provider is not None:
+        crime_persistence = PostgresCrimeOccurrencePersistenceService(
+            connect, current_tick=lambda: kernel.status().world_tick,
+        )
+        crime_generation_supervisor = BP14CrimeGenerationSupervisor(
+            candidate_provider=bp14_crime_candidate_provider,
+            persistence=crime_persistence,
+        )
+
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
@@ -1186,6 +1201,7 @@ def create_postgres_player_application(
         civilian_employment_supervisor=civilian_employment_supervisor,
         civilian_roster_supervisor=civilian_roster_supervisor,
         npc_action_supervisor=npc_action_supervisor,
+        crime_generation_supervisor=crime_generation_supervisor,
         bp41_mailbox=bp41_mailbox,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
