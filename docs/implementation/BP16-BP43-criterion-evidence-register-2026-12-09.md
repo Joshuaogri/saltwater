@@ -152,7 +152,7 @@ This is a runtime integration note, not a retroactive change to the 120 criterio
 - The initial adapter intentionally defers tasks with source-knowledge references or asset requirements. It starts assigned tasks only and never invents a result summary or source citation.
 - BP09 migration 0027 is installed in Neon production, resolving the locked reservation-reader prerequisite, but asset-dependent provider context still needs its trusted BP09 officer-session and reservation data.
 - Production preflight: 0 investigation records, 0 investigation events, 0 active investigation-team memberships, 0 person/source knowledge rows; world state STOPPED, player absent, tick 0.
-- The BP42 BP16 access policy now explicitly grants the NPC Director the four task lifecycle write purposes: assignment discovery, task assignment, task start and result recording. BP15-BP16 provider tests are being rerun with positive assignment/start cases.
+- The BP42 BP16 access policy now explicitly grants the NPC Director the four task lifecycle write purposes: assignment discovery, task assignment, task start and result recording. The seven provider tests, including positive assignment/start cases and fail-closed result behavior, passed in BP15-BP16 run `51980647834`.
 - BP30 0007 owner-boundary migration and scoped positive/negative authority tests passed in disposable run `51979987109` after repairing the fixture's missing upstream owner roles.
 
 **Status:** API composition is implemented in source. Live NPC investigation execution and seeded-shift acceptance are not evidenced; do not mark the live BP16 NPC runtime complete yet.
