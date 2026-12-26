@@ -802,7 +802,7 @@ GRANT EXECUTE ON FUNCTION sw_police.bp11_dispatch_crew_candidates_at_tick(text,b
 GRANT SELECT ON sw_police.unit_profile,sw_police.unit_membership,
  sw_police.unit_deployment,sw_police.unit_deployment_event,
  sw_police.unit_deployment_member,sw_police.unit_status_event,
- sw_police.patrol_coverage_plan,sw_police.resource_allocation,
+ sw_police.resource_allocation,
  sw_police.resource_model,sw_police.unit_deployment_resource,
  sw_police.unit_deployment_resource_event TO sw_game_command;
 

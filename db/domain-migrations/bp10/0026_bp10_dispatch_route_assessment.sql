@@ -80,6 +80,7 @@ END
 $bp10_route$;
 REVOKE ALL ON TABLE sw_police.dispatch_route_assessment FROM PUBLIC,sw_game_readonly,sw_game_command;
 GRANT SELECT ON TABLE sw_police.dispatch_route_assessment TO sw_game_command;
+GRANT SELECT ON sw_police.patrol_coverage_plan,sw_police.patrol_coverage_plan_beat TO sw_game_command;
 REVOKE ALL ON FUNCTION sw_police.record_dispatch_route_assessment(uuid,integer,text,text,bigint,jsonb,text) FROM PUBLIC,sw_game_readonly;
 GRANT EXECUTE ON FUNCTION sw_police.record_dispatch_route_assessment(uuid,integer,text,text,bigint,jsonb,text) TO sw_game_command;
 COMMIT;
