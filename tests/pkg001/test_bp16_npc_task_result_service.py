@@ -286,7 +286,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         result = self.submit(reservation_changes=changes)
         self.assertEqual(result["record_version"], 10)
         self.assertEqual(cursor.execute.call_count, 2)
-        self.assertIn("resource_asset_reservation", cursor.execute.call_args_list[0].args[0])
+        self.assertIn("bp09_read_asset_reservations", cursor.execute.call_args_list[0].args[0])
         self.assertIn("bp09_complete_asset_reservation", cursor.execute.call_args_list[1].args[0])
         params = cursor.execute.call_args_list[1].args[1]
         self.assertEqual(params[0], UUID("00000000-0000-4000-8000-000000000001"))
