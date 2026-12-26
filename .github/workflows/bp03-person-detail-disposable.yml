@@ -8,6 +8,7 @@ on:
       - "db/domain-migrations/bp03/**"
       - "scripts/migrate_bp03.py"
       - "tests/database/bp03_person_detail_promotion_acceptance.sql"
+      - "tests/database/bp03_person_knowledge_acceptance.sql"
       - ".github/workflows/bp03-person-detail-disposable.yml"
   workflow_dispatch:
 
