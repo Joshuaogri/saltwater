@@ -2,8 +2,8 @@
 
 **Project:** Saltwater, fictional one-city police simulation  
 **Gameplay model:** One human player. Every other person, officer, commander and partner is an NPC controlled by the shared NPC Director.  
-**Status:** COMPLETE — accepted BP12 scope and NPC supervision integration verified  
-**Production database:** Unchanged; Neon is not used.
+**Status:** COMPLETE — accepted BP12 scope and production Neon database installation verified  
+**Production database:** Installed in Saltwater Neon production; see `db/domain-migrations/bp12/README.md`.
 
 ## Purpose
 
