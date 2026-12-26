@@ -73,6 +73,8 @@ def verify(conn,items):
             ):
                 if not conn.execute("SELECT to_regprocedure(%s)",(signature,)).fetchone()[0]:
                     raise RuntimeError("BP35 event-work function missing: "+signature)
+    if len(rows)>=5 and not conn.execute("SELECT EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='UNIT_DEPLOYMENT_RESOURCE_ASSIGNED')").fetchone()[0]:
+        raise RuntimeError("BP35 deployment-resource event type is missing")
     print(f"BP35 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
