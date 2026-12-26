@@ -32,7 +32,7 @@ class Connection:
 
 
 class BP16NPCReadinessTests(unittest.TestCase):
-    def reader(self, row, interfaces=(True, True, True, True, True, True, True)):
+    def reader(self, row, interfaces=(True, True, True, True, True, True, True, True)):
         cursor = Cursor(row, interfaces=interfaces)
         return PostgresBP16NPCReadinessReader(lambda: Connection(cursor)), cursor
 
