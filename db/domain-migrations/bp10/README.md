@@ -59,3 +59,8 @@ Migration 0026 adds an append-only BP10-owned route-assessment ledger and contro
 ## 0028 Dispatch route acknowledgement source/port contract
 
 Migration 0028 aligns the acknowledgement writer with the BP11 runtime port: the port resolves the route-update queue row from the assessment, then submits the update ID, issued authority, source reference and idempotency key. The BP12 timeline records the supplied source reference; only the assigned non-player crew member can acknowledge the latest route at the current world tick.
+
+
+## 0029 Backward-compatible route acknowledgement writer
+
+Migration 0029 retains the earlier five-argument acknowledgement signature as a restricted wrapper over the six-argument BP11 runtime contract. This preserves older trusted callers while the current runtime supplies the explicit source reference through the six-argument writer.

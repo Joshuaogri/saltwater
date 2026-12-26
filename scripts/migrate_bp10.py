@@ -18,7 +18,7 @@ MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp10"
 OWNER = "sw_police_owner"
 LEDGER = "sw_police.bp10_schema_migration"
 LOCK_KEY = 1010
-EXPECTED_MIGRATIONS = 28
+EXPECTED_MIGRATIONS = 29
 DISPOSABLE_DATABASES = {"saltwater_test", "saltwater_bp10_test", "postgres", "neondb_disposable"}
 
 REQUIRED_RELATIONS = (
@@ -47,6 +47,7 @@ REQUIRED_FUNCTIONS = (
     "sw_police.record_dispatch_route_assessment(uuid,integer,text,text,bigint,jsonb,text)",
     "sw_police.record_dispatch_route_correction(uuid,integer,text,text,bigint,jsonb,text,text,text,text,text,text)",
     "sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,text,bigint)",
+    "sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)",
 )
 
 def migration_files(through_version=None):

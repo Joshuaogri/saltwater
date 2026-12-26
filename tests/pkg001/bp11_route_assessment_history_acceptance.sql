@@ -62,6 +62,7 @@ BEGIN
   IF to_regclass('sw_police.dispatch_route_update_acknowledgement') IS NULL
      OR to_regclass('sw_police.dispatch_route_update_queue') IS NULL
      OR to_regprocedure('sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,text,bigint)') IS NULL
+     OR to_regprocedure('sw_police.acknowledge_dispatch_route_update(uuid,text,text,text,bigint)') IS NULL
      OR to_regprocedure('sw_police.record_dispatch_route_correction(uuid,integer,text,text,bigint,jsonb,text,text,text,text,text,text)') IS NULL THEN
     RAISE EXCEPTION 'BP11 corrected-destination bridge, pending-update queue or crew acknowledgement writer missing';
   END IF;
