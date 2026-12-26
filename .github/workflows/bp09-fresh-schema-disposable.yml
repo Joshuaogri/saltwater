@@ -11,6 +11,8 @@ on:
       - "scripts/migrate_bp09.py"
       - "runtime/bp09_resource_service.py"
       - "runtime/bp16_npc_assignment_service.py"
+      - "runtime/bp16_npc_task_result_service.py"
+      - "runtime/bp16_investigation.py"
       - "runtime/bp16_npc_readiness.py"
       - "runtime/bp16_npc_investigation_supervisor.py"
       - "tests/pkg001/test_bp16_bp09_asset_reservation_postgres.py"
@@ -29,6 +31,8 @@ on:
     paths:
       - "db/domain-migrations/bp09/**"
       - "runtime/bp16_npc_assignment_service.py"
+      - "runtime/bp16_npc_task_result_service.py"
+      - "runtime/bp16_investigation.py"
       - "runtime/bp16_npc_readiness.py"
       - "runtime/bp16_npc_investigation_supervisor.py"
       - "tests/pkg001/test_bp16_bp09_asset_reservation_postgres.py"
