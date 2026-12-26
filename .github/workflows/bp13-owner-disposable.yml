@@ -55,7 +55,12 @@ jobs:
       PGDATABASE: saltwater_test
     steps:
       - uses: actions/checkout@v4
-      - name: Install PostgreSQL client and Python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install PostgreSQL client and Python dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
@@ -82,7 +87,6 @@ jobs:
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp13/0000_bp13_owner_bootstrap.sql
           for version in 1 2 3 4; do
-            file=$(printf "db/domain-migrations/bp13/%04d_" "$version")
             file=$(find db/domain-migrations/bp13 -maxdepth 1 -type f -name "$(printf '%04d' "$version")_*.sql" -print -quit)
             psql -v ON_ERROR_STOP=1 -f "$file"
             hash=$(sha256sum "$file" | cut -d' ' -f1)
