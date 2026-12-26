@@ -62,3 +62,5 @@ GRANT EXECUTE ON FUNCTION sw_incident.incident_location_history(integer),
   sw_incident.command_handover_history(integer)
   TO sw_game_readonly;
 GRANT SELECT ON sw_incident.incident_current TO sw_game_readonly;
+
+REVOKE sw_incident_owner FROM CURRENT_USER;
