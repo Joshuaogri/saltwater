@@ -266,6 +266,11 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.port.get_versioned.return_value = (asset_inv, 9)
         cursor = Mock()
         cursor.fetchone.return_value = (202,)
+        cursor.fetchall.return_value = [(
+            "RES-CAMERA-01", "ASSET-CAMERA-01", "TEST-UNIT",
+            UUID("00000000-0000-4000-8000-000000000101"),
+            "reserved", "BP16:INV-RESULT:TASK-RESULT",
+        )]
         connection = MagicMock()
         connection.cursor.return_value.__enter__.return_value = cursor
         self.port.transaction.return_value = nullcontext(connection)
@@ -280,9 +285,10 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         },)
         result = self.submit(reservation_changes=changes)
         self.assertEqual(result["record_version"], 10)
-        self.assertEqual(cursor.execute.call_count, 1)
-        self.assertIn("bp09_complete_asset_reservation", cursor.execute.call_args.args[0])
-        params = cursor.execute.call_args.args[1]
+        self.assertEqual(cursor.execute.call_count, 2)
+        self.assertIn("resource_asset_reservation", cursor.execute.call_args_list[0].args[0])
+        self.assertIn("bp09_complete_asset_reservation", cursor.execute.call_args_list[1].args[0])
+        params = cursor.execute.call_args_list[1].args[1]
         self.assertEqual(params[0], UUID("00000000-0000-4000-8000-000000000001"))
         self.assertEqual(params[1], UUID("00000000-0000-4000-8000-000000000002"))
         self.assertEqual(params[2], "TEST-BP30")
