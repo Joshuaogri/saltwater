@@ -44,6 +44,12 @@ class PostgresBP13ClassificationService:
         self._connect = connect
         self._policy = access_policy or bp13_classification_access_policy()
 
+    def bind_access_policy(self, access_policy: GameAccessPolicy) -> None:
+        """Bind the trusted shared BP42 policy before the service is used."""
+        if not isinstance(access_policy, GameAccessPolicy):
+            raise TypeError("a trusted GameAccessPolicy is required")
+        self._policy = access_policy
+
     @staticmethod
     def catalogue() -> dict[str, Any]:
         """Return native Saltwater selectable categories and families."""
