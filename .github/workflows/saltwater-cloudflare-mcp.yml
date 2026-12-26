@@ -11,6 +11,16 @@ on:
       - "mcp-worker/**"
       - ".github/workflows/saltwater-cloudflare-mcp.yml"
   workflow_dispatch:
+    inputs:
+      apply:
+        description: Explicitly authorize deployment of the Cloudflare Worker
+        required: true
+        default: false
+        type: boolean
+      approval_reference:
+        description: Reference for this specific Cloudflare Worker deployment approval
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -35,8 +45,10 @@ jobs:
     runs-on: ubuntu-latest
     needs: typecheck
     if: >-
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
-      github.ref == 'refs/heads/main'
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.apply == true &&
+      inputs.approval_reference != ''
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
