@@ -186,6 +186,10 @@ class PostgresBP13ClassificationService:
         """Read one decision by its stable idempotency reference."""
         if not isinstance(decision_ref, str) or not decision_ref.strip():
             raise ValueError("decision reference is required")
+        actor = GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR)
+        self._policy.require(actor, action="read",
+            resource=f"crime_classification:decision:{decision_ref}",
+            purpose="npc_classification")
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
