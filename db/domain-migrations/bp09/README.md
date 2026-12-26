@@ -47,7 +47,7 @@ Migration 0002_authorized_resource_lifecycle_writers.sql adds controlled entry p
 - a BP37 transaction lock confirming the expected committed world tick;
 - a BP35 simulation event with source, actor, attributes and idempotency key.
 
-Direct game-role DML remains revoked. Asset and allocation state updates are protected by owner-controlled writer guards. The contiguous fresh-schema chain now extends through migration 0025 and implements custody, movement, inspection/defects, repair/work orders, calibration, vehicle fleet operations, stock/receipts/requests/stocktake, reservations, recalls, loans/escalation, diversion, facilities, digital entitlements, exceptions, sanitisation and substitute approval. No BP09 resource assets, models, allocations, stock items, permissions or governance decisions are seeded by these migrations.
+Direct game-role DML remains revoked. Asset and allocation state updates are protected by owner-controlled writer guards. The contiguous fresh-schema chain now extends through migration 0027 and implements custody, movement, inspection/defects, repair/work orders, calibration, vehicle fleet operations, stock/receipts/requests/stocktake, reservations, recalls, loans/escalation, diversion, facilities, digital entitlements, exceptions, sanitisation and substitute approval. No BP09 resource assets, models, allocations, stock items, permissions or governance decisions are seeded by these migrations.
 
 **BP38 boundary decision:** current BP35 simulation_event provides subject_kind, source_ref, attributes and a unique idempotency key. BP09 can identify text asset IDs through subject_kind='police_resource', source_ref and event attributes without requiring BP38's absent subject_ref column. No BP38-owned schema change is required for this BP09 contract; this avoids a redundant event-schema migration.
 
@@ -69,7 +69,7 @@ The BP09 fresh writer contract uses the existing BP35 event fields (subject_kind
 - BP37 0021 — supplies the committed-world-tick row lock.
 - BP42 0009 — supplies verified officer-session context and permission-reader execution for sw_police_owner.
 
-On 2026-12-25, all 25 numbered BP09 migrations were installed in Neon production project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4 (production), database neondb. Post-install read-only verification confirmed:
+On 2026-12-25, the Neon production BP09 ledger was installed through version 26 in project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4 (production), database neondb. Read-only verification on 2026-12-26 confirmed 26 contiguous ledger rows (versions 1–26). The new migration 0027 described below is not yet installed in production. Production already has SELECT on resource_asset_reservation for sw_game_command and sw_game_readonly, with no game-command INSERT/UPDATE privilege. Post-install read-only verification confirmed:
 - BP09 ledger versions 1–25, contiguous, with all 25 SHA-256 checksums matching the current main source;
 - BP30 ledger through version 5, BP37 through 21, and BP42 through 9;
 - all 82 expected BP09 tables/views and all 62 expected BP09 writer functions exist;
@@ -93,3 +93,12 @@ Migration 0025 adds BP09-owned console, channel, recipient and fallback-console 
 ## 0026 BP08 deployment vehicle reservation guard
 
 Migration 0026 adds a BP09-owned trigger at the BP08 deployment-resource reservation boundary. It requires the canonical `sw_police.resource_vehicle_readiness.vehicle_resource_ready` projection to be true before a vehicle asset can be attached to a deployment. BP08 owns the deployment reservation; BP09 remains authoritative for vehicle serviceability and readiness. No vehicle, deployment, or allocation records are seeded. Apply only after BP08 migration 0017.
+
+
+## 0027 BP16 read-only asset reservation verification
+
+Migration 0027 grants the game-command and game-readonly roles SELECT-only access to the BP09-owned `resource_asset_reservation` ledger and explicitly revokes runtime DML. BP16 uses this read boundary to verify the exact asset, unit, assigned personnel, reservation state, purpose binding and active tick window before an NPC investigation task starts. All reservation creation and completion remain exclusively behind the BP09 SECURITY DEFINER writers `bp09_reserve_asset` and `bp09_complete_asset_reservation`.
+
+The disposable BP09 workflow now includes a cross-blueprint BP16 lifecycle test: it creates a BP09 asset, assigns it through BP16, starts the investigation task against the persisted reservation, completes it through BP09, and proves a failed BP16 snapshot save rolls back the BP09 completion in the same transaction.
+
+**Production status:** migration 0027 is source-defined but not yet recorded in the production BP09 ledger. The required read-only ACLs already exist in production and were verified; no production migration was applied as part of this BP16 implementation work.
