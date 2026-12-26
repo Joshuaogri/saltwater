@@ -27,7 +27,8 @@ class PostgresIncidentCreatedReader:
                 with conn.cursor() as cur:
                     cur.execute(
                         """
-                        SELECT incident_id, created_event_id, incident_ref
+                        SELECT incident_id, created_event_id, incident_ref,
+                               category_code, created_tick
                         FROM sw_incident.incident
                         WHERE incident_id=%s
                         """,
