@@ -132,6 +132,12 @@ def verify_bp35_ledger(conn, items):
             raise RuntimeError("BP35 BP16 overdue event description conflicts with the owner contract")
         if len(rows) == len(items) and event_row is None:
             raise RuntimeError("BP35 migration ledger is current but BP16 overdue event type is absent")
+        if 7 in {row[0] for row in rows} and not conn.execute(
+            "SELECT EXISTS(SELECT 1 FROM information_schema.columns "
+            "WHERE table_schema='sw_core' AND table_name='simulation_event' "
+            "AND column_name='subject_ref' AND data_type='text')"
+        ).fetchone()[0]:
+            raise RuntimeError("BP35 canonical text subject_ref column is missing")
         return {row[0] for row in rows}
     finally:
         conn.execute("RESET ROLE")
