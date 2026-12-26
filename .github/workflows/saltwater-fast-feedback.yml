@@ -157,6 +157,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install FastAPI for player API import tests
         if: matrix.name == 'crime-classification'
-        run: python -m pip install 'fastapi>=0.115,<1'
+        run: python -m pip install -r requirements.txt
       - name: Run focused database-free regression group
         run: python -m unittest ${{ matrix.tests }} -v

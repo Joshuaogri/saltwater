@@ -71,6 +71,7 @@ on:
       - "db/domain-migrations/bp12/0005_bp12_route_correction_consumer_grants.sql"
       - "db/domain-migrations/bp35/0009_bp35_dispatch_route_update_acknowledged.sql"
       - "tests/pkg001/bp11_route_assessment_history_acceptance.sql"
+      - "tests/database/bp08_opening_roster_plan_acceptance.sql"
       - "tests/database/bp10_dispatch_route_assessment_acceptance.sql"
       - "db/domain-migrations/bp35/0008_bp35_deployment_resource_event_type.sql"
       - "scripts/migrate_bp08.py"
