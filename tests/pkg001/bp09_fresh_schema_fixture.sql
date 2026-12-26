@@ -92,6 +92,18 @@ CREATE TABLE sw_police.unit_membership (
   actual_end_tick bigint,
   PRIMARY KEY(personnel_id,unit_id)
 );
+-- Minimal BP08 0017 prerequisite contract for BP09's deployment-vehicle guard.
+-- The full BP08 owner migration is tested by its own disposable workflow.
+CREATE TABLE sw_police.bp08_schema_migration (
+  version integer PRIMARY KEY CHECK(version>0)
+);
+INSERT INTO sw_police.bp08_schema_migration(version) VALUES (17);
+CREATE TABLE sw_police.unit_deployment_resource (
+  deployment_resource_id uuid PRIMARY KEY,
+  asset_id text NOT NULL,
+  assigned_tick bigint NOT NULL,
+  released_tick bigint
+);
 -- This table is BP08-owned and must remain a table after BP09 is installed.
 CREATE TABLE sw_police.unit_resource_readiness (
   resource_readiness_id uuid PRIMARY KEY,
