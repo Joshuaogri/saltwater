@@ -292,4 +292,12 @@ SELECT a.asset_id,
 FROM sw_police.resource_asset a
 JOIN sw_police.resource_model m ON m.resource_model_id=a.resource_model_id
 WHERE m.category_code='vehicle';
+
+-- BP09 unit readiness projection contract. Empty by design until resources are configured.
+CREATE VIEW sw_police.unit_resource_readiness_projection AS
+SELECT NULL::text AS unit_id,
+       false AS resources_ready,
+       0::integer AS requirement_count,
+       0::integer AS satisfied_requirements
+WHERE false;
 RESET ROLE;
