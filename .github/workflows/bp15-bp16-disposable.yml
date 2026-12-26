@@ -23,6 +23,7 @@ on:
       - "scripts/migrate_bp02.py"
       - "runtime/bp16_npc_readiness.py"
       - "runtime/bp16_npc_assignment_service.py"
+      - "runtime/bp16_npc_investigation_supervisor.py"
       - "runtime/bp16_npc_task_result_service.py"
       - "runtime/bp16_access.py"
       - "runtime/bp16_investigation.py"
