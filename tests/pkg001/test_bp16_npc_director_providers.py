@@ -35,6 +35,17 @@ class _Cursor:
         elif "FROM sw_police.investigation_record" in sql:
             self._one = None
             self._many = [(self.connection.snapshot,)] if self.connection.snapshot else []
+        elif "FROM sw_police.personnel_service_current" in sql:
+            service_number, world_tick = params
+            self._one = None
+            identity = self.connection.personnel.get((service_number, world_tick))
+            self._many = [identity] if identity else []
+        elif "FROM sw_governance.bp30_authorised_decision_refs" in sql:
+            actor_ref, action, _scope_kind, scope_ref, world_tick = params
+            self._one = self.connection.decisions.get(
+                (actor_ref, action, scope_ref, world_tick)
+            )
+            self._many = []
         else:
             raise AssertionError(f"unexpected SQL in provider unit test: {sql}")
 
@@ -46,11 +57,16 @@ class _Cursor:
 
 
 class _Connection:
-    def __init__(self, *, world_tick=3, state=2, player_present=True, snapshot=None):
+    def __init__(
+        self, *, world_tick=3, state=2, player_present=True, snapshot=None,
+        personnel=None, decisions=None,
+    ):
         self.world_tick = world_tick
         self.state = state
         self.player_present = player_present
         self.snapshot = snapshot
+        self.personnel = personnel or {}
+        self.decisions = decisions or {}
 
     def __enter__(self):
         return self
@@ -124,6 +140,82 @@ class BP16NPCDirectorProviderTests(unittest.TestCase):
         connection = _Connection(snapshot=None)
         providers = PostgresBP16NPCDirectorProviders(lambda: connection)
         self.assertIsNone(providers.next_assignment(3))
+
+    def test_authorised_open_task_produces_one_explicit_assignment(self):
+        inv = create_investigation(
+            investigation_id="INV-PROVIDER-ASSIGN",
+            case_id="CASE-PROVIDER-ASSIGN",
+            title="Assignment provider acceptance",
+            actor_ref="player",
+            tick=0,
+        )
+        inv = assign_team_member(
+            inv, member_ref="npc-director:SWP-00000001",
+            role="investigator", actor_ref="player", tick=0,
+            reason="Recorded team membership", event_id="TEAM-ASSIGN-1",
+            capability_refs=("records",), authority_refs=("case-read",),
+        )
+        inv = add_task(
+            inv, task_id="TASK-PROVIDER-ASSIGN",
+            description="Complete an administrative source review",
+            actor_ref="player", tick=1, reason="Explicit task",
+            required_capabilities=("records",),
+            required_authorities=("case-read",),
+        )
+        connection = _Connection(
+            snapshot=investigation_snapshot(inv),
+            personnel={
+                ("SWP-00000001", 3): (
+                    "00000000-0000-4000-8000-000000000101", 18001
+                )
+            },
+            decisions={
+                (
+                    "npc-director:main", "investigative_task_assignment",
+                    "investigation:INV-PROVIDER-ASSIGN", 3,
+                ): ("BP30:ASSIGNMENT-DECISION",)
+            },
+        )
+        providers = PostgresBP16NPCDirectorProviders(lambda: connection)
+        proposal = providers.next_assignment(3)
+        self.assertIsNotNone(proposal)
+        self.assertEqual(proposal["npc_ref"], "npc-director:SWP-00000001")
+        self.assertEqual(
+            proposal["personnel_id"],
+            "00000000-0000-4000-8000-000000000101",
+        )
+        self.assertEqual(proposal["actor_ref"], "npc-director:main")
+        self.assertEqual(proposal["authority_ref"], "BP30:ASSIGNMENT-DECISION")
+        self.assertEqual(proposal["asset_reservations"], ())
+        self.assertEqual(
+            providers.director_context(
+                "INV-PROVIDER-ASSIGN", "npc-director:SWP-00000001", 3
+            )["capabilities"],
+            ("records",),
+        )
+
+    def test_assigned_task_produces_authorised_start_action(self):
+        inv = self._investigation(task_status="ASSIGNED")
+        connection = _Connection(
+            snapshot=investigation_snapshot(inv),
+            personnel={
+                ("officer-1", 3): (
+                    "00000000-0000-4000-8000-000000000101", 18001
+                )
+            },
+            decisions={
+                (
+                    "npc-director:officer-1", "investigative_task_start",
+                    "investigation:INV-PROVIDER-1", 3,
+                ): ("BP30:START-DECISION",)
+            },
+        )
+        providers = PostgresBP16NPCDirectorProviders(lambda: connection)
+        action = providers.next_task_action(3)
+        self.assertIsNotNone(action)
+        self.assertEqual(action["action"], "START_TASK")
+        self.assertEqual(action["authority_ref"], "BP30:START-DECISION")
+        self.assertEqual(action["npc_ref"], "npc-director:officer-1")
 
     def test_in_progress_task_does_not_receive_a_synthetic_result(self):
         inv = self._investigation(task_status="IN_PROGRESS")
