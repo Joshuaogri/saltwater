@@ -2,7 +2,8 @@ import unittest
 from types import SimpleNamespace
 
 from runtime.bp12_incident_created_handler import (
-    BP12IncidentCreatedReconciler, bp12_incident_created_handler_spec,
+    BP12IncidentCreatedReconciler, PostgresIncidentCreatedReader,
+    bp12_incident_created_handler_spec,
 )
 
 
@@ -47,6 +48,20 @@ class ClassificationService:
 
 
 class BP12IncidentCreatedHandlerTests(unittest.TestCase):
+    def test_postgres_reader_returns_bp12_category_and_created_tick_for_bp13(self):
+        from unittest.mock import MagicMock
+        connection = MagicMock()
+        connection.__enter__.return_value = connection
+        cursor = MagicMock()
+        cursor.__enter__.return_value = cursor
+        cursor.fetchone.return_value = (71, 91, "SWI-0000071", "THEFT", 3)
+        connection.cursor.return_value = cursor
+        record = PostgresIncidentCreatedReader(lambda: connection).get_created_event(71)
+        self.assertEqual(record["category_code"], "THEFT")
+        self.assertEqual(record["created_tick"], 3)
+        self.assertIn("category_code, created_tick", cursor.execute.call_args.args[0])
+        connection.close.assert_called_once()
+
     def test_handler_reconciles_canonical_incident_and_causation(self):
         reader = Reader({
             "incident_id": 71,
