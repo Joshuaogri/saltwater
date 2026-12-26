@@ -182,6 +182,30 @@ class PostgresBP13ClassificationService:
                 "Classification decision was not committed."
             ) from exc
 
+    def get_decision(self, decision_ref: str) -> dict[str, Any] | None:
+        """Read one decision by its stable idempotency reference."""
+        if not isinstance(decision_ref, str) or not decision_ref.strip():
+            raise ValueError("decision reference is required")
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """SELECT decision_ref,source_type,source_ref,incident_id,
+                                  category_code,family_code,status,actor_ref,reason,effective_tick
+                           FROM sw_crime.classification_decision WHERE decision_ref=%s""",
+                        (decision_ref,),
+                    )
+                    row = cur.fetchone()
+            if row is None:
+                return None
+            keys = ("decision_ref","source_type","source_ref","incident_id",
+                    "category_code","family_code","status","actor_ref","reason","effective_tick")
+            return dict(zip(keys, row))
+        except ValueError:
+            raise
+        except Exception as exc:
+            raise BP13ClassificationServiceError("Classification decision lookup is unavailable.") from exc
+
     def incident_history(self, incident_id: int, *, player_review: bool = True) -> list[dict[str, Any]]:
         """Read the immutable classification history for one canonical incident."""
         if type(incident_id) is not int or incident_id < 1:
