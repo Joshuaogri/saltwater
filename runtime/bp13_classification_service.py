@@ -86,8 +86,8 @@ class PostgresBP13ClassificationService:
 
     def record_player_incident(
         self, *, decision_ref: str, incident_id: int,
-        category_code: str | None, status: str = "PROVISIONAL",
-        reason: str, effective_tick: int,
+        category_code: str | None, family_code: str | None = None,
+        status: str = "PROVISIONAL", reason: str, effective_tick: int,
         supersedes_decision_ref: str | None = None,
     ) -> dict[str, Any]:
         """Record the player's reviewed classification for one BP12 incident."""
@@ -98,14 +98,14 @@ class PostgresBP13ClassificationService:
         return self._record(
             decision_ref=decision_ref, source_type="incident",
             source_ref=f"incident:{incident_id}", incident_id=incident_id,
-            category_code=category_code, status=status, actor_ref="player",
-            reason=reason, effective_tick=effective_tick,
+            category_code=category_code, family_code=family_code,
+            status=status, actor_ref="player", reason=reason, effective_tick=effective_tick,
             supersedes_decision_ref=supersedes_decision_ref,
         )
 
     def record_npc_decision(
         self, *, decision_ref: str, actor_ref: str, source_type: str,
-        source_ref: str, category_code: str | None,
+        source_ref: str, category_code: str | None, family_code: str | None = None,
         status: str = "PROVISIONAL", reason: str,
         effective_tick: int, incident_id: int | None = None,
         supersedes_decision_ref: str | None = None,
@@ -118,15 +118,15 @@ class PostgresBP13ClassificationService:
         return self._record(
             decision_ref=decision_ref, source_type=source_type,
             source_ref=source_ref, incident_id=incident_id,
-            category_code=category_code, status=status, actor_ref=actor_ref,
-            reason=reason, effective_tick=effective_tick,
+            category_code=category_code, family_code=family_code,
+            status=status, actor_ref=actor_ref, reason=reason, effective_tick=effective_tick,
             supersedes_decision_ref=supersedes_decision_ref,
         )
 
     def _record(self, *, decision_ref: str, source_type: str,
                 source_ref: str, incident_id: int | None,
-                category_code: str | None, status: str, actor_ref: str,
-                reason: str, effective_tick: int,
+                category_code: str | None, family_code: str | None,
+                status: str, actor_ref: str, reason: str, effective_tick: int,
                 supersedes_decision_ref: str | None) -> dict[str, Any]:
         self._validate_source(source_type, source_ref, incident_id)
         if type(effective_tick) is not int or effective_tick < 0:
@@ -136,15 +136,21 @@ class PostgresBP13ClassificationService:
             actor_ref=actor_ref, reason=reason, category_code=category_code,
             status=status, supersedes_decision_id=supersedes_decision_ref,
         )
+        if family_code is not None:
+            if category_code is None:
+                raise ValueError("a gameplay family requires a crime category")
+            from runtime.bp13_game_crime_hierarchy import crime_families_for_category
+            if family_code not in {item["code"] for item in crime_families_for_category(category_code)}:
+                raise ValueError("gameplay family does not belong to the selected crime category")
         try:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
                         """SELECT (sw_crime.record_classification(
-                            %s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                            %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
                         )).*""",
                         (decision_ref, source_type, source_ref, incident_id,
-                         category_code, status, actor_ref, reason,
+                         category_code, family_code, status, actor_ref, reason,
                          effective_tick, supersedes_decision_ref),
                     )
                     row = cur.fetchone()
@@ -157,6 +163,7 @@ class PostgresBP13ClassificationService:
                 "decision_ref": decision.decision_id,
                 "source_ref": decision.source_ref,
                 "category_code": decision.category_code,
+                "family_code": family_code,
                 "category_label": decision.category_label,
                 "classification_kind": decision.kind,
                 "status": decision.status,
@@ -188,7 +195,7 @@ class PostgresBP13ClassificationService:
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        """SELECT decision_ref,category_code,category_label,
+                        """SELECT decision_ref,category_code,family_code,category_label,family_label,
                                   classification_kind,status,actor_ref,reason,
                                   effective_tick,supersedes_decision_id,decision_id
                            FROM sw_crime.classification_history
@@ -197,7 +204,7 @@ class PostgresBP13ClassificationService:
                         (incident_id,),
                     )
                     rows = cur.fetchall()
-            keys = ("decision_ref","category_code","category_label",
+            keys = ("decision_ref","category_code","family_code","category_label","family_label",
                     "classification_kind","status","actor_ref","reason",
                     "effective_tick","supersedes_decision_id","decision_id")
             return [dict(zip(keys, row)) for row in rows]
