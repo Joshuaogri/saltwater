@@ -35,8 +35,14 @@ def main():
     if not dsn:
         raise RuntimeError("DATABASE_URL or NEON_DATABASE_URL is required")
     if args.allow_disposable:
-        identity = verify_database(dsn, read_only=not args.apply)
-        if identity.get("database") != args.expected_database or args.expected_database not in DISPOSABLE_DATABASES:
+        with psycopg.connect(dsn, autocommit=True) as target_conn:
+            if not args.apply:
+                target_conn.execute("SET default_transaction_read_only=on")
+            database, size = target_conn.execute(
+                "SELECT current_database(),pg_database_size(current_database())"
+            ).fetchone()
+        identity = {"database": database, "database_bytes": size, "branch_id": None}
+        if database != args.expected_database or database not in DISPOSABLE_DATABASES:
             raise RuntimeError("BP11 disposable role-bootstrap target mismatch")
     else:
         if args.allow_production:
