@@ -47,7 +47,7 @@ Migration 0002_authorized_resource_lifecycle_writers.sql adds controlled entry p
 - a BP37 transaction lock confirming the expected committed world tick;
 - a BP35 simulation event with source, actor, attributes and idempotency key.
 
-Direct game-role DML remains revoked. Asset and allocation state updates are protected by owner-controlled writer guards. The contiguous fresh-schema chain now extends through migration 0024 and implements custody, movement, inspection/defects, repair/work orders, calibration, vehicle fleet operations, stock/receipts/requests/stocktake, reservations, recalls, loans/escalation, diversion, facilities, digital entitlements, exceptions, sanitisation and substitute approval. No BP09 resource assets, models, allocations, stock items, permissions or governance decisions are seeded by these migrations.
+Direct game-role DML remains revoked. Asset and allocation state updates are protected by owner-controlled writer guards. The contiguous fresh-schema chain now extends through migration 0025 and implements custody, movement, inspection/defects, repair/work orders, calibration, vehicle fleet operations, stock/receipts/requests/stocktake, reservations, recalls, loans/escalation, diversion, facilities, digital entitlements, exceptions, sanitisation and substitute approval. No BP09 resource assets, models, allocations, stock items, permissions or governance decisions are seeded by these migrations.
 
 **BP38 boundary decision:** current BP35 simulation_event provides subject_kind, source_ref, attributes and a unique idempotency key. BP09 can identify text asset IDs through subject_kind='police_resource', source_ref and event attributes without requiring BP38's absent subject_ref column. No BP38-owned schema change is required for this BP09 contract; this avoids a redundant event-schema migration.
 
@@ -69,10 +69,10 @@ The BP09 fresh writer contract uses the existing BP35 event fields (subject_kind
 - BP37 0021 — supplies the committed-world-tick row lock.
 - BP42 0009 — supplies verified officer-session context and permission-reader execution for sw_police_owner.
 
-On 2026-12-25, all 24 numbered BP09 migrations were installed in Neon production project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4 (production), database neondb. Post-install read-only verification confirmed:
-- BP09 ledger versions 1–24, contiguous, with all 24 SHA-256 checksums matching the current main source;
+On 2026-12-25, all 25 numbered BP09 migrations were installed in Neon production project misty-breeze-20463094, branch br-still-cloud-bdvaw8u4 (production), database neondb. Post-install read-only verification confirmed:
+- BP09 ledger versions 1–25, contiguous, with all 25 SHA-256 checksums matching the current main source;
 - BP30 ledger through version 5, BP37 through 21, and BP42 through 9;
-- all 78 expected BP09 tables/views and all 62 expected BP09 writer functions exist;
+- all 82 expected BP09 tables/views and all 62 expected BP09 writer functions exist;
 - all 29 migration-runner relation/ACL checks pass, including append-only and least-privilege boundaries;
 - BP08 sw_police.unit_resource_readiness remains a table; BP09 unit_resource_readiness_projection is a separate view;
 - resource_asset is owned by sw_police_owner;
@@ -83,3 +83,8 @@ The database grew from 143,384,576 bytes to 148,348,928 bytes: 4,964,352 bytes (
 **Operational boundary:** the database schema and controlled writer layer are installed and verified. The writers remain fail-closed: gameplay actions require an active BP42 verified officer session, the relevant permission grant and an effective BP30 decision. This installation did not seed those policy records or any gameplay resource inventory. End-to-end game-command integration and live gameplay resource provisioning remain separate acceptance work.
 
 **Status:** historical implementation COMPLETE and replay-validated; fresh-schema lifecycle migrations 0001–0024 IMPLEMENTED; disposable acceptance PASS; Neon schema/ledger/ACL verification PASS; runtime command integration and policy provisioning NOT YET VERIFIED.
+
+
+### BP11 communications consumer configuration — migration 0025
+
+Migration 0025 adds BP09-owned console, channel, recipient and fallback-console registries. It creates configuration structure only; no console, channel, recipient, entitlement or asset records are seeded. `sw_comms_owner` receives SELECT-only access for BP11 readiness checks. The BP09 runner verifies the four table owners, the communications consumer grants and the absence of direct game-role DML.

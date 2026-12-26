@@ -218,6 +218,10 @@ def verify(conn, items):
             "sw_police.digital_resource_capacity_status",
             "sw_police.unit_resource_inventory",
             "sw_police.unit_resource_readiness_projection",
+            "sw_police.bp09_communications_console",
+            "sw_police.bp09_communications_channel",
+            "sw_police.bp09_communications_recipient",
+            "sw_police.bp09_communications_fallback",
 ]
         missing = [
             name for name in expected
@@ -225,6 +229,29 @@ def verify(conn, items):
         ]
         if missing:
             raise RuntimeError("BP09 installed objects missing: " + "; ".join(missing))
+        for relation in (
+            "sw_police.bp09_communications_console",
+            "sw_police.bp09_communications_channel",
+            "sw_police.bp09_communications_recipient",
+            "sw_police.bp09_communications_fallback",
+        ):
+            owner = conn.execute(
+                "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid=to_regclass(%s)",
+                (relation,),
+            ).fetchone()[0]
+            if owner != "sw_police_owner":
+                raise RuntimeError(f"BP09 communications configuration owner mismatch: {relation}")
+            if not conn.execute(
+                "SELECT has_table_privilege('sw_comms_owner',%s,'SELECT')", (relation,)
+            ).fetchone()[0]:
+                raise RuntimeError(f"BP09 communications consumer grant missing: {relation}")
+            for game_role in ("sw_game_command", "sw_game_readonly"):
+                for privilege in ("INSERT", "UPDATE", "DELETE", "TRUNCATE"):
+                    if conn.execute(
+                        "SELECT has_table_privilege(%s,%s,%s)",
+                        (game_role, relation, privilege),
+                    ).fetchone()[0]:
+                        raise RuntimeError(f"{game_role} has direct {privilege} on {relation}")
         relation_kind = conn.execute(
             "SELECT (SELECT relkind FROM pg_class WHERE oid='sw_police.unit_resource_readiness'::regclass),"
             "(SELECT relkind FROM pg_class WHERE oid='sw_police.unit_resource_readiness_projection'::regclass)"
