@@ -94,8 +94,10 @@ jobs:
             psql -v ON_ERROR_STOP=1 -f "$file"
             hash=$(sha256sum "$file" | cut -d' ' -f1)
             name=$(basename "$file")
-            psql -v ON_ERROR_STOP=1 -v version="$version" -v name="$name" -v hash="$hash" \
-              -c "INSERT INTO sw_crime.bp13_schema_migration(version,migration_name,source_sha256) VALUES(:'version',:'name',:'hash')"
+            psql -v ON_ERROR_STOP=1 -v version="$version" -v name="$name" -v hash="$hash" <<'SQL'
+          INSERT INTO sw_crime.bp13_schema_migration(version,migration_name,source_sha256)
+          VALUES(:'version',:'name',:'hash');
+          SQL
           done
       - name: Run rollback-safe PostgreSQL acceptance
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp13_classification_acceptance.sql
