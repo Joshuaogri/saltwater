@@ -36,6 +36,7 @@ class DirectorCycleResult:
     civilian_employment_supervision_result: object | None = None
     civilian_roster_supervision_result: object | None = None
     npc_action_supervision_result: object | None = None
+    crime_generation_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -67,6 +68,7 @@ class SimulationDirector:
         civilian_employment_supervisor: object | None = None,
         civilian_roster_supervisor: object | None = None,
         npc_action_supervisor: object | None = None,
+        crime_generation_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
@@ -122,6 +124,13 @@ class SimulationDirector:
         if npc_action_supervisor is not None and getattr(npc_action_supervisor, "event_engine", None) is not event_engine:
             raise SimulationDirectorError("NPC action supervisor must use the Director's canonical event engine")
         self.npc_action_supervisor = npc_action_supervisor
+        if crime_generation_supervisor is not None and not callable(
+            getattr(crime_generation_supervisor, "run_cycle", None)
+        ):
+            raise SimulationDirectorError(
+                "crime_generation_supervisor must provide run_cycle(world_tick=...)"
+            )
+        self.crime_generation_supervisor = crime_generation_supervisor
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
@@ -414,6 +423,12 @@ class SimulationDirector:
             purpose="simulation_cycle",
         )
 
+        crime_generation_supervision_result = None
+        if self.crime_generation_supervisor is not None:
+            crime_generation_supervision_result = self.crime_generation_supervisor.run_cycle(
+                world_tick=state.world_tick
+            )
+
         incident_supervision_result = None
         if self.incident_supervisor is not None:
             incident_supervision_result = self.incident_supervisor.run_cycle(
@@ -517,4 +532,5 @@ class SimulationDirector:
             civilian_employment_supervision_result=civilian_employment_supervision_result,
             civilian_roster_supervision_result=civilian_roster_supervision_result,
             npc_action_supervision_result=npc_action_supervision_result,
+            crime_generation_supervision_result=crime_generation_supervision_result,
         )
