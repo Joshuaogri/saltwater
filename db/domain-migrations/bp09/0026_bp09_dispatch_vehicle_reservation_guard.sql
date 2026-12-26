@@ -12,6 +12,9 @@ BEGIN
  IF to_regclass('sw_police.resource_vehicle_readiness') IS NULL THEN
   RAISE EXCEPTION 'BP09 vehicle readiness projection is missing';
  END IF;
+ IF (SELECT COALESCE(max(version),0) FROM sw_police.bp08_schema_migration)<17 THEN
+  RAISE EXCEPTION 'BP09 0026 requires BP08 migration 0017';
+ END IF;
 END
 $preflight$;
 
