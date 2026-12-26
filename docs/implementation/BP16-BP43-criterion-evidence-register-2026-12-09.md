@@ -156,3 +156,22 @@ This is a runtime integration note, not a retroactive change to the 120 criterio
 - BP30 0007 owner-boundary migration and scoped positive/negative authority tests passed in disposable run `51979987109` after repairing the fixture's missing upstream owner roles.
 
 **Status:** API composition is implemented in source. Live NPC investigation execution and seeded-shift acceptance are not evidenced; do not mark the live BP16 NPC runtime complete yet.
+
+
+## Production dependency re-audit — 2026-12-26
+
+This dated read-only addendum supersedes the earlier runtime note's BP30 migration-0007-pending statement and its earlier missing-owner-schema inventory. It does not rewrite historical test evidence or promote C09 to PASS.
+
+Verified against Neon production project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4`, database `neondb`:
+
+- BP16 migration ledger: 2/2; BP30 migration ledger: 7/7, including the authorised-decision reference reader installed and ACL-verified on 2026-12-26.
+- BP08 migration ledger: 17/17; `sw_police.roster_slot_eligibility_at_tick(bigint)` exists.
+- BP33 migration ledger: 11/11; employment, work/rest policy, attendance-reference, leave-decision and leave-cancellation relations exist.
+- BP42 migration ledger: 10/10; `sw_auth.is_player_person_bound(integer)` exists.
+- BP03 migration ledger: 4/4; person-detail promotion v2 is installed.
+- Read-only roster eligibility at tick 0 returned 384 personnel as `eligible_for_controlled_assignment_only`. A sample of five had active verified BP06 service, an assigned unit, and `player_bound=false`.
+- Neon currently has 500 active BP06 personnel and 500 active NPC career episodes; 384 duty-roster assignments; 500 BP33 employment rows; and one work/rest policy version.
+- Neon has 0 BP16 investigation records, 0 BP16 investigation events and 0 active investigation-team memberships. BP16 cannot demonstrate a live assignment/start/result cycle without a valid investigation, team membership and approved BP30 decisions.
+- The Saltwater command runtime reports running/player present/world tick 68, while the inspected Neon production `sw_runtime.state` row reports stopped/player absent/world tick 0. The runtime-to-Neon connection/branch discrepancy is unresolved; these states must not be treated as one accepted runtime.
+
+**Revised C09 position:** the previously listed missing BP08/BP33/BP42/BP03 schema dependencies are now present in production, and the tick-zero roster reader returns eligible personnel. C09 remains PARTIAL pending a reconciled runtime-to-Neon connection and reproducible full NPC assignment/start/result acceptance using authorised investigation/team/authority records. No investigation or authority records were created by this audit. No production data writes or Vercel deployments were performed.
