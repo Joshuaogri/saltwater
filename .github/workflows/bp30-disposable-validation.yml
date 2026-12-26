@@ -90,6 +90,16 @@ jobs:
                     ("DEC-BP30-TEST",actor,action,"personnel",scope,tick)
                   ).fetchone()[0]
                   assert check("npc:chief","promote","SWP-TEST-0001",5) is True
+                  refs=c.execute(
+                    "SELECT array_agg(decision_id) FROM sw_governance.bp30_authorised_decision_refs(%s,%s,%s,%s,%s)",
+                    ("npc:chief","promote","personnel","SWP-TEST-0001",5)
+                  ).fetchone()[0]
+                  assert refs is not None and "DEC-BP30-TEST" in refs
+                  denied_refs=c.execute(
+                    "SELECT count(*) FROM sw_governance.bp30_authorised_decision_refs(%s,%s,%s,%s,%s)",
+                    ("npc:other","promote","personnel","SWP-TEST-0001",5)
+                  ).fetchone()[0]
+                  assert denied_refs==0
                   assert check("npc:other","promote","SWP-TEST-0001",5) is False
                   assert check("npc:chief","retire","SWP-TEST-0001",5) is False
                   assert check("npc:chief","promote","SWP-TEST-0002",5) is False
@@ -102,6 +112,10 @@ jobs:
                       'DEC-BP30-TEST','Temporary suspension','BP30-TEST:SUSPEND')
                   """)
                   assert check("npc:chief","promote","SWP-TEST-0001",7) is False
+                  assert c.execute(
+                    "SELECT count(*) FROM sw_governance.bp30_authorised_decision_refs(%s,%s,%s,%s,%s)",
+                    ("npc:chief","promote","personnel","SWP-TEST-0001",7)
+                  ).fetchone()[0]==0
                   c.execute("""
                     INSERT INTO sw_governance.authority_grant_event(
                       authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
