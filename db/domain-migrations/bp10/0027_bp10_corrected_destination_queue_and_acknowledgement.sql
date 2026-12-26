@@ -61,7 +61,7 @@ DECLARE
  v_deployment sw_police.unit_deployment%ROWTYPE;
  v_incident_ref text; v_incident_status text;
  v_prior sw_police.dispatch_route_update_queue%ROWTYPE;
- v_spatial_id integer; v_spatial_id integer; v_location_id bigint; v_assessment record; v_route_key text;
+ v_spatial_id integer; v_location_id bigint; v_assessment record; v_route_key text;
 BEGIN
  IF p_deployment_id IS NULL OR p_incident_id IS NULL OR p_incident_id<1
     OR p_unit_id IS NULL OR length(trim(p_unit_id))=0 OR p_actor_ref IS NULL
