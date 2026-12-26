@@ -21,7 +21,7 @@ SELECT count(*) FROM event_row;
 RESET ROLE;
 
 SET LOCAL ROLE sw_people_owner;
-INSERT INTO sw_people.person(person_id) VALUES (1);
+INSERT INTO sw_people.person(person_id) VALUES (1) ON CONFLICT (person_id) DO NOTHING;
 RESET ROLE;
 
 SET LOCAL ROLE sw_game_command;
