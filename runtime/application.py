@@ -1072,7 +1072,9 @@ def create_postgres_player_application(
     scheduler.register_owner_handler("police_chief_renewal", chief_renewal_appointment_handler)
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.register_owner_handler("police_chief_succession", ChiefSuccessionCycleScheduleHandler(chief_selection_cycle))
-    bp13_classification = PostgresBP13ClassificationService(connect)
+    bp13_classification = PostgresBP13ClassificationService(
+        connect, simulation_director.game_access_policy
+    )
     event_engine = (
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
