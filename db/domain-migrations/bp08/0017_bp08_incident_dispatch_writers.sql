@@ -271,7 +271,13 @@ BEGIN
        SELECT 1 FROM pg_catalog.pg_class c
        JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
        WHERE n.nspname='sw_incident' AND c.relname='incident_location'
-     ) THEN
+     )
+     OR (SELECT count(*) FROM information_schema.columns
+         WHERE table_schema='sw_incident' AND table_name='incident'
+           AND column_name IN ('incident_id','incident_ref','status'))<>3
+     OR (SELECT count(*) FROM information_schema.columns
+         WHERE table_schema='sw_incident' AND table_name='incident_location'
+           AND column_name IN ('incident_id','location_ref','effective_tick','incident_location_id'))<>4 THEN
     RETURN QUERY SELECT NULL::uuid,'rejected'::text,p_unit_id,0,NULL::bigint;
     RETURN;
   END IF;
@@ -505,6 +511,9 @@ BEGIN
       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='sw_incident' AND c.relname='incident'
     )
+    OR (SELECT count(*) FROM information_schema.columns
+        WHERE table_schema='sw_incident' AND table_name='incident'
+          AND column_name IN ('incident_id','incident_ref','status'))<>3
     OR to_regprocedure(
       'sw_incident.record_operational_timeline_event(integer,text,text,text,text,text,text,text,text,text,text)'
     ) IS NULL
