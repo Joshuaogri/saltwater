@@ -47,7 +47,7 @@ BEGIN
  ) THEN RAISE EXCEPTION 'knowledge summary mismatch'; END IF;
  BEGIN
   PERFORM sw_people.record_person_knowledge(1,'received','SW-INFO:BP03-TEST:FUTURE',
-   source_event_id,2,701,0.5,'BP03-KNOWLEDGE:TEST:FUTURE',
+   v_source_event_id,2,701,0.5,'BP03-KNOWLEDGE:TEST:FUTURE',
    'npc-director:00000000-0000-4000-8000-000000000001','Future');
   RAISE EXCEPTION 'future acquisition was accepted';
  EXCEPTION WHEN raise_exception THEN
@@ -55,7 +55,7 @@ BEGIN
  END;
  BEGIN
   PERFORM sw_people.record_person_knowledge(1,'received','hidden_truth:case:1',
-   source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:HIDDEN',
+   v_source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:HIDDEN',
    'npc-director:00000000-0000-4000-8000-000000000001','Hidden truth');
   RAISE EXCEPTION 'hidden truth reference was accepted';
  EXCEPTION WHEN raise_exception THEN
@@ -63,7 +63,7 @@ BEGIN
  END;
  BEGIN
   PERFORM sw_people.record_person_knowledge(1,'received','SW-INFO:BP03-TEST:BAD-ACTOR',
-   source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:BAD-ACTOR',
+   v_source_event_id,2,700,0.5,'BP03-KNOWLEDGE:TEST:BAD-ACTOR',
    'test:untrusted','Untrusted');
   RAISE EXCEPTION 'untrusted actor was accepted';
  EXCEPTION WHEN raise_exception THEN
