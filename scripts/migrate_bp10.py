@@ -116,7 +116,7 @@ def require_prerequisites(conn):
         ("sw_police.bp09_schema_migration", 25),
         ("sw_governance.bp30_schema_migration", 6),
         ("sw_core.bp35_schema_migration", 4),
-        ("sw_runtime.bp37_schema_migration", 21),
+        ("sw_runtime.bp37_schema_migration", 22),
         ("sw_auth.bp42_schema_migration", 10),
     ):
         row = conn.execute(f"SELECT count(*),COALESCE(max(version),0) FROM {ledger}").fetchone()
@@ -163,6 +163,37 @@ def require_prerequisites(conn):
         existing = [t for t in tables if conn.execute("SELECT to_regclass(%s)", (t,)).fetchone()[0]]
         if existing:
             raise RuntimeError("BP10 relations exist without a migration ledger: " + ", ".join(existing))
+
+def require_bp11_prerequisites(conn):
+    if conn.execute("SELECT to_regclass('sw_comms.bp11_schema_migration')").fetchone()[0] is None:
+        raise RuntimeError("BP10 migration 0025 requires the installed BP11 communications ledger")
+    ledger = conn.execute(
+        "SELECT count(*),COALESCE(max(version),0) FROM sw_comms.bp11_schema_migration"
+    ).fetchone()
+    if ledger != (17, 17):
+        raise RuntimeError(f"BP11 communications ledger must be 17/17 before BP10 0025; found {ledger[0]}/{ledger[1]}")
+    for relation in (
+        "sw_comms.operator_console_session", "sw_comms.contact",
+        "sw_comms.contact_event", "sw_comms.message",
+        "sw_comms.message_recipient", "sw_comms.interagency_request",
+        "sw_comms.service_outage", "sw_property.bp04_interagency_service_registry",
+        "sw_police.bp09_communications_console",
+        "sw_police.bp09_communications_channel",
+        "sw_police.bp09_communications_recipient",
+        "sw_police.bp09_communications_fallback",
+    ):
+        if conn.execute("SELECT to_regclass(%s)", (relation,)).fetchone()[0] is None:
+            raise RuntimeError(f"BP10 0025 dependency missing: {relation}")
+    for schema in ("sw_comms", "sw_property"):
+        if not conn.execute(
+            "SELECT has_schema_privilege('sw_police_owner',%s,'USAGE')", (schema,)
+        ).fetchone()[0]:
+            raise RuntimeError(f"sw_police_owner lacks USAGE on {schema}")
+    if not conn.execute(
+        "SELECT has_table_privilege('sw_police_owner','sw_property.bp04_interagency_service_registry','SELECT')"
+    ).fetchone()[0]:
+        raise RuntimeError("BP10 0025 requires BP04-owned service registry SELECT grant")
+
 
 def read_ledger(conn, files):
     if conn.execute("SELECT to_regclass(%s)", (LEDGER,)).fetchone()[0] is None:
@@ -250,6 +281,8 @@ def preflight(conn, files):
     with conn.transaction():
         conn.execute("SET LOCAL ROLE sw_police_owner")
         require_prerequisites(conn)
+        if len(files) >= 25:
+            require_bp11_prerequisites(conn)
         rows = read_ledger(conn, files)
         schema = verify_schema(conn, files) if len(rows) == len(files) else None
         return {
@@ -267,6 +300,8 @@ def apply(conn, files, args):
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
         conn.execute("SET LOCAL ROLE sw_police_owner")
         require_prerequisites(conn)
+        if len(files) >= 25:
+            require_bp11_prerequisites(conn)
         conn.execute(
             f"""
             CREATE TABLE IF NOT EXISTS {LEDGER} (
