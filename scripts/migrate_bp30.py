@@ -55,7 +55,7 @@ def verify(conn,items):
         fn="sw_governance.bp30_authorised_decision_refs(text,text,text,text,bigint)"
         acl=conn.execute("""
           SELECT has_schema_privilege('sw_game_command','sw_governance','USAGE'),
-                 has_function_privilege('sw_game_command,%s,'EXECUTE'),
+                 has_function_privilege('sw_game_command',%s,'EXECUTE'),
                  has_function_privilege('sw_game_readonly',%s,'EXECUTE'),
                  p.prosecdef,
                  pg_get_userbyid(p.proowner)
