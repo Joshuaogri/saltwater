@@ -29,3 +29,4 @@ GRANT REFERENCES ON sw_people.person TO sw_incident_owner;
 GRANT REFERENCES ON sw_police.personnel TO sw_incident_owner;
 GRANT REFERENCES ON sw_police.unit_profile TO sw_incident_owner;
 GRANT REFERENCES ON sw_geo.entity TO sw_incident_owner;
+SET ROLE sw_incident_owner;
