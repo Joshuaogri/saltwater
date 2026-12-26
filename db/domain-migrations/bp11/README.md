@@ -24,7 +24,7 @@ The BP03/BP04/BP09/BP10/BP37 owner grants remain in their respective owners. BP1
 
 ## Explicitly gated owner dependencies
 
-- BP12 incident master is not installed in the current production database. BP11 duplicate-incident linkage and incident conversion remain unavailable until the BP12 owner installs its canonical interface. BP11 rejects duplicate-linked closure while that interface is absent.
+- BP12 incident master is now installed in production Neon under `sw_incident_owner` (ledger 3/3). BP11 has schema usage and controlled EXECUTE access to BP12 incident creation and lifecycle functions. Duplicate linkage still follows BP12's explicit duplicate-link lifecycle rules; no incident records are seeded.
 - BP38/BP39 retention/legal-hold relations are not installed. Text-record retention reads return `policy_unavailable`; no expiry is inferred and no record is deleted.
 - No operational data is seeded: no callers, contacts, console sessions, messages, partner services, channels, recipients, consoles, dispatches or outage records.
 
