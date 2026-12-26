@@ -86,7 +86,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp13/0000_bp13_owner_bootstrap.sql
-          for version in 1 2 3 4; do
+          for version in 1 2 3 4 5; do
             file=$(find db/domain-migrations/bp13 -maxdepth 1 -type f -name "$(printf '%04d' "$version")_*.sql" -print -quit)
             psql -v ON_ERROR_STOP=1 -f "$file"
             hash=$(sha256sum "$file" | cut -d' ' -f1)
