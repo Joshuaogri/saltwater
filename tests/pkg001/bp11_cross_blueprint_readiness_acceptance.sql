@@ -8,7 +8,7 @@ BEGIN
   IF to_regclass('sw_police.bp09_communications_console') IS NULL
      OR to_regclass('sw_police.bp09_communications_channel') IS NULL
      OR to_regclass('sw_police.bp09_communications_recipient') IS NULL
-     OR to_regclass('sw_police.bp04_interagency_service_registry') IS NULL
+     OR to_regclass('sw_property.bp04_interagency_service_registry') IS NULL
      OR to_regclass('sw_police.bp09_communications_fallback') IS NULL THEN
     RAISE EXCEPTION 'BP11 readiness owner registries are missing';
   END IF;

@@ -224,13 +224,13 @@ def apply(conn, files, args):
     applied = []
     with conn.transaction():
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
-        conn.execute("SET LOCAL ROLE " + OWNER)
         conn.execute("CREATE SCHEMA IF NOT EXISTS sw_comms AUTHORIZATION " + OWNER)
         schema_owner = conn.execute(
             "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_comms'"
         ).fetchone()[0]
         if schema_owner != OWNER:
             raise RuntimeError("existing sw_comms schema is not owned by sw_comms_owner")
+        conn.execute("SET LOCAL ROLE " + OWNER)
         require_prerequisites(conn)
         conn.execute(
             f"""CREATE TABLE IF NOT EXISTS {LEDGER} (

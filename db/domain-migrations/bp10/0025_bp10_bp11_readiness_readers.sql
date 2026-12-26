@@ -6,6 +6,7 @@
 -- Integrated acceptance applies BP04/BP09 owner proposals 0219/0220 and restart projection 0221. No fictional assets or
 -- agencies are pre-seeded; an absent registration always fails closed.
 BEGIN;
+SET LOCAL ROLE sw_police_owner;
 
 -- BP04 and BP09 registries are created by their owning proposals 0219 and 0220.
 -- BP11 reads these canonical owner records; it does not create shadow registries.
@@ -319,4 +320,5 @@ COMMENT ON FUNCTION sw_police.bp11_operator_action_ready(integer,bigint,text) IS
 COMMENT ON FUNCTION sw_police.bp11_operator_can_sign_off(integer,uuid,bigint) IS
  'BP11 sign-off gate requires the open operator session, no live contact still owned by the operator, and no active incident deployment lacking an accepted BP10 handover. Deployments without a field-activity row also block sign-off. BP12 projects accepted handovers into the incident timeline.';
 
+RESET ROLE;
 COMMIT;
