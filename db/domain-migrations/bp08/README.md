@@ -56,3 +56,18 @@ The full-scale disposable acceptance now proves the 500-person opening staffing 
 ## BP10 patrol integration prerequisite (0016)
 
 The current production branch has BP08 migrations 0015/0015 installed. BP10's NPC patrol input adapter requires the read-only `sw_police.roster_assignment_attendance_at_tick(bigint)` projection, which reconciles BP08 duty-roster assignments with BP33 verified attendance. Migration `0016_bp08_assignment_attendance_reconciliation.sql` promotes the previously validated source-proposal 0142 into the executable BP08 owner chain. It creates no roster, attendance or personnel records. Apply it before BP10.
+
+
+## 0017 BP11 incident-dispatch deployment writer boundary
+
+Migration 0017 recovers the BP11 incident-dispatch writer interface under the existing BP08 `sw_police_owner` boundary:
+
+- adds the task-capability reference to unit deployments;
+- adds append-only deployment-resource reservation history;
+- installs authorised incident deployment creation, deployment transition and vehicle-reservation writers;
+- keeps direct game-role DML revoked and exposes only controlled command functions;
+- requires BP09 resource inventory and the BP35 deployment-resource event catalogue entry.
+
+BP12 remains the sole incident master. Until its incident and incident-location tables exist, `create_authorised_unit_deployment` returns a rejected result without creating a deployment, and incident deployment transitions fail closed. This migration does not create a substitute incident table and does not seed deployments, vehicles, assignments or roster records.
+
+The owner runner verifies the BP08-owned deployment-resource tables, task-capability field, function ownership and command/read-only ACL split. BP11 dispatch is schema-integrated, but live incident dispatch remains unavailable until BP12 is installed and its owner interface is verified.
