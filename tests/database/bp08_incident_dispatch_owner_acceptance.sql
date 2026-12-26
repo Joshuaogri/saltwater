@@ -12,6 +12,10 @@ BEGIN
     OR to_regclass('sw_police.unit_readiness') IS NULL THEN
   RAISE EXCEPTION 'BP08 incident dispatch relations are missing';
  END IF;
+ SELECT pg_get_viewdef('sw_police.unit_readiness'::regclass,true) INTO v_definition;
+ IF position('verified_ready' IN v_definition)=0 THEN
+  RAISE EXCEPTION 'BP08 unit-readiness adapter does not consume the canonical verified_ready state';
+ END IF;
  IF to_regprocedure('sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,integer,text,text,text,text,bigint)') IS NULL
     OR to_regprocedure('sw_police.transition_unit_deployment(uuid,text,text,text,text,text,text,text,bigint)') IS NULL
     OR to_regprocedure('sw_police.assign_unit_deployment_vehicle(uuid,text,text,text,text,text,text,text,bigint)') IS NULL THEN
