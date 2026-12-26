@@ -795,3 +795,111 @@ class BP16PostgresIntegrationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_npc_task_reassignment_persists_one_current_owner_and_full_history(self):
+        from runtime.bp16_investigation import update_task
+
+        def connect():
+            return psycopg.connect(os.environ["DATABASE_URL"])
+
+        case_port = PostgresCasePort(connect)
+        case_port.register_case(
+            case_id="SW-CASE-BP16-NPC-REASSIGN",
+            title="BP16 NPC task reassignment",
+            creation_basis="Disposable C09 ownership acceptance",
+            actor_ref="player",
+            tick=71000,
+            source_ref="acceptance:bp16:npc-reassignment",
+            idempotency_key="bp16:npc-reassignment:case:create",
+            owner_ref="npc-director:case-owner",
+        )
+        investigation = create_investigation(
+            investigation_id="INV-BP16-NPC-REASSIGN",
+            case_id="SW-CASE-BP16-NPC-REASSIGN",
+            title="NPC task ownership acceptance",
+            actor_ref="player",
+            tick=71001,
+        )
+        investigation = add_task(
+            investigation,
+            task_id="TASK-BP16-NPC-REASSIGN",
+            description="Review the supplied record",
+            actor_ref="player",
+            tick=71002,
+            reason="Create controlled NPC work",
+        )
+        investigation = update_task(
+            investigation,
+            task_id="TASK-BP16-NPC-REASSIGN",
+            new_status="ASSIGNED",
+            owner_ref="npc-director:officer-alpha",
+            actor_ref="npc-director:supervisor",
+            tick=71003,
+            reason="Initial accountable NPC owner",
+            event_id="BP16-NPC-REASSIGN-ALPHA",
+        )
+        investigation = update_task(
+            investigation,
+            task_id="TASK-BP16-NPC-REASSIGN",
+            new_status="ASSIGNED",
+            owner_ref="npc-director:officer-bravo",
+            actor_ref="npc-director:supervisor",
+            tick=71004,
+            reason="Reassign to the available qualified officer",
+            event_id="BP16-NPC-REASSIGN-BRAVO",
+        )
+
+        port = PostgresInvestigationPort(connect)
+        saved = port.save(
+            investigation,
+            expected_version=0,
+            actor_ref="npc-director:supervisor",
+            authority_ref="AUTH:BP30:BP16-NPC-REASSIGN",
+            tick=71004,
+            reason="Persist C09 NPC reassignment acceptance",
+            idempotency_key="bp16:npc-reassignment:save",
+        )
+        self.assertEqual(saved["record_version"], 1)
+        persisted, version = port.get_versioned("INV-BP16-NPC-REASSIGN")
+        self.assertEqual(version, 1)
+        task = next(
+            item for item in persisted.tasks
+            if item.task_id == "TASK-BP16-NPC-REASSIGN"
+        )
+        self.assertEqual(task.owner_ref, "npc-director:officer-bravo")
+        self.assertEqual(
+            task.assignment_history,
+            (
+                ("npc-director:officer-alpha", "npc-director:supervisor", 71003,
+                 "Initial accountable NPC owner"),
+                ("npc-director:officer-bravo", "npc-director:supervisor", 71004,
+                 "Reassign to the available qualified officer"),
+            ),
+        )
+        self.assertEqual(
+            sum(1 for item in persisted.tasks
+                if item.task_id == "TASK-BP16-NPC-REASSIGN"),
+            1,
+        )
+        replay = port.save(
+            investigation,
+            expected_version=0,
+            actor_ref="npc-director:supervisor",
+            authority_ref="AUTH:BP30:BP16-NPC-REASSIGN",
+            tick=71004,
+            reason="Persist C09 NPC reassignment acceptance",
+            idempotency_key="bp16:npc-reassignment:save",
+        )
+        self.assertTrue(replay["replayed"])
+        self.assertEqual(replay["record_version"], 1)
+        replayed, replayed_version = port.get_versioned(
+            "INV-BP16-NPC-REASSIGN"
+        )
+        self.assertEqual(replayed_version, 1)
+        replayed_task = next(
+            item for item in replayed.tasks
+            if item.task_id == "TASK-BP16-NPC-REASSIGN"
+        )
+        self.assertEqual(replayed_task.owner_ref, "npc-director:officer-bravo")
+        self.assertEqual(replayed_task.assignment_history, task.assignment_history)
+
