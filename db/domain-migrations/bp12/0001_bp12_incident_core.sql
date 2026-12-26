@@ -842,5 +842,3 @@ SELECT i.*,
        (SELECT count(*) FROM sw_incident.incident_location l WHERE l.incident_id=i.incident_id)::integer AS location_count,
        (SELECT count(*) FROM sw_incident.incident_source_link s WHERE s.incident_id=i.incident_id)::integer AS source_count
 FROM sw_incident.incident i;
-
-COMMIT;
