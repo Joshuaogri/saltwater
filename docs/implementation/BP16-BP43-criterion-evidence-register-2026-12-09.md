@@ -141,3 +141,17 @@ PASS rows below reference the relevant passing run. PARTIAL rows remain open; NO
 | BP43-BP16-INV-120 | INV-AT-120 — No acceptance test is marked passed until reproducible evidence is linked under BP-43. | PASS | `docs/implementation/BP16-BP43-criterion-evidence-register-2026-12-09.md + tests/pkg001/test_bp16_bp43_evidence_reconciliation.py` | [Fast-feedback run 48324022268](https://github.com/Joshuaogri/saltwater/actions/runs/48324022268) | All 120 original criteria now have a BP43 TestDefinition and TestResult; PASS rows link successful reproducible runs and PARTIAL/BLOCKED rows remain explicitly non-passing. Fast-feedback run 48324022268 passed the complete BP43 reconciliation test. |
 
 **Disposition totals (reconciled from all 120 rows):** 110 PASS, 1 PARTIAL, 9 NOT APPLICABLE, 0 BLOCKED. This supersedes the stale 91/20 summary in this file and the stale 65/31/24 snapshot in the BP16 specification. A PASS requires criterion-specific evidence; partial work remains open and approved out-of-scope items do not create duplicate BP16 systems.
+
+## Current NPC Director runtime integration — 2026-12-26
+
+This is a runtime integration note, not a retroactive change to the 120 criterion dispositions above.
+
+- The hosted API adapter now supplies the BP16 proposal, context and task-action callbacks through `PostgresBP16NPCDirectorProviders`.
+- The provider uses current BP06 personnel identity and explicit effective-dated BP16 `TEAM_MEMBER` records. It checks task capabilities/authorities and requires exact BP30 decision authority for assignment and task start.
+- BP30 migration 0007 adds a narrowly scoped SECURITY DEFINER decision-reference reader. It is committed on `main` but remains pending production installation; BP30 production is at migration 0006.
+- The initial adapter intentionally defers tasks with source-knowledge references or asset requirements. It starts assigned tasks only and never invents a result summary or source citation.
+- BP09 migration 0027 is installed in Neon production, resolving the locked reservation-reader prerequisite, but asset-dependent provider context still needs its trusted BP09 officer-session and reservation data.
+- Production preflight: 0 investigation records, 0 investigation events, 0 active investigation-team memberships, 0 person/source knowledge rows; world state STOPPED, player absent, tick 0.
+- BP15-BP16 disposable provider tests passed in run `51979691352`. BP30 0007 owner-boundary validation remains in progress after fixture repair.
+
+**Status:** API composition is implemented in source. Live NPC investigation execution and seeded-shift acceptance are not evidenced; do not mark the live BP16 NPC runtime complete yet.
