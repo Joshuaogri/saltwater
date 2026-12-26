@@ -74,6 +74,6 @@ The following source changes are committed directly to `main`:
 - The provider requires an active simulation with the player present, an effective `TEAM_MEMBER` record, a unique current BP06 personnel identity, matching recorded capabilities/authorities and an effective BP30 decision for the exact actor/action/investigation scope.
 - Tasks with `knowledge_refs` or `required_asset_refs` are deliberately not proposed until their authoritative owner-backed context providers are available. The task-action provider starts assigned tasks but does not synthesize `RECORD_RESULT`; results require verified owner-source evidence.
 - BP30 migration 0007, `bp30_authorised_decision_reference_reader`, is required for decision discovery. It exposes only matching decision IDs through a SECURITY DEFINER function; game roles retain no direct governance-table access. It remains pending production installation.
-- GitHub Actions BP15-BP16 disposable persistence run `51979691352` passed, including the five new NPC Director provider tests. BP30 disposable migration/ACL validation is being rerun after correcting its owner-role fixture and migration-chain assertions.
+- GitHub Actions BP15-BP16 disposable persistence run `51979691352` passed, including the seven NPC Director provider tests and BP42 write-purpose grants. BP30 disposable migration/ACL validation is being rerun after correcting its owner-role fixture and migration-chain assertions.
 
 This is source/API composition evidence, not a hosted deployment or live NPC-shift acceptance.
