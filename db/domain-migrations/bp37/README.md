@@ -84,3 +84,11 @@ BP37 migration 0003 grants BP05 REFERENCES on temporal configuration and column-
 ## 0007 BP07 career runtime lock
 
 BP37 `0007` grants the BP07 career owner read access to runtime state and update access only to the singleton/last-event lock columns required by the controlled appointment writer.
+
+
+## BP11 communications consumer grant
+
+Migration 0022 grants `sw_comms_owner` schema usage and SELECT-only access to the authoritative `sw_runtime.state` singleton. BP11 uses it to enforce player-presence, pause and current-tick boundaries; it cannot update or advance runtime state.
+
+
+The BP37 owner stream now extends through migration 0022. Migration 0022 grants `sw_comms_owner` SELECT-only access to `sw_runtime.state` so BP11 can enforce the authoritative pause, player-presence and simulation-tick boundaries without owning or advancing the clock.

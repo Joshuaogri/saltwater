@@ -18,7 +18,7 @@ MIGRATION_DIR = ROOT / "db" / "domain-migrations" / "bp10"
 OWNER = "sw_police_owner"
 LEDGER = "sw_police.bp10_schema_migration"
 LOCK_KEY = 1010
-EXPECTED_MIGRATIONS = 23
+EXPECTED_MIGRATIONS = 25
 DISPOSABLE_DATABASES = {"saltwater_test", "saltwater_bp10_test", "postgres", "neondb_disposable"}
 
 REQUIRED_RELATIONS = (
@@ -45,12 +45,17 @@ REQUIRED_FUNCTIONS = (
     "sw_runtime.submit_event_work(text,text,text,integer,integer,bigint,integer,text,text,text,text,bigint,uuid,text,integer)",
 )
 
-def migration_files():
+def migration_files(through_version=None):
     paths = sorted(MIGRATION_DIR.glob("[0-9][0-9][0-9][0-9]_*.sql"))
     versions = [int(path.name[:4]) for path in paths]
     if len(paths) != EXPECTED_MIGRATIONS or versions != list(range(1, EXPECTED_MIGRATIONS + 1)):
         raise RuntimeError(f"BP10 requires {EXPECTED_MIGRATIONS} contiguous migrations; found {versions}")
-    return [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths]
+    files = [(path, hashlib.sha256(path.read_bytes()).hexdigest()) for path in paths]
+    if through_version is not None:
+        if through_version < 1 or through_version > len(files):
+            raise RuntimeError(f"invalid BP10 through-version: {through_version}")
+        files = files[:through_version]
+    return files
 
 def migration_body(path: Path) -> str:
     sql = path.read_text(encoding="utf-8")
@@ -108,10 +113,10 @@ def require_prerequisites(conn):
     for ledger, expected in (
         ("sw_geo.bp02_schema_migration", 7),
         ("sw_police.bp08_schema_migration", 16),
-        ("sw_police.bp09_schema_migration", 24),
+        ("sw_police.bp09_schema_migration", 25),
         ("sw_governance.bp30_schema_migration", 6),
         ("sw_core.bp35_schema_migration", 4),
-        ("sw_runtime.bp37_schema_migration", 21),
+        ("sw_runtime.bp37_schema_migration", 22),
         ("sw_auth.bp42_schema_migration", 10),
     ):
         row = conn.execute(f"SELECT count(*),COALESCE(max(version),0) FROM {ledger}").fetchone()
@@ -158,6 +163,37 @@ def require_prerequisites(conn):
         existing = [t for t in tables if conn.execute("SELECT to_regclass(%s)", (t,)).fetchone()[0]]
         if existing:
             raise RuntimeError("BP10 relations exist without a migration ledger: " + ", ".join(existing))
+
+def require_bp11_prerequisites(conn):
+    if conn.execute("SELECT to_regclass('sw_comms.bp11_schema_migration')").fetchone()[0] is None:
+        raise RuntimeError("BP10 migration 0025 requires the installed BP11 communications ledger")
+    ledger = conn.execute(
+        "SELECT count(*),COALESCE(max(version),0) FROM sw_comms.bp11_schema_migration"
+    ).fetchone()
+    if ledger != (17, 17):
+        raise RuntimeError(f"BP11 communications ledger must be 17/17 before BP10 0025; found {ledger[0]}/{ledger[1]}")
+    for relation in (
+        "sw_comms.operator_console_session", "sw_comms.contact",
+        "sw_comms.contact_event", "sw_comms.message",
+        "sw_comms.message_recipient", "sw_comms.interagency_request",
+        "sw_comms.service_outage", "sw_property.bp04_interagency_service_registry",
+        "sw_police.bp09_communications_console",
+        "sw_police.bp09_communications_channel",
+        "sw_police.bp09_communications_recipient",
+        "sw_police.bp09_communications_fallback",
+    ):
+        if conn.execute("SELECT to_regclass(%s)", (relation,)).fetchone()[0] is None:
+            raise RuntimeError(f"BP10 0025 dependency missing: {relation}")
+    for schema in ("sw_comms", "sw_property"):
+        if not conn.execute(
+            "SELECT has_schema_privilege('sw_police_owner',%s,'USAGE')", (schema,)
+        ).fetchone()[0]:
+            raise RuntimeError(f"sw_police_owner lacks USAGE on {schema}")
+    if not conn.execute(
+        "SELECT has_table_privilege('sw_police_owner','sw_property.bp04_interagency_service_registry','SELECT')"
+    ).fetchone()[0]:
+        raise RuntimeError("BP10 0025 requires BP04-owned service registry SELECT grant")
+
 
 def read_ledger(conn, files):
     if conn.execute("SELECT to_regclass(%s)", (LEDGER,)).fetchone()[0] is None:
@@ -245,6 +281,8 @@ def preflight(conn, files):
     with conn.transaction():
         conn.execute("SET LOCAL ROLE sw_police_owner")
         require_prerequisites(conn)
+        if len(files) >= 25:
+            require_bp11_prerequisites(conn)
         rows = read_ledger(conn, files)
         schema = verify_schema(conn, files) if len(rows) == len(files) else None
         return {
@@ -262,6 +300,8 @@ def apply(conn, files, args):
         conn.execute("SELECT pg_advisory_xact_lock(%s)", (LOCK_KEY,))
         conn.execute("SET LOCAL ROLE sw_police_owner")
         require_prerequisites(conn)
+        if len(files) >= 25:
+            require_bp11_prerequisites(conn)
         conn.execute(
             f"""
             CREATE TABLE IF NOT EXISTS {LEDGER} (
@@ -303,6 +343,7 @@ def main():
     parser.add_argument("--expected-database-bytes", type=int)
     parser.add_argument("--max-growth-bytes", type=int)
     parser.add_argument("--approval-reference")
+    parser.add_argument("--through-version", type=int)
     args = parser.parse_args()
 
     if args.allow_disposable and args.allow_production:
@@ -337,7 +378,7 @@ def main():
             if identity.get("database_bytes") != args.expected_database_bytes:
                 raise RuntimeError("production database size changed since reviewed preflight")
 
-    files = migration_files()
+    files = migration_files(args.through_version)
     with psycopg.connect(dsn) as conn:
         report = apply(conn, files, args) if args.apply else preflight(conn, files)
     report.update({

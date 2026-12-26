@@ -8,7 +8,7 @@ BEGIN
   IF to_regclass('sw_police.bp09_communications_console') IS NULL
      OR to_regclass('sw_police.bp09_communications_channel') IS NULL
      OR to_regclass('sw_police.bp09_communications_recipient') IS NULL
-     OR to_regclass('sw_police.bp04_interagency_service_registry') IS NULL
+     OR to_regclass('sw_property.bp04_interagency_service_registry') IS NULL
      OR to_regclass('sw_police.bp09_communications_fallback') IS NULL THEN
     RAISE EXCEPTION 'BP11 readiness owner registries are missing';
   END IF;
@@ -34,7 +34,7 @@ BEGIN
      OR position('p_action_code' IN v_definition)=0
      OR position('unit_profile' IN v_definition)=0
      OR position('capability_codes' IN v_definition)=0
-     OR position('career_current_rank' IN v_definition)=0
+     OR position('career_rank_assignment' IN v_definition)=0
      OR position('rank_definition' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP08 eligibility, qualification or action-specific gate is missing';
   END IF;
@@ -133,15 +133,27 @@ BEGIN
   END IF;
 
   IF to_regprocedure('sw_incident.operational_timeline(integer)') IS NULL THEN
-    RAISE EXCEPTION 'BP12 operational timeline projection is missing';
-  END IF;
-  SELECT pg_get_functiondef(
-    'sw_incident.operational_timeline(integer)'::regprocedure
-  ) INTO v_definition;
-  IF position('field_activity_handover' IN v_definition)=0
-     OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_definition)=0
-     OR position('receiving_deployment_id' IN v_definition)=0 THEN
-    RAISE EXCEPTION 'BP12 timeline does not project accepted BP10 handovers';
+    -- BP12 is a separate owner and is not installed in this fresh-schema
+    -- package. BP11 must fail closed rather than create a competing incident master.
+    IF to_regclass('sw_incident.incident') IS NOT NULL THEN
+      RAISE EXCEPTION 'BP12 incident schema is partial: master exists without its timeline projection';
+    END IF;
+    SELECT pg_get_functiondef(p.oid) INTO v_definition
+    FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='sw_comms' AND p.proname='transition_contact'
+    ORDER BY p.oid LIMIT 1;
+    IF position('BP12 incident owner is not installed' IN coalesce(v_definition,''))=0 THEN
+      RAISE EXCEPTION 'BP11 does not fail closed while BP12 incident owner is unavailable';
+    END IF;
+  ELSE
+    SELECT pg_get_functiondef(
+      'sw_incident.operational_timeline(integer)'::regprocedure
+    ) INTO v_definition;
+    IF position('field_activity_handover' IN v_definition)=0
+       OR position('FIELD_ACTIVITY_HANDED_OVER' IN v_definition)=0
+       OR position('receiving_deployment_id' IN v_definition)=0 THEN
+      RAISE EXCEPTION 'BP12 timeline does not project accepted BP10 handovers';
+    END IF;
   END IF;
 END
 $accept$;

@@ -1,6 +1,6 @@
 # BP04-owned SQL migration stream
 
-This directory contains 37 BP04-owned SQL migrations, recovered from the historical
+This directory contains 40 BP04-owned SQL migrations, recovered from the historical
 global migration source at commit `777ad61ff589f2f9b25702c05934d281531dba91` plus the required business-lifecycle writer proposal.
 
 ## Renumbering and exclusions
@@ -43,3 +43,8 @@ migration or property import is performed by this repository recovery.
 ## Canonical police employer
 
 BP04 migration `0039` owns the canonical organisation identity `SWPS-DEP-001` (Saltwater Police Service). BP33 may reference this employer when materialising police employment, but it does not insert or update BP04 organisation rows.
+
+
+## BP11 interagency service registry
+
+BP04 migration 0040 creates `sw_property.bp04_interagency_service_registry` under `sw_property_owner`. It is a configuration-only partner-service registry; it creates no agencies, partner services, capacity or availability records. BP11 and BP10 receive SELECT-only access for service readiness and interagency routing. BP04 remains the authoritative owner of the registry.
