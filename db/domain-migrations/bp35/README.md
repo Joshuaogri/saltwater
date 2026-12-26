@@ -20,3 +20,7 @@ Migration 0004 installs the previously disposable-validated BP35-01 event-work, 
 ## 0005 BP15 case-owner assignment event
 
 BP35 0005 registers CASE_OWNER_ASSIGNED, the canonical causation event required by BP15's atomic owner-assignment and BP41 notification bridge. BP15 remains the owner of the case record and case history; BP35 owns only the shared event-type catalogue and event-work queue.
+
+## 0006 BP35 submit-only event intake for game commands
+
+BP35 0006 changes `sw_runtime.submit_event_work` to a fixed-search-path SECURITY DEFINER function owned by `sw_runtime_owner` and grants EXECUTE to `sw_game_command` (as well as the existing police owner). Callers can enqueue only through the guarded function; they receive no direct INSERT, claim or finalisation privileges on the event-work tables. The BP35 owner runner switches to `sw_runtime_owner` for this migration.
