@@ -39,7 +39,7 @@ The player API verifies the signed-in player principal and active game tick. The
 
 ## Security
 
-- `sw_game_command`: SELECT on catalogue/history/current views and EXECUTE on the controlled writer; no direct INSERT/UPDATE/DELETE/TRUNCATE.
+- `sw_game_command`: SELECT on catalogue/history/current views and the narrow BP12 incident-source projection; EXECUTE on the controlled writer; no direct BP12 table access or BP13 decision-table INSERT/UPDATE/DELETE/TRUNCATE.
 - `sw_game_readonly`: SELECT only on catalogue/history/current views.
 - `sw_incident_owner`: SELECT only on BP13 history/current views.
 - `sw_crime_owner`: owns BP13 objects.
