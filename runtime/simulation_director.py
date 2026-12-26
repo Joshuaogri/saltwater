@@ -140,6 +140,30 @@ class SimulationDirector:
         self.game_access_policy = game_access_policy or GameAccessPolicy(
             (
                 GameGrant(
+                    GameActorKind.PLAYER,
+                    "read",
+                    "crime_classification:*",
+                    "review_classification",
+                ),
+                GameGrant(
+                    GameActorKind.PLAYER,
+                    "write",
+                    "crime_classification:*",
+                    "classify_incident",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "crime_classification:*",
+                    "npc_classification",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "write",
+                    "crime_classification:*",
+                    "npc_classification",
+                ),
+                GameGrant(
                     GameActorKind.NPC_DIRECTOR,
                     "npc.act",
                     "npc/simulation/activity",
