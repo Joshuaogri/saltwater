@@ -56,6 +56,7 @@ from runtime.bp13_classification_service import (
     PostgresBP13ClassificationService, BP13ClassificationServiceError,
 )
 from runtime.bp14_crime_candidate_provider import PostgresBP14CrimeCandidateProvider
+from runtime.bp16_npc_director_providers import PostgresBP16NPCDirectorProviders
 
 
 logger = logging.getLogger(__name__)
@@ -199,8 +200,12 @@ def _adapter() -> TrustedPlayerHostAdapter:
         PostgresAuditSink(connect),
         PostgresGrantProvider(connect),
     )
+    bp16_npc_director = PostgresBP16NPCDirectorProviders(connect)
     runtime = PostgresPlayerCommandRuntime(
         connect, verifier, authorization,
+        npc_investigation_proposal_provider=bp16_npc_director.next_assignment,
+        npc_investigation_context_provider=bp16_npc_director.director_context,
+        npc_investigation_task_action_provider=bp16_npc_director.next_task_action,
         bp14_crime_candidate_provider=PostgresBP14CrimeCandidateProvider(connect),
     )
     return TrustedPlayerHostAdapter(_BearerCredentialProvider(), runtime)
