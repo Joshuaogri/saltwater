@@ -10,28 +10,98 @@ ALTER TABLE sw_police.unit_deployment
   CHECK(task_capability_code IS NULL OR task_capability_code ~ '^[a-z][a-z0-9_]{1,63}$');
 
 CREATE OR REPLACE VIEW sw_police.unit_readiness AS
-SELECT
- up.unit_id,
- CASE WHEN up.dispatchable AND up.lifecycle_state='active'
-      THEN 'available'::text ELSE 'unavailable'::text END AS operational_status,
- COALESCE(latest.readiness_state='verified_ready',false) AS resources_ready,
- (up.dispatchable AND up.lifecycle_state='active'
-   AND COALESCE(latest.readiness_state='verified_ready',false)) AS dispatch_eligible
-FROM sw_police.unit_profile up
-LEFT JOIN LATERAL (
- SELECT r.readiness_state
- FROM sw_police.unit_resource_readiness r
- CROSS JOIN sw_runtime.state runtime
- WHERE runtime.singleton=1
-   AND r.unit_id=up.unit_id
-   AND r.effective_from_tick<=runtime.world_tick
-   AND (r.effective_to_tick IS NULL OR r.effective_to_tick>runtime.world_tick)
- ORDER BY r.effective_from_tick DESC,r.created_at DESC
- LIMIT 1
-) latest ON true;
+WITH runtime AS (
+  SELECT world_tick FROM sw_runtime.state WHERE singleton=1
+),
+membership_summary AS (
+  SELECT um.unit_id,
+         count(DISTINCT um.personnel_id)::integer AS active_members,
+         count(DISTINCT um.personnel_id) FILTER(WHERE rd.rank_order>=2)::integer
+           AS supervisory_members
+  FROM sw_police.unit_membership um
+  JOIN runtime ON true
+  JOIN sw_police.personnel_service_current service
+    ON service.personnel_id=um.personnel_id
+   AND service.service_state IN ('active','probationary')
+  JOIN sw_police.personnel person
+    ON person.personnel_id=um.personnel_id
+   AND NOT sw_auth.is_player_person_bound(person.person_id)
+  JOIN sw_police.career_episode career
+    ON career.personnel_id=um.personnel_id
+   AND career.player_id IS NULL
+   AND career.career_status='active'
+  LEFT JOIN LATERAL (
+    SELECT cra.rank_code
+    FROM sw_police.career_rank_assignment cra
+    WHERE cra.personnel_id=um.personnel_id
+      AND cra.effective_from_tick<=runtime.world_tick
+      AND (cra.effective_to_tick IS NULL OR cra.effective_to_tick>=runtime.world_tick)
+    ORDER BY cra.effective_from_tick DESC,cra.career_rank_assignment_id DESC
+    LIMIT 1
+  ) current_rank ON true
+  LEFT JOIN sw_police.rank_definition rd ON rd.rank_code=current_rank.rank_code
+  WHERE um.membership_type IN ('primary','attachment','temporary_task_group')
+    AND um.effective_from_tick<=runtime.world_tick
+    AND (um.planned_end_tick IS NULL OR um.planned_end_tick>=runtime.world_tick)
+    AND (um.actual_end_tick IS NULL OR um.actual_end_tick>=runtime.world_tick)
+    AND sw_police.authorised_post_component_owner_at(um.post_id,runtime.world_tick)=um.unit_id
+  GROUP BY um.unit_id
+),
+capability_summary AS (
+  SELECT unit_id,
+         count(*)::integer AS declared_capability_count,
+         count(*) FILTER(WHERE qualification_readiness='verified')::integer AS verified_capability_count,
+         CASE
+           WHEN count(*)=0 THEN 'unknown'
+           WHEN bool_and(qualification_readiness='verified') THEN 'verified'
+           WHEN bool_or(qualification_readiness='gap') THEN 'gap'
+           ELSE 'unknown'
+         END AS capability_qualification_readiness
+  FROM sw_police.unit_capability_qualification_readiness
+  GROUP BY unit_id
+)
+SELECT u.unit_id,c.official_name,u.unit_type_code,u.functional_domain,u.dispatchable,
+       u.minimum_crew_size,u.target_crew_size,u.maximum_crew_size,
+       coalesce(m.active_members,0)::integer AS active_members,
+       s.operational_status,
+       (u.lifecycle_state='active' AND u.dispatchable
+        AND s.operational_status='available'
+        AND coalesce(m.active_members,0)>=u.minimum_crew_size
+        AND coalesce(m.supervisory_members,0)>=1) AS staffing_eligible,
+       (u.lifecycle_state='active' AND u.dispatchable
+        AND s.operational_status='available'
+        AND coalesce(m.active_members,0)>=u.minimum_crew_size
+        AND coalesce(m.supervisory_members,0)>=1
+        AND coalesce(resource.resources_ready,false)
+        AND coalesce(cap.capability_qualification_readiness,'unknown')='verified') AS dispatch_eligible,
+       CASE
+         WHEN u.lifecycle_state<>'active' THEN 'unit_not_active'
+         WHEN NOT u.dispatchable THEN 'not_a_dispatch_unit'
+         WHEN s.operational_status<>'available' THEN 'unit_not_verified_available'
+         WHEN coalesce(m.active_members,0)<u.minimum_crew_size THEN 'below_minimum_crew'
+         WHEN coalesce(m.supervisory_members,0)<1 THEN 'supervisor_not_present'
+         WHEN coalesce(cap.capability_qualification_readiness,'unknown')='gap' THEN 'capability_qualification_gap'
+         WHEN coalesce(cap.capability_qualification_readiness,'unknown')='unknown' THEN 'capability_qualification_policy_not_configured'
+         WHEN NOT coalesce(resource.resources_ready,false) THEN 'resource_readiness_gap'
+         ELSE 'ready'
+       END AS readiness_reason,
+       coalesce(resource.resources_ready,false) AS resources_ready,
+       coalesce(m.supervisory_members,0)::integer AS supervisory_members,
+       (NOT u.dispatchable OR coalesce(m.supervisory_members,0)>=1) AS supervision_eligible,
+       runtime.world_tick AS readiness_tick,
+       coalesce(cap.capability_qualification_readiness,'unknown') AS capability_qualification_readiness,
+       coalesce(cap.declared_capability_count,0)::integer AS declared_capability_count,
+       coalesce(cap.verified_capability_count,0)::integer AS verified_capability_count
+FROM sw_police.unit_profile u
+JOIN sw_police.current_organisation_component c ON c.component_id=u.unit_id
+JOIN sw_police.unit_current_status s USING(unit_id)
+CROSS JOIN runtime
+LEFT JOIN membership_summary m USING(unit_id)
+LEFT JOIN capability_summary cap USING(unit_id)
+LEFT JOIN sw_police.unit_resource_readiness_projection resource USING(unit_id);
 
 COMMENT ON VIEW sw_police.unit_readiness
- IS 'BP08 dispatch readiness adapter over current unit profile and effective BP08 resource attestation; does not infer missing readiness.';
+ IS 'BP08 unit readiness read model; BP09 unit_resource_readiness_projection is the authoritative resource readiness source.'; does not infer missing readiness.';
 
 
 -- BP11: reserve a unit's serviceable vehicle to one authorised deployment at a time.
