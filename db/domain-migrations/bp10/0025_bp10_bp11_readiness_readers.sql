@@ -74,8 +74,11 @@ AS $bp08$
          OR EXISTS (
            SELECT 1
            FROM sw_police.career_episode ce
-           JOIN sw_police.career_current_rank cr
-             ON cr.career_id=ce.career_id AND cr.personnel_id=ce.personnel_id
+           JOIN sw_police.career_rank_assignment cr
+             ON cr.career_id=ce.career_id
+            AND cr.personnel_id=ce.personnel_id
+            AND cr.effective_from_tick<=p_tick
+            AND (cr.effective_to_tick IS NULL OR cr.effective_to_tick>p_tick)
            JOIN sw_police.rank_definition rd ON rd.rank_code=cr.rank_code
            WHERE ce.personnel_id=operator_membership.personnel_id
              AND ce.career_status='active'

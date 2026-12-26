@@ -34,7 +34,7 @@ BEGIN
      OR position('p_action_code' IN v_definition)=0
      OR position('unit_profile' IN v_definition)=0
      OR position('capability_codes' IN v_definition)=0
-     OR position('career_current_rank' IN v_definition)=0
+     OR position('career_rank_assignment' IN v_definition)=0
      OR position('rank_definition' IN v_definition)=0 THEN
     RAISE EXCEPTION 'BP08 eligibility, qualification or action-specific gate is missing';
   END IF;

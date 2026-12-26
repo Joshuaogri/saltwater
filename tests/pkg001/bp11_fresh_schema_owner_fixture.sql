@@ -67,8 +67,9 @@ CREATE TABLE sw_police.unit_membership(
 CREATE TABLE sw_police.career_episode(
   career_id uuid PRIMARY KEY,personnel_id uuid NOT NULL,career_status text NOT NULL
 );
-CREATE TABLE sw_police.career_current_rank(
-  career_id uuid NOT NULL,personnel_id uuid NOT NULL,rank_code text NOT NULL
+CREATE TABLE sw_police.career_rank_assignment(
+  career_id uuid NOT NULL,personnel_id uuid NOT NULL,rank_code text NOT NULL,
+  effective_from_tick bigint NOT NULL,effective_to_tick bigint
 );
 CREATE TABLE sw_police.rank_definition(
   rank_code text PRIMARY KEY,rank_order integer NOT NULL,rank_group text NOT NULL
