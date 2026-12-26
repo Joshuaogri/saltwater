@@ -1,5 +1,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
+CREATE TEMP TABLE bp03_test_source_event(event_id bigint) ON COMMIT DROP;
+GRANT SELECT ON pg_temp.bp03_test_source_event TO sw_game_command;
 SET LOCAL ROLE sw_core_owner;
 INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('BP03_TEST_KNOWLEDGE_SOURCE','Disposable knowledge source event')
@@ -17,10 +19,11 @@ WHERE idempotency_key='bp03-test-knowledge-source-2' \gset
 
 SET LOCAL ROLE sw_game_command;
 DO $knowledge$
-DECLARE first_id bigint; replay_id bigint;
+DECLARE first_id bigint; replay_id bigint; source_event_id bigint;
 BEGIN
+ SELECT event_id INTO STRICT source_event_id FROM pg_temp.bp03_test_source_event;
  first_id := sw_people.record_person_knowledge(
-  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',:source_event_id,2,700,0.850,
+  1,'received','SW-INFO:BP03-TEST:STATEMENT-01',source_event_id,2,700,0.850,
   'BP03-KNOWLEDGE:TEST:RECEIVED-01',
   'npc-director:00000000-0000-4000-8000-000000000001','Disposable acceptance fact'
  );
