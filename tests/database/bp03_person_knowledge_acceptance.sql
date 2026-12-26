@@ -1,8 +1,5 @@
 \set ON_ERROR_STOP on
 BEGIN;
-CREATE TEMP TABLE bp03_test_source_event(event_id bigint) ON COMMIT DROP;
-GRANT SELECT ON pg_temp.bp03_test_source_event TO sw_game_command;
-GRANT INSERT ON pg_temp.bp03_test_source_event TO sw_core_owner;
 SET LOCAL ROLE sw_core_owner;
 INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('BP03_TEST_KNOWLEDGE_SOURCE','Disposable knowledge source event')
@@ -14,16 +11,15 @@ SELECT event_type_id,transaction_timestamp(),700,'bp03-test-knowledge-source-2',
  'person',2,'fixture:knowledge-source:person-2','{}'::jsonb
 FROM sw_core.event_type WHERE event_code='BP03_TEST_KNOWLEDGE_SOURCE'
 ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING;
-INSERT INTO pg_temp.bp03_test_source_event(event_id)
-SELECT event_id FROM sw_core.simulation_event
-WHERE idempotency_key='bp03-test-knowledge-source-2';
+SELECT set_config('bp03.test_source_event_id',event_id::text,true)
+FROM sw_core.simulation_event WHERE idempotency_key='bp03-test-knowledge-source-2';
 RESET ROLE;
 
 SET LOCAL ROLE sw_game_command;
 DO $knowledge$
 DECLARE first_id bigint; replay_id bigint; v_source_event_id bigint;
 BEGIN
- SELECT event_id INTO STRICT v_source_event_id FROM pg_temp.bp03_test_source_event;
+ v_source_event_id := current_setting('bp03.test_source_event_id')::bigint;
  first_id := sw_people.record_person_knowledge(
   1,'received','SW-INFO:BP03-TEST:STATEMENT-01',v_source_event_id,2,700,0.850,
   'BP03-KNOWLEDGE:TEST:RECEIVED-01',
