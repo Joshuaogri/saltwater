@@ -16,7 +16,7 @@ BEGIN
   RAISE EXCEPTION 'Expected 196 BP13 gameplay families';
  END IF;
  IF (SELECT count(*) FROM sw_crime.bp13_schema_migration)<>4 THEN
-  RAISE EXCEPTION 'Expected BP13 migration ledger 4/4';
+  RAISE EXCEPTION 'Expected BP13 migration ledger 5/5';
  END IF;
  root:=sw_crime.record_classification('BP13-TEST-ROOT','occurrence','bp13-test:occurrence-1',NULL,'THEFT','THEFT-F01','PROVISIONAL','npc-director:acceptance','test root',1,NULL);
  successor:=sw_crime.record_classification('BP13-TEST-REVISION','occurrence','bp13-test:occurrence-1',NULL,'FRAUD','FRAUD-F01','CONFIRMED','player','test reclassification',2,'BP13-TEST-ROOT');
