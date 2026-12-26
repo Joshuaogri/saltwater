@@ -51,6 +51,19 @@ def verify(conn,items):
         """,(fn,)).fetchone()
         if acl!=(True,True,False,False,False):
             raise RuntimeError(f"BP30 career-owner reader ACL mismatch: {acl}")
+    if len(rows)>=7:
+        fn="sw_governance.bp30_authorised_decision_refs(text,text,text,text,bigint)"
+        acl=conn.execute("""
+          SELECT has_schema_privilege('sw_game_command','sw_governance','USAGE'),
+                 has_function_privilege('sw_game_command,%s,'EXECUTE'),
+                 has_function_privilege('sw_game_readonly',%s,'EXECUTE'),
+                 p.prosecdef,
+                 pg_get_userbyid(p.proowner)
+          FROM pg_proc p
+          WHERE p.oid=%s::regprocedure
+        """,(fn,fn,fn)).fetchone()
+        if acl!=(True,True,False,True,OWNER):
+            raise RuntimeError(f"BP30 scoped decision-reference reader ACL mismatch: {acl}")
 
 def ensure_owner_and_schema(conn):
     exists=conn.execute("SELECT to_regrole(%s) IS NOT NULL",(OWNER,)).fetchone()[0]
