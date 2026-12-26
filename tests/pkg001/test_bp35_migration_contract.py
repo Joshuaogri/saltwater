@@ -8,8 +8,8 @@ BP35 = ROOT / "db" / "domain-migrations" / "bp35"
 class BP35MigrationContractTests(unittest.TestCase):
     def test_owner_chain_is_contiguous(self):
         files = sorted(BP35.glob("[0-9][0-9][0-9][0-9]_*.sql"))
-        self.assertEqual(len(files), 6)
-        self.assertEqual([int(p.name[:4]) for p in files], [1, 2, 3, 4, 5, 6])
+        self.assertEqual(len(files), 7)
+        self.assertEqual([int(p.name[:4]) for p in files], [1, 2, 3, 4, 5, 6, 7])
 
     def test_bp35_owns_event_work_and_grants_bp10_submit_only(self):
         sql = (BP35 / "0004_bp35_durable_event_work.sql").read_text(encoding="utf-8")
@@ -52,6 +52,11 @@ class BP35MigrationContractTests(unittest.TestCase):
         runner = (ROOT / "scripts" / "migrate_bp35.py").read_text(encoding="utf-8")
         self.assertIn('0006_bp35_submit_event_work_definer_access.sql', runner)
         self.assertIn('SET ROLE sw_runtime_owner', runner)
+
+    def test_event_log_supports_canonical_text_subject_references(self):
+        sql = (BP35 / "0007_bp35_text_subject_reference.sql").read_text(encoding="utf-8")
+        self.assertIn("ADD COLUMN subject_ref text", sql)
+        self.assertIn("length(btrim(subject_ref)) BETWEEN 1 AND 200", sql)
 
 if __name__ == "__main__":
     unittest.main()
