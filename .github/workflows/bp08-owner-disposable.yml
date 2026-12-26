@@ -25,6 +25,7 @@ on:
       - "db/domain-migrations/bp06/0005_bp06_initial_constable_rank_writer.sql"
       - "db/domain-migrations/bp06/0016_bp06_controlled_npc_rank_progression.sql"
       - "db/domain-migrations/bp08/**"
+      - "db/domain-migrations/bp09/0026_bp09_dispatch_vehicle_reservation_guard.sql"
       - "db/domain-migrations/bp02/*.sql"
       - "db/domain-migrations/bp37/*.sql"
       - "scripts/migrate_bp02.py"
@@ -40,6 +41,7 @@ on:
       - "scripts/migrate_bp33.py"
       - "scripts/migrate_bp35.py"
       - "tests/database/bp08_owner_fixture.sql"
+      - "tests/database/bp08_incident_dispatch_owner_acceptance.sql"
       - "tests/database/bp08_owner_acceptance.sql"
       - "tests/database/bp08_deployment_writer_contract_acceptance.sql"
       - "tests/database/bp08_opening_roster_plan_acceptance.sql"
@@ -61,6 +63,16 @@ on:
       - "data/people/saltwater-opening-police-initial-staffing-allocation-v1.json"
       - "data/people/saltwater-opening-police-person-category-allocation-v1.json"
       - "tests/database/bp33_fixture.sql"
+      - ".github/workflows/bp08-owner-disposable.yml"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp08/**"
+      - "db/domain-migrations/bp09/0026_bp09_dispatch_vehicle_reservation_guard.sql"
+      - "db/domain-migrations/bp35/**"
+      - "scripts/migrate_bp08.py"
+      - "scripts/migrate_bp35.py"
+      - "tests/database/bp08_owner_fixture.sql"
+      - "tests/database/bp08_incident_dispatch_owner_acceptance.sql"
       - ".github/workflows/bp08-owner-disposable.yml"
   workflow_dispatch:
 
@@ -148,6 +160,10 @@ jobs:
         run: python scripts/migrate_bp08.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP08-DISPOSABLE-CI
       - name: Verify BP08 migration checksums and complete reader/writer contracts
         run: python scripts/migrate_bp08.py --expected-database saltwater_test
+      - name: Install BP09 vehicle-readiness reservation guard
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp09/0026_bp09_dispatch_vehicle_reservation_guard.sql
+      - name: Verify BP08 incident-dispatch fail-closed integration
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp08_incident_dispatch_owner_acceptance.sql
       - name: Verify BP08 roster-assignment attendance reconciliation
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp08_assignment_attendance_reconciliation_acceptance.sql
       - name: Verify empty immutable BP08 opening allocation ledger contract
