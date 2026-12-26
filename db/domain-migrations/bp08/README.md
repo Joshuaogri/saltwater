@@ -66,3 +66,8 @@ Migration 0017 installs BP11's incident deployment writer and deployment-to-vehi
 ## 0018 Opening roster plan replay correction
 
 Migration 0018 aligns opening-plan replay validation with the actual draft-to-published lifecycle. The command appointment remains the authority input used for the unit-scoped command check; the plan stores its stable workflow approval reference. Replay now permits lifecycle actor fields to remain unset on a draft, while rejecting any later non-null submit/authorise/publish actor that differs from the original NPC command actor. This makes the initial create/replay operation idempotent without weakening the command, NPC, or approved BP33 work/rest checks.
+
+
+## 0019 Protected authorised-post ownership reader
+
+Migration 0019 makes the canonical post-component ownership resolver a narrow SECURITY DEFINER reader owned by `sw_police_owner`. Game command and read-only roles can execute the scalar resolver without direct access to the underlying append-only component-transfer ledger. This supports unit-readiness and opening-deployment flows without widening table privileges.
