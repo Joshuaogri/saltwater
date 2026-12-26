@@ -61,6 +61,7 @@ def prerequisites(conn):
       "BP35 simulation event ledger":conn.execute("SELECT to_regclass('sw_core.event_type') IS NOT NULL AND to_regclass('sw_core.simulation_event') IS NOT NULL").fetchone()[0],
       "BP35 deployment-resource event type":conn.execute("SELECT EXISTS(SELECT 1 FROM sw_core.event_type WHERE event_code='UNIT_DEPLOYMENT_RESOURCE_ASSIGNED')").fetchone()[0],
       "BP09 resource inventory":conn.execute("SELECT to_regclass('sw_police.resource_asset') IS NOT NULL AND to_regclass('sw_police.resource_model') IS NOT NULL AND to_regclass('sw_police.resource_allocation') IS NOT NULL").fetchone()[0],
+      "BP09 unit resource readiness projection":conn.execute("SELECT to_regclass('sw_police.unit_resource_readiness_projection') IS NOT NULL").fetchone()[0],
       "BP37 runtime state":conn.execute("SELECT to_regclass('sw_runtime.state') IS NOT NULL").fetchone()[0],
        "BP02 accepted geography resolver":conn.execute("SELECT to_regprocedure('sw_geo.resolve_bp02_location_record(text)') IS NOT NULL AND has_schema_privilege(%s,'sw_geo','USAGE') AND has_function_privilege(%s,'sw_geo.resolve_bp02_location_record(text)','EXECUTE')",(OWNER,OWNER)).fetchone()[0],
        "BP37 temporal configuration reader":conn.execute("SELECT to_regprocedure('sw_runtime.get_active_temporal_configuration()') IS NOT NULL AND has_function_privilege(%s,'sw_runtime.get_active_temporal_configuration()','EXECUTE')",(OWNER,)).fetchone()[0],
