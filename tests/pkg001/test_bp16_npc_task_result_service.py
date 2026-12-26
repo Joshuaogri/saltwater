@@ -364,7 +364,7 @@ class BP16NPCTaskResultServiceTests(unittest.TestCase):
         self.port.get_versioned.return_value = (self.inv, 9)
         with self.assertRaises(PermissionError):
             self.submit(npc_ref="npc-director:two")
-        self.authority.require_authority.assert_not_called()
+        self.authority.require_authority.assert_called_once()
         self.port.save.assert_not_called()
 
     def test_bp42_source_read_denial_blocks_npc_result_before_database_access(self):
