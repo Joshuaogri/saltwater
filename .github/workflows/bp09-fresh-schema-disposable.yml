@@ -18,6 +18,14 @@ on:
       - "tests/pkg001/bp09_fresh_schema_acceptance.sql"
       - "tests/pkg001/test_bp09_fresh_schema_contract.py"
       - ".github/workflows/bp09-fresh-schema-disposable.yml"
+  pull_request:
+    paths:
+      - "db/domain-migrations/bp09/**"
+      - "scripts/migrate_bp09.py"
+      - "tests/pkg001/bp09_fresh_schema_fixture.sql"
+      - "tests/pkg001/bp09_fresh_schema_acceptance.sql"
+      - "tests/pkg001/test_bp09_fresh_schema_contract.py"
+      - ".github/workflows/bp09-fresh-schema-disposable.yml"
   workflow_dispatch:
 
 permissions:
@@ -67,7 +75,7 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp37/0021_bp37_bp09_committed_tick_lock.sql
           psql -v ON_ERROR_STOP=1 -f db/domain-migrations/bp42/0009_bp42_bp09_verified_resource_writer_context.sql
       - name: Apply BP09 owner migrations to disposable PostgreSQL only
-        run: python scripts/migrate_bp09.py --apply --allow-disposable --expected-database saltwater_bp09_test --approval-reference BP09-DISPOSABLE-CI
+        run: python scripts/migrate_bp09.py --apply --allow-disposable --expected-database saltwater_bp09_test --approval-reference BP09-DISPOSABLE-CI --through-version 25
       - name: Verify BP09 resource inventory, readiness degradation and ownership boundary
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp09_fresh_schema_acceptance.sql
       - name: Verify BP09 runtime and migration source contracts
