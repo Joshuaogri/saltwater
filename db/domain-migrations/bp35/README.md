@@ -24,3 +24,7 @@ BP35 0005 registers CASE_OWNER_ASSIGNED, the canonical causation event required 
 ## 0006 BP35 submit-only event intake for game commands
 
 BP35 0006 changes `sw_runtime.submit_event_work` to a fixed-search-path SECURITY DEFINER function owned by `sw_runtime_owner` and grants EXECUTE to `sw_game_command` (as well as the existing police owner). Callers can enqueue only through the guarded function; they receive no direct INSERT, claim or finalisation privileges on the event-work tables. The BP35 owner runner switches to `sw_runtime_owner` for this migration.
+
+## 0007 BP35 canonical text subject references
+
+BP35 0007 adds nullable `subject_ref` text to `sw_core.simulation_event`, retaining the existing numeric `subject_id` for older event producers. Text-first domain identifiers such as BP15 case IDs are stored without lossy numeric conversion.
