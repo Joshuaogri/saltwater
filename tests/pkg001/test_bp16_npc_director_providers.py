@@ -177,6 +177,23 @@ class BP16NPCDirectorProviderTests(unittest.TestCase):
             },
         )
         providers = PostgresBP16NPCDirectorProviders(lambda: connection)
+        self.assertTrue(providers._world_is_active(3))
+        loaded = providers._investigations()
+        self.assertEqual(len(loaded), 1)
+        members = providers._team_members(loaded[0], 3)
+        self.assertEqual(len(members), 1)
+        self.assertTrue(providers._eligible(loaded[0].tasks[0], members[0], assigned=True))
+        self.assertEqual(
+            providers._personnel_identity("npc-director:SWP-00000001", 3),
+            ("00000000-0000-4000-8000-000000000101", 18001),
+        )
+        self.assertEqual(
+            providers._authority_ref(
+                "npc-director:main", "investigative_task_assignment",
+                "INV-PROVIDER-ASSIGN", 3,
+            ),
+            "BP30:ASSIGNMENT-DECISION",
+        )
         proposal = providers.next_assignment(3)
         self.assertIsNotNone(proposal)
         self.assertEqual(proposal["npc_ref"], "npc-director:SWP-00000001")
@@ -211,6 +228,23 @@ class BP16NPCDirectorProviderTests(unittest.TestCase):
             },
         )
         providers = PostgresBP16NPCDirectorProviders(lambda: connection)
+        self.assertTrue(providers._world_is_active(3))
+        loaded = providers._investigations()
+        self.assertEqual(len(loaded), 1)
+        members = providers._team_members(loaded[0], 3)
+        self.assertEqual(len(members), 1)
+        self.assertTrue(providers._eligible(loaded[0].tasks[0], members[0], assigned=False))
+        self.assertEqual(
+            providers._personnel_identity("npc-director:officer-1", 3),
+            ("00000000-0000-4000-8000-000000000101", 18001),
+        )
+        self.assertEqual(
+            providers._authority_ref(
+                "npc-director:officer-1", "investigative_task_start",
+                "INV-PROVIDER-1", 3,
+            ),
+            "BP30:START-DECISION",
+        )
         action = providers.next_task_action(3)
         self.assertIsNotNone(action)
         self.assertEqual(action["action"], "START_TASK")
