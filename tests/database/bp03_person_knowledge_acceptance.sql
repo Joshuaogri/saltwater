@@ -2,6 +2,7 @@
 BEGIN;
 CREATE TEMP TABLE bp03_test_source_event(event_id bigint) ON COMMIT DROP;
 GRANT SELECT ON pg_temp.bp03_test_source_event TO sw_game_command;
+GRANT INSERT ON pg_temp.bp03_test_source_event TO sw_core_owner;
 SET LOCAL ROLE sw_core_owner;
 INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('BP03_TEST_KNOWLEDGE_SOURCE','Disposable knowledge source event')
@@ -13,10 +14,10 @@ SELECT event_type_id,transaction_timestamp(),700,'bp03-test-knowledge-source-2',
  'person',2,'fixture:knowledge-source:person-2','{}'::jsonb
 FROM sw_core.event_type WHERE event_code='BP03_TEST_KNOWLEDGE_SOURCE'
 ON CONFLICT(idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING;
-RESET ROLE;
 INSERT INTO pg_temp.bp03_test_source_event(event_id)
 SELECT event_id FROM sw_core.simulation_event
 WHERE idempotency_key='bp03-test-knowledge-source-2';
+RESET ROLE;
 
 SET LOCAL ROLE sw_game_command;
 DO $knowledge$
