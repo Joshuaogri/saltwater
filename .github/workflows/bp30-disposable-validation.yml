@@ -2,8 +2,13 @@ name: BP30 disposable governance authority validation
 
 on:
   push:
-    branches:
-      - "bp07/production-career-integration-2026-12-21"
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp30/**"
+      - "scripts/migrate_bp30.py"
+      - "tests/database/bp30_fixture.sql"
+      - "tests/pkg001/bp30_governance_authority_records_acceptance.sql"
+      - ".github/workflows/bp30-disposable-validation.yml"
   pull_request:
     paths:
       - "db/domain-migrations/bp30/**"
