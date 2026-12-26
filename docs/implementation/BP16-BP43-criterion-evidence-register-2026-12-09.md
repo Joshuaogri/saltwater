@@ -148,11 +148,11 @@ This is a runtime integration note, not a retroactive change to the 120 criterio
 
 - The hosted API adapter now supplies the BP16 proposal, context and task-action callbacks through `PostgresBP16NPCDirectorProviders`.
 - The provider uses current BP06 personnel identity and explicit effective-dated BP16 `TEAM_MEMBER` records. It checks task capabilities/authorities and requires exact BP30 decision authority for assignment and task start.
-- BP30 migration 0007 adds a narrowly scoped SECURITY DEFINER decision-reference reader. It is committed on `main` but remains pending production installation; BP30 production is at migration 0006.
+- BP30 migration 0007 adds a narrowly scoped SECURITY DEFINER decision-reference reader. It is committed on `main` but remains pending production installation; BP30 production is at migration 0006; the 2,782-byte migration 0007 has passed disposable owner/ACL and positive/negative authority checks but awaits explicit production-install approval.
 - The initial adapter intentionally defers tasks with source-knowledge references or asset requirements. It starts assigned tasks only and never invents a result summary or source citation.
 - BP09 migration 0027 is installed in Neon production, resolving the locked reservation-reader prerequisite, but asset-dependent provider context still needs its trusted BP09 officer-session and reservation data.
 - Production preflight: 0 investigation records, 0 investigation events, 0 active investigation-team memberships, 0 person/source knowledge rows; world state STOPPED, player absent, tick 0.
-- The BP42 BP16 access policy now explicitly grants the NPC Director the four task lifecycle write purposes: assignment discovery, task assignment, task start and result recording. The seven provider tests, including positive assignment/start cases and fail-closed result behavior, passed in BP15-BP16 run `51980647834`.
+- The BP42 BP16 access policy now explicitly grants the NPC Director the four task lifecycle write purposes: assignment discovery, task assignment, task start and result recording. The seven provider tests, including positive assignment/start cases and fail-closed result behavior, passed in BP15-BP16 run `51980753381`.
 - BP30 0007 owner-boundary migration and scoped positive/negative authority tests passed in disposable run `51979987109` after repairing the fixture's missing upstream owner roles.
 
 **Status:** API composition is implemented in source. Live NPC investigation execution and seeded-shift acceptance are not evidenced; do not mark the live BP16 NPC runtime complete yet.
