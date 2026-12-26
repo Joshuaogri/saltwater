@@ -89,7 +89,7 @@ def verify(conn,items):
         if version>len(items) or items[version-1][0].stem[5:]!=name or items[version-1][1]!=digest:
             raise RuntimeError(f"BP08 migration checksum/identity mismatch at {version:04d}")
     if len(rows)==len(items):
-        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement","sw_police.unit_capability_qualification_requirement","sw_police.unit_capability_qualification_readiness","sw_police.opening_personnel_allocation","sw_police.unit_resource_readiness","sw_police.unit_deployment_resource","sw_police.unit_deployment_resource_event"]
+        objects=["sw_police.unit_profile","sw_police.unit_membership","sw_police.unit_deployment","sw_police.duty_roster_plan","sw_police.duty_shift_instance","sw_police.duty_roster_coverage_slot","sw_police.duty_roster_assignment","sw_police.duty_roster_plan_event","sw_police.position_qualification_policy","sw_police.position_qualification_requirement","sw_police.personnel_civilian_classification","sw_police.position_civilian_classification_requirement","sw_police.unit_capability_qualification_requirement","sw_police.unit_capability_qualification_readiness","sw_police.opening_personnel_allocation","sw_police.unit_resource_readiness","sw_police.unit_deployment_resource","sw_police.unit_deployment_resource_event","sw_police.unit_readiness"]
         missing=[o for o in objects if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(o,)).fetchone()[0]]
         funcs=["sw_police.unit_command_roles_at_tick(bigint)","sw_police.unit_post_staffing_at_tick(bigint)","sw_police.unit_assigned_post_qualification_candidates_at_tick(bigint)","sw_police.roster_slot_npc_candidates_at_tick(bigint)","sw_police.roster_slot_work_rest_readiness_at_tick(bigint)","sw_police.roster_slot_leave_coverage_at_tick(bigint)","sw_police.roster_slot_eligibility_at_tick(bigint)","sw_police.assign_npc_to_roster_slot(uuid,uuid,uuid,uuid,text,text,text,text)","sw_police.close_npc_roster_assignment(uuid,text,uuid,text,text,text,text)","sw_police.transition_duty_roster_plan(uuid,text,uuid,text,text,text,text,text)","sw_police.guard_unit_capability_qualification_requirement()","sw_police.reject_unit_capability_requirement_mutation()","sw_police.unit_roster_at_tick(uuid,text,bigint)","sw_police.bp08_command_authority_matches_unit(text,text,text,bigint)","sw_police.propose_unit_deployment_order(uuid,text,text,text,text,text,smallint,uuid[],text[],text,text,bigint,bigint,text,text)","sw_police.transition_bp08_unit_deployment_order(uuid,text,text,text,text,text,text,text,bigint)","sw_police.create_bp08_opening_roster_plan(text,uuid,text,text,integer,text,text)","sw_police.record_unit_resource_readiness(text,text,text,text,text,bigint,text,text)","sw_police.create_authorised_unit_deployment(text,text,integer,uuid[],text,integer,text,text,text,text,bigint)","sw_police.transition_unit_deployment(uuid,text,text,text,text,text,text,text,bigint)","sw_police.assign_unit_deployment_vehicle(uuid,text,text,text,text,text,text,text,bigint)","sw_police.release_deployment_vehicles_on_terminal_event()","sw_police.reject_deployment_resource_event_mutation()"]
         missing += [f for f in funcs if not conn.execute("SELECT to_regprocedure(%s) IS NOT NULL",(f,)).fetchone()[0]]
@@ -113,9 +113,13 @@ def verify(conn,items):
           has_table_privilege('sw_game_command','sw_police.unit_deployment_resource','SELECT'),
           has_table_privilege('sw_game_command','sw_police.unit_deployment_resource','INSERT'),
           has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','SELECT'),
-          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','INSERT')
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','INSERT'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource','UPDATE'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource','DELETE'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','UPDATE'),
+          has_table_privilege('sw_game_command','sw_police.unit_deployment_resource_event','DELETE')
         """).fetchone()
-        if incident_dispatch_acl!=(True,False,True,False,True,False,True,False,True,False):
+        if incident_dispatch_acl!=(True,False,True,False,True,False,True,False,True,False,False,False,False,False):
             raise RuntimeError(f"BP08 incident-dispatch ACL mismatch: {incident_dispatch_acl}")
         task_capability=conn.execute("SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='sw_police' AND table_name='unit_deployment' AND column_name='task_capability_code')").fetchone()[0]
         if not task_capability: raise RuntimeError("BP08 unit deployment task capability column is missing")
@@ -218,6 +222,25 @@ def verify(conn,items):
           WHERE n.nspname='sw_police' AND c.relname='unit_deployment_resource'
         """).fetchone()[0]
         if dispatch_resource_owner!=OWNER: raise RuntimeError(f"BP08 deployment-resource owner mismatch: {dispatch_resource_owner}")
+        dispatch_event_owner=conn.execute("""
+          SELECT pg_get_userbyid(c.relowner) FROM pg_class c
+          JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE n.nspname='sw_police' AND c.relname='unit_deployment_resource_event'
+        """).fetchone()[0]
+        if dispatch_event_owner!=OWNER: raise RuntimeError(f"BP08 deployment-resource-event owner mismatch: {dispatch_event_owner}")
+        readiness_view_owner=conn.execute("""
+          SELECT pg_get_userbyid(c.relowner) FROM pg_class c
+          JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE n.nspname='sw_police' AND c.relname='unit_readiness'
+        """).fetchone()[0]
+        if readiness_view_owner!=OWNER: raise RuntimeError(f"BP08 unit-readiness view owner mismatch: {readiness_view_owner}")
+        for fn in ("create_authorised_unit_deployment","transition_unit_deployment","assign_unit_deployment_vehicle"):
+            fn_owner=conn.execute("""
+              SELECT pg_get_userbyid(p.proowner) FROM pg_proc p
+              JOIN pg_namespace n ON n.oid=p.pronamespace
+              WHERE n.nspname='sw_police' AND p.proname=%s
+            """,(fn,)).fetchone()[0]
+            if fn_owner!=OWNER: raise RuntimeError(f"BP08 {fn} owner mismatch: {fn_owner}")
     print(f"BP08 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def main():
