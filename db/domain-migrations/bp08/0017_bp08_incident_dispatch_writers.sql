@@ -505,11 +505,9 @@ BEGIN
       JOIN pg_catalog.pg_namespace n ON n.oid=c.relnamespace
       WHERE n.nspname='sw_incident' AND c.relname='incident'
     )
-    OR NOT EXISTS (
-      SELECT 1 FROM pg_catalog.pg_proc p
-      JOIN pg_catalog.pg_namespace n ON n.oid=p.pronamespace
-      WHERE n.nspname='sw_incident' AND p.proname='record_operational_timeline_event'
-    )
+    OR to_regprocedure(
+      'sw_incident.record_operational_timeline_event(integer,text,text,text,text,text,text,text,text,text,text)'
+    ) IS NULL
   ) THEN
     RAISE EXCEPTION 'BP12 incident owner is not installed; dispatch transition is unavailable';
   END IF;
