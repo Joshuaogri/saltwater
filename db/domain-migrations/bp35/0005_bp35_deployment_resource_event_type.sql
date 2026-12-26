@@ -1,6 +1,5 @@
 BEGIN;
 -- BP35-owned event catalogue entry required by BP08 deployment resource reservations.
-BEGIN;
 SET LOCAL ROLE sw_core_owner;
 INSERT INTO sw_core.event_type(event_code,description)
 VALUES (
