@@ -2,6 +2,7 @@ import unittest
 from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
+from uuid import UUID
 
 from runtime.bp16_npc_assignment_service import BP16NPCAssignmentError, PostgresBP16NPCAssignmentService
 from runtime.bp16_npc_investigation_supervisor import BP16NPCInvestigationSupervisor
@@ -170,7 +171,7 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         replay = self.service.assign("INV-READY", "TASK-ASSET-REPLAY", **args)
         self.assertTrue(replay["replayed"])
         self.assertEqual(replay["record_version"], 8)
-        self.port.transaction.assert_not_called()
+        self.port.transaction.assert_called_once()
         self.port.save_in_transaction.assert_not_called()
 
     def test_asset_dependent_assignment_fails_closed_without_exact_reservation_coverage(self):
@@ -263,6 +264,38 @@ class BP16NPCAssignmentServiceTests(unittest.TestCase):
         self.assertEqual(result["status"], "ASSIGNED")
         self.assertEqual(result["world_tick"], 5)
         self.assertEqual(len(assignment.calls), 1)
+
+    def test_supervisor_passes_explicit_asset_reservations_to_assignment_service(self):
+        class Assignment:
+            def __init__(self): self.calls = []
+            def assign(self, *args, **kwargs):
+                self.calls.append((args, kwargs))
+                return {"investigation_id": args[0], "task_id": args[1], "record_version": 4}
+        assignment = Assignment()
+        reservations = ({
+            "asset_ref": "ASSET-CAMERA-01",
+            "reservation_id": "RES-CAMERA-01",
+            "reserved_for_ref": "00000000-0000-4000-8000-000000000101",
+            "expires_tick": 20,
+            "authority_ref": "AUTH-CAMERA",
+            "bp09_decision_id": "BP30:DECISION:CAMERA",
+            "reason": "Reserve scene camera for task",
+            "source_ref": "BP16:RES-CAMERA-01",
+            "idempotency_key": "reserve-camera-001",
+        },)
+        proposal = {
+            "investigation_id": "INV-READY", "task_id": "TASK-READY",
+            "npc_ref": "npc-director:one",
+            "personnel_id": "00000000-0000-4000-8000-000000000101",
+            "actor_ref": "player", "authority_ref": "AUTH",
+            "reason": "Director assignment", "event_id": "EV-SUP-ASSET",
+            "idempotency_key": "bp16-supervisor-asset-001",
+            "simulation_paused": False, "asset_reservations": reservations,
+        }
+        supervisor = BP16NPCInvestigationSupervisor(assignment, lambda tick: proposal)
+        result = supervisor.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "ASSIGNED")
+        self.assertEqual(assignment.calls[0][1]["asset_reservations"], reservations)
 
     def test_supervisor_routes_start_and_result_proposals_to_durable_task_service(self):
         class Assignment:
