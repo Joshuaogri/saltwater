@@ -72,6 +72,7 @@ AS $fn$
 DECLARE
     v_tick bigint;
     v_source_tick bigint;
+    v_source_ref text;
     v_life_status smallint;
     v_event_type smallint;
     v_event bigint;
@@ -83,10 +84,12 @@ BEGIN
     IF p_person_id IS NULL OR p_person_id <= 0
        OR p_knowledge_kind IS NULL OR p_knowledge_kind NOT IN ('observed','received','inferred')
        OR p_information_ref IS NULL OR length(btrim(p_information_ref)) NOT BETWEEN 1 AND 240
+       OR p_information_ref ~* '^(bp14:|hidden_truth|hidden-truth)'
        OR p_source_event_id IS NULL
        OR p_acquired_tick IS NULL OR p_acquired_tick < 0
        OR p_confidence IS NULL OR p_confidence NOT BETWEEN 0 AND 1
        OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
+       OR p_source_ref ~* '^(bp14:|hidden_truth|hidden-truth)'
        OR p_actor_ref IS NULL OR p_actor_ref !~ '^npc-director:[0-9a-fA-F-]{36}$'
        OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
         RAISE EXCEPTION 'canonical person, knowledge, source, acquisition time, confidence and provenance are required';
@@ -114,9 +117,12 @@ BEGIN
     END IF;
 
     SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton = 1;
-    SELECT world_tick INTO v_source_tick
+    SELECT world_tick, source_ref INTO v_source_tick, v_source_ref
     FROM sw_core.simulation_event WHERE event_id = p_source_event_id;
     IF NOT FOUND THEN RAISE EXCEPTION 'knowledge source event does not exist'; END IF;
+    IF v_source_ref ~* '^(bp14:|hidden_truth|hidden-truth)' THEN
+        RAISE EXCEPTION 'hidden-truth source events cannot enter person knowledge';
+    END IF;
     IF v_source_tick > p_acquired_tick THEN
         RAISE EXCEPTION 'knowledge cannot be acquired before its source event';
     END IF;

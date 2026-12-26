@@ -106,6 +106,12 @@ jobs:
 
           SET ROLE sw_people_owner;
           CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+          CREATE TABLE sw_people.population_state(
+            person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
+            life_status smallint NOT NULL
+          );
+          INSERT INTO sw_people.person(person_id) VALUES (1),(2);
+          INSERT INTO sw_people.population_state(person_id,life_status) VALUES (1,1),(2,1);
           RESET ROLE;
           SQL
       - name: Provision the disposable BP11 communications owner required by BP03 person-reference grants
@@ -116,5 +122,7 @@ jobs:
           python scripts/migrate_bp03.py --apply --expected-database saltwater_bp03_test --approval-reference github-actions:bp03-person-detail-disposable
       - name: Verify promotion, replay, source provenance and no-downgrade controls
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp03_person_detail_promotion_acceptance.sql
+      - name: Verify BP03 person knowledge provenance, chronology, replay and hidden-truth boundary
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp03_person_knowledge_acceptance.sql
       - name: Verify BP03 migration checksums read-only
         run: python scripts/migrate_bp03.py --expected-database saltwater_bp03_test
