@@ -149,9 +149,9 @@ jobs:
                   assert c.execute("SELECT has_function_privilege('sw_game_readonly',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
                   assert c.execute("SELECT has_function_privilege('sw_game_command',%s,'EXECUTE')",(fn_refs,)).fetchone()[0]
                   assert c.execute("SELECT has_function_privilege('sw_game_readonly',%s,'EXECUTE')",(fn_refs,)).fetchone()[0] is False
-                  assert c.execute("SELECT has_function_privilege('public',%s,'EXECUTE')",(fn_refs,)).fetchone()[0] is False
+                  assert c.execute("SELECT NOT EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=%s::regprocedure AND a.grantee=0 AND a.privilege_type='EXECUTE')",(fn_refs,)).fetchone()[0]
                   assert c.execute("SELECT prosecdef AND pg_get_userbyid(proowner)='sw_governance_owner' FROM pg_proc WHERE oid=%s::regprocedure",(fn_refs,)).fetchone()[0]
-                  assert c.execute("SELECT has_function_privilege('public',%s,'EXECUTE')",(fn,)).fetchone()[0] is False
+                  assert c.execute("SELECT NOT EXISTS (SELECT 1 FROM pg_proc p CROSS JOIN LATERAL aclexplode(COALESCE(p.proacl,acldefault('f',p.proowner))) a WHERE p.oid=%s::regprocedure AND a.grantee=0 AND a.privilege_type='EXECUTE')",(fn,)).fetchone()[0]
                   try:
                     with c.transaction():
                       c.execute("UPDATE sw_governance.governance_decision SET rationale='tampered' WHERE decision_id='DEC-BP30-TEST'")
