@@ -1092,6 +1092,11 @@ def create_postgres_player_application(
             )
         )
         event_engine.register(
+            bp12_incident_created_handler_spec(
+                PostgresIncidentCreatedReader(connect), bp13_classification
+            )
+        )
+        event_engine.register(
             bp15_case_owner_assigned_handler_spec(PostgresCaseOwnerAssignedReader(connect))
         )
         event_engine.register(
@@ -1107,11 +1112,6 @@ def create_postgres_player_application(
         )
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
-        event_engine.register(
-            bp12_incident_created_handler_spec(
-                PostgresIncidentCreatedReader(connect), bp13_classification
-            )
-        )
     if civilian_employment_read_connect is not None:
         def authorize_bp33_civilian_employment(action: str, resource: str, purpose: str) -> bool:
             director = simulation_director_holder["director"]
