@@ -60,6 +60,7 @@ class BP12IncidentCreatedHandlerTests(unittest.TestCase):
         self.assertEqual(record["category_code"], "THEFT")
         self.assertEqual(record["created_tick"], 3)
         self.assertIn("category_code, created_tick", cursor.execute.call_args.args[0])
+        self.assertIn("sw_crime.bp13_incident_classification_source", cursor.execute.call_args.args[0])
         connection.close.assert_called_once()
 
     def test_handler_reconciles_canonical_incident_and_causation(self):
