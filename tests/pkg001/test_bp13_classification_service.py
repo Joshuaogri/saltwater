@@ -24,10 +24,11 @@ class BP13ClassificationServiceTests(unittest.TestCase):
         service = PostgresBP13ClassificationService(lambda: connection)
         result = service.record_player_incident(
             decision_ref="D-1", incident_id=7, category_code="THEFT",
-            reason="Reported property removal", effective_tick=3,
+            family_code="THEFT-F01", reason="Reported property removal", effective_tick=3,
         )
         self.assertEqual(result["actor_ref"], "player")
         self.assertEqual(result["classification_kind"], "crime")
+        self.assertEqual(result["family_code"], "THEFT-F01")
         self.assertIn("sw_crime.record_classification", cursor.execute.call_args.args[0])
         self.assertTrue(connection.commit.called)
 
@@ -77,6 +78,11 @@ class BP13ClassificationServiceTests(unittest.TestCase):
             service.record_player_incident(
                 decision_ref="D-5", incident_id=7, category_code="NOT_REAL",
                 reason="reason", effective_tick=1,
+            )
+        with self.assertRaises(ValueError):
+            service.record_player_incident(
+                decision_ref="D-6", incident_id=7, category_code="THEFT",
+                family_code="FRAUD-F01", reason="reason", effective_tick=1,
             )
         connect.assert_not_called()
 
