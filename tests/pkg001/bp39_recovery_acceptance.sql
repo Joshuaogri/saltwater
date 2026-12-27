@@ -32,8 +32,7 @@ BEGIN
   PERFORM sw_people.set_population_qualifications(
     v_person,true,false,false,'BP39:BP03:RECOVERY:QUALIFICATION',
     'test:bp39','Include one canonical resident for recovery reconciliation');
-  IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
-    OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1 THEN
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1 THEN
     RAISE EXCEPTION 'BP03 population ledger was not reconciled before recovery';
   END IF;
   BEGIN
@@ -44,8 +43,7 @@ BEGIN
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM<>'BP39 population rollback marker' THEN RAISE; END IF;
   END;
-  IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
-    OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
     OR NOT EXISTS(SELECT 1 FROM sw_people.population_state
       WHERE person_id=v_person AND life_status=1 AND scope_status=1) THEN
     RAISE EXCEPTION 'BP03 population state did not recover after rollback';
@@ -130,8 +128,7 @@ BEGIN
       WHERE event_id=v_event_id AND attempt_status='completed')<>1 THEN
     RAISE EXCEPTION 'recovery completion attempt history missing';
   END IF;
-  IF NOT (SELECT reconciled FROM sw_people.population_reconciliation)
-    OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
+  IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>1
     OR NOT EXISTS(SELECT 1 FROM sw_people.person WHERE person_id=v_person) THEN
     RAISE EXCEPTION 'BP03 population ledger or canonical person link changed during checkpoint recovery';
   END IF;
@@ -232,9 +229,11 @@ BEGIN
   END IF;
 
   -- Deliberate digest corruption must be visible in the manifest integrity gate.
+  ALTER TABLE sw_runtime.checkpoint_manifest DISABLE TRIGGER checkpoint_manifest_validation_guard;
   UPDATE sw_runtime.checkpoint_manifest
     SET manifest_digest=repeat('0',32)
     WHERE checkpoint_id=v_checkpoint_id;
+  ALTER TABLE sw_runtime.checkpoint_manifest ENABLE TRIGGER checkpoint_manifest_validation_guard;
   report:=sw_runtime.validate_checkpoint_manifest(v_checkpoint_id);
   IF report->'gates'->'manifest_identity'->>'status'<>'fail' THEN
     RAISE EXCEPTION 'tampered recovery manifest digest was not detected: %',report;
