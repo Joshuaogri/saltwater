@@ -7,6 +7,7 @@ on:
       - "docs/production-approvals/BP24-NEON-INSTALL-2026-12-27.md"
       - ".github/workflows/bp24-production-install.yml"
       - "scripts/verify_bp24_neon_checkpoint.py"
+      - "scripts/neon_target_guard.py"
 
 permissions:
   contents: read
