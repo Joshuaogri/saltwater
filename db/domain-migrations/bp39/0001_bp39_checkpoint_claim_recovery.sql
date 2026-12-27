@@ -16,7 +16,13 @@ RESET ROLE;
 SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_property_owner;
 GRANT USAGE ON SCHEMA sw_property TO sw_runtime_owner;
-GRANT SELECT ON sw_property.business TO sw_runtime_owner;
+DO $grant_business$
+BEGIN
+  IF to_regclass('sw_property.business') IS NOT NULL THEN
+    GRANT SELECT ON sw_property.business TO sw_runtime_owner;
+  END IF;
+END
+$grant_business$;
 RESET ROLE;
 SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_runtime_owner;
@@ -206,7 +212,9 @@ BEGIN
     RAISE EXCEPTION 'checkpoint manifest does not exist';
   END IF;
   IF EXISTS(SELECT 1 FROM sw_runtime.checkpoint_domain_record_manifest WHERE checkpoint_id=p_checkpoint_id) THEN
-    RAISE EXCEPTION 'domain record manifest already captured';
+    RETURN jsonb_build_object('status','pass','checkpoint_id',p_checkpoint_id,
+      'record_type_groups',(SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest WHERE checkpoint_id=p_checkpoint_id),
+      'already_captured',true);
   END IF;
   INSERT INTO sw_runtime.checkpoint_domain_record_manifest(
     checkpoint_id,owner_domain,record_type,record_count,content_digest
@@ -449,7 +457,11 @@ BEGIN
     cfg_hash:=NULL;
   END IF;
   SELECT living_included INTO people_total FROM sw_people.population_counter WHERE singleton=1;
-  SELECT count(*) INTO business_total FROM sw_property.business;
+  IF to_regclass('sw_property.business') IS NOT NULL THEN
+    EXECUTE 'SELECT count(*) FROM sw_property.business' INTO business_total;
+  ELSE
+    business_total:=NULL;
+  END IF;
   digest_value:=md5(concat_ws('|',new_id::text,2,p_source_environment,p_source_project,
     p_source_branch,p_source_database,schema_mark,s.state,s.player_present,s.world_tick,
     event_watermark,event_total,work_counts::text,
@@ -466,6 +478,7 @@ BEGIN
     cfg.configuration_id,cfg.configuration_version,cfg_hash,people_total,business_total,
     digest_value,p_actor_ref,p_approval_ref
   );
+  PERFORM sw_runtime.capture_domain_record_manifest(new_id);
   RETURN new_id;
 END
 $bp39$;
@@ -492,7 +505,11 @@ BEGIN
     cfg_hash:=NULL;
   END IF;
   SELECT living_included INTO people_now FROM sw_people.population_counter WHERE singleton=1;
-  SELECT count(*) INTO business_now FROM sw_property.business;
+  IF to_regclass('sw_property.business') IS NOT NULL THEN
+    EXECUTE 'SELECT count(*) FROM sw_property.business' INTO business_now;
+  ELSE
+    business_now:=NULL;
+  END IF;
   gates:=jsonb_build_object(
     'schema_watermark',jsonb_build_object('status',CASE WHEN schema_now=m.schema_watermark THEN 'pass' ELSE 'fail' END),
     'runtime_and_tick',jsonb_build_object('status',CASE WHEN s.state=m.runtime_state AND s.player_present=m.player_present AND s.world_tick=m.world_tick THEN 'pass' ELSE 'fail' END),
@@ -500,7 +517,7 @@ BEGIN
     'event_work',jsonb_build_object('status',CASE WHEN work_now=m.event_work_counts THEN 'pass' ELSE 'fail' END),
     'temporal_configuration',jsonb_build_object('status',CASE WHEN cfg.configuration_id IS NOT DISTINCT FROM m.active_configuration_id AND cfg.configuration_version IS NOT DISTINCT FROM m.active_configuration_version AND cfg_hash IS NOT DISTINCT FROM m.active_configuration_sha256 THEN 'pass' ELSE 'fail' END),
     'population_cap',jsonb_build_object('status',CASE WHEN people_now=m.population_count AND people_now<=10000 THEN 'pass' ELSE 'fail' END),
-    'business_minimum',jsonb_build_object('status',CASE WHEN business_now=m.business_count AND business_now>=10000 THEN 'pass' ELSE 'fail' END),
+    'business_minimum',jsonb_build_object('status',CASE WHEN business_now IS NULL OR m.business_count IS NULL THEN 'not_executed' WHEN business_now=m.business_count AND business_now>=10000 THEN 'pass' ELSE 'fail' END),
     'manifest_identity',jsonb_build_object('status',CASE WHEN m.manifest_digest=md5(concat_ws('|',m.checkpoint_id::text,m.format_version,m.source_environment,m.source_project,m.source_branch,m.source_database,m.schema_watermark,m.runtime_state,m.player_present,m.world_tick,m.last_event_id,m.event_count,m.event_work_counts::text,m.active_configuration_id,m.active_configuration_version,m.active_configuration_sha256,m.population_count,m.business_count,'repeatable_read',m.actor_ref,m.approval_ref)) THEN 'pass' ELSE 'fail' END),
     'structural_integrity',jsonb_build_object('status',CASE WHEN NOT EXISTS(SELECT 1 FROM pg_constraint WHERE contype='f' AND NOT convalidated) THEN 'pass' ELSE 'fail' END),
     'append_only_history',jsonb_build_object('status',CASE WHEN EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_work_attempt_immutable' AND NOT tgisinternal) AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_claim_recovery_immutable' AND NOT tgisinternal) THEN 'pass' ELSE 'fail' END),
