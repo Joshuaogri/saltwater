@@ -35,6 +35,7 @@ class FakeCursor:
 class FakeConnection:
     def __init__(self, host, database, ssl=True):
         self.info = type("Info", (), {"host": host})()
+        self.pgconn = type("PGconn", (), {"ssl_in_use": ssl})()
         self.database, self.ssl = database, ssl
     def __enter__(self):
         return self
