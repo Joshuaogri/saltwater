@@ -17,5 +17,6 @@
   "preflight_run_id": 52136075680,
   "bp21_acceptance_run_id": 52136060911,
   "bp38_disposable_verification_run_id": 52136061028,
-  "preflight_observed_at_utc": "2026-12-27T16:16:02Z"
+  "preflight_observed_at_utc": "2026-12-27T16:16:02Z",
+  "install_attempt": 2
 }
