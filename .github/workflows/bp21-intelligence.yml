@@ -14,6 +14,9 @@ on:
       - "runtime/application.py"
       - "tests/pkg001/test_bp21_intelligence*.py"
       - "tests/pkg001/test_bp22_*.py"
+      - "db/domain-migrations/bp39/**"
+      - "scripts/migrate_bp39.py"
+      - "tests/pkg001/bp39_recovery_acceptance.sql"
       - "tests/pkg001/test_bp38_postgres_integration.py"
       - "tests/pkg001/test_player_interface.py"
       - "tests/pkg001/test_player_commands.py"
@@ -540,3 +543,19 @@ jobs:
             tests.pkg001.test_bp22_player_interface
       - name: BP22 real PostgreSQL save, restore and correction acceptance
         run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
+      - name: Install BP39 checkpoint and recovery owner migration in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp39.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP39_DISPOSABLE_CI
+      - name: Run BP39 real PostgreSQL checkpoint and abandoned-claim recovery acceptance
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          sql = Path("tests/pkg001/bp39_recovery_acceptance.sql").read_text(encoding="utf-8")
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute(sql, prepare=False)
+          print("BP39 PostgreSQL checkpoint, temporal consistency, owner claim reconciliation, quarantine, integrity and access acceptance passed.")
+          PY
