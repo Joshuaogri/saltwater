@@ -4,7 +4,7 @@
 **Blueprint:** BP-19 of the fixed 44-blueprint structure  
 **Specification:** GAMEPLAY-SCOPE — simplified playable interview system  
 **Implementation:** COMPLETE — repository implementation committed to main  
-**Verification:** PASS — current BP19 focused workflow passed 92 BP42, interview and NPC knowledge tests, plus compile checks. See [BP19 NPC known-facts acceptance evidence](../../implementation/test-evidence/BP19-npc-known-facts-acceptance-0001.md).  
+**Verification:** PASS — current BP19/BP42 integration workflow passed 92 combined tests (41 BP19-specific and 51 BP42/Director), plus compile checks. See [BP19 NPC known-facts acceptance evidence](../../implementation/test-evidence/BP19-npc-known-facts-acceptance-0001.md).  
 **Persistence:** Interview records use the existing BP38 canonical record store. The BP03 per-person knowledge boundary is now installed in production Neon as BP03 migration 0005; BP19 does not own or duplicate that schema.
 
 ## 1. Purpose
@@ -91,7 +91,7 @@ BP-19 is complete when:
 - [x] Roles, notices, derivatives, translations and disputes are available through player commands.
 - [x] Interview records restore through the existing BP38 store in a new interface instance.
 - [x] NPC responses are source-checked and hidden BP14 truth is rejected.
-- [x] The current BP19 interview and NPC knowledge focused tests pass on `main` (92 tests).
+- [x] The current BP19/BP42 integration workflow passes on `main` (41 BP19-specific and 51 BP42/Director tests; 92 total).
 - [x] The existing NPC Director responder hook receives BP03-known, BP42-authorized BP20 observation content and returns a cited answer or source-free non-answer.
 - [x] Missing NPC identity/authorization dependencies fail closed; hidden BP14 truth and unrelated source records are not disclosed.
 - [x] BP19 uses the already-installed BP03 knowledge boundary and BP38 interview persistence; no BP19-specific production migration is needed.
