@@ -113,6 +113,15 @@ jobs:
           python scripts/migrate_bp42.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Install BP03 person and knowledge owner migrations in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp03.py --apply
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+      - name: Apply global migration 0012 against the complete disposable domain baseline
+        run: >-
+          python scripts/fresh_migrate.py --apply --disposable
+          --through-version 12 --approval-reference BP21_DISPOSABLE_CI
       - name: Apply BP21 record contracts to the disposable BP38 catalogue
         run: |
           python - <<'PY'
