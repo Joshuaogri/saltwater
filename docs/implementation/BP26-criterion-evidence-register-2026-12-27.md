@@ -3,7 +3,7 @@
 **Blueprint:** BP-26 — Custody and Detention  
 **Repository:** `Joshuaogri/saltwater`, branch `main`  
 **Formal denominator:** 12 criteria from the BP17–BP44 Streamlined Acceptance Catalogue.  
-**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. BP26 global migration 0018 and BP42 migration 0016 are installed and read-only verified in production Neon. Full formal acceptance is not claimed.
+**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. BP26 global migration 0018 and BP42 migrations 0016–0017 are installed and read-only verified in production Neon. Structured lifecycle controls are connected to the player command and BP38 store; full formal acceptance is not claimed.
 
 ## Reproducible evidence
 
@@ -20,21 +20,21 @@
 | Criterion | Current evidence | Assessment / remaining work |
 |---|---|---|
 | BP26-AT-01 — Custody episode | Stable custody ID links case, person and originating BP25 arrest; BP38 canonical record store and typed namespace are tested. | Partial. Add owner-backed BP03/BP25 existence and relationship checks at the domain boundary. |
-| BP26-AT-02 — Handover decision | Intake requires a completed BP25 arrest and records NPC custodian and event. | Partial. Offer, arrival, acceptance, rejection and redirection are not yet distinct; current compact intake records acceptance directly. |
-| BP26-AT-03 — Booking and identity | Facility, cell, person, case, arrest, receiving custodian, received tick and chronology persist. | Partial. Booking officers, identity confidence, discrepancies and correction of original belief are not yet represented. |
-| BP26-AT-04 — Detention authority | Release and transfer require explicit authority references. | Partial. Detention scope, conditions, start/expiry/review and decision-maker authority validation are incomplete. |
-| BP26-AT-05 — Custody clock and reviews | Events use monotonic simulation ticks. | Partial. BP37 custody clock, review deadlines, extensions and pause-aware enforcement are not implemented. |
-| BP26-AT-06 — Capacity and placement | Intake and transfer carry facility/cell references. | Partial. Capacity, staffing, accessibility, separation and unavailable-space checks are not implemented. |
-| BP26-AT-07 — Risk and safeguarding | Welfare checks record COMPLETED/DECLINED with actor, tick and note. | Partial. Structured risk, protective measures, review and escalation are incomplete. |
-| BP26-AT-08 — Healthcare and welfare | Welfare-check events are persisted without creating medical records. | Partial. Medical concerns, referrals, emergency response and outcomes are not implemented. |
-| BP26-AT-09 — Communication and access | Contact references and outcomes are stored without copying correspondence. | Partial. Visit, legal access, interpreter, support arrangements and restrictions need explicit lifecycle fields and validation. |
-| BP26-AT-10 — Property, incidents and movement | Facility/cell changes on acknowledged transfer; custody event history is append-only. | Partial. Personal property, incidents, complaints, injuries, force and detailed movements need owner-separated records and chronology. |
+| BP26-AT-02 — Handover decision | Intake requires a completed BP25 arrest and records NPC custodian and event. | Partial. Structured offer/arrival/final-decision snapshots now persist and enforce state progression; compact intake still accepts directly rather than requiring the staged handover lifecycle. |
+| BP26-AT-03 — Booking and identity | Facility, cell, person, case, arrest, receiving custodian, received tick and chronology persist. | Partial. Booking identity, confidence, discrepancy references and original-belief-preserving corrections now persist; BP03 source resolution and correction authority remain. |
+| BP26-AT-04 — Detention authority | Release and transfer require explicit authority references. | Partial. Detention scope, conditions, start/expiry and review snapshots now persist; decision-maker authority/source validation and automatic enforcement remain. |
+| BP26-AT-05 — Custody clock and reviews | Events use monotonic simulation ticks. | Partial. Custody-clock snapshots and pause-aware elapsed-time logic are persisted/tested; binding to BP37's canonical clock and pause source remains. |
+| BP26-AT-06 — Capacity and placement | Intake and transfer carry facility/cell references. | Partial. Placement snapshots validate capacity, staffing, accessibility, separation and unavailable state; live facility/cell occupancy and staffing data are not connected. |
+| BP26-AT-07 — Risk and safeguarding | Welfare checks record COMPLETED/DECLINED with actor, tick and note. | Partial. Structured safeguarding events, basis/action references and review deadlines now persist; scheduled review and escalation workflows remain. |
+| BP26-AT-08 — Healthcare and welfare | Welfare-check events are persisted without creating medical records. | Partial. Healthcare concerns, referrals, emergency-response flags and outcome references now persist; downstream service execution remains. |
+| BP26-AT-09 — Communication and access | Contact references and outcomes are stored without copying correspondence. | Partial. Visit/legal/interpreter/support arrangements and time-bounded authority references now persist; access execution and restriction lifecycle remain. |
+| BP26-AT-10 — Property, incidents and movement | Facility/cell changes on acknowledged transfer; custody event history is append-only. | Partial. Personal-property and movement snapshots now persist; BP23 exhibits remain reference-only and incident/complaint/injury/force owner interfaces remain. |
 | BP26-AT-11 — Release and transfer | Release requires authority; transfer completes only after receiving NPC acknowledgement; rejection returns to original facility/cell. | Partial. Bail, hospital, court-attendance and corrections transfer interfaces and their authority/conditions are incomplete. |
-| BP26-AT-12 — Handover, security and recovery | BP42 workflow and canonical-record grants validated in disposable PostgreSQL; BP38 restart restore passes. | Partial. Shift handover, production BP42 install, BP39 recovery proof and BP43 formal evidence remain. |
+| BP26-AT-12 — Handover, security and recovery | BP42 workflow and canonical-record grants validated in disposable PostgreSQL; BP38 restart restore passes. | Partial. BP42 migration 0017 is now installed and 59/59 disposable tests pass; shift handover, BP39 recovery proof and BP43 formal evidence remain. |
 
 ## Production installation boundary
 
-BP26 global migration 0018 and BP42 migration 0016 are installed in production Neon and verified by guarded workflow run [52184271775](https://github.com/Joshuaogri/saltwater/actions/runs/52184271775). Production currently has global migration 18, BP42 migration 16, one custody episode contract, one BP26 namespace, 8 canonical-record grants, 18 gameplay/domain grants and zero custody records. Production installation is complete; no custody records were seeded. Full formal acceptance remains partial as shown above.
+BP26 global migration 0018 and BP42 migration 0016 are installed in production Neon and verified by guarded workflow run [52184271775](https://github.com/Joshuaogri/saltwater/actions/runs/52184271775). Production currently has global migration 18, BP42 migration 17, one custody episode contract, one BP26 namespace, 8 canonical-record grants, 19 BP26 gameplay/domain grants and zero custody records. BP42 migration 0017 adds the one structured custody-control grant; database size remains 157,810,688 bytes. Production installation is complete; no custody records were seeded. Full formal acceptance remains partial as shown above.
 
 
 ## Code reconciliation — 2026-12-28
@@ -42,13 +42,13 @@ BP26 global migration 0018 and BP42 migration 0016 are installed in production N
 A follow-up source audit compared the formal criteria with the live command path, canonical store, BP25 interfaces and the additional control-model module.
 
 - The compact BP26 command path remains the implemented gameplay path: `runtime/player_interface.py` calls `bp26_custody_detention.py` and persists episodes through `bp26_custody_store.py`; production assembly injects that store from `runtime/application.py`.
-- `runtime/bp26_custody_controls.py` now contains standalone value objects and guards for handover states, booking identity, detention authority, placement, safeguarding, healthcare, access, property, movement, pause-aware elapsed time and BP03/BP25 owner-link validation. Its tests are included in the BP25/BP26 disposable workflow.
-- The latest relevant disposable workflow, [run 52184929070](https://github.com/Joshuaogri/saltwater/actions/runs/52184929070), completed successfully. This validates the included tests; it does **not** establish that the control objects are called by the player command path, saved/restored by BP38, or integrated with BP03/BP25/BP37 source records.
-- Source inspection confirms that the player interface does not import or invoke `bp26_custody_controls.py`; its controls are therefore not yet end-to-end runtime features. In particular, `validate_owner_links` is not invoked at intake, the multi-stage handover is not connected to custody intake, and the authority/placement/safeguarding/healthcare/access/property/movement records are not part of the canonical custody episode serialization.
+- `runtime/bp26_custody_controls.py` contains the BP26 value objects and validators; `runtime/player_interface.py` now invokes them through the `custody control` command and `runtime/bp26_custody_detention.py` appends validated snapshots to the existing custody episode.
+- The BP26 expansion workflow, [run 52186883246](https://github.com/Joshuaogri/saltwater/actions/runs/52186883246), passed 59/59 disposable tests, including live command progression and BP38 save/restore for structured control snapshots.
+- `validate_owner_links` remains a helper and is not yet invoked at intake. The staged handover snapshot path is integrated and persisted, but the compact intake command still accepts directly. The authority, placement, safeguarding, healthcare, access, property and movement snapshots are now part of the BP38 custody episode payload.
 - The custody clock helper accepts a pause boundary but is not yet bound to BP37's canonical clock/pause source. A helper-level pause test is not evidence of runtime pause enforcement.
-- BP42 production grants and BP38 episode persistence remain installed and verified as stated above. BP39 recovery and BP43 criterion-level evidence are still not demonstrated for the expanded lifecycle.
+- BP42 migrations 0016 and 0017 and BP38 episode persistence are installed and verified. BP39 recovery and BP43 criterion-level evidence are still not demonstrated for the expanded lifecycle.
 
-**Reconciliation decision:** retain the original compact gameplay implementation and the new control models; do not create a second custody engine or repeat the already-installed migrations. The formal criteria remain **12/12 partial** until the missing controls are connected to the existing command/domain/store path and tested end to end. The separate fast-feedback workflow also had a failure in its BP16 investigation job; its BP26 custody job passed, and this does not change the BP26 disposable result.
+**Reconciliation decision:** retain the original compact gameplay implementation and the new control models; do not create a second custody engine or repeat the already-installed migrations. The formal criteria remain **12/12 partial** because several owner integrations and operational lifecycles remain incomplete, despite the newly connected and tested control snapshots. The separate fast-feedback workflow also had a failure in its BP16 investigation job; its BP26 custody job passed, and this does not change the BP26 disposable result.
 
 
 ## Structured lifecycle-control expansion — 2026-12-28
