@@ -36,11 +36,11 @@ Production target: Neon project misty-breeze-20463094, branch br-still-cloud-bdv
 | Global BP23 contract 0015 | 2,357 | 40f231d2a098d486c87c8a23c4d61beb3487e746da784feca9f8badb9cb006cb | 214ca68e581c4be975ed743f52fac50dfa0b6c51c2e8581438ba5ecd9de2227b |
 | BP42 permissions 0013 | 6,759 | 3e4731f7c202bf8b51cfac8f4d601fa625bacf62e7afb4af1b1c37fc0ae3ae0e | 6529449bed2737a5578c1a461fb6ef48c60e141b4f657f50fd9706c272735855 |
 
-Preflight database size: **157,745,152 bytes (157.745 MB)**. Both plans reported PASS and no database writes. BP39 v1 is already installed. BP23-specific production checks confirmed: global v14, BP42 v12, BP39 v1; BP23 contract absent, BP42 migration 0013 absent, BP23 production checkpoint absent, and zero BP23 permission grants. This is the expected pending state; no BP23 production changes have been made.
+Preflight database size: **157,745,152 bytes (157.745 MB)**. Both plans reported PASS and no database writes. BP39 v1 is already installed. BP23-specific production checks confirmed: global v14, BP42 v12, BP39 v1; BP23 contract absent, BP42 migration 0013 absent, BP23 production checkpoint absent, and zero BP23 permission grants. The current permission catalogue has 98 active player allow grants and 16 gameplay grants. BP42 0013 will add 51 BP23-scoped grants, 8 shared BP38 canonical-record grants and 1 gameplay grant (60 rows total), for an expected post-install inventory of 158 active player allow grants and 17 gameplay grants. This is the expected pending state; no BP23 production changes have been made.
 
 ## Production completion gate
 
-After explicit production-write approval, apply global migration 0015 and BP42 migration 0013 using the exact plan hashes above, verify the ledgers and 51 BP23-scoped plus 8 BP38 canonical permission grants, capture a BP39 production checkpoint, and run:
+After explicit production-write approval, apply global migration 0015 and BP42 migration 0013 using the exact plan hashes above, verify the ledgers and 51 BP23-scoped plus 8 BP38 canonical-record plus 1 gameplay permission grants, capture a BP39 production checkpoint, and run:
 
 - scripts/verify_bp22_neon_checkpoint.py
 - scripts/verify_bp23_neon_checkpoint.py
