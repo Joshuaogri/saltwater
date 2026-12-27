@@ -137,7 +137,9 @@ def main():
                 plan_sha=hashlib.sha256(json.dumps(plan,sort_keys=True,separators=(",",":")).encode()).hexdigest()
                 db_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                 print(json.dumps({"status":"PREFLIGHT_PASS","target":target,
-                  "pending":[p.name for _,p,_ in pending],"artifact_bytes":sum(p.stat().st_size for _,p,_ in pending),
+                  "pending":[p.name for _,p,_ in pending],
+                  "migrations":[{"version":i,"name":p.name,"sha256":d,"bytes":p.stat().st_size} for i,p,d in pending],
+                  "artifact_bytes":sum(p.stat().st_size for _,p,_ in pending),
                   "database_bytes_before":db_bytes,"plan_sha256":plan_sha,
                   "approval_reference_required":"APPROVED:"+plan_sha,"no_database_writes":True},sort_keys=True))
             return
