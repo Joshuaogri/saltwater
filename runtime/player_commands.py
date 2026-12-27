@@ -557,7 +557,7 @@ def parse_player_command(
                 ParseErrorCode.INVALID_VALUE, "Unknown exhibit access action.",
                 supplied_token=supplied,
             ))
-        if action == "exception" and args[3] not in {"MISLABEL", "CONTAMINATION", "LOSS", "DAMAGE", "DUPLICATE", "DISPUTED_OWNERSHIP", "OTHER"}:
+        if action == "exception" and args[3] not in {"MISLABEL", "CONTAMINATION", "LOSS", "DAMAGE", "TAMPERING", "DUPLICATE", "DISPUTED_OWNERSHIP", "OTHER"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unknown evidence exception kind.",
                 supplied_token=supplied,
@@ -772,7 +772,7 @@ def parse_player_command(
             "reject": (4, 'evidence reject <exhibit-id> <transfer-id> "<reason>"'),
             "condition": (6, 'evidence condition <exhibit-id> <condition-id> <assessor-ref> "<description>" "<limitation>"'),
             "package": (5, 'evidence package <exhibit-id> <package-ref> <seal-ref> "<purpose>"'),
-            "forensic-submit": (5, 'evidence forensic-submit <exhibit-id> <submission-ref> <lab-ref> "<purpose>"'),
+            "forensic-submit": (6, 'evidence forensic-submit <exhibit-id> <submission-ref> <lab-ref> <authority-ref> "<purpose>"'),
             "forensic-return": (7, 'evidence forensic-return <exhibit-id> <lab-ref> <custodian-ref> <location-ref> <report-ref> "<reason>"'),
             "quarantine": (3, 'evidence quarantine <exhibit-id> "<reason>"'),
             "recovery": (8, 'evidence recovery <exhibit-id> <recovery-id> <location-ref> <method> <collector-ref> "<condition>" "<limitation>"'),
