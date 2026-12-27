@@ -1,0 +1,42 @@
+name: BP21 Intelligence focused acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/bp21_intelligence.py"
+      - "runtime/bp21_intelligence_store.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp21_intelligence*.py"
+      - ".github/workflows/bp21-intelligence.yml"
+  pull_request:
+    paths:
+      - "runtime/bp21_intelligence.py"
+      - "runtime/bp21_intelligence_store.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp21_intelligence*.py"
+      - ".github/workflows/bp21-intelligence.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bp21-intelligence:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements.txt
+      - name: BP21 domain, durable-store and player-interface tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp21_intelligence \
+            tests.pkg001.test_bp21_intelligence_store \
+            tests.pkg001.test_player_interface \
+            tests.pkg001.test_player_commands
