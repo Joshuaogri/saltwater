@@ -10,6 +10,7 @@ on:
       - "runtime/bp22_crime_scene_store.py"
       - "runtime/bp38_record_store.py"
       - "runtime/player_interface.py"
+      - "runtime/player_commands.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp21_intelligence*.py"
       - "tests/pkg001/test_bp22_*.py"
