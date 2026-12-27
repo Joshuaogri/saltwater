@@ -59,6 +59,7 @@ class BP21DurableStoreTests(unittest.TestCase):
 
     def test_missing_report_lookup_returns_none(self):
         self.assertIsNone(self.store.get_item("missing-report", actor_ref="player:test-player"))
+        self.assertEqual(self.store.list_items(actor_ref="player:test-player"), ())
 
     def test_replaying_identical_report_save_is_idempotent(self):
         actor = "player:test-player"
