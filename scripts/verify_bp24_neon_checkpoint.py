@@ -170,7 +170,7 @@ def main() -> int:
     if ledgers != (16, 14, 1, True, True):
         raise SystemExit(f"BP24 production migration ledgers/contracts are incomplete: {ledgers}")
     expected_permissions = (
-        50, 8, 1, 51, 8, 1, 217, 18, 0, 1,
+        50, 8, 1, 51, 8, 1, 218, 18, 0, 1,
         True, True, False, False, True, True, False, False, False, 0,
     )
     if permissions != expected_permissions:
