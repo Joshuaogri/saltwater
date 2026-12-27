@@ -128,7 +128,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("interview", "Create and manage text-first interview records", "BP-19 Interviews", CommandClass.DOMAIN_MUTATION, "list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete"),
     _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
     _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
-    _definition("scene", "Manage fictional crime-scene records", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|note|recovery"),
+    _definition("scene", "Manage fictional crime-scene records, boundaries, hazards, searches and handovers", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail"),
     _definition("evidence", "Register fictional exhibits and track custody", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine"),
     _definition("forensics", "Manage fictional forensic examinations and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|report|addendum"),
     _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|search"),
@@ -173,7 +173,7 @@ def render_command_help() -> str:
                   " [list|create|show|start|pause|resume|turn|npc-turn|role|notice|derivative|translation|dispute|complete]" if item.token == "interview" else
                   " [list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage]" if item.token == "surveillance" else
                   " [list|receive|show|evaluate|link|supersede|withdraw|product|disseminate]" if item.token == "intelligence" else
-                  " [list|create|show|state|access|area|area-status|note|recovery]" if item.token == "scene" else
+                  " [list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail]" if item.token == "scene" else
                   " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine]" if item.token == "evidence" else
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
