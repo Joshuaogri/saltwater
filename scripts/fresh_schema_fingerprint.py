@@ -26,55 +26,81 @@ class FingerprintError(RuntimeError):
 # removed from the v11 projection only after their exact inventory/ACLs pass.
 PRE_0012_DOMAIN_SCHEMAS = {
     "sw_auth": ("sw_auth_owner", {"sw_auth_owner=UC/sw_auth_owner", "sw_game_readonly=U/sw_auth_owner", "sw_game_command=U/sw_auth_owner", "sw_police_career_owner=U/sw_auth_owner", "sw_police_owner=U/sw_auth_owner"}),
+    "sw_comms": ("sw_comms_owner", {"sw_comms_owner=UC/sw_comms_owner", "sw_game_command=U/sw_comms_owner", "sw_police_owner=U/sw_comms_owner"}),
+    "sw_crime": ("sw_crime_owner", {"sw_crime_owner=UC/sw_crime_owner", "sw_game_command=U/sw_crime_owner", "sw_game_readonly=U/sw_crime_owner", "sw_incident_owner=U/sw_crime_owner", "sw_occurrence_owner=U/sw_crime_owner"}),
     "sw_governance": ("sw_governance_owner", {"sw_governance_owner=UC/sw_governance_owner", "sw_game_command=U/sw_governance_owner", "sw_runtime_owner=U/sw_governance_owner", "sw_police_career_owner=U/sw_governance_owner", "sw_training_owner=U/sw_governance_owner"}),
-    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner", "sw_training_owner=U/sw_police_owner"}),
     "sw_hr": ("sw_hr_owner", {"sw_hr_owner=UC/sw_hr_owner", "sw_game_command=U/sw_hr_owner", "sw_game_readonly=U/sw_hr_owner", "sw_police_owner=U/sw_hr_owner"}),
+    "sw_incident": ("sw_incident_owner", {"sw_incident_owner=UC/sw_incident_owner", "sw_game_command=U/sw_incident_owner", "sw_game_readonly=U/sw_incident_owner", "sw_comms_owner=U/sw_incident_owner", "sw_police_owner=U/sw_incident_owner", "sw_crime_owner=U/sw_incident_owner", "sw_occurrence_owner=U/sw_incident_owner"}),
+    "sw_police": ("sw_police_owner", {"sw_police_owner=UC/sw_police_owner", "sw_police_personnel_owner=UC/sw_police_owner", "sw_game_command=U/sw_police_owner", "sw_police_career_owner=UC/sw_police_owner", "sw_runtime_owner=U/sw_police_owner", "sw_training_owner=U/sw_police_owner"}),
+    "sw_professional_standards": ("sw_professional_standards_owner", {"sw_professional_standards_owner=UC/sw_professional_standards_owner", "sw_game_command=U/sw_professional_standards_owner", "sw_game_readonly=U/sw_professional_standards_owner", "sw_police_career_owner=U/sw_professional_standards_owner"}),
     "sw_property": ("sw_property_owner", {"sw_property_owner=UC/sw_property_owner", "sw_game_readonly=U/sw_property_owner", "sw_game_command=U/sw_property_owner", "sw_schema_verifier=U/sw_property_owner", "sw_names_owner=U/sw_property_owner"}),
     "sw_training": ("sw_training_owner", {"sw_training_owner=UC/sw_training_owner", "sw_game_command=U/sw_training_owner", "sw_game_readonly=U/sw_training_owner", "sw_police_personnel_owner=U/sw_training_owner"}),
 }
-# BP42's HR consumer grant was added after global migration 0012. It is
-# checked exactly, then removed only from the v11/v12 global projection.
+# Exact, reviewed consumer grants added by domain-owned blueprints after global v12.
 PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS = {
-    "sw_auth": {"sw_hr_owner=U/sw_auth_owner", "sw_police_personnel_owner=U/sw_auth_owner"},
-    "sw_governance": {"sw_police_personnel_owner=U/sw_governance_owner"},
-    "sw_property": {"sw_hr_owner=U/sw_property_owner"},
-    "sw_police": {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner"},
+    "sw_auth": {"sw_hr_owner=U/sw_auth_owner", "sw_police_personnel_owner=U/sw_auth_owner", "saltwater_player_api=U/sw_auth_owner", "sw_occurrence_owner=U/sw_auth_owner"},
+    "sw_governance": {"sw_police_personnel_owner=U/sw_governance_owner", "sw_police_owner=U/sw_governance_owner"},
+    "sw_property": {"sw_hr_owner=U/sw_property_owner", "sw_comms_owner=U/sw_property_owner", "sw_police_owner=U/sw_property_owner"},
+    "sw_police": {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
+    "sw_core": {"sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner"},
+    "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner"},
+    "sw_people": {"sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
+    "sw_runtime": {"sw_comms_owner=U/sw_runtime_owner", "sw_incident_owner=U/sw_runtime_owner", "sw_occurrence_owner=U/sw_runtime_owner", "sw_professional_standards_owner=U/sw_runtime_owner"},
 }
 PRE_0012_DOMAIN_ROLES = frozenset({
-    "sw_auth_owner", "sw_governance_owner", "sw_hr_owner",
-    "sw_police_career_owner", "sw_police_owner", "sw_police_personnel_owner",
+    "sw_auth_owner", "sw_comms_owner", "sw_crime_owner", "sw_governance_owner",
+    "sw_hr_owner", "sw_incident_owner", "sw_occurrence_owner",
+    "sw_police_career_owner", "sw_police_investigation_owner", "sw_police_owner",
+    "sw_police_personnel_owner", "sw_professional_standards_owner",
     "sw_property_owner", "sw_training_owner",
 })
 PRE_0012_EXTRA_MEMBERSHIPS = [{
     "granted_role": "sw_property_owner", "member": "sw_migration_executor",
     "admin_option": False, "inherit_option": False, "set_option": True,
 }]
+
 PRE_0012_ACL_REMOVALS = {
     "database": {
-        "neondb": {"sw_property_owner=C/neondb_owner"},
+        "neondb": {"sw_property_owner=C/neondb_owner", "saltwater_player_api=c/neondb_owner"},
     },
     "schemas": {
-        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner"},
-        "sw_geo": {"sw_police_owner=U/sw_geo_owner"},
-        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner"},
-        "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner"},
+        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner"},
+        "sw_geo": {"sw_police_owner=U/sw_geo_owner", "sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner"},
+        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
+        "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner", "sw_comms_owner=U/sw_runtime_owner", "sw_incident_owner=U/sw_runtime_owner", "sw_occurrence_owner=U/sw_runtime_owner", "sw_professional_standards_owner=U/sw_runtime_owner"},
     },
     "relations": {
-        ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner", "sw_hr_owner=rx/sw_people_owner"},
+        ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner", "sw_hr_owner=rx/sw_people_owner", "sw_comms_owner=rx/sw_people_owner", "sw_incident_owner=rx/sw_people_owner", "sw_occurrence_owner=r/sw_people_owner", "sw_professional_standards_owner=rx/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
-        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner", "sw_training_owner=r/sw_runtime_owner", "sw_hr_owner=r/sw_runtime_owner", "sw_police_career_owner=r/sw_runtime_owner"},
+        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner", "sw_training_owner=r/sw_runtime_owner", "sw_hr_owner=r/sw_runtime_owner", "sw_police_career_owner=r/sw_runtime_owner", "sw_comms_owner=r/sw_runtime_owner", "sw_incident_owner=r/sw_runtime_owner", "sw_occurrence_owner=r/sw_runtime_owner", "sw_professional_standards_owner=r/sw_runtime_owner"},
         ("sw_runtime", "temporal_configuration"): {"sw_police_owner=x/sw_runtime_owner"},
-        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_career_owner=rU/sw_core_owner"},
-        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner", "sw_hr_owner=ar/sw_core_owner", "sw_police_career_owner=r/sw_core_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_career_owner=rU/sw_core_owner", "sw_incident_owner=rU/sw_core_owner"},
+        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner", "sw_hr_owner=ar/sw_core_owner", "sw_police_career_owner=r/sw_core_owner", "sw_incident_owner=ar/sw_core_owner", "sw_professional_standards_owner=ar/sw_core_owner"},
         ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
-        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner", "sw_hr_owner=arx/sw_core_owner", "sw_police_career_owner=arx/sw_core_owner"},
+        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner", "sw_hr_owner=arx/sw_core_owner", "sw_police_career_owner=arx/sw_core_owner", "sw_incident_owner=arx/sw_core_owner", "sw_professional_standards_owner=a/sw_core_owner"},
+        ("sw_geo", "bp02_access_point"): {"sw_police_owner=rx/sw_geo_owner"},
+        ("sw_geo", "bp02_address"): {"sw_police_owner=r/sw_geo_owner"},
+        ("sw_geo", "bp02_node"): {"sw_police_owner=rx/sw_geo_owner"},
+        ("sw_geo", "bp02_release"): {"sw_police_owner=rx/sw_geo_owner"},
+        ("sw_geo", "bp02_segment"): {"sw_police_owner=rx/sw_geo_owner"},
+        ("sw_geo", "entity"): {"sw_incident_owner=rx/sw_geo_owner", "sw_occurrence_owner=r/sw_geo_owner"},
+        ("sw_geo", "version"): {"sw_occurrence_owner=r/sw_geo_owner"},
     },
     "columns": {
-        ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner", "sw_hr_owner=w/sw_runtime_owner", "sw_police_career_owner=w/sw_runtime_owner", "sw_training_owner=w/sw_runtime_owner"},
-        ("sw_runtime", "state", "last_event_id"): {"sw_police_owner=w/sw_runtime_owner", "sw_hr_owner=w/sw_runtime_owner", "sw_police_career_owner=w/sw_runtime_owner"},
-        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner"},
+        ("sw_runtime", "state", "singleton"): {"sw_police_owner=w/sw_runtime_owner", "sw_police_personnel_owner=w/sw_runtime_owner", "sw_hr_owner=w/sw_runtime_owner", "sw_police_career_owner=w/sw_runtime_owner", "sw_training_owner=w/sw_runtime_owner", "sw_professional_standards_owner=w/sw_runtime_owner"},
+        ("sw_runtime", "state", "last_event_id"): {"sw_police_owner=w/sw_runtime_owner", "sw_hr_owner=w/sw_runtime_owner", "sw_police_career_owner=w/sw_runtime_owner", "sw_incident_owner=w/sw_runtime_owner"},
+        ("sw_runtime", "state", "updated_at"): {"sw_incident_owner=w/sw_runtime_owner"},
+        ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner", "sw_professional_standards_owner=rx/sw_core_owner"},
+        ("sw_core", "simulation_event", "idempotency_key"): {"sw_police_owner=r/sw_core_owner"},
+    },
+    "routines": {
+        ("sw_geo", "resolve_bp02_location"): {"sw_occurrence_owner=X/sw_geo_owner"},
+        ("sw_geo", "resolve_bp02_location_record"): {"sw_police_owner=X/sw_geo_owner"},
+        ("sw_runtime", "lock_committed_world_tick"): {"sw_police_owner=X/sw_runtime_owner"},
+        ("sw_runtime", "submit_event_work"): {"sw_police_owner=X/sw_runtime_owner"},
     },
 }
+
 
 
 def _acl_entries(value: str, context: str) -> list[str]:
@@ -615,7 +641,7 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     baseline_schemas = set(manifest["schemas"])
     baseline_roles = set(manifest["roles"])
     if set(actual_schemas) != baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS):
-        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed six-schema allowlist")
+        raise FingerprintError("Pre-0012 schema overlay differs from the reviewed domain-schema allowlist")
     extra_schema_rows = _rows(conn, """
         SELECT n.nspname,pg_get_userbyid(n.nspowner),COALESCE(n.nspacl::text,'{}')
         FROM pg_namespace n WHERE n.nspname=ANY(%s) ORDER BY n.nspname
