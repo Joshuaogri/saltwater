@@ -1,0 +1,52 @@
+name: BP24 production Neon read-only verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/verify_bp24_neon_checkpoint.py"
+      - ".github/workflows/bp24-production-verify.yml"
+      - "docs/implementation/BP24-criterion-evidence-register-2026-12-27.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp24-neon-production-verify
+  cancel-in-progress: false
+
+jobs:
+  verify-bp24:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: \${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact Neon production target in enforced read-only mode
+        run: python scripts/neon_target_guard.py --read-only
+      - name: Verify BP22, BP23, BP24, BP38, BP39 and BP42 production state
+        run: python scripts/verify_bp24_neon_checkpoint.py
+      - name: Publish read-only verification evidence
+        if: always()
+        run: |
+          {
+            echo "## BP24 production Neon read-only verification"
+            echo
+            if [ "\${{ job.status }}" = "success" ]; then
+              echo "- Result: PASS — exact Neon production endpoint, migration ledgers, BP22/BP23/BP24 owner manifests, BP38/BP39 checkpoint and BP42 permission/append-only controls verified."
+              echo "- No database writes were performed by this workflow."
+            else
+              echo "- Result: **FAILED** — inspect the read-only target guard and owner verification output."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
