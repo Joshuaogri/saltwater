@@ -407,6 +407,17 @@ def _verify_bp03_person_knowledge_migration(conn) -> None:
         raise FingerprintError(f"BP03 person-knowledge migration ledger mismatch: {rows!r}")
 
 
+def _verify_bp03_sw_uns_verifier_migration(conn) -> None:
+    rows = _rows(conn, """
+        SELECT version,migration_name,checksum_sha256
+        FROM sw_people.bp03_schema_migration WHERE version=1
+    """)
+    expected = [[1, "bp03_sw_uns_person_verifier",
+                 "c6261a081e74a74673fd7cc95c4ff4d75d032905b572f98742790ba6f3760b19"]]
+    if rows != expected:
+        raise FingerprintError(f"BP03 SW-UNS verifier migration ledger mismatch: {rows!r}")
+
+
 def _exclude_bp03_sw_uns_verifier(catalogue: dict[str, Any]) -> dict[str, Any]:
     """Exclude the exact BP03-owned verifier installed by BP03 domain migration 0001."""
     expected = (
@@ -1800,6 +1811,7 @@ def fingerprint(
     if normalize_pre_0012_domain_overlay:
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
         catalogue = _exclude_bp03_person_detail_overlay(catalogue)
+        _verify_bp03_sw_uns_verifier_migration(conn)
         catalogue = _exclude_bp03_sw_uns_verifier(catalogue)
         _verify_bp03_person_knowledge_migration(conn)
         catalogue = _exclude_bp03_person_knowledge_overlay(catalogue)
