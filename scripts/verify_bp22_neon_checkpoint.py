@@ -9,9 +9,14 @@ from __future__ import annotations
 import json
 import os
 import sys
+from pathlib import Path
 from uuid import UUID
 
 import psycopg
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
 from runtime.bp22_crime_scene_store import validate_bp22_checkpoint_records
 from runtime.recovery import PostgresRecoveryStore
