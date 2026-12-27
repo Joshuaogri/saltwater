@@ -59,7 +59,7 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
     "admin_option": False, "inherit_option": False, "set_option": True,
 }]
 
-# Preserve external API CONNECT grants in the v12 projection; only the reviewed property-owner overlay is stripped.
+# Preserve external API CONNECT grants in the v12 projection when sw_police_owner is a manifest role; strip only the reviewed property-owner overlay.
 # Keep BP35 event-work and BP37 runtime additions in the observed production catalogue;
 # fresh_migrate.py accepts only their exact, separately ledger-verified v12 fingerprint.
 PRE_0012_ACL_REMOVALS = {
