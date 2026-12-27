@@ -25,7 +25,7 @@ class FreshMigrationRunnerTests(unittest.TestCase):
         self.assertTrue(_is_known_production_v12_overlay(
             migration,
             "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb",
-            "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bb",
+            "e054c82ef8a39450c6b360cca7a84786992f34b7732c533540b868f2dc4daacd",
             target,
         ))
         wrong_branch = dict(target, branch_id="br-not-production")
@@ -38,7 +38,7 @@ class FreshMigrationRunnerTests(unittest.TestCase):
         self.assertFalse(_is_known_production_v12_overlay(
             migration,
             "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb",
-            "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bc",
+            "e054c82ef8a39450c6b360cca7a84786992f34b7732c533540b868f2dc4daacc",
             target,
         ))
 
