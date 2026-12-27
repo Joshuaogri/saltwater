@@ -7,8 +7,8 @@
 
 ## Verification evidence
 
-- [BP21–BP23 canonical record integration acceptance — run 52161464057](https://github.com/Joshuaogri/saltwater/actions/runs/52161464057): passed. This run applies the BP23 BP38 contract to disposable PostgreSQL, applies BP42 migration 0013, runs the BP23 domain/store/player tests, and runs real PostgreSQL BP23 save/restore plus BP39 checkpoint/domain-owner validation.
-- [BP42 focused verification — run 52160840735](https://github.com/Joshuaogri/saltwater/actions/runs/52160840735): passed. Includes BP23 field-level disclosure/court output, durable player-interface restart, source/scene/case access and transfer authorization tests.
+- [BP21–BP23 canonical record integration acceptance — run 52161778661](https://github.com/Joshuaogri/saltwater/actions/runs/52161778661): passed on commit `1f8888afc691c91aeb7f3a7fd9c40e4f5205e3df`. This run applies the BP23 BP38 contract to disposable PostgreSQL, applies BP42 migration 0013, runs the BP23 domain/store/player tests, and runs real PostgreSQL BP23 save/restore plus BP39 checkpoint/domain-owner validation. The canonical player help was also updated to expose the full accepted BP23 command set.
+- [BP42 focused verification — run 52161778710](https://github.com/Joshuaogri/saltwater/actions/runs/52161778710): passed on the same commit. Includes BP23 field-level disclosure/court output, durable player-interface restart, source/scene/case access and transfer authorization tests.
 - [BP21 production Neon migration preflight — run 52161464075](https://github.com/Joshuaogri/saltwater/actions/runs/52161464075): passed read-only. Global v14 is verified with only BP23 migration 0015 pending; BP42 v12/13 is verified with only BP23 migration 0013 pending; BP39 v1 is installed and verified.
 - [Saltwater Neon migration preflight and parity — run 52161464059](https://github.com/Joshuaogri/saltwater/actions/runs/52161464059): passed read-only, including BP39 and the existing BP22 checkpoint/owner verification.
 
