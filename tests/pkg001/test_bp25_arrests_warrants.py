@@ -90,10 +90,12 @@ class BP25ActionTests(unittest.TestCase):
     def test_warrant_submission_service_and_execution_are_distinct(self):
         w = create_warrant(warrant_id="W-SERVICE", case_ref="C1", target_ref="PLACE-1",
             target_kind="PREMISES", scope=("ROOM-A",), authority_ref="RULE-1",
-            expiry_ref="EXP-1", actor_ref="player", tick=1, event_id="E1")
+            expiry_ref="EXP-1", actor_ref="player", tick=1, event_id="E1",
+            conditions=("Only listed premises and rooms",))
         w = submit_warrant(w, actor_ref="player", tick=2,
             event_id="E2", reason="Application submitted")
         self.assertEqual(w.status, "SUBMITTED")
+        self.assertEqual(w.conditions, ("Only listed premises and rooms",))
         w = decide_warrant(w, decision="ISSUED", actor_ref="npc-director:issuer",
             tick=3, event_id="E3", reason="Issued")
         with self.assertRaises(ActionError):
