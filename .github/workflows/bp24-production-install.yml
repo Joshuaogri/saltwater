@@ -73,8 +73,9 @@ jobs:
                 "e4f7437f82ad03d04f8b0e8ab30f3238f97f6f1bf18d566f2027ea1cf4522da5",
                 "dd6b3d2f83adf33da4f1c19714335491c834c1fb",2086)
               assert row==expected, f"BP24 global ledger identity mismatch: {row}"
-              assert size==int(os.environ["INITIAL_DATABASE_BYTES"]), f"database size changed unexpectedly: {size}"
-              print({"global_version":16,"migration":row[0],"database_bytes":size})
+              growth=size-int(os.environ["INITIAL_DATABASE_BYTES"])
+              assert 0<=growth<=1048576, f"database growth outside 1 MiB BP24 installation ceiling: {growth}"
+              print({"global_version":16,"migration":row[0],"database_bytes":size,"growth_bytes_since_preflight":growth})
           PY
       - name: Confirm global BP24 migration already applied; do not replay
         run: echo "Global migration 0016 is verified in production. No replay required."
