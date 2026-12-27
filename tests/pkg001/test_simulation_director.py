@@ -459,6 +459,33 @@ class SimulationDirectorTests(unittest.TestCase):
         self.assertTrue(appointment.allowed)
         self.assertEqual(len(self.director.game_access_audit.records), 3)
 
+
+    def test_bp19_director_knowledge_grants_are_limited_to_bp03_and_bp20(self):
+        actor = GameActor(
+            "npc-director:00000000-0000-0000-0000-000000000001",
+            GameActorKind.NPC_DIRECTOR,
+        )
+        policy = self.director.game_access_policy
+        allowed = (
+            ("social_context.person_knowledge.read", "person:17", "npc_knowledge_projection"),
+            ("read", "BP20:OBSERVATION-17", "npc_knowledge_projection:information"),
+            ("read", "source:bp20:surveillance:abc", "npc_knowledge_projection:source"),
+            ("find", "reference:bp20:surveillance:abc", "canonical_record_lookup"),
+            ("read", "record:investigations:surveillance.operation:abc", "canonical_record_read"),
+            ("read_field", "record:investigations:surveillance.operation:abc/field/observations", "canonical_record_field"),
+        )
+        for action, resource, purpose in allowed:
+            decision = policy.require(
+                actor, action=action, resource=resource, purpose=purpose,
+            )
+            self.assertTrue(decision.allowed, (action, resource, purpose))
+        with self.assertRaises(GameAccessError):
+            policy.require(
+                actor, action="read",
+                resource="record:cases:crime_occurrence:abc",
+                purpose="canonical_record_read",
+            )
+
     def test_bp42_denial_blocks_all_director_activity(self):
         self.start()
         audit = InMemoryGameAccessAudit()
