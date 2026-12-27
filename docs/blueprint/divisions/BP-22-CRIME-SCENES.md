@@ -1,8 +1,8 @@
 # BP-22 — Crime Scenes
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation status:** PARTIAL  
-**Verification status:** FAST_FEEDBACK_PASSED — 40/40 jobs on `main`
+**Implementation status:** IN PROGRESS — durable BP38 integration and expanded scene evidence implemented; acceptance pending  
+**Verification status:** Existing baseline passed; new BP22 persistence, authorization and PostgreSQL acceptance is running
 
 ## Simple game model
 
@@ -25,17 +25,21 @@ BP22 manages fictional examination locations. The user is the only human player;
 - No media, audio, video, bodycam or binary storage. Text-first records only.
 - Fictional authority references are game mechanics, not real-world legal advice or process.
 - No technical real-world search or covert-entry instructions; this is a lightweight simulation record system.
-- BP38/BP39 own durable storage. No Neon writes or migrations.
+- BP38 owns append-only durable record storage; BP39 owns checkpoint/recovery and restore governance. BP22 uses BP38 snapshots and never writes its own tables.
+- BP22 production installation is separate from code implementation. No production Neon write is made until the exact migration plan is reviewed and explicitly authorized.
 
 ## Implementation
 
-- Runtime: `runtime/bp22_crime_scenes.py`
-- Focused tests: `tests/pkg001/test_bp22_crime_scenes.py` and BP22 player-command coverage in `tests/pkg001/test_player_interface.py` and `tests/pkg001/test_player_commands.py`.
-- Player commands: `scene list/create/show/state/access/area/area-status/note/recovery`.
-- Commands reuse `runtime/bp22_crime_scenes.py` through `runtime/player_interface.py`; scene records are currently in-session only and do not claim restart recovery.
-- GitHub Actions fast-feedback run **48545226430** on commit `c2a66338aa944c9c0ad4ba72e687229cf1cbea0d` passed **40/40 jobs**, including `compile`, `fast-crime-scenes` and `fast-player-interface`.
+- Domain rules: `runtime/bp22_crime_scenes.py`
+- Durable adapter: `runtime/bp22_crime_scene_store.py` over `PostgresRecordStore` in BP38.
+- Application wiring: `runtime/application.py` injects the durable scene store into the player command interface.
+- Record contract: global migration `0014_bp22_crime_scene_record_contract.sql`; BP42 permission migration `0012_bp42_bp22_crime_scene_player_grants.sql`.
+- Focused tests: `tests/pkg001/test_bp22_crime_scenes.py`, `test_bp22_crime_scene_store.py`, `test_bp22_player_interface.py`, and `test_bp22_postgres_integration.py`.
+- Player commands: `scene list/create/show/state/access/area/area-status/boundary/boundary-status/hazard/hazard-status/search/handover/note/recovery/recovery-detail`.
+- The BP38 adapter stores complete versioned scene snapshots, restores them after interface restart, and preserves corrections as append-only record versions. The domain rules remain database-free.
+- BP42 gates scene commands and the narrow BP38 record create/find/list/read/correct operations. Source, person, access-point and authority references remain owner-controlled.
 
-Detailed scene geometry, safety assessments, complex multi-zone boundaries, contamination review, specialist search protocols, media integrity, BP42 integration, scene handover governance, durable BP38/BP39 storage and BP43 criterion-level evidence remain outstanding. BP22 remains PARTIAL; do not rebuild the working baseline.
+The implementation now covers the compact scene lifecycle, versioned uncertain boundaries, access log, hazard/contamination controls, search-area progress and search activity, source-linked notes, BP23 recovery context and scene handover events. BP39 checkpoint/recovery proof and BP43 criterion-level evidence are still required before final sign-off.
 
 
 ---
