@@ -68,7 +68,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         received = self.interface.execute(
-            'intelligence receive ITEM-PLAY SOURCE-1 NPC_REPORT ORIGIN-1 RESTRICTED "A fictional witness report"'
+            'intelligence receive ITEM-PLAY SOURCE-1 NPC_REPORT ORIGIN-1 RESTRICTED "A fictional witness report" "Single witness; visibility was poor"'
         )
         self.assertTrue(received.ok, received.message)
         source_grade = self.interface.execute(
@@ -79,12 +79,17 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
             'intelligence evaluate ITEM-PLAY EV-2 INFORMATION_CREDIBILITY UNKNOWN GAME-1 "Not independently checked"'
         )
         self.assertTrue(information_grade.ok, information_grade.message)
+        corrected = self.interface.execute(
+            'intelligence correct ITEM-PLAY "A corrected fictional witness report" "Single witness; visibility was poor" "Corrected an overstatement after review"'
+        )
+        self.assertTrue(corrected.ok, corrected.message)
+        self.assertIn("corrected", corrected.message)
         linked = self.interface.execute(
             'intelligence link ITEM-PLAY BP20:OBS-1 "Related surveillance observation"'
         )
         self.assertTrue(linked.ok, linked.message)
         product = self.interface.execute(
-            'intelligence product PROD-PLAY "Situation summary" "Case area" 3 ITEM-PLAY UNKNOWN "H1|MODERATE|The report may be accurate|No independent confirmation;H2|LOW|The report may be mistaken|Source account is unverified" "See individual hypothesis caveats" "No second account" "Single-source information"'
+            'intelligence product PROD-PLAY "Situation summary" "Case area" 3 ITEM-PLAY UNKNOWN "H1|MODERATE|The report may be accurate|No independent confirmation;H2|LOW|The report may be mistaken|Source account is unverified" "See individual hypothesis caveats" "No second account" "Single-source information" "No independent confirmation; copies share one claim"'
         )
         self.assertTrue(product.ok, product.message)
         shown = self.interface.execute("intelligence show ITEM-PLAY")
@@ -96,7 +101,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("The report may be mistaken", product_shown.message)
         self.assertIn("Hypothesis H2", product_shown.message)
         dissemination = self.interface.execute(
-            'intelligence disseminate PROD-PLAY DIST-PLAY UNIT-1 "Operational awareness" "Do not treat as established fact"'
+            'intelligence disseminate PROD-PLAY DIST-PLAY UNIT-1 "Operational awareness" AUTH-21 "Case area" "Do not treat as established fact" DELIVERED'
         )
         self.assertTrue(dissemination.ok, dissemination.message)
         self.assertIn("ITEM-PLAY", self.interface.execute("intelligence list").message)
@@ -105,7 +110,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         self.assertTrue(self.interface.execute(
-            'intelligence receive ITEM-WITHDRAW SOURCE-1 NPC_REPORT - INTERNAL "A fictional report"'
+            'intelligence receive ITEM-WITHDRAW SOURCE-1 NPC_REPORT - INTERNAL "A fictional report" "Single source; unverified"'
         ).ok)
         withdrawn = self.interface.execute('intelligence withdraw ITEM-WITHDRAW "Source retracted the report"')
         self.assertTrue(withdrawn.ok, withdrawn.message)
