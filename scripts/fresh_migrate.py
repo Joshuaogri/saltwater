@@ -183,7 +183,7 @@ def _verify_current_fingerprint(
     *,
     normalize_pre_0011_record_batch_grant: bool = False,
     normalize_pre_0012_domain_overlay: bool = False,
-    allow_known_production_overlay: bool = False,
+    target: dict | None = None,
 ) -> str:
     manifest = load_manifest(migration.manifest_path)
     actual, components = fingerprint(
@@ -196,10 +196,7 @@ def _verify_current_fingerprint(
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
         raise RuntimeError(f"Missing or invalid schema fingerprint at migration {migration.version:04d}")
     if actual != expected:
-        known_v12_overlay = (
-            allow_known_production_overlay
-            and _is_known_production_v12_overlay(migration, expected, actual, _CURRENT_VERIFY_TARGET)
-        )
+        known_v12_overlay = _is_known_production_v12_overlay(migration, expected, actual, target)
         if not known_v12_overlay:
             raise RuntimeError(
                 "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
@@ -303,12 +300,7 @@ def verify(
         rows[-1],
         normalize_pre_0011_record_batch_grant=allow_bp03_0011_transition,
         normalize_pre_0012_domain_overlay=allow_bp05_bp07_0012_transition,
-        allow_known_production_overlay=(
-            target is not None
-            and target.get("project_id") == EXPECTED_PROJECT_ID
-            and target.get("branch_id") == EXPECTED_BRANCH_ID
-            and target.get("database") == EXPECTED_DATABASE
-        ),
+        target=target,
     )
     if allow_bp03_0011_transition:
         print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
