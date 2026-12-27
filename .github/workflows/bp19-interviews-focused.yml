@@ -10,6 +10,10 @@ on:
       - "runtime/bp36_social_context.py"
       - "runtime/player_interface.py"
       - "runtime/application.py"
+      - "runtime/simulation_director.py"
+      - "runtime/bp42_game_access.py"
+      - "tests/pkg001/test_bp42_game_access.py"
+      - "tests/pkg001/test_simulation_director.py"
       - "tests/pkg001/test_bp19_interviews.py"
       - "tests/pkg001/test_bp19_npc_knowledge_context.py"
       - ".github/workflows/bp19-interviews-focused.yml"
@@ -34,7 +38,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP19 source and application composition
-        run: python -m compileall -q runtime/bp19_interviews.py runtime/bp19_npc_knowledge_context.py runtime/bp20_surveillance.py runtime/bp36_social_context.py runtime/player_interface.py runtime/application.py
+        run: python -m compileall -q runtime/bp19_interviews.py runtime/bp19_npc_knowledge_context.py runtime/bp20_surveillance.py runtime/bp36_social_context.py runtime/player_interface.py runtime/application.py runtime/simulation_director.py runtime/bp42_game_access.py
+      - name: Test BP42 Director access policy and audit boundaries
+        run: python -m unittest tests.pkg001.test_bp42_game_access tests.pkg001.test_simulation_director -v
       - name: Test BP19 interview record invariants
         run: python -m unittest tests.pkg001.test_bp19_interviews -v
       - name: Test BP19 NPC knowledge projection, citations and non-answers
