@@ -4431,7 +4431,7 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Finding {finding_id} recorded by the assigned examiner.")
 
             if action == "sample":
-                if len(arguments) != 17:
+                if len(arguments) != 16:
                     return CommandResult(False, "Use sample <id> <sample-id> <exhibit-ref> <parent-sample|-> <SUBDIVIDE|TRANSFER|CONSUME|RETURN> <before> <transferred> <consumed> <unit> <from> <to> <authority> \"condition-before\" \"condition-after\" \"limitation\".")
                 (_, _, sample_id, exhibit_ref, parent_ref, sample_action,
                  before, transferred, consumed, unit, from_ref, to_ref,
