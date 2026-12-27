@@ -7,7 +7,7 @@
 
 > **Active status authority — restored 2026-12-01 under SW-CANON-003.** BP01–BP44 are the canonical active divisions. The BP01–BP15 consolidation is historical only; its 33-test suite does not replace the original division requirements or acceptance catalogues. This dashboard is the project-wide criterion/evidence roll-up; each division's detailed specification and reconciliation remain authoritative for its own scope.
 
-**Snapshot:** 2026-12-20  
+**Snapshot:** 2026-12-27  
 **Restoration baseline:** `main` at `8f109db2945f710e047b0ab8d58ebd83e105c28a`; restoration decision `SW-CANON-003` committed on `main`.  
 **Purpose:** Single project-wide record for specification acceptance, implementation evidence and verified completion.  
 **Authority:** Active BP01–BP44 completion dashboard under the approved master blueprint and SW-CANON-003. This dashboard does not authorise production database writes.
@@ -28,16 +28,16 @@
 | Measure | Current defensible result |
 |---|---:|
 | Blueprint divisions | 44 |
-| Divisions with an explicit acceptance-criteria denominator extracted | 10 |
-| Explicit criteria inventoried in those divisions | 349 |
-| Criteria individually recorded as passed | 294 |
+| Divisions with an explicit acceptance-criteria denominator extracted | 11 |
+| Explicit criteria inventoried in those divisions | 358 |
+| Criteria individually recorded as passed | 303 |
 | Criteria individually recorded as partial | 7 |
 | Criteria individually recorded as failed | 0 |
 | Criteria not yet individually verified | 48 |
-| Divisions with criterion-level percentages | 9 |
-| Divisions with no defensible criterion percentage yet | 35 |
+| Divisions with criterion-level percentages | 10 |
+| Divisions with no defensible criterion percentage yet | 34 |
 
-The 294 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-32 (10/10), BP-38 (14/14) and BP-40 (10/10), plus BP-41 (2/10). BP-41 is PARTIAL: seven criteria remain partial and one is unverified; see its [criterion evidence register](../implementation/BP41-criterion-evidence-register-2026-12-10.md). BP-03, BP-07, BP-32 and BP-40 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP-07, BP-32, BP-38 and BP-40 are released at their blueprint/software evidence boundaries; no production Neon deployment was made. The other 35 divisions still have no defensible criterion denominator recorded here.
+The 303 passed criteria include BP-02 (37/37), BP-03 (51/51), BP-04 (48/48), BP-05 (49/49), BP-07 (73/73), BP-22 (9/9), BP-32 (10/10), BP-38 (14/14) and BP-40 (10/10), plus BP-41 (2/10). BP-41 is PARTIAL: seven criteria remain partial and one is unverified; see its [criterion evidence register](../implementation/BP41-criterion-evidence-register-2026-12-10.md). BP-03, BP-07, BP-22, BP-32 and BP-40 have no partial or unverified criteria and are complete at their recorded acceptance boundaries. BP-01's 47 criteria remain unverified pending its criterion-level evidence map. BP03's explicitly authorised 9,000-person civilian/residence materialisation, BP07/BP08 schema releases, and BP22's crime-scene contract/permissions are installed in production Neon; each release boundary and any remaining operational gates are recorded in its dated section. BP32, BP38 and BP40 remain released at their recorded software/evidence boundaries. The other 34 divisions still have no defensible criterion denominator recorded here.
 
 ## 2026-12-07 implementation and CI reconciliation
 
@@ -249,3 +249,23 @@ The 500-person police cohort and its 500 service engagements, 500 career episode
 BP08 migrations 0001–0004 are installed and checksum-verified in production Neon. The final guarded owner-ordered preflight/apply/read-back audit passed in [run 51170985406](https://github.com/Joshuaogri/saltwater/actions/runs/51170985406); the full owner-chain disposable acceptance passed in [run 51171434983](https://github.com/Joshuaogri/saltwater/actions/runs/51171434983). BP02 5/5 and BP37 8/8 provider interfaces were installed/verified as prerequisites. The BP08 migration itself added 114,688 bytes; total release growth from the reviewed baseline was 131,072 bytes (0.125 MiB), leaving the production database at 134,488,064 bytes.
 
 Live Neon contains 31 unit profiles, a 20-column unit-readiness view, capability-qualification requirement/readiness objects and the BP42-protected roster reader. Unit memberships, deployments, roster plans, shifts, coverage slots, assignments, roster events and capability-qualification requirements remain zero. No HR employment or work/rest policy rows have been materialised. The 500-person police/career baseline is unchanged, there are no Chief terms or career post appointments, and the player remains unbound. Runtime is still unopened at tick 0. This records the complete BP08 production schema/interface release only; it does not represent live opening roster deployment.
+
+## 2026-12-27 BP22 Crime Scenes completion and production installation
+
+**BP22 is COMPLETE: 9/9 formal criteria PASS.** The compact crime-scene lifecycle, access and control history, versioned boundaries, hazards/contamination controls, search-area progress and activities, source-linked notes, BP23 recovery context and handovers are implemented on `main`. Durable BP38 canonical-record persistence and the BP39 checkpoint owner-validation interface are covered by real PostgreSQL acceptance; BP42 authorisation is installed.
+
+Production Neon installation is verified on project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4`, database `neondb`:
+
+| Owner/migration | Installed version | Result |
+|---|---:|---|
+| BP39 checkpoint/recovery owner ledger | 1/1 | Installed; checksum verified |
+| Global BP22 crime-scene record contract | 14/14 | Installed; contract row verified |
+| BP42 player/record permissions | 12/12 | Installed; 63 BP22 grants verified |
+
+The final read-only production postflight [run 52156820297](https://github.com/Joshuaogri/saltwater/actions/runs/52156820297) passed global/BP39/BP42 ledger checks, BP22 contract verification, full BP42 owner verification and the BP22 grant inventory (98 total permission grants, including 16 baseline player gameplay grants and 63 BP22 grants). Production database size after installation was 157,720,576 bytes, up 311,296 bytes from the 157,409,280-byte pre-install baseline. Per-migration storage growth remained below the 1 MiB ceiling.
+
+The full disposable PostgreSQL BP22/BP39 acceptance [run 52154727996](https://github.com/Joshuaogri/saltwater/actions/runs/52154727996) passed save/restore/correction, restart, checkpoint capture/validation/recovery and the BP22 owner-specific canonical-record/version-chain validator. BP42 permission acceptance [run 52154860506](https://github.com/Joshuaogri/saltwater/actions/runs/52154860506) passed. Production checkpoint `1a6662b9-13ab-4748-9ebb-15202a14669c` also passed BP22 owner validation with matching digest, no missing event links, no duplicate event histories and no broken version links.
+
+**Separate cross-blueprint limitation:** the overall BP39 checkpoint reports its BP04 `business_minimum` gate as failed because `sw_property.business` currently has zero rows. BP22's own owner manifest validation passed; this is a BP04 business-registry population issue, not a BP22 scene-record failure. Keep that wider checkpoint status visible; do not mark the overall BP39 checkpoint valid until BP04 satisfies its business minimum.
+
+Detailed evidence: [BP22 criterion evidence register](../implementation/BP22-criterion-evidence-register-2026-12-27.md), [BP22 production ledger fingerprint attestation](../implementation/BP22-production-ledger-attestation.md), and [BP22 specification](divisions/BP-22-CRIME-SCENES.md).
