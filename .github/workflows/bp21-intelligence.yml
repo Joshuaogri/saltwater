@@ -412,6 +412,12 @@ jobs:
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
           --through-version 2
+      - name: Complete BP37 Chief-term owner grants and anniversary reader through version 0004
+        run: >-
+          python scripts/migrate_bp37.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 4
       - name: Install BP07 BP05 chief-appointment reader grant through version 0005
         run: >-
           python scripts/migrate_bp07.py --apply --allow-disposable
@@ -424,12 +430,6 @@ jobs:
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
           --through-version 11
-      - name: Complete BP37 Chief-term owner grants and anniversary reader through version 0004
-        run: >-
-          python scripts/migrate_bp37.py --apply --allow-disposable
-          --expected-database saltwater_test
-          --approval-reference BP21_DISPOSABLE_CI
-          --through-version 4
       - name: Diagnose disposable extension inventory before migration 0012
         run: |
           python - <<'PY'
