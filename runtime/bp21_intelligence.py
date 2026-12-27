@@ -68,6 +68,7 @@ class IntelligenceItem:
     evaluations: tuple[Evaluation, ...]
     linked_refs: tuple[str, ...]
     events: tuple[IntelligenceEvent, ...]
+    source_limitations: str = "Not provided"
 
 
 @dataclass(frozen=True, slots=True)
@@ -91,6 +92,8 @@ class IntelligenceProduct:
     actor_ref: str
     created_tick: int
     events: tuple[IntelligenceEvent, ...]
+    source_versions: tuple[str, ...] = ()
+    contradictions: str = "Not recorded"
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,6 +105,9 @@ class Dissemination:
     restrictions: str
     actor_ref: str
     tick: int
+    authority_ref: str = "UNSPECIFIED"
+    scope: str = "UNSPECIFIED"
+    delivery_result: str = "RECORDED"
 
 
 def _append(events: tuple[IntelligenceEvent, ...], *, event_id: str,
@@ -120,7 +126,8 @@ def _append(events: tuple[IntelligenceEvent, ...], *, event_id: str,
 def receive_item(*, item_id: str, source_ref: str, source_type: str,
                  information: str, actor_ref: str, tick: int,
                  event_id: str, handling: str = "INTERNAL",
-                 origin_ref: str | None = None) -> IntelligenceItem:
+                 origin_ref: str | None = None,
+                 source_limitations: str = "Not provided") -> IntelligenceItem:
     """Register a report while preserving source and originating-claim refs."""
     actor = _actor(actor_ref)
     tick = _tick(tick)
@@ -136,7 +143,7 @@ def receive_item(*, item_id: str, source_ref: str, source_type: str,
         tick, _required(information, "information"), handling, "CURRENT", (), (), ())
     events = _append((), event_id=event_id, kind="RECEIVED", actor_ref=actor,
                      tick=tick, detail="Intelligence received", minimum_tick=tick)
-    return replace(item, events=events)
+    return replace(item, events=events, source_limitations=_required(source_limitations, "source_limitations"))
 
 
 def evaluate_item(item: IntelligenceItem, *, evaluation_id: str,
@@ -183,13 +190,17 @@ def change_item_state(item: IntelligenceItem, *, state: str, actor_ref: str,
 def create_product(*, product_id: str, title: str, scope: str, cutoff_tick: int,
                    item_refs: tuple[str, ...], hypotheses: tuple[Hypothesis, ...],
                    gaps: str, limitations: str, actor_ref: str, tick: int,
-                   event_id: str) -> IntelligenceProduct:
+                   event_id: str, source_versions: tuple[str, ...] = (),
+                   contradictions: str = "Not recorded") -> IntelligenceProduct:
     actor = _actor(actor_ref)
     tick = _tick(tick)
     cutoff = _tick(cutoff_tick)
     refs = tuple(_required(x, "item_ref") for x in item_refs)
     if not refs or len(set(refs)) != len(refs):
         raise IntelligenceError("product requires unique source item references")
+    versions = tuple(_required(value, "source_version") for value in source_versions)
+    if versions and len(versions) != len(refs):
+        raise IntelligenceError("each product source must have one exact source version reference")
     if not hypotheses:
         raise IntelligenceError("product must preserve at least one explicit explanation")
     ids = [h.hypothesis_id for h in hypotheses]
@@ -202,18 +213,20 @@ def create_product(*, product_id: str, title: str, scope: str, cutoff_tick: int,
     return IntelligenceProduct(_required(product_id, "product_id"),
         _required(title, "title"), _required(scope, "scope"), cutoff, refs,
         tuple(hypotheses), _required(gaps, "gaps"), _required(limitations, "limitations"),
-        actor, tick, events)
+        actor, tick, events, versions, _required(contradictions, "contradictions"))
 
 
 def disseminate(product: IntelligenceProduct, *, dissemination_id: str,
                 recipient_ref: str, purpose: str, restrictions: str,
-                actor_ref: str, tick: int) -> Dissemination:
+                actor_ref: str, tick: int, authority_ref: str = "UNSPECIFIED",
+                scope: str = "UNSPECIFIED", delivery_result: str = "RECORDED") -> Dissemination:
     actor = _actor(actor_ref)
     tick = _tick(tick, product.created_tick)
     return Dissemination(_required(dissemination_id, "dissemination_id"),
         product.product_id, _required(recipient_ref, "recipient_ref"),
         _required(purpose, "purpose"), _required(restrictions, "restrictions"),
-        actor, tick)
+        actor, tick, _required(authority_ref, "authority_ref"),
+        _required(scope, "scope"), _required(delivery_result, "delivery_result"))
 
 
 
