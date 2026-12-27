@@ -12,6 +12,10 @@ except ImportError:
 from runtime.bp38_record_store import PostgresRecordStore, RecordStoreError
 from runtime.bp19_interviews import PostgresInterviewStore, create_interview, change_state, add_turn
 from runtime.bp20_surveillance import PostgresSurveillanceStore, create_operation
+from runtime.bp21_intelligence import (
+    Hypothesis, receive_item, evaluate_item, correct_item, create_product, disseminate,
+)
+from runtime.bp21_intelligence_store import PostgresBP21IntelligenceStore
 
 
 @unittest.skipUnless(os.getenv("DATABASE_URL") and psycopg, "disposable PostgreSQL is required")
@@ -372,6 +376,57 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
             operation,
             PostgresSurveillanceStore(self.store).list(actor_ref="player:integration"),
         )
+
+    def test_bp21_reports_products_and_delivery_receipts_survive_postgres_restore(self):
+        actor = "player:bp21-integration"
+        bp21 = PostgresBP21IntelligenceStore(self.store)
+        item = receive_item(
+            item_id=f"BP21-REPORT-{uuid4().hex[:10]}",
+            source_ref=f"source:bp21-{uuid4().hex}",
+            source_type="NPC_REPORT",
+            origin_ref=f"claim:bp21-{uuid4().hex}",
+            information="Fictional intelligence report",
+            handling="RESTRICTED",
+            source_limitations="One observer; visibility limited",
+            actor_ref="player", tick=101, event_id=f"bp21-received-{uuid4().hex}",
+        )
+        bp21.save_item(item, actor_ref=actor)
+        exact_source_version = bp21.item_version_ref(item.item_id, actor_ref=actor)
+        corrected = correct_item(
+            item, information="Corrected fictional intelligence report",
+            source_limitations="One observer; visibility limited; wording corrected",
+            reason="Clarified the original account without changing its source",
+            actor_ref="player", tick=102, event_id=f"bp21-corrected-{uuid4().hex}",
+        )
+        bp21.save_item(corrected, actor_ref=actor)
+
+        product = create_product(
+            product_id=f"BP21-PRODUCT-{uuid4().hex[:10]}",
+            title="Fictional situation assessment",
+            scope="Test case area", cutoff_tick=101,
+            item_refs=(item.item_id,),
+            hypotheses=(Hypothesis("H1", "The report may be accurate", "LOW", "Single-source account"),),
+            gaps="No independent source", limitations="Not verified",
+            contradictions="No conflicting report supplied",
+            actor_ref="player", tick=103, event_id=f"bp21-product-{uuid4().hex}",
+            source_versions=(exact_source_version,),
+            source_origin_refs=(item.origin_ref,),
+        )
+        bp21.save_product(product, actor_ref=actor)
+        receipt = disseminate(
+            product, dissemination_id=f"BP21-DELIVERY-{uuid4().hex[:10]}",
+            recipient_ref="unit:investigations", purpose="operational_awareness",
+            authority_ref="authority:bp21-test", scope="Test case area",
+            restrictions="Do not treat as established fact",
+            delivery_result="DELIVERED", actor_ref="player", tick=104,
+        )
+        bp21.save_dissemination(receipt, actor_ref=actor)
+
+        restored = PostgresBP21IntelligenceStore(self.store)
+        self.assertEqual(restored.get_item(item.item_id, actor_ref=actor), corrected)
+        self.assertEqual(restored.get_item_version(exact_source_version, actor_ref=actor), item)
+        self.assertEqual(restored.get_product(product.product_id, actor_ref=actor), product)
+        self.assertEqual(restored.list_disseminations(actor_ref=actor), (receipt,))
 
     def test_bp20_surveillance_lifecycle_and_observation_history_survive_postgres_restore(self):
         from runtime.bp20_surveillance import (
