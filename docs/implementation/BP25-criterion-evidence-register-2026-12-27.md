@@ -6,7 +6,7 @@
 
 ## Evidence baseline
 
-- BP25 disposable PostgreSQL workflow: [run 52179979473](https://github.com/Joshuaogri/saltwater/actions/runs/52178667311) — PASS.
+- BP25 disposable PostgreSQL workflow: [run 52180025489](https://github.com/Joshuaogri/saltwater/actions/runs/52178667311) — PASS.
 - 29 tests passed, including BP25 domain rules, BP25 player interface, BP38 store adapter, actual PostgreSQL save/restart/restore, and BP26 custody intake from a persisted BP25 arrest.
 - Global BP25 contract migration: `db/migrations/0017_bp25_arrests_warrants_record_contracts.sql`.
 - BP38 schema manifest: `db/schema-manifests/0017.json`.
