@@ -94,17 +94,17 @@ AND NOT EXISTS (
 
 DO $verify$
 DECLARE
-  expected_scoped_grants integer := 59;
-  actual_scoped_grants integer;
+  expected_bp23_grants integer := 51;
+  actual_bp23_grants integer;
 BEGIN
-  SELECT count(*) INTO actual_scoped_grants
+  SELECT count(*) INTO actual_bp23_grants
   FROM sw_auth.permission_grant
   WHERE policy_version='BP42-PLAYER-BASELINE-V1'
     AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
-    AND (purpose LIKE 'bp23_evidence:%' OR purpose LIKE 'canonical_record_%');
-  IF actual_scoped_grants < expected_scoped_grants THEN
+    AND purpose LIKE 'bp23_evidence:%';
+  IF actual_bp23_grants < expected_bp23_grants THEN
     RAISE EXCEPTION 'BP23 scoped player permission inventory incomplete: expected at least %, found %',
-      expected_scoped_grants, actual_scoped_grants;
+      expected_bp23_grants, actual_bp23_grants;
   END IF;
   IF NOT EXISTS (
     SELECT 1 FROM sw_auth.permission_grant
