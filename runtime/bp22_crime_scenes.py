@@ -80,6 +80,53 @@ class SceneNote:
 
 
 @dataclass(frozen=True, slots=True)
+class SceneBoundary:
+    boundary_id: str
+    description: str
+    access_point_refs: tuple[str, ...]
+    confidence: str
+    limitation: str
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class SceneHazard:
+    hazard_id: str
+    category: str
+    description: str
+    severity: str
+    status: str
+    controls: str
+    escalation_ref: str | None
+    limitations: str
+    tick: int
+    actor_ref: str
+
+
+@dataclass(frozen=True, slots=True)
+class SearchActivity:
+    activity_id: str
+    area_id: str
+    method: str
+    person_refs: tuple[str, ...]
+    observations: str
+    limitations: str
+    tick: int
+    actor_ref: str
+
+
+@dataclass(frozen=True, slots=True)
+class SceneRecoveryLink:
+    recovery_ref: str
+    source_ref: str | None
+    collector_ref: str | None
+    context: str
+    limitations: str
+    tick: int
+    actor_ref: str
+
+
+@dataclass(frozen=True, slots=True)
 class Scene:
     scene_id: str
     scene_type: str
@@ -93,6 +140,10 @@ class Scene:
     access_log: tuple[SceneAccess, ...]
     search_areas: tuple[SearchArea, ...]
     notes: tuple[SceneNote, ...]
+    boundaries: tuple[SceneBoundary, ...]
+    hazards: tuple[SceneHazard, ...]
+    search_activities: tuple[SearchActivity, ...]
+    recovery_links: tuple[SceneRecoveryLink, ...]
     recovery_refs: tuple[str, ...]
     events: tuple[SceneEvent, ...]
 
@@ -153,10 +204,17 @@ def create_scene(*, scene_id: str, scene_type: str, location_ref: str,
     incidents = tuple(_required(x, "incident_ref") for x in incident_refs)
     if len(set(cases)) != len(cases) or len(set(incidents)) != len(incidents):
         raise SceneError("case and incident references must be unique")
-    scene = Scene(_required(scene_id, "scene_id"), _required(scene_type, "scene_type"),
-        _required(location_ref, "location_ref"), cases, incidents,
-        _required(authority_ref, "authority_ref"), _required(purpose, "purpose"),
-        "PROPOSED", tick, (), (), (), (), ())
+    scene = Scene(
+        scene_id=_required(scene_id, "scene_id"),
+        scene_type=_required(scene_type, "scene_type"),
+        location_ref=_required(location_ref, "location_ref"),
+        case_refs=cases, incident_refs=incidents,
+        authority_ref=_required(authority_ref, "authority_ref"),
+        purpose=_required(purpose, "purpose"), status="PROPOSED",
+        created_tick=tick, access_log=(), search_areas=(), notes=(),
+        boundaries=(), hazards=(), search_activities=(), recovery_links=(),
+        recovery_refs=(), events=(),
+    )
     return replace(scene, events=_event(scene, event_id=event_id,
         kind="SCENE_CREATED", actor_ref=actor, tick=tick, detail="Scene proposed"))
 
@@ -258,15 +316,168 @@ def add_scene_note(scene: Scene, *, note_id: str, description: str,
     return replace(scene, notes=scene.notes + (note,), events=events)
 
 
+def add_scene_boundary(
+    scene: Scene, *, boundary_id: str, description: str,
+    access_point_refs: tuple[str, ...], confidence: str, limitation: str,
+    actor_ref: str, tick: int, event_id: str,
+) -> Scene:
+    if scene.status not in {"DESIGNATED", "ASSESSED", "CONTROLLED", "EXAMINATION", "REOPENED"}:
+        raise SceneError("scene must be designated before boundaries are recorded")
+    bid = _required(boundary_id, "boundary_id")
+    if any(item.boundary_id == bid for item in scene.boundaries):
+        raise SceneError("boundary IDs must be unique")
+    refs = tuple(_required(ref, "access_point_ref") for ref in access_point_refs)
+    if len(refs) != len(set(refs)):
+        raise SceneError("boundary access-point references must be unique")
+    if confidence not in {"CONFIRMED", "ESTIMATED", "UNCERTAIN", "UNKNOWN"}:
+        raise SceneError("boundary confidence is invalid")
+    boundary = SceneBoundary(
+        bid, _required(description, "description"), refs, confidence,
+        _required(limitation, "limitation"), "ACTIVE",
+    )
+    events = _event(scene, event_id=event_id, kind="SCENE_BOUNDARY_ADDED",
+                    actor_ref=actor_ref, tick=tick, detail=bid)
+    return replace(scene, boundaries=scene.boundaries + (boundary,), events=events)
+
+
+def update_scene_boundary(
+    scene: Scene, *, boundary_id: str, status: str, confidence: str,
+    limitation: str, actor_ref: str, tick: int, event_id: str, reason: str,
+) -> Scene:
+    if status not in {"REVISED", "RELEASED"}:
+        raise SceneError("boundary status must be REVISED or RELEASED")
+    found = next((item for item in scene.boundaries if item.boundary_id == boundary_id), None)
+    if found is None or found.status == "RELEASED":
+        raise SceneError("active scene boundary not found")
+    if confidence not in {"CONFIRMED", "ESTIMATED", "UNCERTAIN", "UNKNOWN"}:
+        raise SceneError("boundary confidence is invalid")
+    changed = replace(found, status=status, confidence=confidence,
+                      limitation=_required(limitation, "limitation"))
+    events = _event(scene, event_id=event_id, kind="SCENE_BOUNDARY_" + status,
+                    actor_ref=actor_ref, tick=tick, detail=reason)
+    return replace(
+        scene,
+        boundaries=tuple(changed if item.boundary_id == boundary_id else item
+                          for item in scene.boundaries),
+        events=events,
+    )
+
+
+def record_scene_hazard(
+    scene: Scene, *, hazard_id: str, category: str, description: str,
+    severity: str, controls: str, escalation_ref: str | None,
+    limitations: str, actor_ref: str, tick: int, event_id: str,
+) -> Scene:
+    if scene.status in {"CLOSED", "CANCELLED"}:
+        raise SceneError("closed scene cannot receive new hazards")
+    hid = _required(hazard_id, "hazard_id")
+    if any(item.hazard_id == hid for item in scene.hazards):
+        raise SceneError("hazard IDs must be unique")
+    if severity not in {"LOW", "MODERATE", "HIGH", "CRITICAL", "UNKNOWN"}:
+        raise SceneError("hazard severity is invalid")
+    actor = _actor(actor_ref)
+    hazard = SceneHazard(
+        hid, _required(category, "category"), _required(description, "description"),
+        severity, "OPEN", _required(controls, "controls"),
+        _required(escalation_ref, "escalation_ref") if escalation_ref else None,
+        _required(limitations, "limitations"), _tick(tick, scene.created_tick), actor,
+    )
+    events = _event(scene, event_id=event_id, kind="SCENE_HAZARD_RECORDED",
+                    actor_ref=actor, tick=tick, detail=hid)
+    return replace(scene, hazards=scene.hazards + (hazard,), events=events)
+
+
+def update_scene_hazard(
+    scene: Scene, *, hazard_id: str, status: str, controls: str,
+    limitations: str, actor_ref: str, tick: int, event_id: str, reason: str,
+) -> Scene:
+    if status not in {"CONTROLLED", "ESCALATED", "CLOSED"}:
+        raise SceneError("hazard status is invalid")
+    found = next((item for item in scene.hazards if item.hazard_id == hazard_id), None)
+    if found is None or found.status == "CLOSED":
+        raise SceneError("open scene hazard not found")
+    changed = replace(found, status=status,
+                      controls=_required(controls, "controls"),
+                      limitations=_required(limitations, "limitations"))
+    events = _event(scene, event_id=event_id, kind="SCENE_HAZARD_" + status,
+                    actor_ref=actor_ref, tick=tick, detail=reason)
+    return replace(
+        scene,
+        hazards=tuple(changed if item.hazard_id == hazard_id else item
+                      for item in scene.hazards),
+        events=events,
+    )
+
+
+def record_search_activity(
+    scene: Scene, *, activity_id: str, area_id: str, method: str,
+    person_refs: tuple[str, ...], observations: str, limitations: str,
+    actor_ref: str, tick: int, event_id: str,
+) -> Scene:
+    if scene.status not in {"CONTROLLED", "EXAMINATION", "REOPENED"}:
+        raise SceneError("scene must be controlled before search activity is recorded")
+    area = next((item for item in scene.search_areas if item.area_id == area_id), None)
+    if area is None or area.status in {"COMPLETED", "INACCESSIBLE"}:
+        raise SceneError("search activity requires an available search area")
+    refs = tuple(_required(ref, "person_ref") for ref in person_refs)
+    if not refs or len(refs) != len(set(refs)):
+        raise SceneError("search activity requires unique participating person references")
+    actor = _actor(actor_ref)
+    activity = SearchActivity(
+        _required(activity_id, "activity_id"), area_id,
+        _required(method, "method"), refs,
+        _required(observations, "observations"),
+        _required(limitations, "limitations"),
+        _tick(tick, scene.created_tick), actor,
+    )
+    if any(item.activity_id == activity.activity_id for item in scene.search_activities):
+        raise SceneError("search activity IDs must be unique")
+    events = _event(scene, event_id=event_id, kind="SCENE_SEARCH_ACTIVITY_RECORDED",
+                    actor_ref=actor, tick=tick, detail=activity.activity_id)
+    return replace(
+        scene, search_activities=scene.search_activities + (activity,), events=events,
+    )
+
+
+def record_scene_handover(
+    scene: Scene, *, to_actor_ref: str, scope: str, reason: str,
+    actor_ref: str, tick: int, event_id: str,
+) -> Scene:
+    recipient = _actor(to_actor_ref)
+    actor = _actor(actor_ref)
+    if recipient == actor:
+        raise SceneError("scene handover must identify a different receiving actor")
+    detail = f"to={recipient}; scope={_required(scope, 'scope')}; reason={_required(reason, 'reason')}"
+    events = _event(scene, event_id=event_id, kind="SCENE_HANDED_OVER",
+                    actor_ref=actor, tick=tick, detail=detail)
+    return replace(scene, events=events)
+
+
 def link_recovery_request(scene: Scene, *, recovery_ref: str, actor_ref: str,
-                          tick: int, event_id: str, reason: str) -> Scene:
-    """Link a BP23 recovery/exhibit request; BP22 never owns exhibit custody."""
+                          tick: int, event_id: str, reason: str,
+                          source_ref: str | None = None,
+                          collector_ref: str | None = None,
+                          context: str | None = None,
+                          limitations: str = "Recovery context not provided") -> Scene:
+    """Link BP23 recovery with available source, collector and handover context."""
     ref = _required(recovery_ref, "recovery_ref")
     if ref in scene.recovery_refs:
         raise SceneError("recovery reference already linked")
+    actor = _actor(actor_ref)
+    link = SceneRecoveryLink(
+        recovery_ref=ref,
+        source_ref=_required(source_ref, "source_ref") if source_ref is not None else None,
+        collector_ref=_required(collector_ref, "collector_ref") if collector_ref is not None else None,
+        context=_required(context, "context") if context is not None else _required(reason, "reason"),
+        limitations=_required(limitations, "limitations"),
+        tick=_tick(tick, scene.created_tick), actor_ref=actor,
+    )
     events = _event(scene, event_id=event_id, kind="RECOVERY_REQUEST_LINKED",
-                    actor_ref=actor_ref, tick=tick, detail=reason)
-    return replace(scene, recovery_refs=scene.recovery_refs + (ref,), events=events)
+                    actor_ref=actor, tick=tick, detail=f"{ref}: {reason}")
+    return replace(
+        scene, recovery_refs=scene.recovery_refs + (ref,),
+        recovery_links=scene.recovery_links + (link,), events=events,
+    )
 
 
 
