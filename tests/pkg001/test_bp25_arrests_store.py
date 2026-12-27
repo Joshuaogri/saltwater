@@ -4,6 +4,7 @@ from runtime.bp25_arrests_warrants import (
     consider_arrest, decide_arrest, create_warrant, decide_warrant,
     create_search, update_search, record_seizure, submit_warrant,
     record_warrant_service, record_warrant_execution,
+    record_arrest_safeguards, record_arrest_execution_detail, record_personal_property,
 )
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore, BP25StoreError
 from runtime.bp38_record_store import InMemoryRecordStore
@@ -30,6 +31,20 @@ class BP25CanonicalStoreTests(unittest.TestCase):
             actor_ref="npc-director:decision-maker", tick=2,
             event_id="AR-1:decision:2", reason="Decision recorded",
         )
+        updated = record_arrest_safeguards(updated, notice_refs=("NOTICE-1",),
+            support_refs=("SUPPORT-1",), interpreter_ref="INTERPRETER-1",
+            welfare_ref="WELFARE-1", actor_ref="npc-director:officer",
+            tick=3, event_id="AR-1:safeguards", reason="Safeguards recorded")
+        updated = record_arrest_execution(updated, outcome="COMPLETED",
+            actor_ref="npc-director:officer", tick=4,
+            event_id="AR-1:completed", reason="Completed")
+        updated = record_arrest_execution_detail(updated, location_ref="LOC-1",
+            persons_present_refs=("OFFICER-1",), deviations=(),
+            actor_ref="npc-director:officer", tick=5,
+            event_id="AR-1:execution-detail", reason="Details recorded")
+        updated = record_personal_property(updated, property_ref="PROPERTY-1",
+            actor_ref="npc-director:officer", tick=6,
+            event_id="AR-1:property", reason="Property recorded")
         self.store.save_arrest(updated, actor_ref=self.actor)
         self.assertEqual(self.store.get_arrest("AR-1", actor_ref=self.actor), updated)
         self.assertEqual(len(self.store.list_arrests(actor_ref=self.actor)), 1)
