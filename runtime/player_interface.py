@@ -37,6 +37,7 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control)
+from runtime.bp26_custody_controls import validate_owner_links
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
@@ -126,7 +127,8 @@ class PlayerCommandInterface:
                  evidence_store: Any | None = None,
                  forensic_store: Any | None = None,
                  bp25_store: Any | None = None,
-                 bp26_store: Any | None = None):
+                 bp26_store: Any | None = None,
+                 bp03_person_exists: Callable[[str], bool] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -152,6 +154,9 @@ class PlayerCommandInterface:
         self.forensic_store = forensic_store
         self.bp25_store = bp25_store
         self.bp26_store = bp26_store
+        if bp03_person_exists is not None and not callable(bp03_person_exists):
+            raise TypeError("bp03_person_exists must be a trusted BP03 canonical person resolver")
+        self.bp03_person_exists = bp03_person_exists
         self.bp26_actor_ref = f"player:{profile.player_id}"
         self.bp25_actor_ref = f"player:{profile.player_id}"
         self.forensic_actor_ref = f"player:{profile.player_id}"
@@ -2210,6 +2215,13 @@ class PlayerCommandInterface:
                 arrest = self._bp25_get("arrest", arrest_id)
                 if arrest is None or arrest.status != "COMPLETED":
                     return CommandResult(False, "A completed BP25 arrest is required for custody intake.")
+                if self.bp03_person_exists is not None:
+                    validate_owner_links(
+                        person_ref=arrest.person_ref, arrest_ref=arrest.arrest_id,
+                        case_ref=arrest.case_ref,
+                        person_exists=self.bp03_person_exists,
+                        arrest_lookup=lambda ref: arrest if ref == arrest.arrest_id else None,
+                    )
                 self._bp42_require("read", f"case:{arrest.case_ref}", "bp26_custody:intake:case")
                 self._bp42_require("read", f"person:{arrest.person_ref}", "bp26_custody:intake:person")
                 self._bp42_require("read", f"facility:{facility_ref}", "bp26_custody:intake:facility")

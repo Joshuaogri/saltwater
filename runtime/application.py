@@ -967,7 +967,10 @@ def create_postgres_player_application(
         # it records a source-free non-answer.
         npc_interview_responder = respond_from_known_facts
 
+    if bp03_person_id_for_npc is None:
+        bp03_person_id_for_npc = PostgresBP03NPCPersonResolver(connect)
     command_options = {
+        "bp03_person_exists": lambda person_ref: bp03_person_id_for_npc(person_ref) is not None,
         "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
         "bp09_resource_read_service": PostgresPlayerResourceReadService(connect),
         "npc_source_authorizer": npc_source_authorizer,
