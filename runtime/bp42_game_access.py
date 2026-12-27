@@ -194,7 +194,11 @@ class PostgresGameAccessAuditSink(InMemoryGameAccessAudit):
     def append(self, decision: GameAccessDecision) -> None:
         if not isinstance(decision, GameAccessDecision):
             raise TypeError("only BP42 authorization decisions may enter the audit")
-        if decision.actor_ref != "npc-director:main":
+        accepted_actor_refs = {
+            "npc-director:main",
+            f"npc-director:{self._principal_id}",
+        }
+        if decision.actor_ref not in accepted_actor_refs:
             raise ValueError("NPC Director audit sink rejects non-director actors")
         self._postgres.append(SecurityAuditRecord(
             principal_id=self._principal_id,
