@@ -128,7 +128,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"})
         self.assertEqual(catalogue["schemas"][0][2], "{sw_police_owner=U/sw_core_owner,sw_people_owner=U/sw_core_owner}")
         self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=r/sw_core_owner,sw_people_owner=r/sw_core_owner}")
-        self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=a/sw_core_owner,sw_people_owner=arx/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner,sw_people_owner=arx/sw_core_owner}")
         self.assertEqual(catalogue["relations"][2][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["relations"][3][5], "{sw_police_owner=rU/sw_core_owner,sw_people_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
