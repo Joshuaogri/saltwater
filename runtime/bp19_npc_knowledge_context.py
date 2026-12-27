@@ -83,7 +83,9 @@ class PostgresBP19NPCKnowledgeContext:
                 continue
             if not isinstance(source_ref, str) or not source_ref:
                 continue
-            if information_ref.casefold().startswith(("bp14:", "hidden_truth", "hidden-truth")):
+            hidden_prefixes = ("bp14:", "hidden_truth", "hidden-truth")
+            if (information_ref.casefold().startswith(hidden_prefixes)
+                    or source_ref.casefold().removeprefix("source:").startswith(hidden_prefixes)):
                 continue
             try:
                 matches = self._records.find_by_reference(
