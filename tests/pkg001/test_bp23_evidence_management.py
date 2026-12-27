@@ -192,7 +192,7 @@ class BP23EvidenceTests(unittest.TestCase):
         self.assertEqual(e.digital_acquisitions[0].algorithm, "SHA-256")
         self.assertEqual(
             e.digital_acquisitions[0].integrity_status,
-            "HASHES_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED",
+            "HASHES_MATCH_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED",
         )
         with self.assertRaises(EvidenceError):
             record_digital_acquisition(
