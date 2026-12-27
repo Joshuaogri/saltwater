@@ -125,5 +125,54 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("FAC-1", shown.message)
 
 
+    def test_custody_episode_restores_across_player_interface_restart(self):
+        from runtime.bp25_arrests_store import PostgresBP25ArrestStore
+        from runtime.bp26_custody_store import PostgresBP26CustodyStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        records = InMemoryRecordStore()
+        arrest_store = PostgresBP25ArrestStore(records)
+        custody_store = PostgresBP26CustodyStore(records)
+        first_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        first = PlayerCommandInterface(
+            first_kernel, PlayerProfile("player-bp26-restart", "Saltwater Player"),
+            bp25_store=arrest_store, bp26_store=custody_store,
+        )
+        first.set_bp42_authorizer(lambda action, resource, purpose: True)
+        first_kernel.transition(Lifecycle.READY)
+        first_kernel.close_bootstrap()
+        self.assertTrue(first.execute("start").ok)
+        self.assertTrue(first.execute(
+            'arrest consider AR-BP26-RESTORE CASE-1 PERSON-1 SOURCE-1 AUTH-1 "Grounds"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'arrest decide AR-BP26-RESTORE AUTHORISED DEC-1 "Approved"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'arrest execute AR-BP26-RESTORE COMPLETED "Completed"'
+        ).ok)
+        self.assertTrue(first.execute(
+            "custody intake CU-BP26-RESTORE AR-BP26-RESTORE FAC-1 CELL-1"
+        ).ok)
+        self.assertTrue(first.execute(
+            'custody check CU-BP26-RESTORE WC-1 COMPLETED "Routine check"'
+        ).ok)
+
+        second_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        second = PlayerCommandInterface(
+            second_kernel, PlayerProfile("player-bp26-restart", "Saltwater Player"),
+            bp25_store=arrest_store, bp26_store=custody_store,
+        )
+        second.set_bp42_authorizer(lambda action, resource, purpose: True)
+        second_kernel.transition(Lifecycle.READY)
+        second_kernel.close_bootstrap()
+        self.assertTrue(second.execute("start").ok)
+        restored = second.execute("custody show CU-BP26-RESTORE")
+        self.assertTrue(restored.ok, restored.message)
+        self.assertIn("HELD", restored.message)
+        self.assertIn("WC-1:COMPLETED", restored.message)
+        self.assertIn("AR-BP26-RESTORE", restored.message)
+
+
 if __name__ == "__main__":
     unittest.main()
