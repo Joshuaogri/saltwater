@@ -4087,7 +4087,8 @@ class PlayerCommandInterface:
         if self.bp25_store is not None:
             method = {"arrest": "save_arrest", "warrant": "save_warrant", "search": "save_search"}[kind]
             return getattr(self.bp25_store, method)(record, actor_ref=self.bp25_actor_ref)
-        identity = {"arrest": record.arrest_id, "warrant": record.warrant_id, "search": record.search_id}[kind]
+        identity_field = {"arrest": "arrest_id", "warrant": "warrant_id", "search": "search_id"}[kind]
+        identity = getattr(record, identity_field)
         {"arrest": self._arrests, "warrant": self._warrants, "search": self._searches}[kind][identity] = record
         return record
 
