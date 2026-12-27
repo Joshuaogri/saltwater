@@ -8,11 +8,48 @@ from scripts.fresh_schema_fingerprint import (
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
     _exclude_bp01_bp03_owner_ledgers, _exclude_bp03_sw_uns_verifier, PRE_0012_DOMAIN_SCHEMAS,
     PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, PRE_0012_DOMAIN_ROLES, BP37_DOMAIN_ROUTINES,
-    BP02_DOMAIN_ROUTINES,
+    BP02_DOMAIN_ROUTINES, _normalise_bp39_runtime_read_grants,
+    _exclude_bp39_domain_objects, BP39_DOMAIN_ROUTINES,
 )
 
 
 class FreshSchemaFingerprintTests(unittest.TestCase):
+    def test_bp39_read_grants_are_normalized_only_for_exact_runtime_consumer(self):
+        catalogue = {
+            "schemas": [
+                ["sw_people", "sw_people_owner",
+                 "{sw_people_owner=UC/sw_people_owner,sw_runtime_owner=U/sw_people_owner}"],
+                ["sw_property", "sw_property_owner",
+                 "{sw_property_owner=UC/sw_property_owner,sw_runtime_owner=U/sw_property_owner}"],
+            ],
+            "relations": [
+                ["sw_core", "schema_migration", "r", "p", "sw_core_owner",
+                 "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=r/sw_core_owner}"],
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner",
+                 "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=arx/sw_core_owner}"],
+                ["sw_people", "population_counter", "r", "p", "sw_people_owner",
+                 "{sw_people_owner=arwdDxtm/sw_people_owner,sw_runtime_owner=r/sw_people_owner}"],
+            ],
+        }
+        _normalise_bp39_runtime_read_grants(catalogue)
+        self.assertEqual(catalogue["schemas"][0][2], "{sw_people_owner=UC/sw_people_owner}")
+        self.assertEqual(catalogue["schemas"][1][2], "{sw_property_owner=UC/sw_property_owner}")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_core_owner=arwdDxtm/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][1][5], "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][2][5], "{sw_people_owner=arwdDxtm/sw_people_owner}")
+
+    def test_bp39_domain_overlay_requires_complete_table_and_routine_inventory(self):
+        empty = {"relations": [], "routines": []}
+        self.assertEqual(_exclude_bp39_domain_objects(empty), empty)
+        partial = {
+            "relations": [["sw_runtime", "checkpoint_manifest", "r", "p", "sw_runtime_owner",
+                           "{sw_runtime_owner=arwdDxtm/sw_runtime_owner}"]],
+            "routines": [],
+        }
+        with self.assertRaisesRegex(FingerprintError, "BP39 runtime overlay is incomplete"):
+            _exclude_bp39_domain_objects(partial)
+        self.assertEqual(len(BP39_DOMAIN_ROUTINES), 10)
+
     def test_canonical_json_is_independent_of_mapping_insertion_order(self):
         left = {"b": 2, "a": {"y": 1, "x": 0}}
         right = {"a": {"x": 0, "y": 1}, "b": 2}
