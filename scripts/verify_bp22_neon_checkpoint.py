@@ -27,8 +27,10 @@ SOURCE = {
     "source_project": "saltwater",
     "source_branch": "main",
     "source_database": "neondb",
-    "actor_ref": "system:bp22-neon-acceptance",
-    "approval_ref": "APPROVED:BP22-NEON-END-TO-END-VALIDATION",
+    "bp22_actor_ref": "system:bp22-neon-acceptance",
+    "bp22_approval_ref": "APPROVED:BP22-NEON-END-TO-END-VALIDATION",
+    "bp23_actor_ref": "system:bp23-neon-acceptance",
+    "bp23_approval_ref": "APPROVED:BP23-NEON-END-TO-END-VALIDATION",
 }
 REQUIRED_BP39_GATES = (
     "schema_watermark",
@@ -66,15 +68,17 @@ def main() -> int:
               AND source_project=%(source_project)s
               AND source_branch=%(source_branch)s
               AND source_database=%(source_database)s
-              AND actor_ref=%(actor_ref)s
-              AND approval_ref=%(approval_ref)s
+              AND (
+                (actor_ref=%(bp22_actor_ref)s AND approval_ref=%(bp22_approval_ref)s)
+                OR (actor_ref=%(bp23_actor_ref)s AND approval_ref=%(bp23_approval_ref)s)
+              )
             ORDER BY created_at DESC
             LIMIT 1
             """,
             SOURCE,
         ).fetchone()
     if row is None:
-        raise SystemExit("No tagged production BP22 acceptance checkpoint exists")
+        raise SystemExit("No tagged production BP22/BP23 acceptance checkpoint exists")
 
     checkpoint_id = UUID(row[0])
     store = PostgresRecoveryStore(connect)
