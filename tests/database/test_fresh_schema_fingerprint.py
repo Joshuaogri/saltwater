@@ -120,15 +120,15 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["columns"][1][11], "")
 
 
-    def test_bp03_sw_uns_schema_grant_is_normalized_exactly(self):
+    def test_bp03_sw_uns_schema_grant_is_retained_in_global_baseline(self):
+        acl = "{sw_people_owner=UC/sw_people_owner,sw_game_command=U/sw_people_owner,sw_game_readonly=U/sw_people_owner,sw_schema_verifier=U/sw_people_owner,sw_names_owner=U/sw_people_owner,sw_police_personnel_owner=U/sw_people_owner,sw_auth_owner=U/sw_people_owner,sw_hr_owner=U/sw_people_owner,sw_comms_owner=U/sw_people_owner,sw_incident_owner=U/sw_people_owner,sw_occurrence_owner=U/sw_people_owner,sw_professional_standards_owner=U/sw_people_owner}"
         catalogue = {
-            "schemas": [["sw_people", "sw_people_owner",
-                "{sw_people_owner=UC/sw_people_owner,sw_game_command=U/sw_people_owner,sw_game_readonly=U/sw_people_owner,sw_schema_verifier=U/sw_people_owner,sw_names_owner=U/sw_people_owner,sw_police_personnel_owner=U/sw_people_owner,sw_auth_owner=U/sw_people_owner,sw_hr_owner=U/sw_people_owner,sw_comms_owner=U/sw_people_owner,sw_incident_owner=U/sw_people_owner,sw_occurrence_owner=U/sw_people_owner,sw_professional_standards_owner=U/sw_people_owner}"]],
+            "schemas": [["sw_people", "sw_people_owner", acl]],
             "database": [], "relations": [], "columns": [], "types": [],
             "routines": [], "default_privileges": [], "languages": [],
         }
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas"})
-        self.assertEqual(catalogue["schemas"][0][2], "{sw_people_owner=UC/sw_people_owner,sw_game_command=U/sw_people_owner,sw_game_readonly=U/sw_people_owner,sw_schema_verifier=U/sw_people_owner}")
+        self.assertEqual(catalogue["schemas"][0][2], acl)
 
     def test_bp03_sw_uns_verifier_is_removed_only_when_exact(self):
         definition = """CREATE OR REPLACE FUNCTION sw_people.assert_sw_uns_person_exists(p_person_id bigint)
