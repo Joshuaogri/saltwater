@@ -112,6 +112,40 @@ jobs:
                   "WITH INHERIT FALSE, SET TRUE"
               )
           PY
+      - name: Provision the reviewed external player API and website reader roles
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute(
+                  "CREATE ROLE saltwater_player_api LOGIN INHERIT "
+                  "NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+              )
+              conn.execute(
+                  "CREATE ROLE saltwater_website_reader LOGIN NOINHERIT "
+                  "NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS"
+              )
+              conn.execute(
+                  "GRANT saltwater_player_api TO neondb_owner "
+                  "WITH ADMIN TRUE, INHERIT FALSE, SET FALSE"
+              )
+              conn.execute(
+                  "GRANT sw_game_command TO saltwater_player_api "
+                  "WITH ADMIN FALSE, INHERIT TRUE, SET TRUE"
+              )
+              conn.execute(
+                  "GRANT saltwater_website_reader TO neondb_owner "
+                  "WITH ADMIN TRUE, INHERIT FALSE, SET FALSE"
+              )
+              conn.execute("GRANT CONNECT ON DATABASE saltwater_test TO saltwater_player_api")
+              conn.execute("GRANT USAGE ON SCHEMA public TO saltwater_player_api")
+              conn.execute(
+                  "ALTER DEFAULT PRIVILEGES FOR ROLE neondb_owner IN SCHEMA public "
+                  "GRANT SELECT ON TABLES TO saltwater_player_api"
+              )
+          PY
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
           python scripts/migrate_bp02.py --apply
@@ -149,7 +183,9 @@ jobs:
           python - <<'PY'
           import os
           import psycopg
-          from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_SCHEMAS
+          from scripts.fresh_schema_fingerprint import (
+              PRE_0012_DOMAIN_SCHEMAS, PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS,
+          )
 
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               conn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
@@ -159,7 +195,7 @@ jobs:
                   ).fetchone()
                   if not exists:
                       conn.execute(f'CREATE SCHEMA "{schema}" AUTHORIZATION "{owner}"')
-                  for entry in sorted(acl_entries):
+                  for entry in sorted(acl_entries | PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get(schema, set())):
                       grantee, grant = entry.split("=", 1)
                       privileges, _grantor = grant.split("/", 1)
                       if grantee == owner:
