@@ -109,7 +109,7 @@ class BP24ForensicPlayerAuthorizationTests(unittest.TestCase):
             )
         )
         denied = self.interface.execute(
-            'forensics status FX-ACTION ACCEPTED npc-director:examiner-1 METHOD-1 "Assign examiner"'
+            'forensics status FX-ACTION ACCEPTED npc-director:examiner-1 METHOD-1 v1 EQ-1 STD-1 COMP-1 VAL-1 "Method limitations" "Assign examiner"'
         )
         self.assertFalse(denied.ok)
         self.assertIn("BP42 access denied", denied.message)
