@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 ARREST_STATES = frozenset({"CONSIDERED", "AUTHORISED", "NOT_AUTHORISED", "DEFERRED", "ATTEMPTED", "COMPLETED", "FAILED", "CANCELLED"})
-WARRANT_STATES = frozenset({"DRAFT", "SUBMITTED", "ISSUED", "PARTIALLY_ISSUED", "REFUSED", "SUSPENDED", "REVOKED", "EXPIRED", "EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL", "CANCELLED"})
+WARRANT_STATES = frozenset({"DRAFT", "SUBMITTED", "ISSUED", "PARTIALLY_ISSUED", "REFUSED", "SUSPENDED", "REVOKED", "EXPIRED", "SERVED", "EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL", "CANCELLED"})
 SEARCH_STATES = frozenset({"PLANNED", "AUTHORISED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "ABANDONED", "CANCELLED"})
 
 
@@ -153,12 +153,53 @@ def decide_warrant(record: WarrantRecord, *, decision: str, actor_ref: str,
     return replace(record, status=decision, events=events)
 
 
+def submit_warrant(record: WarrantRecord, *, actor_ref: str, tick: int,
+                   event_id: str, reason: str) -> WarrantRecord:
+    if record.status != "DRAFT":
+        raise ActionError("only a draft warrant can be submitted")
+    events = _event(record.events, event_id=event_id, kind="WARRANT_SUBMITTED",
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status="SUBMITTED", events=events)
+
+
+def record_warrant_service(record: WarrantRecord, *, service_ref: str,
+                           actor_ref: str, tick: int, event_id: str,
+                           reason: str) -> WarrantRecord:
+    if record.status not in {"ISSUED", "PARTIALLY_ISSUED"}:
+        raise ActionError("only an issued warrant can be served")
+    ref = _required(service_ref, "service_ref")
+    events = _event(record.events, event_id=event_id, kind="WARRANT_SERVED",
+        actor_ref=actor_ref, tick=tick, reason=f"{reason}; service reference: {ref}")
+    return replace(record, status="SERVED", service_ref=ref, events=events)
+
+
+def record_warrant_execution(record: WarrantRecord, *, outcome: str,
+                             location_ref: str, persons_present_refs: tuple[str, ...],
+                             deviations: tuple[str, ...] = (),
+                             actor_ref: str, tick: int, event_id: str,
+                             reason: str) -> WarrantRecord:
+    if record.status != "SERVED":
+        raise ActionError("a warrant must be served before execution")
+    if outcome not in {"EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL"}:
+        raise ActionError("unknown warrant execution outcome")
+    location = _required(location_ref, "execution_location_ref")
+    people = tuple(_required(x, "person_present_ref") for x in persons_present_refs)
+    if not people or len(set(people)) != len(people):
+        raise ActionError("one or more unique persons-present references are required")
+    exceptions = tuple(_required(x, "deviation") for x in deviations)
+    events = _event(record.events, event_id=event_id, kind="WARRANT_" + outcome,
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, status=outcome, execution_location_ref=location,
+        execution_person_refs=people, execution_deviations=exceptions, events=events)
+
+
 def update_warrant(record: WarrantRecord, *, new_status: str, actor_ref: str,
                    tick: int, event_id: str, reason: str,
                    new_expiry_ref: str | None = None) -> WarrantRecord:
     allowed = {
-        "ISSUED": {"SUSPENDED", "REVOKED", "EXPIRED", "EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL"},
-        "PARTIALLY_ISSUED": {"SUSPENDED", "REVOKED", "EXPIRED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL"},
+        "ISSUED": {"SUSPENDED", "REVOKED", "EXPIRED"},
+        "PARTIALLY_ISSUED": {"SUSPENDED", "REVOKED", "EXPIRED"},
+        "SERVED": {"SUSPENDED", "REVOKED", "EXPIRED"},
         "SUSPENDED": {"ISSUED", "REVOKED", "EXPIRED"},
     }
     if new_status not in allowed.get(record.status, set()):
