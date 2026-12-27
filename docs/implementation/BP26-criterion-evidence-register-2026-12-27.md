@@ -69,3 +69,12 @@ The formal 12-criterion assessment remains partial. The command/store integratio
 - The focused regression test covers unresolved canonical person rejection, valid canonical person acceptance, and a mismatched BP25 arrest/person/case relationship. Its fixture correction is on `main` at `34d9fdc32622a7115301b6216762f2d1af3ecdc3`.
 - GitHub Actions run [52187756353](https://github.com/Joshuaogri/saltwater/actions/runs/52187756353) is pending with zero jobs created. The BP42 focused verification run [52187756338](https://github.com/Joshuaogri/saltwater/actions/runs/52187756338) completed successfully; the BP25 disposable PostgreSQL restart/migration validation [52187756370](https://github.com/Joshuaogri/saltwater/actions/runs/52187756370) also completed successfully. Neither substitutes for the pending BP26/BP03 focused job.
 - Read-only production Neon verification on 2026-12-28 confirms global migration 18, BP42 migration 17, BP37 migration 22 and BP39 migration 1 remain present with their recorded checksums. No new BP26 schema migration is required for the BP03 intake resolver integration.
+
+
+## BP37 canonical custody-clock integration — 2026-12-28
+
+- Custody intake now starts a `CustodyClock` snapshot at the exact canonical BP37 `RuntimeKernel` world tick that records accepted custody; the snapshot is appended to the existing BP38 custody episode.
+- The player custody view computes elapsed simulation ticks from the canonical runtime tick, not wall-clock time or caller-supplied timestamps. The view reconstructs the transient pause boundary from the authoritative runtime lifecycle; BP37's world tick freezes while paused, so no elapsed custody simulation ticks accrue during pause.
+- Player-supplied `CLOCK` snapshots are rejected; clock ownership remains with the runtime. No new database schema or migration is needed because BP38 already persists typed custody control snapshots.
+- Focused regression tests cover automatic clock start, canonical tick advancement, pause freeze, resume progression, rejection of forged clock values, and restart using the restored BP37 world tick. GitHub Actions run [52189144251](https://github.com/Joshuaogri/saltwater/actions/runs/52189144251), job `fast-custody-detention`, passed; compile also passed.
+- This closes the BP26-AT-05 runtime clock/pause integration gap at the command and persistence boundary. Formal overall acceptance remains partial until reviews/deadline enforcement and the other outstanding criteria are proven.
