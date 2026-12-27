@@ -54,6 +54,10 @@ jobs:
           else:
               print("DATABASE_URL already uses a direct Neon endpoint.")
           PY
+      - name: Validate migration fingerprint normalization
+        run: |
+          python -m unittest tests.database.test_fresh_schema_fingerprint
+          python -m unittest tests.database.test_fresh_migrate
       - name: Verify core migration plan read-only
         run: python scripts/fresh_migrate.py --preflight --through-version 13
       - name: Verify BP42 permission migration read-only
