@@ -93,6 +93,8 @@ class IntelligenceProduct:
     created_tick: int
     events: tuple[IntelligenceEvent, ...]
     source_versions: tuple[str, ...] = ()
+    source_origin_refs: tuple[str | None, ...] = ()
+    duplicate_origin_refs: tuple[str, ...] = ()
     contradictions: str = "Not recorded"
 
 
@@ -191,6 +193,7 @@ def create_product(*, product_id: str, title: str, scope: str, cutoff_tick: int,
                    item_refs: tuple[str, ...], hypotheses: tuple[Hypothesis, ...],
                    gaps: str, limitations: str, actor_ref: str, tick: int,
                    event_id: str, source_versions: tuple[str, ...] = (),
+                   source_origin_refs: tuple[str | None, ...] = (),
                    contradictions: str = "Not recorded") -> IntelligenceProduct:
     actor = _actor(actor_ref)
     tick = _tick(tick)
@@ -201,6 +204,10 @@ def create_product(*, product_id: str, title: str, scope: str, cutoff_tick: int,
     versions = tuple(_required(value, "source_version") for value in source_versions)
     if versions and len(versions) != len(refs):
         raise IntelligenceError("each product source must have one exact source version reference")
+    origins = tuple(source_origin_refs)
+    if origins and len(origins) != len(refs):
+        raise IntelligenceError("each product source must preserve its originating-claim reference")
+    duplicates = tuple(sorted({origin for origin in origins if origin and origins.count(origin) > 1}))
     if not hypotheses:
         raise IntelligenceError("product must preserve at least one explicit explanation")
     ids = [h.hypothesis_id for h in hypotheses]
@@ -213,7 +220,8 @@ def create_product(*, product_id: str, title: str, scope: str, cutoff_tick: int,
     return IntelligenceProduct(_required(product_id, "product_id"),
         _required(title, "title"), _required(scope, "scope"), cutoff, refs,
         tuple(hypotheses), _required(gaps, "gaps"), _required(limitations, "limitations"),
-        actor, tick, events, versions, _required(contradictions, "contradictions"))
+        actor, tick, events, versions, origins, duplicates,
+        _required(contradictions, "contradictions"))
 
 
 def disseminate(product: IntelligenceProduct, *, dissemination_id: str,
