@@ -65,6 +65,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
 
 
     def test_bp21_intelligence_player_commands_receive_evaluate_link_and_disseminate(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         received = self.interface.execute(
             'intelligence receive ITEM-PLAY SOURCE-1 NPC_REPORT ORIGIN-1 RESTRICTED "A fictional witness report"'
@@ -101,6 +102,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertIn("ITEM-PLAY", self.interface.execute("intelligence list").message)
 
     def test_bp21_intelligence_items_can_be_withdrawn_without_erasing_history(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         self.assertTrue(self.interface.execute(
             'intelligence receive ITEM-WITHDRAW SOURCE-1 NPC_REPORT - INTERNAL "A fictional report"'
