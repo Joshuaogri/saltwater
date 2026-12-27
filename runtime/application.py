@@ -41,13 +41,14 @@ from runtime.academy_npc_decisions import (
 )
 from runtime.bp42_game_access import (
     PostgresGameAccessAuditSink, NPC_DIRECTOR_AUDIT_PRINCIPAL_ID,
-    create_bp42_game_access_record_authorizer,
+    GameActor, GameActorKind, create_bp42_game_access_record_authorizer,
 )
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp19_npc_knowledge_context import (
-    PostgresBP19NPCKnowledgeContext, respond_from_known_facts,
+    PostgresBP19NPCKnowledgeContext, PostgresBP03NPCPersonResolver,
+    respond_from_known_facts,
 )
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
@@ -823,18 +824,30 @@ def create_postgres_player_application(
         if (bp36_credential_for_player is not None
             or bp36_credential_for_npc_director is not None) else None
     )
+    director_knowledge_actor_ref = f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}"
+
+    def authorize_director_record_actor(actor_ref: str, action: str,
+                                        resource: str, purpose: str) -> bool:
+        if actor_ref not in {"npc-director:main", director_knowledge_actor_ref}:
+            return False
+        director = simulation_director_holder["director"]
+        if director is None:
+            return False
+        try:
+            actor = (
+                director.director_actor if actor_ref == "npc-director:main"
+                else GameActor(actor_ref, GameActorKind.NPC_DIRECTOR)
+            )
+            director.game_access_policy.require(
+                actor, action=action, resource=resource, purpose=purpose,
+            )
+            return True
+        except Exception:
+            return False
+
     def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
-        if actor_ref == "npc-director:main":
-            director = simulation_director_holder["director"]
-            if director is None:
-                return False
-            try:
-                authorize_director = create_bp42_game_access_record_authorizer(
-                    director.game_access_policy, director.director_actor,
-                )
-                return authorize_director(actor_ref, action, resource, purpose)
-            except (TypeError, ValueError, RuntimeError):
-                return False
+        if actor_ref in {"npc-director:main", director_knowledge_actor_ref}:
+            return authorize_director_record_actor(actor_ref, action, resource, purpose)
         if bp36_record_authorizer is None:
             return False
         actor_kind = "player" if actor_ref.startswith("player:") else "npc-director"
@@ -906,41 +919,42 @@ def create_postgres_player_application(
         recipient_lister=mailbox_recipient_lister,
         authorize=mailbox_authorize,
     )
-    # NPC interview citations are checked against the NPC's canonical BP03
-    # knowledge projection through the same BP42 service credential path.
-    # The host owns the NPC-to-person identity mapping and opaque credential.
+    # BP19 uses the existing in-game BP42 Simulation Director policy. Its
+    # canonical UUID actor is separately auditable in Neon; no new service
+    # secret or host-only identity mapping is required.
     if npc_source_authorizer is None:
-        if bp03_person_id_for_npc is not None and bp36_credential_for_npc_director is not None:
-            authorize_bp03_npc_knowledge = create_bp36_postgres_authorizer(
-                connect,
-                bp36_credential_for_player or (lambda _actor_ref: None),
-                bp36_credential_for_npc_director,
-            )
-            npc_source_authorizer = create_bp03_npc_source_authorizer(
-                connect,
-                authorize_bp03_npc_knowledge,
-                bp03_person_id_for_npc,
-                director_actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}",
-            )
-        else:
-            # Never trust the NPC responder's self-declared known-source list
-            # when the trusted identity/credential composition is unavailable.
-            npc_source_authorizer = lambda _npc_ref, _source_ref, _tick: False
+        if bp03_person_id_for_npc is None:
+            bp03_person_id_for_npc = PostgresBP03NPCPersonResolver(connect)
 
-    if npc_interview_context_provider is None:
-        if bp03_person_id_for_npc is not None and bp36_credential_for_npc_director is not None:
-            authorize_bp03_npc_knowledge = create_bp36_postgres_authorizer(
-                connect,
-                bp36_credential_for_player or (lambda _actor_ref: None),
-                bp36_credential_for_npc_director,
+        def authorize_bp03_npc_knowledge(actor_kind, actor_ref, action, resource, purpose):
+            return (
+                actor_kind == "npc_director"
+                and actor_ref == director_knowledge_actor_ref
+                and authorize_director_record_actor(actor_ref, action, resource, purpose)
             )
-            npc_interview_context_provider = PostgresBP19NPCKnowledgeContext(
-                connect,
-                authorize_bp03_npc_knowledge,
-                bp03_person_id_for_npc,
-                bp38_records,
-                director_actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}",
-            ).for_npc
+
+        npc_source_authorizer = create_bp03_npc_source_authorizer(
+            connect,
+            authorize_bp03_npc_knowledge,
+            bp03_person_id_for_npc,
+            director_actor_ref=director_knowledge_actor_ref,
+        )
+
+    if npc_interview_context_provider is None and bp03_person_id_for_npc is not None:
+        def authorize_bp03_npc_knowledge(actor_kind, actor_ref, action, resource, purpose):
+            return (
+                actor_kind == "npc_director"
+                and actor_ref == director_knowledge_actor_ref
+                and authorize_director_record_actor(actor_ref, action, resource, purpose)
+            )
+
+        npc_interview_context_provider = PostgresBP19NPCKnowledgeContext(
+            connect,
+            authorize_bp03_npc_knowledge,
+            bp03_person_id_for_npc,
+            bp38_records,
+            director_actor_ref=director_knowledge_actor_ref,
+        ).for_npc
     if npc_interview_responder is None:
         # Default NPC Director interview behavior is deliberately source-bound:
         # it can answer from matching BP03-known BP20 observations, otherwise
