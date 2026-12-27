@@ -1,4 +1,4 @@
-name: BP21 Intelligence focused acceptance
+name: BP21–BP23 canonical record integration acceptance
 
 on:
   push:
@@ -6,8 +6,17 @@ on:
     paths:
       - "runtime/bp21_intelligence.py"
       - "runtime/bp21_intelligence_store.py"
+      - "runtime/bp23_evidence_management.py"
+      - "runtime/bp23_evidence_store.py"
+      - "tests/pkg001/test_bp23_*.py"
       - "runtime/bp22_crime_scenes.py"
       - "runtime/bp22_crime_scene_store.py"
+      - "runtime/bp23_evidence_management.py"
+      - "runtime/bp23_evidence_store.py"
+      - "db/migrations/0015_bp23_evidence_record_contract.sql"
+      - "db/schema-manifests/0015.json"
+      - "db/domain-migrations/bp42/0013_bp42_bp23_evidence_player_grants.sql"
+      - "tests/pkg001/test_bp23_*.py"
       - "runtime/bp38_record_store.py"
       - "runtime/player_interface.py"
       - "runtime/player_commands.py"
@@ -541,6 +550,23 @@ jobs:
             tests.pkg001.test_bp22_crime_scenes \
             tests.pkg001.test_bp22_crime_scene_store \
             tests.pkg001.test_bp22_player_interface
+      - name: Apply BP23 exhibit contract to disposable BP38 catalogue
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          sql = Path("db/migrations/0015_bp23_evidence_record_contract.sql").read_text()
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute(sql)
+          print("BP23 exhibit contract installed in disposable PostgreSQL.")
+          PY
+      - name: BP23 domain, durable store and player restart tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp23_evidence_management \
+            tests.pkg001.test_bp23_evidence_store \
+            tests.pkg001.test_bp23_player_interface
       - name: Install BP35 durable event-work owner migrations in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp35.py --apply --allow-disposable
@@ -593,6 +619,8 @@ jobs:
           PY
       - name: BP22 real PostgreSQL save, restore and BP39 owner-validation acceptance
         run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
+      - name: BP23 real PostgreSQL persistence and BP39 owner-validation acceptance
+        run: python -m unittest tests.pkg001.test_bp23_postgres_integration -v
       - name: Run BP39 real PostgreSQL checkpoint and abandoned-claim recovery acceptance
         run: |
           python - <<'PY'
