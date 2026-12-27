@@ -668,14 +668,13 @@ def dispose_exhibit(
     events = _append(exhibit, event_id=event_id, kind="DISPOSED",
         actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
         to_ref=None, purpose=reason, condition="Disposition recorded; history retained.")
-    disposed_record = replace(record, status="DISPOSED")
-    history = list(exhibit.retention_history)
-    if history:
-        history[-1] = disposed_record
-    else:
-        history.append(disposed_record)
+    disposed_record = replace(
+        record, status="DISPOSED", actor_ref=_actor(actor_ref),
+        tick=_tick(tick), reason=_required(reason, "reason"),
+    )
+    history = exhibit.retention_history + (disposed_record,)
     return replace(exhibit, state="DISPOSED", retention=disposed_record,
-                   retention_history=tuple(history), custody=events)
+                   retention_history=history, custody=events)
 
 
 def record_exception(
