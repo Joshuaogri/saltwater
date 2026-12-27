@@ -465,7 +465,19 @@ BEGIN
     'manifest_identity',jsonb_build_object('status',CASE WHEN m.manifest_digest=md5(concat_ws('|',m.checkpoint_id::text,m.format_version,m.source_environment,m.source_project,m.source_branch,m.source_database,m.schema_watermark,m.runtime_state,m.player_present,m.world_tick,m.last_event_id,m.event_count,m.event_work_counts::text,m.active_configuration_id,m.active_configuration_version,m.active_configuration_sha256,m.population_count,m.business_count,'repeatable_read',m.actor_ref,m.approval_ref)) THEN 'pass' ELSE 'fail' END),
     'structural_integrity',jsonb_build_object('status',CASE WHEN NOT EXISTS(SELECT 1 FROM pg_constraint WHERE contype='f' AND NOT convalidated) THEN 'pass' ELSE 'fail' END),
     'append_only_history',jsonb_build_object('status',CASE WHEN EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_work_attempt_immutable' AND NOT tgisinternal) AND EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='event_claim_recovery_immutable' AND NOT tgisinternal) THEN 'pass' ELSE 'fail' END),
-    'permission_hidden_truth',jsonb_build_object('status','not_executed'),
+    'permission_hidden_truth',jsonb_build_object('status',CASE WHEN
+      NOT has_table_privilege('sw_game_command','sw_runtime.checkpoint_manifest','SELECT')
+      AND NOT has_table_privilege('sw_game_readonly','sw_runtime.checkpoint_manifest','SELECT')
+      AND NOT has_table_privilege('sw_game_command','sw_runtime.event_claim_recovery','SELECT')
+      AND NOT has_table_privilege('sw_game_readonly','sw_runtime.event_claim_recovery','SELECT')
+      AND NOT has_function_privilege('sw_game_command','sw_runtime.capture_checkpoint_manifest(text,text,text,text,text,text)','EXECUTE')
+      AND NOT has_function_privilege('sw_game_readonly','sw_runtime.capture_checkpoint_manifest(text,text,text,text,text,text)','EXECUTE')
+      AND NOT has_function_privilege('sw_game_command','sw_runtime.validate_checkpoint_manifest(uuid)','EXECUTE')
+      AND NOT has_function_privilege('sw_game_readonly','sw_runtime.validate_checkpoint_manifest(uuid)','EXECUTE')
+      AND NOT has_function_privilege('sw_game_command','sw_runtime.begin_event_claim_recovery(text,text)','EXECUTE')
+      AND NOT has_function_privilege('sw_game_readonly','sw_runtime.begin_event_claim_recovery(text,text)','EXECUTE')
+      THEN 'pass' ELSE 'fail' END),
+    'domain_record_manifest',sw_runtime.validate_domain_record_manifest(p_checkpoint_id),
     'player_absence_freeze',jsonb_build_object('status',CASE WHEN NOT s.player_present OR s.state<>2 THEN 'pass' ELSE 'not_executed' END),
     'evidence_identity',jsonb_build_object('status',CASE WHEN m.actor_ref<>'' AND m.approval_ref<>'' AND m.source_environment<>'' THEN 'pass' ELSE 'fail' END)
   );
@@ -480,6 +492,7 @@ CREATE FUNCTION sw_runtime.finish_event_claim_recovery(p_checkpoint_id uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,sw_runtime AS $bp39$
 DECLARE s sw_runtime.state%ROWTYPE; m sw_runtime.checkpoint_manifest%ROWTYPE;
   cfg sw_runtime.active_temporal_configuration%ROWTYPE; cfg_hash text;
+  validation_report jsonb;
 BEGIN
   SELECT * INTO s FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF NOT FOUND OR s.state<>4 OR s.player_present THEN RAISE EXCEPTION 'runtime is not in frozen recovery state'; END IF;
@@ -497,6 +510,24 @@ BEGIN
   END IF;
   IF EXISTS(SELECT 1 FROM sw_runtime.event_work WHERE status IN ('claimed','quarantined')) THEN
     RAISE EXCEPTION 'unresolved or quarantined event claims block recovery completion';
+  END IF;
+  validation_report:=sw_runtime.validate_checkpoint_manifest(p_checkpoint_id);
+  IF validation_report->'gates'->'schema_watermark'->>'status'<>'pass'
+     OR validation_report->'gates'->'runtime_and_tick'->>'status'<>'pass'
+     OR validation_report->'gates'->'event_watermark'->>'status'<>'pass'
+     OR validation_report->'gates'->'event_work'->>'status'<>'pass'
+     OR validation_report->'gates'->'temporal_configuration'->>'status'<>'pass'
+     OR validation_report->'gates'->'population_cap'->>'status'<>'pass'
+     OR validation_report->'gates'->'manifest_identity'->>'status'<>'pass'
+     OR validation_report->'gates'->'structural_integrity'->>'status'<>'pass'
+     OR validation_report->'gates'->'append_only_history'->>'status'<>'pass'
+     OR validation_report->'gates'->'permission_hidden_truth'->>'status'<>'pass'
+     OR validation_report->'gates'->'domain_record_manifest'->>'status'<>'pass'
+     OR validation_report->'gates'->'player_absence_freeze'->>'status'<>'pass'
+     OR validation_report->'gates'->'evidence_identity'->>'status'<>'pass'
+     OR (m.business_count IS NOT NULL AND m.business_count>=10000
+         AND validation_report->'gates'->'business_minimum'->>'status'<>'pass') THEN
+    RAISE EXCEPTION 'recovery checkpoint failed required integrity gates: %',validation_report;
   END IF;
   PERFORM set_config('sw_runtime.recovery_authorized','on',true);
   UPDATE sw_runtime.state SET state=1,player_present=false WHERE singleton=1;
