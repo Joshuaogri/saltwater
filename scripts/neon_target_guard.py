@@ -11,6 +11,7 @@ import os
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
+from psycopg.conninfo import conninfo_to_dict
 from urllib.request import Request, urlopen
 
 import psycopg
@@ -47,15 +48,27 @@ def verify_provider_target(database_url: str, api_key: str, opener=urlopen) -> d
     if not database_url or not api_key:
         raise TargetGuardError("DATABASE_URL and NEON_API_KEY are both required")
     parsed = urlparse(database_url)
-    if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname:
-        raise TargetGuardError("DATABASE_URL must be a PostgreSQL URL with a hostname")
-    database_name = parsed.path.lstrip("/").split("/", 1)[0]
+    if parsed.scheme in {"postgres", "postgresql"} and parsed.hostname:
+        host = parsed.hostname
+        database_name = parsed.path.lstrip("/").split("/", 1)[0]
+        sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
+    else:
+        # GitHub Actions and psycopg secrets are often stored in libpq keyword
+        # form (host=... dbname=... sslmode=require), not URI form.
+        try:
+            info = conninfo_to_dict(database_url)
+        except Exception as exc:
+            raise TargetGuardError("DATABASE_URL must be a PostgreSQL URL or valid libpq connection string") from exc
+        host = info.get("host", "")
+        database_name = info.get("dbname", info.get("database", ""))
+        sslmode = info.get("sslmode", "").lower()
+    if not host:
+        raise TargetGuardError("DATABASE_URL must identify a Neon host")
     if database_name != EXPECTED_DATABASE:
         raise TargetGuardError(f"Connection URL database must be {EXPECTED_DATABASE}")
-    sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
     if sslmode not in {"require", "verify-ca", "verify-full"}:
         raise TargetGuardError("Neon production connections must require TLS")
-    if "-pooler" in parsed.hostname:
+    if "-pooler" in host:
         raise TargetGuardError("Pooled Neon connections are prohibited for migrations")
 
     branch_payload = _api_get(
@@ -91,7 +104,7 @@ def verify_provider_target(database_url: str, api_key: str, opener=urlopen) -> d
     if len(matching) != 1:
         raise TargetGuardError("Neon API did not attest the single expected direct read-write endpoint in active or idle state")
     endpoint = matching[0]
-    if parsed.hostname != endpoint.get("host"):
+    if host != endpoint.get("host"):
         raise TargetGuardError("DATABASE_URL host does not match the provider-attested production endpoint")
     return {
         "project_id": EXPECTED_PROJECT_ID,
