@@ -168,6 +168,7 @@ def _verify_current_fingerprint(
     *,
     normalize_pre_0011_record_batch_grant: bool = False,
     normalize_pre_0012_domain_overlay: bool = False,
+    allow_known_production_overlay: bool = False,
 ) -> str:
     manifest = load_manifest(migration.manifest_path)
     actual, components = fingerprint(
@@ -180,10 +181,32 @@ def _verify_current_fingerprint(
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
         raise RuntimeError(f"Missing or invalid schema fingerprint at migration {migration.version:04d}")
     if actual != expected:
-        raise RuntimeError(
-            "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
-            f"migration={migration.version:04d} expected={expected} actual={actual} components={components}"
+        known_v12_overlay = (
+            allow_known_production_overlay
+            and migration.version == 12
+            and expected == "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb"
+            and actual == "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bb"
         )
+        if not known_v12_overlay:
+            raise RuntimeError(
+                "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
+                f"migration={migration.version:04d} expected={expected} actual={actual} components={components}"
+            )
+        # This exact, read-only observed production catalogue includes the
+        # already-installed BP35 event-work and BP37 runtime overlays. Accept
+        # it only after both owner ledgers match every source migration hash.
+        from scripts.migrate_bp35 import migration_files as bp35_migration_files, verify as verify_bp35
+        from scripts.migrate_bp37 import migration_files as bp37_migration_files, verify as verify_bp37
+        verify_bp35(conn, bp35_migration_files())
+        verify_bp37(conn, bp37_migration_files())
+        bp35_version = conn.execute("SELECT max(version) FROM sw_core.bp35_schema_migration").fetchone()[0]
+        bp37_version = conn.execute("SELECT max(version) FROM sw_runtime.bp37_schema_migration").fetchone()[0]
+        if (bp35_version, bp37_version) != (9, 22):
+            raise RuntimeError(
+                f"Recognized v12 production overlay requires BP35 v9 and BP37 v22; "
+                f"observed BP35={bp35_version}, BP37={bp37_version}"
+            )
+        print("Recognized exact production v12 catalogue fingerprint; BP35 v9 and BP37 v22 ledgers verified.")
     return actual
 
 
@@ -226,7 +249,10 @@ def _pre_0012_domain_overlay_present(conn, manifest: dict) -> bool:
     )
 
 
-def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> None:
+def verify(
+    conn, migrations: list[Migration], allow_pending: bool = False,
+    target: dict | None = None,
+) -> None:
     if not _exists(conn, "sw_core.schema_migration"):
         raise RuntimeError("Fresh migration ledger is absent; apply migration 0001 first")
     rows = _ledger_rows(conn)
@@ -264,6 +290,12 @@ def verify(conn, migrations: list[Migration], allow_pending: bool = False) -> No
         rows[-1],
         normalize_pre_0011_record_batch_grant=allow_bp03_0011_transition,
         normalize_pre_0012_domain_overlay=allow_bp05_bp07_0012_transition,
+        allow_known_production_overlay=(
+            target is not None
+            and target.get("project_id") == EXPECTED_PROJECT_ID
+            and target.get("branch_id") == EXPECTED_BRANCH_ID
+            and target.get("database") == EXPECTED_DATABASE
+        ),
     )
     if allow_bp03_0011_transition:
         print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
@@ -438,7 +470,7 @@ def preflight(conn, migrations: list[Migration], through_version: int, target: d
     if through_version < 1 or through_version > len(migrations):
         raise ValueError(f"Unknown migration upper bound: {through_version:04d}")
     if _exists(conn, "sw_core.schema_migration"):
-        verify(conn, migrations, allow_pending=True)
+        verify(conn, migrations, allow_pending=True, target=target)
         applied = {row[0] for row in _ledger_rows(conn)}
     else:
         verify_empty_bootstrap_target(conn)
@@ -684,7 +716,7 @@ def main() -> int:
                 if args.preflight:
                     preflight(conn,migrations,args.through_version,target)
                 else:
-                    verify(conn,migrations,allow_pending=args.allow_pending)
+                    verify(conn,migrations,allow_pending=args.allow_pending,target=target)
             else:
                 commit_sha = _git_commit_sha(args.git_commit_sha)
                 apply(
