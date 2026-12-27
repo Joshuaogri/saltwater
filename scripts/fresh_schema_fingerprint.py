@@ -912,12 +912,16 @@ def _normalise_pre_0012_acl_overlay(
     selected = only_groups or {"database", "schemas", "relations", "columns", "types", "routines", "default_privileges", "languages"}
     if "database" in selected:
         for row in catalogue["database"]:
-            removals = PRE_0012_ACL_REMOVALS["database"].get(row[0])
+            removals = set(PRE_0012_ACL_REMOVALS["database"].get(row[0], set()))
+            if "sw_police_owner" in baseline_roles:
+                removals -= {"saltwater_player_api=c/neondb_owner", "saltwater_website_reader=c/neondb_owner"}
             if removals:
                 row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
     if "schemas" in selected:
         for row in catalogue["schemas"]:
-            removals = PRE_0012_ACL_REMOVALS["schemas"].get(row[0])
+            removals = set(PRE_0012_ACL_REMOVALS["schemas"].get(row[0], set()))
+            if "sw_police_owner" in baseline_roles:
+                removals.discard("saltwater_player_api=U/pg_database_owner")
             if removals:
                 row[2] = _strip_acl_entries(row[2], removals, f"schema {row[0]}")
     if "relations" in selected:
@@ -958,7 +962,9 @@ def _normalise_pre_0012_acl_overlay(
     if "default_privileges" in selected:
         retained_default_privileges = []
         for row in catalogue["default_privileges"]:
-            removals = PRE_0012_ACL_REMOVALS["default_privileges"].get((row[0], row[1], row[2]))
+            removals = set(PRE_0012_ACL_REMOVALS["default_privileges"].get((row[0], row[1], row[2]), set()))
+            if "sw_police_owner" in baseline_roles:
+                removals.discard("saltwater_player_api=r/neondb_owner")
             if removals:
                 row[3] = _strip_acl_entries(row[3], removals, f"default privileges {row[0]}.{row[1]}.{row[2]}")
                 if not row[3]:
