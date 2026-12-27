@@ -153,9 +153,10 @@ class BP22ScenePlayerAuthorizationTests(unittest.TestCase):
         self.assertTrue(first.execute(
             'scene note SC-PERSIST NOTE-1 "Visible mark recorded" SRC-PERSIST HIGH "Origin unknown"'
         ).ok)
-        self.assertTrue(first.execute(
+        boundary_result = first.execute(
             'scene boundary SC-PERSIST BND-1 "North edge" AP-PERSIST UNCERTAIN "Exact edge not surveyed"'
-        ).ok)
+        )
+        self.assertTrue(boundary_result.ok, boundary_result.message)
         self.assertTrue(first.execute(
             'scene boundary-status SC-PERSIST BND-1 REVISED ESTIMATED "Property plan used" "Boundary reviewed"'
         ).ok)
