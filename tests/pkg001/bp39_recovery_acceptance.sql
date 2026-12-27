@@ -199,8 +199,8 @@ BEGIN
   END IF;
   -- This fixture does not provision the full business registry, so its
   -- business-minimum gate is outside this recovery-specific acceptance.
-  IF report->'gates'->'permission_hidden_truth'->>'status'<>'not_executed' THEN
-    RAISE EXCEPTION 'unavailable permission/hidden-truth gate was not honestly reported: %',report;
+  IF report->'gates'->'permission_hidden_truth'->>'status'<>'pass' THEN
+    RAISE EXCEPTION 'ordinary game roles can access recovery artifacts: %',report;
   END IF;
 
   UPDATE sw_runtime.state SET state=2,player_present=true WHERE singleton=1;
