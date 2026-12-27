@@ -146,7 +146,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertTrue(packaged.ok, packaged.message)
         submitted = self.interface.execute(
-            'evidence forensic-submit EX-PLAY FS-1 LAB-1 "Specialist examination"'
+            'evidence forensic-submit EX-PLAY FS-1 LAB-1 BP27:AUTH-1 "Specialist examination"'
         )
         self.assertTrue(submitted.ok, submitted.message)
         returned = self.interface.execute(
