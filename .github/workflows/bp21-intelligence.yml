@@ -152,6 +152,7 @@ jobs:
           from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_SCHEMAS
 
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
               for schema, (owner, acl_entries) in sorted(PRE_0012_DOMAIN_SCHEMAS.items()):
                   exists = conn.execute(
                       "SELECT 1 FROM pg_namespace WHERE nspname=%s", (schema,)
