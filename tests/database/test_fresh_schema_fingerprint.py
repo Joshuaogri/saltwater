@@ -212,7 +212,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
         ]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"default_privileges"})
-        self.assertEqual(catalogue["default_privileges"][0][3], "")
+        self.assertEqual(catalogue["default_privileges"], [])
 
     def test_player_api_public_schema_grant_is_normalized_exactly(self):
         catalogue = {"schemas": [
