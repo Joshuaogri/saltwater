@@ -22,6 +22,9 @@ class FakeCursor:
 
     def execute(self, sql, params=None):
         self.calls.append((sql, params))
+        if sql.startswith("SET TRANSACTION ISOLATION LEVEL"):
+            self.current = None
+            return
         self.current = self.responses.pop(0) if self.responses else None
 
     def fetchone(self):
@@ -77,7 +80,7 @@ class RecoveryContractTests(unittest.TestCase):
 
     def test_checkpoint_capture_uses_repeatable_read_and_explicit_source(self):
         checkpoint_id = uuid4()
-        conn = FakeConnection([None, (checkpoint_id,)])
+        conn = FakeConnection([(checkpoint_id,)])
         store = PostgresRecoveryStore(lambda: conn)
         result = store.capture_checkpoint(
             CheckpointSource("disposable", "saltwater", "main", "saltwater_test",
@@ -128,14 +131,18 @@ class RecoveryContractTests(unittest.TestCase):
         result = PostgresRecoveryStore(lambda: conn).validate_checkpoint(uuid4())
         self.assertEqual(result["gates"]["schema_watermark"]["status"], "pass")
         self.assertEqual(result["gates"]["business_minimum"]["status"], "not_executed")
+        self.assertEqual(conn.cursor_value.calls[0][0],
+                         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
 
     def test_recovery_completion_requires_checkpoint_identity(self):
         checkpoint_id = uuid4()
         conn = FakeConnection([(True,)])
         store = PostgresRecoveryStore(lambda: conn)
         self.assertTrue(store.finish_claim_recovery(checkpoint_id))
-        self.assertIn("finish_event_claim_recovery(%s)", conn.cursor_value.calls[0][0])
-        self.assertEqual(conn.cursor_value.calls[0][1], (checkpoint_id,))
+        self.assertEqual(conn.cursor_value.calls[0][0],
+                         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        self.assertIn("finish_event_claim_recovery(%s)", conn.cursor_value.calls[1][0])
+        self.assertEqual(conn.cursor_value.calls[1][1], (checkpoint_id,))
 
     def test_invalid_event_identity_rejected_before_database_access(self):
         with self.assertRaises(RecoveryError):
