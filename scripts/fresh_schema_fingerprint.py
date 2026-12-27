@@ -863,7 +863,10 @@ def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str,
     suffix = "/" + grantor
     matches = [i for i, entry in enumerate(entries) if entry.startswith(prefix) and entry.endswith(suffix)]
     if len(matches) != 1:
-        raise FingerprintError(f"Expected exactly one ACL item for {grantee} on {context}")
+        raise FingerprintError(
+            f"Expected exactly one ACL item for {grantee} on {context}; "
+            f"found={len(matches)} entries={entries!r}"
+        )
     index = matches[0]
     token = entries[index]
     privileges = token[len(prefix):-len(suffix)]
