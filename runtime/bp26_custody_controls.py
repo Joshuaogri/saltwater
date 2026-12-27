@@ -1,0 +1,311 @@
+"""BP26 custody control records and transition guards.
+
+This module holds BP26-owned lifecycle facts that must not be inferred from
+an arrest, a facility reference, or a generic custody status. Cross-blueprint
+lookups are injected ports; this module never creates BP03/BP25/BP37 records.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, replace
+from typing import Callable
+
+
+class CustodyControlError(ValueError):
+    """A custody control transition violates an explicit domain invariant."""
+
+
+HANDOVER_STATES = frozenset({"OFFERED", "ARRIVED", "ACCEPTED", "REJECTED", "REDIRECTED"})
+DETENTION_STATES = frozenset({"ACTIVE", "REVIEW_DUE", "SUSPENDED", "EXPIRED", "ENDED"})
+IDENTITY_CONFIDENCE = frozenset({"UNASSESSED", "LOW", "MEDIUM", "HIGH", "DISPUTED"})
+ACCESS_KINDS = frozenset({"VISIT", "LEGAL", "INTERPRETER", "SUPPORT"})
+PROPERTY_KINDS = frozenset({"PERSONAL", "EXHIBIT_REFERENCE"})
+
+
+def _required(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise CustodyControlError(f"{field} is required")
+    return value.strip()
+
+
+def _tick(value: int, field: str = "tick") -> int:
+    if type(value) is not int or value < 0:
+        raise CustodyControlError(f"{field} must be a non-negative canonical tick")
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class HandoverDecision:
+    offer_ref: str
+    arrest_ref: str
+    status: str
+    offered_tick: int
+    arrived_tick: int | None = None
+    resolved_tick: int | None = None
+    receiving_officer_ref: str | None = None
+    reason: str = ""
+    redirect_to_ref: str | None = None
+
+    def __post_init__(self):
+        _required(self.offer_ref, "offer_ref")
+        _required(self.arrest_ref, "arrest_ref")
+        _tick(self.offered_tick, "offered_tick")
+        if self.status not in HANDOVER_STATES:
+            raise CustodyControlError("unsupported handover state")
+        if self.status in {"ARRIVED", "ACCEPTED", "REJECTED", "REDIRECTED"} and self.arrived_tick is None:
+            raise CustodyControlError("arrival must be recorded before handover resolution")
+        if self.status in {"ACCEPTED", "REJECTED", "REDIRECTED"} and self.resolved_tick is None:
+            raise CustodyControlError("handover resolution tick is required")
+        if self.status == "REDIRECTED" and not self.redirect_to_ref:
+            raise CustodyControlError("redirection requires a destination reference")
+
+    def arrive(self, tick: int) -> "HandoverDecision":
+        if self.status != "OFFERED":
+            raise CustodyControlError("only an offered handover can arrive")
+        tick = _tick(tick)
+        if tick < self.offered_tick:
+            raise CustodyControlError("arrival cannot precede offer")
+        return replace(self, status="ARRIVED", arrived_tick=tick)
+
+    def resolve(self, *, outcome: str, tick: int, officer_ref: str,
+                reason: str, redirect_to_ref: str | None = None) -> "HandoverDecision":
+        if self.status != "ARRIVED":
+            raise CustodyControlError("handover must arrive before it can be resolved")
+        if outcome not in {"ACCEPTED", "REJECTED", "REDIRECTED"}:
+            raise CustodyControlError("handover outcome must be ACCEPTED, REJECTED or REDIRECTED")
+        tick = _tick(tick)
+        if tick < (self.arrived_tick or 0):
+            raise CustodyControlError("resolution cannot precede arrival")
+        if outcome == "REDIRECTED":
+            _required(redirect_to_ref or "", "redirect_to_ref")
+        elif redirect_to_ref is not None:
+            raise CustodyControlError("only a redirected handover may carry a redirect destination")
+        return replace(self, status=outcome, resolved_tick=tick,
+                       receiving_officer_ref=_required(officer_ref, "officer_ref"),
+                       reason=_required(reason, "reason"), redirect_to_ref=redirect_to_ref)
+
+
+@dataclass(frozen=True, slots=True)
+class BookingIdentity:
+    booking_ref: str
+    booking_officer_ref: str
+    booked_tick: int
+    source_ref: str
+    confidence: str
+    original_belief: str
+    current_belief: str
+    discrepancy_refs: tuple[str, ...] = ()
+    corrections: tuple[tuple[str, str, int], ...] = ()
+
+    def __post_init__(self):
+        for field in ("booking_ref", "booking_officer_ref", "source_ref",
+                      "original_belief", "current_belief"):
+            _required(getattr(self, field), field)
+        _tick(self.booked_tick, "booked_tick")
+        if self.confidence not in IDENTITY_CONFIDENCE:
+            raise CustodyControlError("invalid identity confidence")
+        if len(set(self.discrepancy_refs)) != len(self.discrepancy_refs):
+            raise CustodyControlError("duplicate identity discrepancy references")
+
+    def correct(self, *, correction_ref: str, corrected_belief: str,
+                tick: int, reason: str) -> "BookingIdentity":
+        correction_ref = _required(correction_ref, "correction_ref")
+        corrected_belief = _required(corrected_belief, "corrected_belief")
+        reason = _required(reason, "reason")
+        tick = _tick(tick)
+        if tick < self.booked_tick or any(x[0] == correction_ref for x in self.corrections):
+            raise CustodyControlError("correction tick or identity is invalid")
+        return replace(self, current_belief=corrected_belief,
+                       corrections=self.corrections + ((correction_ref, reason, tick),))
+
+
+@dataclass(frozen=True, slots=True)
+class DetentionAuthority:
+    authority_ref: str
+    decision_maker_ref: str
+    scope: str
+    conditions: tuple[str, ...]
+    start_tick: int
+    review_due_tick: int
+    expiry_tick: int | None = None
+    status: str = "ACTIVE"
+
+    def __post_init__(self):
+        for field in ("authority_ref", "decision_maker_ref", "scope"):
+            _required(getattr(self, field), field)
+        start, review = _tick(self.start_tick, "start_tick"), _tick(self.review_due_tick, "review_due_tick")
+        if review <= start:
+            raise CustodyControlError("review must be after detention start")
+        if self.expiry_tick is not None and _tick(self.expiry_tick, "expiry_tick") <= start:
+            raise CustodyControlError("expiry must be after detention start")
+        if self.status not in DETENTION_STATES:
+            raise CustodyControlError("invalid detention authority status")
+
+    def review(self, *, tick: int, next_review_tick: int, decision_ref: str,
+               continued: bool) -> "DetentionAuthority":
+        tick, next_review_tick = _tick(tick), _tick(next_review_tick)
+        _required(decision_ref, "decision_ref")
+        if self.status not in {"ACTIVE", "REVIEW_DUE"} or tick < self.review_due_tick:
+            raise CustodyControlError("detention review is not due or authority is inactive")
+        if not continued:
+            return replace(self, status="ENDED")
+        if next_review_tick <= tick or (self.expiry_tick is not None and next_review_tick > self.expiry_tick):
+            raise CustodyControlError("next review must be after decision and no later than expiry")
+        return replace(self, review_due_tick=next_review_tick, status="ACTIVE")
+
+
+@dataclass(frozen=True, slots=True)
+class Placement:
+    facility_ref: str
+    cell_ref: str
+    capacity: int
+    occupied: int
+    staffed: bool
+    accessible: bool
+    separation_group: str
+    unavailable: bool = False
+
+    def validate(self, *, required_accessibility: bool = False,
+                 prohibited_separation_groups: tuple[str, ...] = ()) -> None:
+        _required(self.facility_ref, "facility_ref")
+        _required(self.cell_ref, "cell_ref")
+        if type(self.capacity) is not int or self.capacity < 1 or type(self.occupied) is not int or self.occupied < 0:
+            raise CustodyControlError("placement capacity and occupancy must be valid integers")
+        if self.unavailable or not self.staffed:
+            raise CustodyControlError("placement is unavailable or not staffed")
+        if self.occupied >= self.capacity:
+            raise CustodyControlError("placement has no remaining capacity")
+        if required_accessibility and not self.accessible:
+            raise CustodyControlError("placement does not meet required accessibility")
+        if self.separation_group in prohibited_separation_groups:
+            raise CustodyControlError("placement violates a configured separation restriction")
+
+
+@dataclass(frozen=True, slots=True)
+class SafeguardingEvent:
+    event_ref: str
+    kind: str
+    actor_ref: str
+    tick: int
+    basis_ref: str
+    action_ref: str
+    review_due_tick: int | None = None
+
+    def __post_init__(self):
+        for field in ("event_ref", "kind", "actor_ref", "basis_ref", "action_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.tick)
+        if self.review_due_tick is not None and _tick(self.review_due_tick) <= self.tick:
+            raise CustodyControlError("safeguarding review must be in the future")
+
+
+@dataclass(frozen=True, slots=True)
+class HealthcareEvent:
+    event_ref: str
+    concern_ref: str
+    actor_ref: str
+    tick: int
+    response: str
+    referral_ref: str | None = None
+    outcome_ref: str | None = None
+    emergency: bool = False
+
+    def __post_init__(self):
+        for field in ("event_ref", "concern_ref", "actor_ref", "response"):
+            _required(getattr(self, field), field)
+        _tick(self.tick)
+        if self.emergency and not self.response.strip():
+            raise CustodyControlError("emergency response must be recorded")
+
+
+@dataclass(frozen=True, slots=True)
+class AccessArrangement:
+    arrangement_ref: str
+    kind: str
+    authority_ref: str
+    status: str
+    effective_from_tick: int
+    effective_until_tick: int | None = None
+    restriction_ref: str | None = None
+
+    def __post_init__(self):
+        for field in ("arrangement_ref", "authority_ref", "status"):
+            _required(getattr(self, field), field)
+        if self.kind not in ACCESS_KINDS:
+            raise CustodyControlError("unsupported access arrangement kind")
+        start = _tick(self.effective_from_tick)
+        if self.effective_until_tick is not None and _tick(self.effective_until_tick) <= start:
+            raise CustodyControlError("access arrangement end must follow its start")
+
+
+@dataclass(frozen=True, slots=True)
+class PropertyEntry:
+    property_ref: str
+    kind: str
+    description_ref: str
+    received_tick: int
+    sealed_or_exhibit_ref: str | None = None
+
+    def __post_init__(self):
+        for field in ("property_ref", "description_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.received_tick)
+        if self.kind not in PROPERTY_KINDS:
+            raise CustodyControlError("property must be PERSONAL or EXHIBIT_REFERENCE")
+        if self.kind == "EXHIBIT_REFERENCE" and not self.sealed_or_exhibit_ref:
+            raise CustodyControlError("exhibits remain BP23-owned and require an exact BP23 reference")
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyMovement:
+    movement_ref: str
+    from_facility_ref: str
+    from_cell_ref: str
+    to_facility_ref: str
+    to_cell_ref: str
+    authority_ref: str
+    actor_ref: str
+    tick: int
+    receiving_ack_ref: str | None = None
+
+    def __post_init__(self):
+        for field in ("movement_ref", "from_facility_ref", "from_cell_ref",
+                      "to_facility_ref", "to_cell_ref", "authority_ref", "actor_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyClock:
+    """Elapsed custody time from BP37 canonical ticks; pause intervals are excluded."""
+    start_tick: int
+    paused_at_tick: int | None = None
+    accumulated_paused_ticks: int = 0
+
+    def elapsed(self, canonical_tick: int, *, is_paused: bool) -> int:
+        now = _tick(canonical_tick)
+        if now < self.start_tick or self.accumulated_paused_ticks < 0:
+            raise CustodyControlError("invalid custody clock boundary")
+        pause_end = self.paused_at_tick if is_paused else now
+        if self.paused_at_tick is not None:
+            if pause_end is None or pause_end < self.start_tick or pause_end > now:
+                raise CustodyControlError("invalid pause interval")
+            excluded = self.accumulated_paused_ticks + (pause_end - self.paused_at_tick)
+        else:
+            excluded = self.accumulated_paused_ticks
+        return max(0, now - self.start_tick - excluded)
+
+
+def validate_owner_links(*, person_ref: str, arrest_ref: str, case_ref: str,
+                         person_exists: Callable[[str], bool],
+                         arrest_lookup: Callable[[str], object | None]) -> None:
+    """Require canonical BP03 and completed BP25 source ownership at the boundary."""
+    for name, value in (("person_ref", person_ref), ("arrest_ref", arrest_ref), ("case_ref", case_ref)):
+        _required(value, name)
+    if not person_exists(person_ref):
+        raise CustodyControlError("BP03 canonical person reference does not resolve")
+    arrest = arrest_lookup(arrest_ref)
+    if arrest is None or getattr(arrest, "status", None) != "COMPLETED":
+        raise CustodyControlError("originating BP25 arrest is missing or incomplete")
+    if (getattr(arrest, "person_ref", None) != person_ref
+            or getattr(arrest, "case_ref", None) != case_ref):
+        raise CustodyControlError("BP25 arrest person/case relationship does not match custody episode")
