@@ -172,7 +172,7 @@ def main():
         if db!=a.expected_database: raise RuntimeError(f"database mismatch: expected {a.expected_database}, got {db}")
         if a.allow_production and db!="neondb": raise RuntimeError("production mode restricted to neondb")
         if a.allow_disposable and db!="saltwater_test": raise RuntimeError("disposable mode restricted to saltwater_test")
-        owner_ready=ensure_owner(c,a.apply)
+        owner_ready=ensure_owner(c,a.apply and a.allow_disposable)
         db,principal,before,schema,applied=read_state(c,files)
         target={"database":db}
         if (a.preflight or a.allow_production) and db=="neondb":
