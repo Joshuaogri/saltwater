@@ -105,7 +105,7 @@ def verify_provider_target(database_url: str, api_key: str, opener=urlopen,
     if len(matching) != 1:
         raise TargetGuardError("Neon API did not attest the single expected direct read-write endpoint in active or idle state")
     endpoint = matching[0]
-    if parsed.hostname != endpoint.get("host"):
+    if host != endpoint.get("host"):
         raise TargetGuardError("DATABASE_URL host does not match the provider-attested production endpoint")
     return {
         "project_id": EXPECTED_PROJECT_ID,
