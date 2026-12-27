@@ -1997,11 +1997,12 @@ class PlayerCommandInterface:
                     event_id=f"{exhibit_id}:package:{tick}", purpose=purpose,
                 )
             elif action == "forensic-submit":
-                _, _, submission_ref, lab_ref, purpose = arguments
+                _, _, submission_ref, lab_ref, authority_ref, purpose = arguments
                 self._bp42_require("read", f"lab:{lab_ref}", "bp23_evidence:linked_record")
+                self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:linked_record")
                 updated = submit_for_forensics(
                     exhibit, submission_ref=submission_ref, lab_ref=lab_ref,
-                    actor_ref="player", tick=tick,
+                    authority_ref=authority_ref, actor_ref="player", tick=tick,
                     event_id=f"{exhibit_id}:forensic-submit:{tick}", purpose=purpose,
                 )
             elif action == "forensic-return":
