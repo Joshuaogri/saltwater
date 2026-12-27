@@ -60,6 +60,29 @@ jobs:
           else:
               print("DATABASE_URL already uses a direct Neon endpoint.")
           PY
+      - name: Diagnose version-specific global fingerprints read-only
+        run: |
+          python - <<'PY'
+          import os, json
+          from pathlib import Path
+          import psycopg
+          from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
+              conn.execute("SET default_transaction_read_only=on")
+              stored=conn.execute("""
+                SELECT version,schema_fingerprint_sha256 FROM sw_core.schema_migration
+                WHERE version IN (13,14) ORDER BY version
+              """).fetchall()
+              for version in (13,14):
+                  manifest=load_manifest(Path(f"db/schema-manifests/{version:04d}.json"))
+                  digest,components=fingerprint(conn,manifest,normalize_pre_0012_domain_overlay=True)
+                  print("GLOBAL_FINGERPRINT",json.dumps({
+                    "version":version,"calculated_sha256":digest,
+                    "stored":dict(stored).get(version),
+                    "matches_stored":digest==dict(stored).get(version),
+                    "components":components
+                  },sort_keys=True))
+          PY
       - name: Validate migration fingerprint normalization
         run: |
           python -m unittest tests.database.test_fresh_schema_fingerprint
