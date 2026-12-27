@@ -85,6 +85,7 @@ on:
       - ".github/workflows/bp42-focused.yml"
       - ".github/workflows/bp42-disposable-postgres.yml"
       - "runtime/player_interface.py"
+      - "runtime/player_commands.py"
       - "tests/pkg001/test_bp42_game_access.py"
       - "tests/pkg001/test_bp42_game_access_postgres.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
