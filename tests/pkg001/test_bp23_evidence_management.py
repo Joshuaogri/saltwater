@@ -99,6 +99,9 @@ class BP23EvidenceTests(unittest.TestCase):
             reason="Examination complete; item returned")
         self.assertEqual(e.current_location_ref, "store-2")
         self.assertEqual(e.state, "STORED")
+        self.assertEqual(e.forensic_links[0].report_ref, "BP24:REPORT-1")
+        self.assertEqual(e.forensic_links[0].status, "RETURNED")
+        self.assertIn("BP24:REPORT-1", e.forensic_refs)
 
     def test_quarantine_preserves_history(self):
         e = quarantine_exhibit(self.held(), actor_ref="player", tick=3,
@@ -257,6 +260,26 @@ class BP23EvidenceTests(unittest.TestCase):
         self.assertEqual(len(e.retention_history), 2)
         self.assertEqual(e.retention.status, "DISPOSED")
         self.assertEqual(e.state, "DISPOSED")
+
+
+    def test_open_exception_or_pending_forensic_work_blocks_disposal(self):
+        e = set_retention(
+            self.exhibit(), schedule_ref="BP27:SCHEDULE-1", review_tick=5,
+            hold_refs=(), authority_ref="BP27:AUTH-1",
+            decision_ref="BP27:DECISION-1", actor_ref="player", tick=2,
+            reason="Retention period complete",
+        )
+        e = submit_for_forensics(
+            e, submission_ref="BP23:SUB-1", lab_ref="BP24:LAB-1",
+            actor_ref="player", tick=3, event_id="forensic-pending",
+            purpose="Pending analysis",
+        )
+        with self.assertRaises(EvidenceError):
+            dispose_exhibit(
+                e, authority_ref="BP27:AUTH-1", decision_ref="BP27:DECISION-1",
+                actor_ref="player", tick=5, event_id="dispose-pending",
+                reason="Must wait for lab return",
+            )
 
     def test_exception_resolution_and_correction_preserve_prior_values(self):
         e = record_exception(
