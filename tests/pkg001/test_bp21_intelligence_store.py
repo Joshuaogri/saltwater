@@ -74,6 +74,26 @@ class BP21DurableStoreTests(unittest.TestCase):
         self.assertEqual([record.version for record in history], [1, 2])
         self.assertEqual(self.store.get_item("report-2", actor_ref=actor), revised)
 
+    def test_product_can_recover_the_exact_report_version_after_a_correction(self):
+        actor = "player:test-player"
+        original = receive_item(
+            item_id="versioned-report", source_ref="source:versioned-report",
+            source_type="NPC_REPORT", information="Original report",
+            actor_ref="player", tick=1, event_id="versioned-report:received",
+        )
+        self.store.save_item(original, actor_ref=actor)
+        exact_ref = self.store.item_version_ref("versioned-report", actor_ref=actor)
+        corrected = evaluate_item(
+            original, evaluation_id="evaluation-versioned",
+            dimension="INFORMATION_CREDIBILITY", grade="UNKNOWN",
+            framework="SIM-1", caveat="Still unverified",
+            actor_ref="player", tick=2, event_id="versioned-report:evaluation:2",
+        )
+        self.store.save_item(corrected, actor_ref=actor)
+        pinned = self.store.get_item_version(exact_ref, actor_ref=actor)
+        self.assertEqual(pinned.information, "Original report")
+        self.assertEqual(self.store.get_item("versioned-report", actor_ref=actor), corrected)
+
     def test_unknown_or_tampered_record_identity_fails_closed(self):
         actor = "player:test-player"
         with self.assertRaises(Exception):
