@@ -46,14 +46,21 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Build disposable BP38 base schema
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 6 --approval-reference BP26-BP39-DISPOSABLE
-      - name: Create BP03, BP24, BP25 and BP26 prerequisites
+      - name: Build complete disposable global schema through BP26 contracts
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 18 --approval-reference BP26-BP39-DISPOSABLE
+      - name: Add only the empty BP04 owner schema required by BP39's optional business-count gate
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_postgres_fixture.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0018_bp26_custody_record_contracts.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $roles$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_property_owner') THEN
+              CREATE ROLE sw_property_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+            END IF;
+          END
+          $roles$;
+          GRANT sw_property_owner TO CURRENT_USER;
+          CREATE SCHEMA IF NOT EXISTS sw_property AUTHORIZATION sw_property_owner;
+          SQL
       - name: Install BP42 permissions on disposable PostgreSQL
         run: python scripts/migrate_bp42.py --expected-database saltwater_test --apply --allow-disposable --approval-reference BP26-BP39-DISPOSABLE
       - name: Install BP39 checkpoint and recovery owner on disposable PostgreSQL
