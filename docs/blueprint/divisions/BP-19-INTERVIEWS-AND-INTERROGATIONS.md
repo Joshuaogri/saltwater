@@ -91,7 +91,7 @@ BP-19 is complete when:
 - [x] Roles, notices, derivatives, translations and disputes are available through player commands.
 - [x] Interview records restore through the existing BP38 store in a new interface instance.
 - [x] NPC responses are source-checked and hidden BP14 truth is rejected.
-- [x] The current BP19 interview and NPC knowledge focused tests pass on `main` (91 tests).
+- [x] The current BP19 interview and NPC knowledge focused tests pass on `main` (92 tests).
 - [x] The existing NPC Director responder hook receives BP03-known, BP42-authorized BP20 observation content and returns a cited answer or source-free non-answer.
 - [x] Missing NPC identity/authorization dependencies fail closed; hidden BP14 truth and unrelated source records are not disclosed.
 - [x] BP19 uses the already-installed BP03 knowledge boundary and BP38 interview persistence; no BP19-specific production migration is needed.
