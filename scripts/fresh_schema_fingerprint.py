@@ -61,10 +61,10 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
 
 PRE_0012_ACL_REMOVALS = {
     "database": {
-        "neondb": {"sw_property_owner=C/neondb_owner", "saltwater_player_api=c/neondb_owner"},
+        "neondb": {"sw_property_owner=C/neondb_owner"},
     },
     "schemas": {
-        "public": {"saltwater_player_api=U/pg_database_owner"},
+        "public": set(),
         "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner", "sw_people_owner=U/sw_core_owner"},
         "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
