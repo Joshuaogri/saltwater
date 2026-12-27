@@ -64,6 +64,6 @@ The new tests cover exact known observation matching, non-disclosure of unrelate
 | BP19-AT-09 — Derivatives | Transcript/summary/translation derivatives retain source-turn links; derivative and translation tests in `test_bp19_interviews.py`. |
 | BP19-AT-10 — Corrections and disputes | Corrections and disputes append history without rewriting originals; correction and dispute tests in `test_bp19_interviews.py`. |
 | BP19-AT-11 — Save and restore | BP38 interview records round-trip across store instances and preserve update history; BP38 store tests in `test_bp19_interviews.py`. |
-| BP19-AT-12 — Test evidence | Focused GitHub Actions workflow passed 40 tests and compile checks on verification commit `c28ec8e331032f661c08b01ad323353944464dc9`. |
+| BP19-AT-12 — Test evidence | Focused GitHub Actions workflow passed 92 tests and compile checks on verification commit `568d279e65fb615a5abef97e3d0e003539202777`. |
 
 The test catalogue retains older procedural traceability, but those out-of-scope requirements are not separate deliverables under the simplified fictional gameplay scope.
