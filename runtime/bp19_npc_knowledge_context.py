@@ -126,6 +126,46 @@ class PostgresBP19NPCKnowledgeContext:
         return tuple(facts)
 
 
+class PostgresBP03NPCPersonResolver:
+    """Resolve canonical `npc:<person_id>` refs, excluding the player identity."""
+
+    def __init__(self, connect):
+        if not callable(connect):
+            raise TypeError("a trusted PostgreSQL connection factory is required")
+        self._connect = connect
+
+    def __call__(self, npc_ref: str) -> int | None:
+        if not isinstance(npc_ref, str) or not npc_ref.startswith("npc:"):
+            return None
+        suffix = npc_ref[4:]
+        if not suffix.isdecimal():
+            return None
+        try:
+            person_id = int(suffix)
+            if person_id < 1 or str(person_id) != suffix:
+                return None
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT p.person_id
+                        FROM sw_people.person p
+                        JOIN sw_people.population_state ps
+                          ON ps.person_id=p.person_id AND ps.life_status=1
+                        WHERE p.person_id=%s
+                          AND NOT EXISTS (
+                            SELECT 1 FROM sw_player.identity_binding b
+                            WHERE b.person_id=p.person_id
+                          )
+                        """,
+                        (person_id,),
+                    )
+                    row = cur.fetchone()
+            return int(row[0]) if row is not None else None
+        except Exception:
+            return None
+
+
 def respond_from_known_facts(prompt, npc_ref: str, requested_kind: str,
                              question: str, tick: int) -> dict:
     """Conservative default NPC Director response using only projected known facts.
