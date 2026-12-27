@@ -84,8 +84,8 @@ jobs:
             # BP22 fictional scene lifecycle, access log, search areas and source-linked notes.
             tests: "tests.pkg001.test_bp22_crime_scenes tests.pkg001.test_bp22_crime_scene_store tests.pkg001.test_bp22_player_interface"
           - name: evidence-management
-            # BP23 exhibit registration, custody acknowledgement and forensic references.
-            tests: "tests.pkg001.test_bp23_evidence_management"
+            # BP23 exhibit recovery, custody, digital integrity, disclosure, retention, exceptions and durable recovery.
+            tests: "tests.pkg001.test_bp23_evidence_management tests.pkg001.test_bp23_evidence_store tests.pkg001.test_bp23_player_interface tests.pkg001.test_bp23_postgres_integration"
           - name: forensic-examination
             # BP24 text-first examination requests, findings, review and reports.
             tests: "tests.pkg001.test_bp24_forensic_examination"
