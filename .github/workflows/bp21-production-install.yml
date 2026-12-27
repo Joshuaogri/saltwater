@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/approvals/bp21-production-install.json"
+      - "db/approvals/bp21-production-install.json"
 
 permissions:
   contents: read
@@ -44,7 +44,7 @@ jobs:
           import json
           from pathlib import Path
 
-          approval = json.loads(Path(".github/approvals/bp21-production-install.json").read_text())
+          approval = json.loads(Path("db/approvals/bp21-production-install.json").read_text())
           expected = {
               "blueprint": "BP21",
               "status": "approved",
