@@ -64,6 +64,34 @@ class NeonTargetGuardTests(unittest.TestCase):
         )
         self.assertEqual(result["connection_mode"], "direct")
 
+    def test_accepts_exact_provider_attested_libpq_connection_string(self):
+        dsn = (
+            "host=ep-rough-shadow-bdexbsy3.c-8.us-east-2.aws.neon.tech "
+            "dbname=neondb user=migration password=secret sslmode=require"
+        )
+        responses = [Response(self.branch), Response(self.endpoints)]
+        result = verify_provider_target(
+            dsn, "not-a-real-key", lambda *args, **kwargs: responses.pop(0)
+        )
+        self.assertEqual(result["database"], "neondb")
+        self.assertEqual(result["endpoint_id"], EXPECTED_ENDPOINT_ID)
+
+    def test_rejects_pooled_libpq_connection_string(self):
+        dsn = (
+            "host=ep-rough-shadow-bdexbsy3-pooler.c-8.us-east-2.aws.neon.tech "
+            "dbname=neondb user=migration password=secret sslmode=require"
+        )
+        with self.assertRaisesRegex(TargetGuardError, "Pooled"):
+            verify_provider_target(dsn, "not-a-real-key")
+
+    def test_rejects_libpq_connection_without_required_tls(self):
+        dsn = (
+            "host=ep-rough-shadow-bdexbsy3.c-8.us-east-2.aws.neon.tech "
+            "dbname=neondb user=migration password=secret sslmode=prefer"
+        )
+        with self.assertRaisesRegex(TargetGuardError, "require TLS"):
+            verify_provider_target(dsn, "not-a-real-key")
+
     def test_rejects_unavailable_endpoint_state(self):
         unavailable = {"endpoints": [{**self.endpoints["endpoints"][0], "current_state": "stopped"}]}
         responses = [Response(self.branch), Response(unavailable)]
