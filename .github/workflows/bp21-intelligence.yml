@@ -350,6 +350,32 @@ jobs:
           python scripts/migrate_bp03.py --apply
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Install disposable BP42 permission history
+        run: >-
+          python scripts/migrate_bp42.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+      - name: Complete the reviewed BP42 schema ACL overlay after its owner migration
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_SCHEMAS, PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS
+          expected = PRE_0012_DOMAIN_SCHEMAS["sw_auth"][1] | PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get("sw_auth", set())
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              for entry in sorted(expected):
+                  grantee, spec = entry.split("=", 1)
+                  privileges, grantor = spec.split("/", 1)
+                  names = []
+                  if "U" in privileges:
+                      names.append("USAGE")
+                  if "C" in privileges:
+                      names.append("CREATE")
+                  if names and grantee != grantor:
+                      conn.execute(f'SET ROLE "{grantor}"')
+                      conn.execute(f'GRANT {",".join(names)} ON SCHEMA "sw_auth" TO "{grantee}"')
+                      conn.execute("RESET ROLE")
+          PY
       - name: Install BP05 structural baseline through version 0010 in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp05.py --apply
@@ -403,32 +429,6 @@ jobs:
                   FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
                   ORDER BY e.extname
               """).fetchall())
-          PY
-      - name: Install disposable BP42 permission history
-        run: >-
-          python scripts/migrate_bp42.py --apply --allow-disposable
-          --expected-database saltwater_test
-          --approval-reference BP21_DISPOSABLE_CI
-      - name: Complete the reviewed BP42 schema ACL overlay after its owner migration
-        run: |
-          python - <<'PY'
-          import os
-          import psycopg
-          from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_SCHEMAS, PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS
-          expected = PRE_0012_DOMAIN_SCHEMAS["sw_auth"][1] | PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get("sw_auth", set())
-          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              for entry in sorted(expected):
-                  grantee, spec = entry.split("=", 1)
-                  privileges, grantor = spec.split("/", 1)
-                  names = []
-                  if "U" in privileges:
-                      names.append("USAGE")
-                  if "C" in privileges:
-                      names.append("CREATE")
-                  if names and grantee != grantor:
-                      conn.execute(f'SET ROLE "{grantor}"')
-                      conn.execute(f'GRANT {",".join(names)} ON SCHEMA "sw_auth" TO "{grantee}"')
-                      conn.execute("RESET ROLE")
           PY
       - name: Install BP05 authenticated Chief-term lifecycle writer through version 0012
         run: >-
