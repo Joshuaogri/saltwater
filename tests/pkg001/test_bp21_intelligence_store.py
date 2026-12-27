@@ -52,6 +52,21 @@ class BP21DurableStoreTests(unittest.TestCase):
         self.assertEqual(restored.list_products(actor_ref=actor), (product,))
         self.assertEqual(restored.list_disseminations(actor_ref=actor), (receipt,))
 
+    def test_replaying_identical_report_save_is_idempotent(self):
+        actor = "player:test-player"
+        item = receive_item(
+            item_id="report-replay", source_ref="source:report-replay",
+            source_type="NPC_REPORT", information="Stable report",
+            actor_ref="player", tick=1, event_id="report-replay:received",
+        )
+        self.store.save_item(item, actor_ref=actor)
+        self.store.save_item(item, actor_ref=actor)
+        reference = self.store._reference("report", "report-replay")
+        records = self.records.find_by_reference(reference)
+        self.assertEqual(len(records), 1)
+        history = self.records.get_history(records[0].record_id)
+        self.assertEqual([record.version for record in history], [1])
+
     def test_report_correction_preserves_canonical_version_history(self):
         actor = "player:test-player"
         first = receive_item(
