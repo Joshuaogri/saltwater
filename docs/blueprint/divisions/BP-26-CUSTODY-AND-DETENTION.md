@@ -66,3 +66,8 @@ The formal sign-off catalogue for BP26 is the consolidated [BP17–BP44 Streamli
 - Handover snapshots enforce OFFERED → ARRIVED → ACCEPTED/REJECTED/REDIRECTED progression. Booking corrections preserve the original belief; authority reviews preserve the authority identity/scope/term; duplicate one-off control references are rejected.
 - BP42 migration 0017 adds the specific control action grant. Production installation is performed only by the guarded BP26 expansion workflow after disposable validation and a read-only exact-target preflight.
 - This expansion provides a structured persistence/command boundary, not proof that every external owner interface is fully connected. BP03 canonical person existence, BP37 live clock/pause source, facility/cell occupancy data, BP39 recovery evidence and BP43 formal sign-off remain separate acceptance checks.
+
+
+## Expansion installation evidence — 2026-12-28
+
+Guarded expansion workflow [52186883246](https://github.com/Joshuaogri/saltwater/actions/runs/52186883246) passed: 59/59 disposable tests and production Neon postflight. BP42 migration 0017 (`bp42_bp26_custody_expansion_grant`) is installed; global migration 18 remains unchanged and BP42 ledger is now version 17. The BP26 control permission is present once. Production custody records remain at zero and database size is unchanged at 157,810,688 bytes. The expanded formal acceptance remains partial pending the external owner, clock, facility, recovery and evidence integrations listed in the criterion register.
