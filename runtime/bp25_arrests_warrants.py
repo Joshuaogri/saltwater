@@ -50,6 +50,14 @@ class ArrestRecord:
     decision_ref: str | None
     execution_outcome: str | None
     events: tuple[ActionEvent, ...]
+    safeguard_notice_refs: tuple[str, ...] = ()
+    safeguard_support_refs: tuple[str, ...] = ()
+    interpreter_ref: str | None = None
+    welfare_ref: str | None = None
+    execution_location_ref: str | None = None
+    execution_person_refs: tuple[str, ...] = ()
+    execution_deviations: tuple[str, ...] = ()
+    personal_property_refs: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -129,6 +137,61 @@ def record_arrest_execution(record: ArrestRecord, *, outcome: str,
     events = _event(record.events, event_id=event_id, kind="ARREST_" + outcome,
         actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(record, status=outcome, execution_outcome=outcome, events=events)
+
+
+def record_arrest_safeguards(record: ArrestRecord, *,
+                             notice_refs: tuple[str, ...],
+                             support_refs: tuple[str, ...] = (),
+                             interpreter_ref: str | None = None,
+                             welfare_ref: str | None = None,
+                             actor_ref: str, tick: int, event_id: str,
+                             reason: str) -> ArrestRecord:
+    if record.status not in {"AUTHORISED", "COMPLETED"}:
+        raise ActionError("arrest safeguards can only be recorded for an authorised or completed arrest")
+    notices = tuple(_required(x, "safeguard_notice_ref") for x in notice_refs)
+    supports = tuple(_required(x, "safeguard_support_ref") for x in support_refs)
+    if not notices or len(set(notices)) != len(notices) or len(set(supports)) != len(supports):
+        raise ActionError("unique notice references and unique support references are required")
+    interpreter = _required(interpreter_ref, "interpreter_ref") if interpreter_ref else None
+    welfare = _required(welfare_ref, "welfare_ref") if welfare_ref else None
+    events = _event(record.events, event_id=event_id, kind="ARREST_SAFEGUARDS_RECORDED",
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, safeguard_notice_refs=notices,
+        safeguard_support_refs=supports, interpreter_ref=interpreter,
+        welfare_ref=welfare, events=events)
+
+
+def record_arrest_execution_detail(record: ArrestRecord, *,
+                                   location_ref: str,
+                                   persons_present_refs: tuple[str, ...],
+                                   deviations: tuple[str, ...] = (),
+                                   actor_ref: str, tick: int, event_id: str,
+                                   reason: str) -> ArrestRecord:
+    if record.execution_outcome not in {"COMPLETED", "FAILED", "CANCELLED"}:
+        raise ActionError("arrest execution details require a recorded execution outcome")
+    location = _required(location_ref, "execution_location_ref")
+    people = tuple(_required(x, "person_present_ref") for x in persons_present_refs)
+    exceptions = tuple(_required(x, "execution_deviation") for x in deviations)
+    if not people or len(set(people)) != len(people) or len(set(exceptions)) != len(exceptions):
+        raise ActionError("unique persons-present references and unique deviations are required")
+    events = _event(record.events, event_id=event_id, kind="ARREST_EXECUTION_DETAIL_RECORDED",
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, execution_location_ref=location,
+        execution_person_refs=people, execution_deviations=exceptions, events=events)
+
+
+def record_personal_property(record: ArrestRecord, *, property_ref: str,
+                             actor_ref: str, tick: int, event_id: str,
+                             reason: str) -> ArrestRecord:
+    if record.status != "COMPLETED":
+        raise ActionError("personal property can only be recorded against a completed arrest")
+    ref = _required(property_ref, "personal_property_ref")
+    if ref in record.personal_property_refs:
+        raise ActionError("personal property reference already recorded")
+    events = _event(record.events, event_id=event_id, kind="ARREST_PERSONAL_PROPERTY_RECORDED",
+        actor_ref=actor_ref, tick=tick, reason=reason)
+    return replace(record, personal_property_refs=record.personal_property_refs + (ref,),
+        events=events)
 
 
 def create_warrant(*, warrant_id: str, case_ref: str, target_ref: str,
@@ -288,8 +351,11 @@ def prepare_action_output(policy, *, actor, record,
     if isinstance(record, ArrestRecord):
         record_type, record_id = "arrest", record.arrest_id
         sources = ((record.case_ref, record.person_ref, record.authority_ref)
-                   + tuple(record.grounds_refs)
-                   + ((record.decision_ref,) if record.decision_ref else ()))
+                   + tuple(record.grounds_refs) + tuple(record.safeguard_notice_refs)
+                   + tuple(record.safeguard_support_refs) + tuple(record.execution_person_refs)
+                   + tuple(record.execution_deviations) + tuple(record.personal_property_refs)
+                   + tuple(x for x in (record.decision_ref, record.interpreter_ref,
+                       record.welfare_ref, record.execution_location_ref) if x))
     elif isinstance(record, WarrantRecord):
         record_type, record_id = "warrant", record.warrant_id
         sources = (record.case_ref, record.target_ref, record.authority_ref, record.expiry_ref)
