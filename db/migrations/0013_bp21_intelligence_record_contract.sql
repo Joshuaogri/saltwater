@@ -14,7 +14,7 @@ INSERT INTO sw_core.record_schema_contract(
   '[]'::jsonb,'restricted',65536,true,
   'BP21 intelligence report; source lineage and assessments remain BP21-owned.'),
  ('investigations','intelligence.product',1,'BP-21',
-  '["product_id","title","scope","cutoff_tick","item_refs","hypotheses","gaps","limitations","actor_ref","created_tick","events","source_versions","contradictions"]'::jsonb,
+  '["product_id","title","scope","cutoff_tick","item_refs","hypotheses","gaps","limitations","actor_ref","created_tick","events","source_versions","source_origin_refs","duplicate_origin_refs","contradictions"]'::jsonb,
   '[]'::jsonb,'restricted',65536,true,
   'BP21 analytical product; source reports remain BP21-owned and version-pinned.'),
  ('investigations','intelligence.dissemination',1,'BP-21',
