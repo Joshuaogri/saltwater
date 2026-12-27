@@ -3,9 +3,9 @@
 
 ## Current production ledger — 2026-12-27
 
-Neon production is at BP42 migration **12/13**. Migrations 0001–0012 are installed; migration 0013 is pending explicit production-write approval.
+Neon production is at BP42 migration **13/14**. Migrations 0001–0013 are installed; migration 0014 (BP24) is pending its reviewed production installation.
 
-The current production permission catalogue has 98 active player allow grants, including 16 gameplay command grants. BP21 contributes 20 purpose-scoped grants and BP22 contributes 54 purpose-scoped grants.
+After BP23 production installation, the permission catalogue contains 158 active player allow grants, including 17 gameplay command grants. BP23 contributed 51 BP23-scoped grants, 8 BP38 canonical-record grants and 1 gameplay grant.
 
 ### 0013 BP23 evidence permissions
 
@@ -15,8 +15,18 @@ Migration 0013 adds 60 rows in total:
 - 8 BP38 canonical-record create/correct/find/list/read/source/reference/field grants for the evidence.exhibit.record owner domain.
 - 1 player gameplay grant for the evidence command.
 
-The disposable BP21–BP23 canonical-record integration workflow applied all 13 BP42 migrations and passed. After production application, the expected inventory is 158 active player allow grants and 17 gameplay grants. No BP23 production permission grants have been written yet.
+The BP23 guarded production workflow applied migration 0013 and independently verified 158 active player allow grants and 17 gameplay grants in Neon production. The disposable BP21–BP24 canonical-record integration workflow now applies migration 0014 as part of its BP42 owner-migration chain.
 
+
+### 0014 BP24 forensic examination permissions
+
+Migration 0014 adds 59 rows in total:
+
+- 50 BP24-scoped action, linked-record and field-level grants for requests, examiner/method work, sample continuity, findings, QA, reports, corrections and source-limited reads.
+- 8 BP38 canonical-record create/correct/find/list/read/source/reference/field grants for the restricted forensics.examination.record owner domain.
+- 1 player gameplay grant for the forensics command.
+
+Expected post-install inventory: 217 active player allow grants and 18 gameplay grants. The BP42 standalone-player postflight count is updated to 18. Production remains at 13/14 until the BP24 installation is explicitly approved and verified.
 
 ## Migrations
 
