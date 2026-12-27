@@ -870,8 +870,11 @@ def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str,
     if privileges.count(privilege) != 1:
         raise FingerprintError(f"Expected exactly one {privilege} privilege for {grantee} on {context}")
     remaining = privileges.replace(privilege, "", 1)
-    entries[index] = f"{grantee}={remaining}{suffix}"
-    return "{" + ",".join(entries) + "}"
+    if remaining:
+        entries[index] = f"{grantee}={remaining}{suffix}"
+    else:
+        entries.pop(index)
+    return "{" + ",".join(entries) + "}" if entries else ""
 
 
 def _normalise_pre_0012_acl_overlay(
