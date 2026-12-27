@@ -93,14 +93,14 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
     def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
         catalogue = {
             "schemas": [
-                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner,sw_incident_owner=U/sw_core_owner,sw_professional_standards_owner=U/sw_core_owner}"],
-                ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner,sw_training_owner=U/sw_runtime_owner,sw_hr_owner=U/sw_runtime_owner,sw_police_career_owner=U/sw_runtime_owner,sw_comms_owner=U/sw_runtime_owner,sw_incident_owner=U/sw_runtime_owner,sw_occurrence_owner=U/sw_runtime_owner,sw_professional_standards_owner=U/sw_runtime_owner}"],
+                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner,sw_incident_owner=U/sw_core_owner,sw_professional_standards_owner=U/sw_core_owner,sw_people_owner=U/sw_core_owner}"],
+                ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner,sw_training_owner=U/sw_runtime_owner,sw_hr_owner=U/sw_runtime_owner,sw_police_career_owner=U/sw_runtime_owner,sw_comms_owner=U/sw_runtime_owner,sw_incident_owner=U/sw_runtime_owner,sw_occurrence_owner=U/sw_runtime_owner,sw_professional_standards_owner=U/sw_runtime_owner,sw_people_owner=U/sw_runtime_owner}"],
             ],
             "relations": [
-                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=arx/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner}"],
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=arx/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner,sw_people_owner=arx/sw_core_owner}"],
                 ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner}"],
-                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner,sw_incident_owner=rU/sw_core_owner}"],
-                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner,sw_training_owner=r/sw_runtime_owner,sw_hr_owner=r/sw_runtime_owner,sw_police_career_owner=r/sw_runtime_owner,sw_comms_owner=r/sw_runtime_owner,sw_incident_owner=r/sw_runtime_owner,sw_occurrence_owner=r/sw_runtime_owner,sw_professional_standards_owner=r/sw_runtime_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner,sw_incident_owner=rU/sw_core_owner,sw_people_owner=rU/sw_core_owner}"],
+                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner,sw_training_owner=r/sw_runtime_owner,sw_hr_owner=r/sw_runtime_owner,sw_police_career_owner=r/sw_runtime_owner,sw_comms_owner=r/sw_runtime_owner,sw_incident_owner=r/sw_runtime_owner,sw_occurrence_owner=r/sw_runtime_owner,sw_professional_standards_owner=r/sw_runtime_owner,sw_people_owner=r/sw_runtime_owner}"],
             ],
             "columns": [
                 ["sw_core", "simulation_event", 1, "event_id", "bigint", True, "", "", "", "", "", "{sw_police_owner=rx/sw_core_owner,sw_runtime_owner=r/sw_core_owner,sw_police_personnel_owner=rx/sw_core_owner,sw_professional_standards_owner=rx/sw_core_owner}", ""],
@@ -210,14 +210,14 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
     def test_bp03_knowledge_writer_grants_on_shared_objects_are_normalized(self):
         catalogue = {
             "schemas": [
-                ["sw_core", "sw_core_owner", "{sw_core_owner=UC/sw_core_owner,sw_people_owner=U/sw_core_owner}"],
-                ["sw_runtime", "sw_runtime_owner", "{sw_runtime_owner=UC/sw_runtime_owner,sw_people_owner=U/sw_runtime_owner}"],
+                ["sw_core", "sw_core_owner", "{sw_core_owner=UC/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner,sw_incident_owner=U/sw_core_owner,sw_professional_standards_owner=U/sw_core_owner,sw_people_owner=U/sw_core_owner}"],
+                ["sw_runtime", "sw_runtime_owner", "{sw_runtime_owner=UC/sw_runtime_owner,sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner,sw_training_owner=U/sw_runtime_owner,sw_hr_owner=U/sw_runtime_owner,sw_police_career_owner=U/sw_runtime_owner,sw_comms_owner=U/sw_runtime_owner,sw_incident_owner=U/sw_runtime_owner,sw_occurrence_owner=U/sw_runtime_owner,sw_professional_standards_owner=U/sw_runtime_owner,sw_people_owner=U/sw_runtime_owner}"],
             ],
             "relations": [
-                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=r/sw_core_owner}"],
-                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=arx/sw_core_owner}"],
-                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_people_owner=rU/sw_core_owner}"],
-                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_runtime_owner=arwdDxtm/sw_runtime_owner,sw_people_owner=r/sw_runtime_owner}"],
+                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_police_personnel_owner=ar/sw_core_owner,sw_hr_owner=ar/sw_core_owner,sw_police_career_owner=r/sw_core_owner,sw_incident_owner=ar/sw_core_owner,sw_professional_standards_owner=ar/sw_core_owner,sw_people_owner=r/sw_core_owner}"],
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_owner=arx/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner,sw_people_owner=arx/sw_core_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_runtime_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner,sw_incident_owner=rU/sw_core_owner,sw_people_owner=rU/sw_core_owner}"],
+                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_runtime_owner=arwdDxtm/sw_runtime_owner,sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner,sw_training_owner=r/sw_runtime_owner,sw_hr_owner=r/sw_runtime_owner,sw_police_career_owner=r/sw_runtime_owner,sw_comms_owner=r/sw_runtime_owner,sw_incident_owner=r/sw_runtime_owner,sw_occurrence_owner=r/sw_runtime_owner,sw_professional_standards_owner=r/sw_runtime_owner,sw_people_owner=r/sw_runtime_owner}"],
             ],
         }
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas", "relations"})
