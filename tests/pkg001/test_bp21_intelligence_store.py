@@ -62,6 +62,15 @@ class BP21DurableStoreTests(unittest.TestCase):
         self.assertIsNone(self.store.get_item("missing-report", actor_ref="player:test-player"))
         self.assertEqual(self.store.list_items(actor_ref="player:test-player"), ())
 
+    def test_report_is_not_visible_to_an_unrelated_actor(self):
+        item = receive_item(
+            item_id="private-report", source_ref="source:private-report",
+            source_type="NPC_REPORT", information="Private report",
+            actor_ref="player:owner", tick=1, event_id="private-report:received",
+        )
+        self.store.save_item(item, actor_ref="player:owner")
+        self.assertIsNone(self.store.get_item("private-report", actor_ref="player:other"))
+
     def test_replaying_identical_report_save_is_idempotent(self):
         actor = "player:test-player"
         item = receive_item(
