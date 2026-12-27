@@ -693,6 +693,27 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     if website_memberships != [["saltwater_website_reader", "neondb_owner", True, False, False]]:
         raise FingerprintError(f"External website reader role membership drift: {website_memberships!r}")
 
+    player_api_role = _rows(conn, """
+        SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolinherit,
+               rolreplication,rolbypassrls,rolconnlimit,rolvaliduntil
+        FROM pg_roles WHERE rolname='saltwater_player_api'
+    """)
+    if player_api_role != [[True, False, False, False, True, False, False, -1, None]]:
+        raise FingerprintError("The external Saltwater player API role is absent or has unexpected attributes")
+    player_api_memberships = _rows(conn, """
+        SELECT granted.rolname,member.rolname,am.admin_option,am.inherit_option,am.set_option
+        FROM pg_auth_members am
+        JOIN pg_roles granted ON granted.oid=am.roleid
+        JOIN pg_roles member ON member.oid=am.member
+        WHERE granted.rolname='saltwater_player_api' OR member.rolname='saltwater_player_api'
+        ORDER BY 1,2,3,4,5
+    """)
+    if player_api_memberships != [
+        ["saltwater_player_api", "neondb_owner", True, False, False],
+        ["sw_game_command", "saltwater_player_api", False, True, True],
+    ]:
+        raise FingerprintError(f"External player API role membership drift: {player_api_memberships!r}")
+
     pgcrypto_routines = _rows(conn, """
         SELECT n.nspname,p.proname,pg_get_function_identity_arguments(p.oid)
         FROM pg_depend d
