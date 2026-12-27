@@ -2271,12 +2271,12 @@ class PlayerCommandInterface:
                     f"Contact references: " + (", ".join(record.contact_refs) or "None"),
                     f"Structured control records: {len(record.control_records)}",
                 ]
+                runtime_state = self.kernel.status()
                 clock_entry = next(
                     (item for item in reversed(record.control_records)
                      if item.get("kind") == "CLOCK"), None
                 )
                 if clock_entry is not None:
-                    runtime_state = self.kernel.status()
                     custody_clock = CustodyClock(**clock_entry["value"])
                     paused = runtime_state.lifecycle == Lifecycle.PAUSED
                     # World ticks do not advance in PAUSED, so the active pause
@@ -2293,6 +2293,41 @@ class PlayerCommandInterface:
                         f"Custody clock: {elapsed} simulation ticks elapsed "
                         f"(BP37 world tick {runtime_state.world_tick}; "
                         f"{'paused' if paused else runtime_state.lifecycle.value.lower()})"
+                    )
+                safeguarding_items = [
+                    item for item in record.control_records
+                    if item.get("kind") == "SAFEGUARDING"
+                ]
+                for safeguarding in safeguarding_items:
+                    event_ref = safeguarding["reference"]
+                    reviews = [
+                        item for item in record.control_records
+                        if item.get("kind") == "SAFEGUARDING_REVIEW"
+                        and item["value"].get("event_ref") == event_ref
+                    ]
+                    latest_review = reviews[-1] if reviews else None
+                    if latest_review is not None and latest_review["value"]["decision"] == "CLOSE":
+                        review_state = "CLOSED"
+                        due_tick = None
+                    else:
+                        due_tick = (
+                            latest_review["value"]["next_review_due_tick"]
+                            if latest_review is not None
+                            else safeguarding["value"].get("review_due_tick")
+                        )
+                        review_state = (
+                            "REVIEW DUE" if due_tick is not None
+                            and runtime_state.world_tick >= due_tick
+                            else "SCHEDULED" if due_tick is not None
+                            else "NO REVIEW DEADLINE"
+                        )
+                    decision = (
+                        latest_review["value"]["decision"]
+                        if latest_review is not None else "UNREVIEWED"
+                    )
+                    suffix = f" | next review tick {due_tick}" if due_tick is not None else ""
+                    lines.append(
+                        f"Safeguarding {event_ref}: {review_state} | {decision}{suffix}"
                     )
                 lines.extend(
                     f"CONTROL {item['kind']} | {item['reference']}"
