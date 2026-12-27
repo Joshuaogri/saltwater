@@ -120,7 +120,8 @@ class PlayerCommandInterface:
                  case_selection_store: Any | None = None,
                  case_selection_key: str | None = None,
                  bp09_resource_read_service: Any | None = None,
-                 evidence_store: Any | None = None):
+                 evidence_store: Any | None = None,
+                 forensic_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -143,6 +144,8 @@ class PlayerCommandInterface:
         self.scene_store = scene_store
         self.scene_actor_ref = f"player:{profile.player_id}"
         self.evidence_store = evidence_store
+        self.forensic_store = forensic_store
+        self.forensic_actor_ref = f"player:{profile.player_id}"
         self.evidence_actor_ref = f"player:{profile.player_id}"
         self.intelligence_actor_ref = f"player:{profile.player_id}"
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
@@ -1772,6 +1775,25 @@ class PlayerCommandInterface:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Crime-scene command unavailable.")
+
+    def _bp24_forensic_get(self, examination_id: str):
+        if self.forensic_store is not None:
+            return self.forensic_store.get_examination(
+                examination_id, actor_ref=self.forensic_actor_ref
+            )
+        return self._forensic_examinations.get(examination_id)
+
+    def _bp24_forensic_values(self):
+        if self.forensic_store is not None:
+            return self.forensic_store.list_examinations(actor_ref=self.forensic_actor_ref)
+        return tuple(self._forensic_examinations.values())
+
+    def _bp24_forensic_save(self, examination) -> None:
+        if self.forensic_store is not None:
+            self.forensic_store.save_examination(
+                examination, actor_ref=self.forensic_actor_ref
+            )
+        self._forensic_examinations[examination.examination_id] = examination
 
     def _bp23_evidence_get(self, exhibit_id: str):
         if self.evidence_store is not None:
