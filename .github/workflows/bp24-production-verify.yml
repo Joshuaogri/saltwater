@@ -1,4 +1,4 @@
-name: BP24 production Neon read-only verification
+name: BP24 production Neon checkpoint and owner verification
 
 on:
   push:
@@ -61,8 +61,8 @@ jobs:
               result["libpq_parse_error"]=type(exc).__name__
           print(result)
           PY
-      - name: Verify exact Neon production target in enforced read-only mode
-        run: python scripts/neon_target_guard.py --read-only
+      - name: Verify exact Neon production target and global migration ledger
+        run: python scripts/fresh_migrate.py
       - name: Verify BP22, BP23, BP24, BP38, BP39 and BP42 production state
         run: python scripts/verify_bp24_neon_checkpoint.py
       - name: Publish read-only verification evidence
@@ -73,8 +73,8 @@ jobs:
             echo
             if [ "\${{ job.status }}" = "success" ]; then
               echo "- Result: PASS — exact Neon production endpoint, migration ledgers, BP22/BP23/BP24 owner manifests, BP38/BP39 checkpoint and BP42 permission/append-only controls verified."
-              echo "- No database writes were performed by this workflow."
+              echo "- No BP22, BP23 or BP24 domain records were written; BP39 checkpoint validation_state is updated by its owner validation function."
             else
-              echo "- Result: **FAILED** — inspect the read-only target guard and owner verification output."
+              echo "- Result: **FAILED** — inspect the exact Neon migration/target verification and owner validation output."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
