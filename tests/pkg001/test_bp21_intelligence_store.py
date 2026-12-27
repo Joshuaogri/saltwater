@@ -66,6 +66,7 @@ class BP21DurableStoreTests(unittest.TestCase):
         self.assertEqual(len(records), 1)
         history = self.records.get_history(records[0].record_id)
         self.assertEqual([record.version for record in history], [1])
+        self.assertEqual(self.store.get_item("report-replay", actor_ref=actor), item)
 
     def test_report_correction_preserves_canonical_version_history(self):
         actor = "player:test-player"
