@@ -90,6 +90,7 @@ class RecoveryContractTests(unittest.TestCase):
         self.assertEqual(conn.cursor_value.calls[0][0],
                          "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
         self.assertIn("capture_checkpoint_manifest", conn.cursor_value.calls[1][0])
+        self.assertIn("capture_domain_record_manifest", conn.cursor_value.calls[2][0])
         self.assertTrue(conn.closed)
 
     def test_recovery_decision_calls_authoritative_database_function(self):
@@ -133,6 +134,15 @@ class RecoveryContractTests(unittest.TestCase):
         self.assertEqual(result["gates"]["business_minimum"]["status"], "not_executed")
         self.assertEqual(conn.cursor_value.calls[0][0],
                          "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+
+    def test_domain_record_manifest_validation_uses_repeatable_read(self):
+        checkpoint_id = uuid4()
+        conn = FakeConnection([({"status": "pass", "mismatched_record_groups": 0},)])
+        result = PostgresRecoveryStore(lambda: conn).validate_domain_record_manifest(checkpoint_id)
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(conn.cursor_value.calls[0][0],
+                         "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+        self.assertIn("validate_domain_record_manifest", conn.cursor_value.calls[1][0])
 
     def test_recovery_completion_requires_checkpoint_identity(self):
         checkpoint_id = uuid4()
