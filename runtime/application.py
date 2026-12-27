@@ -46,7 +46,9 @@ from runtime.bp42_game_access import (
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
-from runtime.bp19_npc_knowledge_context import PostgresBP19NPCKnowledgeContext
+from runtime.bp19_npc_knowledge_context import (
+    PostgresBP19NPCKnowledgeContext, respond_from_known_facts,
+)
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
@@ -936,6 +938,11 @@ def create_postgres_player_application(
                 bp38_records,
                 director_actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}",
             ).for_npc
+    if npc_interview_responder is None:
+        # Default NPC Director interview behavior is deliberately source-bound:
+        # it can answer from matching BP03-known BP20 observations, otherwise
+        # it records a source-free non-answer.
+        npc_interview_responder = respond_from_known_facts
 
     command_options = {
         "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
