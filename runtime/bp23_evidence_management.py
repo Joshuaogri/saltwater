@@ -389,12 +389,18 @@ def set_package_and_seal(exhibit: Exhibit, *, package_ref: str,
     if exhibit.state == "DISPOSED":
         raise EvidenceError("disposed exhibit cannot be repackaged")
     package, seal = _required(package_ref, "package_ref"), _required(seal_ref, "seal_ref")
-    if exhibit.seal_ref == seal:
+    if exhibit.seal_ref == seal or any(item.seal_ref == seal for item in exhibit.packaging_history):
         raise EvidenceError("seal identifiers cannot be reused")
     events = _append(exhibit, event_id=event_id, kind="ACCESSED",
         actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None,
         purpose=purpose, condition=f"Packaged:{package}; sealed:{seal}")
-    return replace(exhibit, package_ref=package, seal_ref=seal, custody=events)
+    packaging = PackagingRecord(
+        event_id, "RESEALED" if exhibit.packaging_history else "APPLIED",
+        package, seal, exhibit.seal_ref, _actor(actor_ref), _tick(tick),
+        _required(purpose, "purpose"), "PACKAGED_AND_SEALED",
+    )
+    return replace(exhibit, package_ref=package, seal_ref=seal, custody=events,
+                   packaging_history=exhibit.packaging_history + (packaging,))
 
 
 def submit_for_forensics(exhibit: Exhibit, *, submission_ref: str,
@@ -409,25 +415,42 @@ def submit_for_forensics(exhibit: Exhibit, *, submission_ref: str,
         actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
         to_ref=_required(lab_ref, "lab_ref"), purpose=purpose,
         acknowledgement="PENDING")
+    link = ForensicLink(
+        ref, _required(lab_ref, "lab_ref"), None, "PENDING",
+        _actor(actor_ref), _tick(tick), None, None,
+        _required(purpose, "purpose"), "Report and interpretation remain BP24-owned.",
+    )
     return replace(exhibit, state="IN_FORENSICS",
-                   forensic_refs=exhibit.forensic_refs + (ref,), custody=events)
+                   forensic_refs=exhibit.forensic_refs + (ref,), custody=events,
+                   forensic_links=exhibit.forensic_links + (link,))
 
 
 def return_from_forensics(exhibit: Exhibit, *, lab_ref: str,
                           custodian_ref: str, location_ref: str,
-                          actor_ref: str, tick: int, event_id: str,
-                          reason: str) -> Exhibit:
+                          report_ref: str, actor_ref: str, tick: int,
+                          event_id: str, reason: str) -> Exhibit:
     submitted = next((e for e in reversed(exhibit.custody)
                       if e.kind == "FORENSIC_SUBMITTED" and e.acknowledgement == "PENDING"), None)
     if submitted is None or submitted.to_ref != lab_ref:
         raise EvidenceError("matching pending forensic submission not found")
+    report = _required(report_ref, "BP24 report reference")
     events = _append(exhibit, event_id=event_id, kind="FORENSIC_RETURNED",
         actor_ref=actor_ref, tick=tick, from_ref=lab_ref,
         to_ref=_required(custodian_ref, "custodian_ref"), purpose=reason,
         acknowledgement="ACCEPTED")
+    links = list(exhibit.forensic_links)
+    pending = next((i for i in range(len(links)-1, -1, -1)
+                    if links[i].lab_ref == lab_ref and links[i].status == "PENDING"), None)
+    if pending is None:
+        raise EvidenceError("matching BP24 submission link not found")
+    links[pending] = replace(
+        links[pending], report_ref=report, status="RETURNED",
+        returned_by=_actor(actor_ref), returned_tick=_tick(tick),
+    )
     return replace(exhibit, state="STORED",
-        current_custodian_ref=custodian_ref, current_location_ref=location_ref,
-        custody=events)
+        current_custodian_ref=_required(custodian_ref, "custodian_ref"),
+        current_location_ref=_required(location_ref, "location_ref"),
+        custody=events, forensic_links=tuple(links))
 
 
 def add_source_reference(exhibit: Exhibit, *, source_ref: str,
