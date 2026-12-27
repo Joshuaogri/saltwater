@@ -23,7 +23,7 @@ from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerSer
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
 from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, correct_item, link_item, change_item_state, create_product, disseminate)
-from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request)
+from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request, add_scene_boundary, update_scene_boundary, record_scene_hazard, update_scene_hazard, record_search_activity, record_scene_handover)
 from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
@@ -1536,7 +1536,7 @@ class PlayerCommandInterface:
             scene_id = arguments[1]
             if action == "show":
                 self._bp42_require("read", f"scene:{scene_id}", "bp22_scene:show")
-            elif action in {"state", "access", "area", "area-status", "note", "recovery"}:
+            elif action in {"state", "access", "area", "area-status", "note", "recovery", "boundary", "boundary-status", "hazard", "hazard-status", "search", "handover", "recovery-detail"}:
                 self._bp42_require(
                     f"bp22.scene.{action}", f"scene:{scene_id}",
                     f"bp22_scene:{action}",
@@ -1559,6 +1559,20 @@ class PlayerCommandInterface:
                     self._bp42_sources((note.source_ref,), f"bp22_scene:{action}:note")
             for recovery_ref in scene.recovery_refs:
                 self._bp42_require("read", f"recovery:{recovery_ref}", f"bp22_scene:{action}:recovery")
+            for boundary in scene.boundaries:
+                for access_point_ref in boundary.access_point_refs:
+                    self._bp42_require("read", f"access_point:{access_point_ref}", f"bp22_scene:{action}:boundary")
+            for hazard in scene.hazards:
+                if hazard.escalation_ref:
+                    self._bp42_require("read", f"source:{hazard.escalation_ref}", f"bp22_scene:{action}:hazard")
+            for activity in scene.search_activities:
+                for person_ref in activity.person_refs:
+                    self._bp42_require("read", f"person:{person_ref}", f"bp22_scene:{action}:search")
+            for link in scene.recovery_links:
+                if link.source_ref:
+                    self._bp42_require("read", f"source:{link.source_ref}", f"bp22_scene:{action}:recovery_detail")
+                if link.collector_ref:
+                    self._bp42_require("read", f"person:{link.collector_ref}", f"bp22_scene:{action}:recovery_detail")
             if action == "show":
                 lines = [
                     f"Scene: {scene.scene_id} | {scene.status}",
@@ -1566,7 +1580,8 @@ class PlayerCommandInterface:
                     f"Authority: {scene.authority_ref}",
                     f"Purpose: {scene.purpose}",
                     f"Cases: {', '.join(scene.case_refs) or 'None'} | Incidents: {', '.join(scene.incident_refs) or 'None'}",
-                    f"Access entries: {len(scene.access_log)} | Search areas: {len(scene.search_areas)} | Notes: {len(scene.notes)}",
+                    f"Access entries: {len(scene.access_log)} | Search areas: {len(scene.search_areas)} | Search activities: {len(scene.search_activities)} | Notes: {len(scene.notes)}",
+                    f"Boundaries: {len(scene.boundaries)} | Hazards: {len(scene.hazards)}",
                     f"BP23 recovery references: {', '.join(scene.recovery_refs) or 'None'}",
                 ]
                 lines.extend(
@@ -1580,6 +1595,22 @@ class PlayerCommandInterface:
                 lines.extend(
                     f"Note {n.note_id} | {n.description} | source {n.source_ref or 'None'} | {n.certainty} | {n.limitation}"
                     for n in scene.notes
+                )
+                lines.extend(
+                    f"Boundary {b.boundary_id} | {b.status} | {b.confidence} | {b.description} | access points {', '.join(b.access_point_refs) or 'None'} | {b.limitation}"
+                    for b in scene.boundaries
+                )
+                lines.extend(
+                    f"Hazard {h.hazard_id} | {h.category} | {h.severity} | {h.status} | controls {h.controls} | escalation {h.escalation_ref or 'None'} | {h.limitations}"
+                    for h in scene.hazards
+                )
+                lines.extend(
+                    f"Search {s.activity_id} | area {s.area_id} | method {s.method} | people {', '.join(s.person_refs)} | observations {s.observations} | {s.limitations}"
+                    for s in scene.search_activities
+                )
+                lines.extend(
+                    f"Recovery {r.recovery_ref} | source {r.source_ref or 'Not recorded'} | collector {r.collector_ref or 'Not recorded'} | {r.context} | {r.limitations}"
+                    for r in scene.recovery_links
                 )
                 lines.extend(
                     f"Event {e.event_id} | {e.kind} | tick {e.tick} | {e.detail}"
@@ -1647,6 +1678,85 @@ class PlayerCommandInterface:
                 )
                 self._bp22_scene_save(updated)
                 return CommandResult(True, f"BP23 recovery reference {recovery_ref} linked.")
+            if action == "boundary":
+                _, _, boundary_id, description, access_point_ref, confidence, limitation = arguments
+                refs = () if access_point_ref == "-" else (access_point_ref,)
+                for ref in refs:
+                    self._bp42_require("read", f"access_point:{ref}", "bp22_scene:boundary:access_point")
+                updated = add_scene_boundary(
+                    scene, boundary_id=boundary_id, description=description,
+                    access_point_refs=refs, confidence=confidence, limitation=limitation,
+                    actor_ref="player", tick=tick, event_id=f"{scene_id}:boundary:{tick}",
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"Scene boundary {boundary_id} recorded.")
+            if action == "boundary-status":
+                _, _, boundary_id, state, confidence, limitation, reason = arguments
+                updated = update_scene_boundary(
+                    scene, boundary_id=boundary_id, status=state, confidence=confidence,
+                    limitation=limitation, actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:boundary-status:{tick}", reason=reason,
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"Scene boundary {boundary_id} is now {state}.")
+            if action == "hazard":
+                _, _, hazard_id, category, description, severity, controls, escalation_ref, limitations = arguments
+                if escalation_ref != "-":
+                    self._bp42_sources((escalation_ref,), "bp22_scene:hazard:escalation")
+                updated = record_scene_hazard(
+                    scene, hazard_id=hazard_id, category=category, description=description,
+                    severity=severity, controls=controls,
+                    escalation_ref=None if escalation_ref == "-" else escalation_ref,
+                    limitations=limitations, actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:hazard:{tick}",
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"Scene hazard {hazard_id} recorded.")
+            if action == "hazard-status":
+                _, _, hazard_id, state, controls, limitations, reason = arguments
+                updated = update_scene_hazard(
+                    scene, hazard_id=hazard_id, status=state, controls=controls,
+                    limitations=limitations, actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:hazard-status:{tick}", reason=reason,
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"Scene hazard {hazard_id} is now {state}.")
+            if action == "search":
+                _, _, activity_id, area_id, method, person_ref, observations, limitations = arguments
+                self._bp42_require("read", f"person:{person_ref}", "bp22_scene:search:person")
+                updated = record_search_activity(
+                    scene, activity_id=activity_id, area_id=area_id, method=method,
+                    person_refs=(person_ref,), observations=observations,
+                    limitations=limitations, actor_ref="player", tick=tick,
+                    event_id=f"{scene_id}:search:{tick}",
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"Search activity {activity_id} recorded.")
+            if action == "handover":
+                _, _, to_actor_ref, scope, reason = arguments
+                self._bp42_require("read", f"actor:{to_actor_ref}", "bp22_scene:handover:recipient")
+                updated = record_scene_handover(
+                    scene, to_actor_ref=to_actor_ref, scope=scope, reason=reason,
+                    actor_ref="player", tick=tick, event_id=f"{scene_id}:handover:{tick}",
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"Scene handed over to {to_actor_ref}.")
+            if action == "recovery-detail":
+                _, _, recovery_ref, source_ref, collector_ref, context, limitations = arguments
+                self._bp42_require("read", f"recovery:{recovery_ref}", "bp22_scene:recovery:reference")
+                if source_ref != "-":
+                    self._bp42_sources((source_ref,), "bp22_scene:recovery-detail:source")
+                if collector_ref != "-":
+                    self._bp42_require("read", f"person:{collector_ref}", "bp22_scene:recovery-detail:collector")
+                updated = link_recovery_request(
+                    scene, recovery_ref=recovery_ref, source_ref=None if source_ref == "-" else source_ref,
+                    collector_ref=None if collector_ref == "-" else collector_ref,
+                    context=context, limitations=limitations, actor_ref="player",
+                    tick=tick, event_id=f"{scene_id}:recovery-detail:{tick}",
+                    reason=context,
+                )
+                self._bp22_scene_save(updated)
+                return CommandResult(True, f"BP23 recovery reference {recovery_ref} linked with context.")
             return CommandResult(False, "Unsupported scene action.")
         except (SceneError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
