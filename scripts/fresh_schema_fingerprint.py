@@ -69,7 +69,7 @@ PRE_0012_ACL_REMOVALS = {
     },
     "schemas": {
         "public": {"saltwater_player_api=U/pg_database_owner"},
-        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner", "sw_people_owner=U/sw_core_owner"},
+        "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner", },
         "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner", "sw_police_owner=U/sw_geo_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner", "sw_comms_owner=U/sw_runtime_owner", "sw_incident_owner=U/sw_runtime_owner", "sw_occurrence_owner=U/sw_runtime_owner", "sw_professional_standards_owner=U/sw_runtime_owner", "sw_people_owner=U/sw_runtime_owner"},
@@ -77,15 +77,15 @@ PRE_0012_ACL_REMOVALS = {
     "relations": {
         ("sw_people", "person"): {"sw_police_personnel_owner=rx/sw_people_owner", "sw_auth_owner=x/sw_people_owner", "sw_hr_owner=rx/sw_people_owner", "sw_comms_owner=rx/sw_people_owner", "sw_incident_owner=rx/sw_people_owner", "sw_occurrence_owner=r/sw_people_owner", "sw_professional_standards_owner=rx/sw_people_owner"},
         ("sw_people", "population_state"): {"sw_police_personnel_owner=r/sw_people_owner"},
-        ("sw_runtime", "state"): {"sw_people_owner=r/sw_runtime_owner", "sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner", "sw_training_owner=r/sw_runtime_owner", "sw_hr_owner=r/sw_runtime_owner", "sw_police_career_owner=r/sw_runtime_owner", "sw_comms_owner=r/sw_runtime_owner", "sw_incident_owner=r/sw_runtime_owner", "sw_occurrence_owner=r/sw_runtime_owner", "sw_professional_standards_owner=r/sw_runtime_owner"},
+        ("sw_runtime", "state"): {"sw_police_owner=r/sw_runtime_owner", "sw_police_personnel_owner=r/sw_runtime_owner", "sw_training_owner=r/sw_runtime_owner", "sw_hr_owner=r/sw_runtime_owner", "sw_police_career_owner=r/sw_runtime_owner", "sw_comms_owner=r/sw_runtime_owner", "sw_incident_owner=r/sw_runtime_owner", "sw_occurrence_owner=r/sw_runtime_owner", "sw_professional_standards_owner=r/sw_runtime_owner"},
         ("sw_runtime", "temporal_configuration"): {"sw_police_owner=x/sw_runtime_owner"},
-        ("sw_core", "simulation_event_event_id_seq"): {"sw_people_owner=rU/sw_core_owner", "sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_career_owner=rU/sw_core_owner", "sw_incident_owner=rU/sw_core_owner"},
-        ("sw_core", "event_type"): {"sw_people_owner=r/sw_core_owner", "sw_police_personnel_owner=ar/sw_core_owner", "sw_hr_owner=ar/sw_core_owner", "sw_police_career_owner=r/sw_core_owner", "sw_incident_owner=ar/sw_core_owner", "sw_professional_standards_owner=ar/sw_core_owner"},
+        ("sw_core", "simulation_event_event_id_seq"): {"sw_runtime_owner=rU/sw_core_owner", "sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_police_career_owner=rU/sw_core_owner", "sw_incident_owner=rU/sw_core_owner"},
+        ("sw_core", "event_type"): {"sw_police_personnel_owner=ar/sw_core_owner", "sw_hr_owner=ar/sw_core_owner", "sw_police_career_owner=r/sw_core_owner", "sw_incident_owner=ar/sw_core_owner", "sw_professional_standards_owner=ar/sw_core_owner"},
         ("sw_core", "event_type_event_type_id_seq"): {"sw_police_personnel_owner=rU/sw_core_owner", "sw_hr_owner=rU/sw_core_owner", "sw_core_owner=rwU/sw_core_owner"},
-        ("sw_core", "simulation_event"): {"sw_people_owner=arx/sw_core_owner", "sw_police_personnel_owner=a/sw_core_owner", "sw_hr_owner=arx/sw_core_owner", "sw_police_career_owner=arx/sw_core_owner", "sw_incident_owner=arx/sw_core_owner", "sw_professional_standards_owner=a/sw_core_owner"},
+        ("sw_core", "simulation_event"): {"sw_police_personnel_owner=a/sw_core_owner", "sw_hr_owner=arx/sw_core_owner", "sw_police_career_owner=arx/sw_core_owner", "sw_incident_owner=arx/sw_core_owner", "sw_professional_standards_owner=a/sw_core_owner"},
         ("sw_geo", "bp02_access_point"): {"sw_police_owner=rx/sw_geo_owner"},
         ("sw_geo", "bp02_node"): {"sw_police_owner=rx/sw_geo_owner"},
-        ("sw_geo", "bp02_address"): {"sw_police_owner=r/sw_geo_owner", "sw_people_owner=rx/sw_geo_owner"},
+        ("sw_geo", "bp02_address"): {"sw_police_owner=r/sw_geo_owner"},
         ("sw_geo", "bp02_release"): {"sw_police_owner=rx/sw_geo_owner"},
         ("sw_geo", "bp02_segment"): {"sw_police_owner=rx/sw_geo_owner"},
         ("sw_geo", "entity"): {"sw_incident_owner=rx/sw_geo_owner", "sw_occurrence_owner=r/sw_geo_owner"},
@@ -923,8 +923,13 @@ def _normalise_pre_0012_acl_overlay(
     if "database" in selected:
         for row in catalogue["database"]:
             removals = set(PRE_0012_ACL_REMOVALS["database"].get(row[0], set()))
-            if "sw_police_owner" in baseline_roles:
-                removals -= {"saltwater_player_api=c/neondb_owner", "saltwater_website_reader=c/neondb_owner"}
+            if "sw_police_owner" not in baseline_roles:
+                existing = set(_acl_entries(row[7], f"database {row[0]}")) if row[7] else set()
+                for grantee in ("saltwater_player_api", "saltwater_website_reader"):
+                    matches = {entry for entry in existing if entry.startswith(grantee + "=c/")}
+                    if len(matches) > 1:
+                        raise FingerprintError(f"Unexpected duplicate external database CONNECT grants for {grantee}")
+                    removals.update(matches)
             if removals:
                 row[7] = _strip_acl_entries(row[7], removals, f"database {row[0]}")
     if "schemas" in selected:
