@@ -1,0 +1,41 @@
+name: BP19 interviews and NPC knowledge focused verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/bp19_interviews.py"
+      - "runtime/bp19_npc_knowledge_context.py"
+      - "runtime/bp20_surveillance.py"
+      - "runtime/bp36_social_context.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp19_interviews.py"
+      - "tests/pkg001/test_bp19_npc_knowledge_context.py"
+      - ".github/workflows/bp19-interviews-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp19-interviews-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp19-focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP19 source and application composition
+        run: python -m compileall -q runtime/bp19_interviews.py runtime/bp19_npc_knowledge_context.py runtime/bp20_surveillance.py runtime/bp36_social_context.py runtime/player_interface.py runtime/application.py
+      - name: Test BP19 interview record invariants
+        run: python -m unittest tests.pkg001.test_bp19_interviews -v
+      - name: Test BP19 NPC knowledge projection, citations and non-answers
+        run: python -m unittest tests.pkg001.test_bp19_npc_knowledge_context -v
