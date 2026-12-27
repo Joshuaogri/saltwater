@@ -82,7 +82,7 @@ jobs:
             tests: "tests.pkg001.test_bp21_intelligence"
           - name: crime-scenes
             # BP22 fictional scene lifecycle, access log, search areas and source-linked notes.
-            tests: "tests.pkg001.test_bp22_crime_scenes"
+            tests: "tests.pkg001.test_bp22_crime_scenes tests.pkg001.test_bp22_crime_scene_store tests.pkg001.test_bp22_player_interface"
           - name: evidence-management
             # BP23 exhibit registration, custody acknowledgement and forensic references.
             tests: "tests.pkg001.test_bp23_evidence_management"
