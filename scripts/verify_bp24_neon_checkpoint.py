@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only BP24 production checkpoint and owner-manifest verification."""
+"""BP24 production checkpoint and owner-manifest verification; only BP39 validation state is updated."""
 from __future__ import annotations
 
 import json
@@ -180,7 +180,7 @@ def main() -> int:
         )
 
     checkpoint_id = UUID(checkpoint_row[0])
-    store = PostgresRecoveryStore(connect)
+    store = PostgresRecoveryStore(connect_admin)
     checkpoint = store.validate_checkpoint(checkpoint_id)
     domain_manifest = store.validate_domain_record_manifest(checkpoint_id)
     bp22_owner = validate_bp22_checkpoint_records(connect, checkpoint)
@@ -268,7 +268,8 @@ def main() -> int:
             "exhibits or examinations. BP39 business_minimum remains a separate BP04 "
             "business-registry gate."
         ),
-        "read_only": True,
+        "read_only_domain_records": True,
+        "bp39_validation_state_updated": True,
     }
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
