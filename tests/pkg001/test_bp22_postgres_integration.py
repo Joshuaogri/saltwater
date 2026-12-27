@@ -14,7 +14,10 @@ from runtime.bp22_crime_scenes import (
     add_scene_boundary, record_scene_hazard, record_search_activity,
     record_scene_handover,
 )
-from runtime.bp22_crime_scene_store import PostgresBP22CrimeSceneStore
+from runtime.bp22_crime_scene_store import (
+    PostgresBP22CrimeSceneStore, validate_bp22_checkpoint_records,
+)
+from runtime.recovery import CheckpointSource, PostgresRecoveryStore
 from runtime.bp38_record_store import PostgresRecordStore
 
 
@@ -138,6 +141,31 @@ class BP22PostgresScenePersistenceTests(unittest.TestCase):
         self.assertEqual([row[1] for row in rows], [1, 2])
         self.assertEqual(rows[1][2], rows[0][0])
         self.assertEqual(event_count, 2)
+
+    def test_bp39_checkpoint_captures_and_bp22_owner_validates_real_records(self):
+        scene = self.build_scene()
+        self.store.save_scene(scene, actor_ref=self.actor)
+        recovery = PostgresRecoveryStore(
+            lambda: psycopg.connect(os.environ["DATABASE_URL"])
+        )
+        checkpoint_id = recovery.capture_checkpoint(CheckpointSource(
+            environment="disposable-ci", project="saltwater", branch="main",
+            database="saltwater_test", actor_ref="test:bp22-owner-validator",
+            approval_ref="approval:BP22-BP39-POSTGRES-ACCEPTANCE",
+        ))
+        checkpoint_report = recovery.validate_checkpoint(checkpoint_id)
+        self.assertEqual(checkpoint_report["checkpoint_id"], str(checkpoint_id))
+        domain_manifest = recovery.validate_domain_record_manifest(checkpoint_id)
+        self.assertEqual(domain_manifest["status"], "pass")
+        owner_report = validate_bp22_checkpoint_records(
+            lambda: psycopg.connect(os.environ["DATABASE_URL"]),
+            checkpoint_report,
+        )
+        self.assertEqual(owner_report["status"], "pass")
+        self.assertTrue(owner_report["checkpoint_digest_matches"])
+        self.assertEqual(owner_report["records_without_matching_event"], 0)
+        self.assertEqual(owner_report["records_with_non_single_event_history"], 0)
+        self.assertEqual(owner_report["broken_version_links"], 0)
 
     def test_list_returns_latest_scene_version_only(self):
         scene = self.build_scene()
