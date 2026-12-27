@@ -388,12 +388,12 @@ jobs:
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
           --through-version 2
-      - name: Install BP06 personnel foundation through version 0001 in disposable PostgreSQL
+      - name: Install BP06 personnel foundation and BP05 reference grant through version 0010
         run: >-
           python scripts/migrate_bp06.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
-          --through-version 1
+          --through-version 10
       - name: Install BP07 career foundation through version 0001 in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp07.py --apply --allow-disposable
