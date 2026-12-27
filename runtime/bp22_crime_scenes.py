@@ -2,7 +2,8 @@
 
 Text-first game mechanics only. BP22 owns scene status, access log, search-area
 progress and scene notes. BP15/BP16/BP20/BP23 remain the owners of their records.
-No media files, forensic conclusions, hidden truth or database persistence.
+No media files, forensic conclusions or hidden truth. The domain rules remain
+database-free; the BP22 store adapter persists complete scene snapshots through BP38.
 """
 from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
