@@ -1605,7 +1605,7 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick,
                     event_id=f"{scene_id}:access:{tick}", uncertainty=uncertainty,
                 )
-                self._scenes[scene_id] = updated
+                self._bp22_scene_save(updated)
                 return CommandResult(True, f"Access event {access_id} recorded.")
             if action == "area":
                 _, _, area_id, description, limitations = arguments
@@ -1614,7 +1614,7 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick,
                     event_id=f"{scene_id}:area:{tick}", limitations=limitations,
                 )
-                self._scenes[scene_id] = updated
+                self._bp22_scene_save(updated)
                 return CommandResult(True, f"Search area {area_id} added.")
             if action == "area-status":
                 _, _, area_id, state, limitations, reason = arguments
@@ -1623,7 +1623,7 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick,
                     event_id=f"{scene_id}:area-status:{tick}", reason=reason,
                 )
-                self._scenes[scene_id] = updated
+                self._bp22_scene_save(updated)
                 return CommandResult(True, f"Search area {area_id} is now {state}.")
             if action == "note":
                 _, _, note_id, description, source_ref, certainty, limitation = arguments
@@ -1636,7 +1636,7 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick,
                     event_id=f"{scene_id}:note:{tick}",
                 )
-                self._scenes[scene_id] = updated
+                self._bp22_scene_save(updated)
                 return CommandResult(True, f"Scene note {note_id} recorded.")
             if action == "recovery":
                 _, _, recovery_ref, reason = arguments
@@ -1645,7 +1645,7 @@ class PlayerCommandInterface:
                     scene, recovery_ref=recovery_ref, actor_ref="player",
                     tick=tick, event_id=f"{scene_id}:recovery:{tick}", reason=reason,
                 )
-                self._scenes[scene_id] = updated
+                self._bp22_scene_save(updated)
                 return CommandResult(True, f"BP23 recovery reference {recovery_ref} linked.")
             return CommandResult(False, "Unsupported scene action.")
         except (SceneError, PermissionError, KernelError, ValueError) as exc:
