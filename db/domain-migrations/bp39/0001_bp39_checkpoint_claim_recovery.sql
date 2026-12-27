@@ -3,12 +3,23 @@
 -- BP38 owns canonical record storage and record semantics.
 BEGIN;
 SET LOCAL ROLE sw_migration_executor;
-SET LOCAL ROLE sw_runtime_owner;
-
-GRANT USAGE ON SCHEMA sw_core,sw_people,sw_property TO sw_runtime_owner;
+SET LOCAL ROLE sw_core_owner;
+GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner;
 GRANT SELECT ON sw_core.schema_migration,sw_core.simulation_event,
   sw_core.canonical_record,sw_core.canonical_record_event TO sw_runtime_owner;
-GRANT SELECT ON sw_people.population_counter,sw_property.business TO sw_runtime_owner;
+RESET ROLE;
+SET LOCAL ROLE sw_migration_executor;
+SET LOCAL ROLE sw_people_owner;
+GRANT USAGE ON SCHEMA sw_people TO sw_runtime_owner;
+GRANT SELECT ON sw_people.population_counter TO sw_runtime_owner;
+RESET ROLE;
+SET LOCAL ROLE sw_migration_executor;
+SET LOCAL ROLE sw_property_owner;
+GRANT USAGE ON SCHEMA sw_property TO sw_runtime_owner;
+GRANT SELECT ON sw_property.business TO sw_runtime_owner;
+RESET ROLE;
+SET LOCAL ROLE sw_migration_executor;
+SET LOCAL ROLE sw_runtime_owner;
 
 CREATE TABLE sw_runtime.bp39_schema_migration (
   version integer PRIMARY KEY CHECK(version>0),
