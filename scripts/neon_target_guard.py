@@ -55,12 +55,10 @@ def verify_provider_target(database_url: str, api_key: str, opener=urlopen,
             options="-c default_transaction_read_only=on",
         ) as conn:
             host = conn.info.host
+            ssl_in_use = conn.pgconn.ssl_in_use
             with conn.cursor() as cursor:
-                cursor.execute("""
-                    SELECT current_database(),
-                           (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid())
-                """)
-                database_name, ssl_in_use = cursor.fetchone()
+                cursor.execute("SELECT current_database()")
+                database_name = cursor.fetchone()[0]
     except Exception as exc:
         raise TargetGuardError(
             f"PostgreSQL connection identity lookup failed: {type(exc).__name__}"
