@@ -816,9 +816,12 @@ def create_postgres_player_application(
     # BP36 path or fails closed.
     bp36_record_authorizer = (
         create_bp36_postgres_authorizer(
-            connect, bp36_credential_for_player, bp36_credential_for_npc_director,
+            connect,
+            bp36_credential_for_player or (lambda _actor_ref: None),
+            bp36_credential_for_npc_director,
         )
-        if bp36_credential_for_player is not None else None
+        if (bp36_credential_for_player is not None
+            or bp36_credential_for_npc_director is not None) else None
     )
     def authorize_bp38_record(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
         if actor_ref == "npc-director:main":
