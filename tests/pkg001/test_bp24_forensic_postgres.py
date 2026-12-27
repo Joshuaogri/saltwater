@@ -1,4 +1,7 @@
-"""Disposable PostgreSQL integration for BP24 over the real BP38 canonical store."""
+"""Disposable PostgreSQL integration for BP24 over the real BP38 canonical store.
+
+Validates durable canonical versions and restart retrieval against PostgreSQL, not an in-memory substitute.
+"""
 import os
 import unittest
 from uuid import uuid4
