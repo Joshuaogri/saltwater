@@ -653,34 +653,47 @@ class PostgresRecordStore:
             conn.close()
 
 
-    def get_record(self, record_id: UUID, *, actor_ref: str) -> CanonicalRecord:
-        """Read the latest version in an append-only record history."""
+    def get_record(self, record_id: UUID, *, latest: bool = True,
+                   actor_ref: str) -> CanonicalRecord:
+        """Read either the latest record version or one exact immutable version."""
         if not isinstance(record_id, UUID):
             raise RecordStoreError("record_id must be a UUID")
+        if type(latest) is not bool:
+            raise RecordStoreError("latest must be a boolean")
         conn = self._connect()
         try:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    WITH RECURSIVE history AS (
-                      SELECT record_id,owner_domain,record_type,schema_version,version,
-                             payload_json,references_json,source_ref,actor_ref,recorded_tick,
-                             idempotency_key,supersedes_record_id
-                      FROM sw_core.canonical_record WHERE record_id=%s
-                      UNION ALL
-                      SELECT child.record_id,child.owner_domain,child.record_type,
-                             child.schema_version,child.version,child.payload_json,
-                             child.references_json,child.source_ref,child.actor_ref,
-                             child.recorded_tick,child.idempotency_key,child.supersedes_record_id
-                      FROM sw_core.canonical_record child
-                      JOIN history parent ON child.supersedes_record_id=parent.record_id
+                if latest:
+                    cur.execute(
+                        """
+                        WITH RECURSIVE history AS (
+                          SELECT record_id,owner_domain,record_type,schema_version,version,
+                                 payload_json,references_json,source_ref,actor_ref,recorded_tick,
+                                 idempotency_key,supersedes_record_id
+                          FROM sw_core.canonical_record WHERE record_id=%s
+                          UNION ALL
+                          SELECT child.record_id,child.owner_domain,child.record_type,
+                                 child.schema_version,child.version,child.payload_json,
+                                 child.references_json,child.source_ref,child.actor_ref,
+                                 child.recorded_tick,child.idempotency_key,child.supersedes_record_id
+                          FROM sw_core.canonical_record child
+                          JOIN history parent ON child.supersedes_record_id=parent.record_id
+                        )
+                        SELECT record_id,owner_domain,record_type,schema_version,version,
+                               payload_json,references_json,source_ref,actor_ref,recorded_tick,
+                               idempotency_key,supersedes_record_id
+                        FROM history ORDER BY version DESC LIMIT 1
+                        """, (record_id,),
                     )
-                    SELECT record_id,owner_domain,record_type,schema_version,version,
-                           payload_json,references_json,source_ref,actor_ref,recorded_tick,
-                           idempotency_key,supersedes_record_id
-                    FROM history ORDER BY version DESC LIMIT 1
-                    """, (record_id,),
-                )
+                else:
+                    cur.execute(
+                        """
+                        SELECT record_id,owner_domain,record_type,schema_version,version,
+                               payload_json,references_json,source_ref,actor_ref,recorded_tick,
+                               idempotency_key,supersedes_record_id
+                        FROM sw_core.canonical_record WHERE record_id=%s
+                        """, (record_id,),
+                    )
                 row = cur.fetchone()
                 if row is None:
                     raise RecordStoreError("record does not exist")
