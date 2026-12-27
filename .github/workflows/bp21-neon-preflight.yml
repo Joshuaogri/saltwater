@@ -6,14 +6,20 @@ on:
     paths:
       - "db/migrations/0013_bp21_intelligence_record_contract.sql"
       - "db/migrations/0014_bp22_crime_scene_record_contract.sql"
+      - "db/migrations/0015_bp23_evidence_record_contract.sql"
       - "db/schema-manifests/0013.json"
       - "db/schema-manifests/0014.json"
+      - "db/schema-manifests/0015.json"
       - "db/domain-migrations/bp42/0011_bp42_bp21_intelligence_player_grants.sql"
       - "db/domain-migrations/bp42/0012_bp42_bp22_crime_scene_player_grants.sql"
+      - "db/domain-migrations/bp42/0013_bp42_bp23_evidence_player_grants.sql"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/fresh_migrate.py"
       - "db/domain-migrations/bp39/**"
       - "scripts/migrate_bp39.py"
+      - "runtime/bp23_evidence_management.py"
+      - "runtime/bp23_evidence_store.py"
+      - "tests/pkg001/test_bp23_*.py"
       - "scripts/verify_bp22_neon_checkpoint.py"
       - "tests/database/test_fresh_schema_fingerprint.py"
       - "tests/database/test_fresh_migrate.py"
@@ -89,7 +95,7 @@ jobs:
           python -m unittest tests.database.test_fresh_schema_fingerprint
           python -m unittest tests.database.test_fresh_migrate
       - name: Verify core migration plan read-only
-        run: python scripts/fresh_migrate.py --preflight --through-version 14
+        run: python scripts/fresh_migrate.py --preflight --through-version 15
       - name: Verify BP22 global contract installation read-only
         run: |
           python - <<'PY'
