@@ -19,7 +19,7 @@ GRANT USAGE ON SCHEMA sw_property TO sw_runtime_owner;
 DO $grant_business$
 BEGIN
   IF to_regclass('sw_property.business') IS NOT NULL THEN
-    GRANT SELECT ON sw_property.business TO sw_runtime_owner;
+    EXECUTE 'GRANT SELECT ON TABLE sw_property.business TO sw_runtime_owner';
   END IF;
 END
 $grant_business$;
