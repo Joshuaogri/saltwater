@@ -107,6 +107,48 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("CONTROL HANDOVER | OFFER-1", shown.message)
         self.assertIn("CONTROL CLOCK | custody-clock", shown.message)
 
+
+    def test_safeguarding_review_deadline_is_visible_and_review_advances_it(self):
+        self._completed_arrest("AR-SAFEGUARD")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-SAFEGUARD AR-SAFEGUARD FAC-1 CELL-1"
+        ).ok)
+        start_tick = self.kernel.status().world_tick
+        event = (
+            "custody control CU-SAFEGUARD SAFEGUARDING "
+            f"'{{\"event_ref\":\"RISK-1\",\"kind\":\"OBSERVATION\","
+            f"\"actor_ref\":\"npc-director:custody-controller\","
+            f"\"tick\":{start_tick + 1},\"basis_ref\":\"basis-1\","
+            f"\"action_ref\":\"measure-1\","
+            f"\"review_due_tick\":{start_tick + 2}}}'"
+        )
+        self.assertTrue(self.interface.execute(event).ok)
+        scheduled = self.interface.execute("custody show CU-SAFEGUARD")
+        self.assertIn("Safeguarding RISK-1: SCHEDULED | UNREVIEWED", scheduled.message)
+
+        self.assertTrue(self.interface.execute(
+            'custody check CU-SAFEGUARD CHECK-SAFETY-1 COMPLETED "Review deadline reached"'
+        ).ok)
+        due = self.interface.execute("custody show CU-SAFEGUARD")
+        self.assertIn("Safeguarding RISK-1: REVIEW DUE | UNREVIEWED", due.message)
+
+        review = (
+            "custody control CU-SAFEGUARD SAFEGUARDING_REVIEW "
+            f"'{{\"review_ref\":\"REVIEW-1\",\"event_ref\":\"RISK-1\","
+            f"\"decision\":\"MITIGATE\","
+            f"\"actor_ref\":\"npc-director:custody-controller\","
+            f"\"basis_ref\":\"review-basis-1\","
+            f"\"action_ref\":\"mitigation-1\","
+            f"\"next_review_due_tick\":{start_tick + 5}}}'"
+        )
+        result = self.interface.execute(review)
+        self.assertTrue(result.ok, result.message)
+        updated = self.interface.execute("custody show CU-SAFEGUARD")
+        self.assertIn(
+            f"Safeguarding RISK-1: SCHEDULED | MITIGATE | next review tick {start_tick + 5}",
+            updated.message,
+        )
+
     def test_custody_intake_requires_bp03_person_and_matching_bp25_owner_links(self):
         self._completed_arrest("AR-BP03-VALID")
         self.interface.bp03_person_exists = lambda ref: False
