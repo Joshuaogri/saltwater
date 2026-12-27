@@ -64,14 +64,18 @@ jobs:
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
           --through-version 9 --approval-reference BP21_DISPOSABLE_CI
-      - name: Install BP02 operational geography dependency
+      - name: Install BP02 geography foundation through resolver version 0004
         run: >-
           python scripts/migrate_bp02.py --apply
-          --expected-database saltwater_test
+          --expected-database saltwater_test --through-version 4
       - name: Resume disposable core migrations through BP21 migration 0013
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
           --through-version 13 --approval-reference BP21_DISPOSABLE_CI
+      - name: Complete BP02 canonical resolver and consumer grants
+        run: >-
+          python scripts/migrate_bp02.py --apply
+          --expected-database saltwater_test
       - name: Install disposable BP42 permission history
         run: >-
           python scripts/migrate_bp42.py --apply --allow-disposable
