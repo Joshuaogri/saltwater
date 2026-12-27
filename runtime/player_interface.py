@@ -1383,8 +1383,11 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Intelligence item {item_id} updated.")
 
             if action == "product":
+                product_args = arguments[1:]
+                if len(product_args) not in {10, 11}:
+                    return CommandResult(False, "Product requires ID, title, scope, cutoff, source IDs, confidence, explanation, caveat, gaps, limitations and optional contradictions.")
                 (product_id, title, scope, cutoff, item_ids, confidence,
-                 explanation, caveat, gaps, limitations) = arguments[1:]
+                 explanation, caveat, gaps, limitations) = product_args[:10]
                 self._bp42_require("bp21.intelligence.product", "intelligence:products", "bp21_intelligence:product")
                 if get_product(product_id) is not None:
                     return CommandResult(False, "That intelligence product ID already exists.")
@@ -1415,7 +1418,7 @@ class PlayerCommandInterface:
                     limitations=limitations, actor_ref="player",
                     tick=tick, event_id=f"{product_id}:created",
                     source_versions=source_versions,
-                    contradictions=(arguments[10] if len(arguments) > 10 else "Not recorded"),
+                    contradictions=(product_args[10] if len(product_args) == 11 else "Not recorded"),
                 )
                 if store is not None:
                     store.save_product(product, actor_ref=actor_ref)
@@ -1438,7 +1441,15 @@ class PlayerCommandInterface:
                 if dissemination_id in self._intelligence_disseminations:
                     return CommandResult(False, "That dissemination ID already exists.")
                 for item_ref in product.item_refs:
-                    source_item = get_item(item_ref)
+                    version_ref = (
+                        product.source_versions[product.item_refs.index(item_ref)]
+                        if product.source_versions else None
+                    )
+                    source_item = (
+                        store.get_item_version(version_ref, actor_ref=actor_ref)
+                        if store is not None and version_ref and ":UNPINNED" not in version_ref
+                        else get_item(item_ref)
+                    )
                     if source_item is None:
                         return CommandResult(False, "A pinned source report is unavailable.")
                     self._bp42_require("read", f"intelligence:{item_ref}", "bp21_intelligence:disseminate:source")
