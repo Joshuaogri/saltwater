@@ -42,7 +42,18 @@ def main() -> int:
         raise SystemExit("DATABASE_URL is required")
 
     def connect():
-        return psycopg.connect(dsn, options="-c role=sw_runtime_owner -c default_transaction_read_only=on")
+        # Authenticate with the Neon owner, set a writable session, then assume
+        # the restricted runtime role. BP39's validation function updates only
+        # checkpoint validation_state; domain records remain read-only.
+        conn = psycopg.connect(dsn, autocommit=True)
+        try:
+            conn.execute("SET default_transaction_read_only=off")
+            conn.execute("SET ROLE sw_runtime_owner")
+            conn.autocommit = False
+            return conn
+        except Exception:
+            conn.close()
+            raise
 
     def connect_admin():
         return psycopg.connect(dsn, options="-c default_transaction_read_only=on")
