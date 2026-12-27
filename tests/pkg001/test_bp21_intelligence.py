@@ -2,7 +2,7 @@ import unittest
 from dataclasses import FrozenInstanceError
 from runtime.bp21_intelligence import (
     IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item,
-    change_item_state, create_product, disseminate, secure_disseminate
+    change_item_state, correct_item, create_product, disseminate, secure_disseminate
 )
 
 
