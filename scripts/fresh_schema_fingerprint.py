@@ -431,7 +431,7 @@ def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[st
     if actual_relations != expected_relations:
         raise FingerprintError(f"BP03 person-knowledge relation owner/ACL contract mismatch: {actual_relations!r}")
     for row in relations:
-        if (row[6], row[7], row[8], row[9], row[10], row[12], row[13]) != ("", False, False, False, True, "", ""):
+        if (row[6], row[7], row[8], row[9], row[10], row[12], row[13], row[14]) != ("", False, False, False, True, "", "", ""):
             raise FingerprintError(f"BP03 person-knowledge relation storage contract mismatch: {row[1]}")
         if row[1] == "person_knowledge_summary":
             expected_view = (
@@ -441,9 +441,9 @@ def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[st
                 "   FROM sw_people.person_knowledge_item\n"
                 "  GROUP BY person_id;"
             )
-            if row[14].strip() != expected_view:
+            if row[15].strip() != expected_view:
                 raise FingerprintError("BP03 person-knowledge summary view definition mismatch")
-        elif row[14] != "":
+        elif row[15] != "":
             raise FingerprintError(f"Unexpected view definition on BP03 person-knowledge relation {row[1]}")
 
     columns = [row for row in catalogue["columns"]
