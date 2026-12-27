@@ -7,7 +7,7 @@ import psycopg
 
 from runtime.bp25_arrests_warrants import (
     consider_arrest, decide_arrest, create_warrant, decide_warrant,
-    create_search, update_search, record_seizure,
+    create_search, update_search, record_seizure, submit_warrant,\n    record_warrant_service, record_warrant_execution,
 )
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore
 from runtime.bp38_record_store import PostgresRecordStore
@@ -48,10 +48,19 @@ class BP25PostgresIntegrationTests(unittest.TestCase):
             event_id=f"{warrant_id}:drafted",
         )
         first.save_warrant(warrant, actor_ref=actor)
+        warrant = submit_warrant(warrant, actor_ref="player", tick=2,
+            event_id=f"{warrant_id}:submitted", reason="Disposable submission")
         warrant = decide_warrant(
             warrant, decision="ISSUED", actor_ref="npc-director:issuer",
-            tick=2, event_id=f"{warrant_id}:issued", reason="Disposable approval",
+            tick=3, event_id=f"{warrant_id}:issued", reason="Disposable approval",
         )
+        warrant = record_warrant_service(warrant, service_ref=f"SERVICE-{suffix}",
+            actor_ref="npc-director:server", tick=4,
+            event_id=f"{warrant_id}:served", reason="Service recorded")
+        warrant = record_warrant_execution(warrant, outcome="EXECUTED",
+            location_ref="LOC-PG", persons_present_refs=("OFFICER-PG",),
+            actor_ref="npc-director:officer", tick=5,
+            event_id=f"{warrant_id}:executed", reason="Disposable execution")
         first.save_warrant(warrant, actor_ref=actor)
 
         search = create_search(
