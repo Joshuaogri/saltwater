@@ -112,7 +112,8 @@ class PlayerCommandInterface:
                  civilian_roster_store: Any | None = None,
                  case_selection_store: Any | None = None,
                  case_selection_key: str | None = None,
-                 bp09_resource_read_service: Any | None = None):
+                 bp09_resource_read_service: Any | None = None,
+                 evidence_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -134,6 +135,8 @@ class PlayerCommandInterface:
         self.intelligence_store = intelligence_store
         self.scene_store = scene_store
         self.scene_actor_ref = f"player:{profile.player_id}"
+        self.evidence_store = evidence_store
+        self.evidence_actor_ref = f"player:{profile.player_id}"
         self.intelligence_actor_ref = f"player:{profile.player_id}"
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
@@ -1763,6 +1766,21 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Crime-scene command unavailable.")
 
+    def _bp23_evidence_get(self, exhibit_id: str):
+        if self.evidence_store is not None:
+            return self.evidence_store.get_exhibit(exhibit_id, actor_ref=self.evidence_actor_ref)
+        return self._exhibits.get(exhibit_id)
+
+    def _bp23_evidence_values(self):
+        if self.evidence_store is not None:
+            return self.evidence_store.list_exhibits(actor_ref=self.evidence_actor_ref)
+        return tuple(self._exhibits.values())
+
+    def _bp23_evidence_save(self, exhibit) -> None:
+        if self.evidence_store is not None:
+            self.evidence_store.save_exhibit(exhibit, actor_ref=self.evidence_actor_ref)
+        self._exhibits[exhibit.exhibit_id] = exhibit
+
     def _evidence_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP23 exhibit and custody gameplay using the existing domain rules."""
         action = arguments[0]
@@ -1770,7 +1788,7 @@ class PlayerCommandInterface:
             if action == "list":
                 self._bp42_require("list", "evidence:register", "bp23_evidence:list")
                 visible = []
-                for item in self._exhibits.values():
+                for item in self._bp23_evidence_values():
                     if (
                         self._bp42_allowed("read", f"exhibit:{item.exhibit_id}", "bp23_evidence:list:record")
                         and all(self._bp42_allowed("read", f"source:{ref}", "bp23_evidence:list:source") for ref in item.source_refs)
@@ -1802,7 +1820,7 @@ class PlayerCommandInterface:
                     case_refs=() if case_ref == "-" else (case_ref,),
                     actor_ref="player", tick=tick, event_id=f"{exhibit_id}:registered",
                 )
-                self._exhibits[exhibit_id] = exhibit
+                self._bp23_evidence_save(exhibit)
                 return CommandResult(True, f"Exhibit {exhibit_id} registered.")
             exhibit_id = arguments[1]
             if action == "show":
@@ -1815,7 +1833,7 @@ class PlayerCommandInterface:
                 )
             else:
                 return CommandResult(False, "Unsupported evidence action.")
-            exhibit = self._exhibits.get(exhibit_id)
+            exhibit = self._bp23_evidence_get(exhibit_id)
             if exhibit is None:
                 return CommandResult(False, "Exhibit not found.")
             self._bp42_sources(exhibit.source_refs, f"bp23_evidence:{action}")
@@ -1864,7 +1882,7 @@ class PlayerCommandInterface:
                     exhibit, custodian_ref=custodian_ref, location_ref=location_ref,
                     actor_ref="player", tick=tick, event_id=f"{exhibit_id}:custody:{tick}",
                 )
-                self._exhibits[exhibit_id] = updated
+                self._bp23_evidence_save(updated)
                 return CommandResult(True, f"Initial custody for {exhibit_id} accepted.")
             if action == "transfer":
                 _, _, transfer_id, receiving_custodian, purpose = arguments
