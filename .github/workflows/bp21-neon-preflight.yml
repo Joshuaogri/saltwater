@@ -67,6 +67,6 @@ jobs:
       - name: Verify core migration plan read-only
         run: python scripts/fresh_migrate.py --preflight --through-version 14
       - name: Verify BP42 permission migration read-only
-        run: python scripts/migrate_bp42.py --expected-database neondb
+        run: python scripts/migrate_bp42.py --preflight --expected-database neondb
       - name: Measure BP39 recovery dependency installation read-only
         run: python scripts/migrate_bp39.py --preflight --expected-database neondb
