@@ -794,16 +794,33 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
                        resource=f"exhibit:{exhibit.exhibit_id}", purpose=purpose)
         linked_refs = tuple(dict.fromkeys(
             tuple(exhibit.source_refs) + tuple(exhibit.scene_refs)
-            + tuple(exhibit.case_refs)
-            + tuple(ref for ref in (
-                exhibit.current_custodian_ref, exhibit.current_location_ref,
-                exhibit.package_ref, exhibit.seal_ref,
-            ) if ref)
-            + tuple(exhibit.forensic_refs)
+            + tuple(exhibit.case_refs) + tuple(exhibit.forensic_refs)
+            + tuple(item.source_ref for item in exhibit.recovery_contexts)
+            + tuple(item.source_ref for item in exhibit.digital_acquisitions)
+            + tuple(item.source_ref for item in exhibit.exceptions)
+            + tuple(item.source_ref for item in exhibit.corrections)
         ))
-        policy.require_sources(
-            actor, linked_refs, action="read", purpose=f"{purpose}:source",
+        if linked_refs:
+            policy.require_sources(
+                actor, linked_refs, action="read", purpose=f"{purpose}:source",
+            )
+        linked_records = (
+            *(("custodian", exhibit.current_custodian_ref),) if exhibit.current_custodian_ref else (),
+            *(("location", exhibit.current_location_ref),) if exhibit.current_location_ref else (),
+            *(("package", exhibit.package_ref),) if exhibit.package_ref else (),
+            *(("seal", exhibit.seal_ref),) if exhibit.seal_ref else (),
+            *(("authority", item.authority_ref) for item in exhibit.access_log),
+            *(("recipient", item.recipient_ref) for item in exhibit.disclosures),
+            *(("authority", item.authority_ref) for item in exhibit.disclosures),
+            *(("court", item.court_ref) for item in exhibit.court_productions),
+            *(("authority", item.authority_ref) for item in exhibit.court_productions),
+            *(("hold", hold_ref) for item in exhibit.retention_history for hold_ref in item.hold_refs),
         )
+        for kind, reference in linked_records:
+            policy.require(
+                actor, action="read", resource=f"{kind}:{reference}",
+                purpose=f"{purpose}:linked_record",
+            )
         record = asdict(exhibit)
         if any(name not in record for name in fields):
             raise BP23AccessError("requested evidence field is not part of the exhibit")
