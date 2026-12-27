@@ -207,6 +207,13 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
         )
 
+    def test_player_api_default_select_grant_is_normalized_exactly(self):
+        catalogue = {"default_privileges": [
+            ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
+        ]}
+        _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"default_privileges"})
+        self.assertEqual(catalogue["default_privileges"][0][3], "")
+
     def test_player_api_public_schema_grant_is_normalized_exactly(self):
         catalogue = {"schemas": [
             ["public", "pg_database_owner",
