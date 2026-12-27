@@ -436,7 +436,10 @@ def _exclude_bp03_sw_uns_verifier(catalogue: dict[str, Any]) -> dict[str, Any]:
         for row in routines
     }
     if len(routines) != 1 or actual != {expected}:
-        raise FingerprintError("BP03 SW-UNS person verifier definition/owner/ACL mismatch")
+        raise FingerprintError(
+            f"BP03 SW-UNS person verifier definition/owner/ACL mismatch: "
+            f"expected={expected!r} actual={actual!r} count={len(routines)}"
+        )
     catalogue["routines"] = [
         row for row in catalogue["routines"]
         if not (row[0] == "sw_people" and row[1] == "assert_sw_uns_person_exists")
