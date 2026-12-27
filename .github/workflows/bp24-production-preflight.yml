@@ -1,0 +1,97 @@
+name: BP24 guarded production Neon preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0016_bp24_forensic_examination_record_contract.sql"
+      - "db/schema-manifests/0016.json"
+      - "db/domain-migrations/bp42/0014_bp42_bp24_forensic_player_grants.sql"
+      - "runtime/bp24_forensic_examination.py"
+      - "runtime/bp24_forensic_store.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp24_forensic_examination.py"
+      - "tests/pkg001/test_bp24_forensic_store.py"
+      - "tests/pkg001/test_bp24_player_interface.py"
+      - ".github/workflows/bp24-production-preflight.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp24-production-readonly-preflight
+  cancel-in-progress: false
+
+jobs:
+  bp24-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate BP24 domain, durable store and player integration
+        run: |
+          python -m compileall -q runtime/bp24_forensic_examination.py runtime/bp24_forensic_store.py runtime/player_interface.py
+          python -m unittest tests.pkg001.test_bp24_forensic_examination tests.pkg001.test_bp24_forensic_store tests.pkg001.test_bp24_player_interface -v
+      - name: Verify global BP38 contract migration plan (read only)
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 16 | tee /tmp/bp24-global-preflight.log
+          python - <<'PY'
+          import json,re
+          raw=open("/tmp/bp24-global-preflight.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder(); found=[]
+          for m in re.finditer(r"(?m)^\\{",raw):
+              try: value,_=decoder.raw_decode(raw[m.start():])
+              except json.JSONDecodeError: continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": found.append(value)
+          if len(found)!=1: raise SystemExit(f"expected one global preflight report, got {len(found)}")
+          report=found[0]; target=report["target"]
+          expected=("misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb")
+          actual=(target.get("project_id"),target.get("branch_id"),target.get("database"))
+          if actual!=expected: raise SystemExit(f"wrong production target: {target}")
+          if report["pending_migrations"]!=["0016_bp24_forensic_examination_record_contract.sql"]:
+              raise SystemExit(f"unexpected global plan: {report['pending_migrations']}")
+          print(json.dumps({"global_plan_sha256":report["plan_sha256"],
+            "database_bytes_before":report["database_bytes_before"],
+            "artifact_bytes":report["artifact_bytes"],
+            "migration":report["migrations"][0]},sort_keys=True))
+          PY
+      - name: Verify BP42 permission migration plan (read only)
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp42.py --preflight --expected-database neondb | tee /tmp/bp24-bp42-preflight.log
+          python - <<'PY'
+          import json,re
+          raw=open("/tmp/bp24-bp42-preflight.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder(); found=[]
+          for m in re.finditer(r"(?m)^\\{",raw):
+              try: value,_=decoder.raw_decode(raw[m.start():])
+              except json.JSONDecodeError: continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": found.append(value)
+          if len(found)!=1: raise SystemExit(f"expected one BP42 preflight report, got {len(found)}")
+          report=found[0]; target=report["target"]
+          expected=("misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb")
+          actual=(target.get("project_id"),target.get("branch_id"),target.get("database"))
+          if actual!=expected: raise SystemExit(f"wrong production target: {target}")
+          if report.get("applied_version")!=13 or report.get("pending")!=["0014_bp42_bp24_forensic_player_grants.sql"]:
+              raise SystemExit(f"unexpected BP42 plan: {report}")
+          print(json.dumps({"bp42_plan_sha256":report["plan_sha256"],
+            "database_bytes_before":report["database_bytes_before"],
+            "artifact_bytes":report["artifact_bytes"],
+            "pending":report["pending"]},sort_keys=True))
+          PY
+      - name: Verify BP39 checkpoint dependencies (read only)
+        run: |
+          python scripts/migrate_bp39.py --expected-database neondb
+          python scripts/fresh_migrate.py --allow-pending
+          python scripts/migrate_bp42.py --expected-database neondb
