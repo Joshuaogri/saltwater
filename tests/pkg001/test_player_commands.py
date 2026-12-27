@@ -332,13 +332,16 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             "forensics list",
             'forensics request FX-1 CASE-1 EX-1,EX-2 "Trace comparison" "Can these samples be compared?" TRACE METHOD-1 AUTH-1',
             "forensics show FX-1",
-            'forensics status FX-1 ACCEPTED npc-director:examiner-1 METHOD-1 "Assigned examiner"',
+            'forensics status FX-1 ACCEPTED npc-director:examiner-1 METHOD-1 1.0 microscope-1 standard-1 competence-1 validation-1 "Limited scope" "Assigned examiner"',
             'forensics status FX-1 IN_PROGRESS - - "Work started"',
-            'forensics finding FX-1 F-1 OBSERVATION "Feature observed" "Limited sample" RAW-1',
+            'forensics finding FX-1 F-1 OBSERVATION "Feature observed" "Limited sample" RAW-1 "Not quantified" OBSERVATION_ONLY SRC-1',
+            'forensics sample FX-1 S-1 EX-1 - CONSUME 1 0 0.1 mg lab:bench waste:controlled AUTH-1 "sealed" "opened" "Limited test"',
+            'forensics qa FX-1 QA-1 npc-director:reviewer-1 bp24:qa-v1 PASS peer-1 "No deviations" "None required"',
             'forensics status FX-1 COMPLETED - - "Work completed"',
             'forensics status FX-1 REVIEWED - - "Reviewed"',
             "forensics report FX-1 REPORT-1",
             'forensics addendum FX-1 REPORT-1 "Clarification"',
+            'forensics correct FX-1 REPORT-1 RC-1 "Clarified" "Correction reason" bp24:source-note-1',
         )
         for command in commands:
             with self.subTest(command=command):
