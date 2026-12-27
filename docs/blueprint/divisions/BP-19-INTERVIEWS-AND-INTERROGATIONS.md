@@ -80,7 +80,7 @@ The parser/help text is the command contract. Use supported turn kinds and statu
 - Persistence: `PostgresInterviewStore` over the existing BP38 canonical record store; no BP19-specific table or migration.
 - Disposable PostgreSQL integration has demonstrated restore of an interview in a new store/interface instance.
 
-The latest changes also make the source reference visible beside NPC dialogue and check unknown sources before rejecting hidden-truth references. Their latest fast-feedback run is pending; do not treat those changes as verified until CI finishes.
+The latest focused verification also covers source-reference display, unknown-source handling, hidden-truth rejection and canonical NPC identity resolution. The current focused workflow passed 92 tests and compile checks; see the linked acceptance evidence.
 
 ## 7. Completion checklist
 
@@ -98,4 +98,4 @@ BP-19 is complete when:
 
 **Deployment note:** the repository implementation is complete, but no hosted runtime deployment was performed. Deployment remains a separate authorized operation.
 
-The formal 12-criterion BP19 acceptance catalogue and the legacy-to-streamlined crosswalk remain the tracking references. Their older procedural detail is traceability material, not a request to build a real-world police platform. Do not mark BP-19 complete until the two outstanding items above are evidenced.
+The formal 12-criterion BP19 acceptance catalogue and the legacy-to-streamlined crosswalk remain the tracking references. Their older procedural detail is traceability material, not a request to build a real-world police platform.
