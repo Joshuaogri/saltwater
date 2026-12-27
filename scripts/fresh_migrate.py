@@ -532,7 +532,7 @@ def apply(
     try:
         ledger_exists = _exists(conn, "sw_core.schema_migration")
         if ledger_exists:
-            verify(conn, migrations, allow_pending=True)
+            verify(conn, migrations, allow_pending=True, target=target)
             applied_rows = _ledger_rows(conn)
             applied = {row[0] for row in applied_rows}
             if applied_rows[-1][0] > through_version:
@@ -660,7 +660,7 @@ def apply(
             }, sort_keys=True))
             applied.add(migration.version)
 
-        verify(conn, migrations, allow_pending=through_version < len(migrations))
+        verify(conn, migrations, allow_pending=through_version < len(migrations), target=target)
     finally:
         with conn.cursor() as cur:
             cur.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
