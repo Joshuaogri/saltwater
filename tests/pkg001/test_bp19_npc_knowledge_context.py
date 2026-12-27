@@ -3,6 +3,8 @@ import unittest
 
 from runtime import bp19_npc_knowledge_context as module
 from runtime.bp19_interviews import add_npc_turn, create_interview, change_state
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 
 DIRECTOR = "npc-director:00000000-0000-0000-0000-000000000001"
@@ -134,6 +136,73 @@ class BP19KnownKnowledgeContextTests(unittest.TestCase):
         self.assertEqual(no_match["kind"], "NON_ANSWER")
         self.assertIsNone(no_match["source_ref"])
         self.assertEqual(no_match["known_source_refs"], ())
+
+
+    def test_player_interface_passes_known_facts_to_responder_and_records_cited_turn(self):
+        store = InMemoryRuntimeStore()
+        kernel = RuntimeKernel(store)
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        captured = []
+        fact = {
+            "information_ref": OBSERVATION_REF, "source_ref": SOURCE_REF,
+            "description": "A blue delivery van entered the north gate.",
+            "certainty": "CLEAR", "limitation": "Rear registration not visible.",
+            "context": "north gate", "method": "FIXED_SOURCE", "observation_tick": 3,
+        }
+
+        def responder(prompt, npc_ref, kind, question, tick):
+            captured.append(prompt)
+            return {
+                "kind": "ANSWER",
+                "content": prompt.known_facts[0]["description"],
+                "source_ref": SOURCE_REF,
+                "known_source_refs": (SOURCE_REF,),
+            }
+
+        interface = PlayerCommandInterface(
+            kernel, PlayerProfile("player-1", "Player"),
+            npc_interview_responder=responder,
+            npc_source_authorizer=lambda npc_ref, source_ref, tick: source_ref == SOURCE_REF,
+            npc_interview_context_provider=lambda npc_ref, tick: (fact,),
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create IV-CONTEXT CASE-1 npc:observer "Known facts test"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start IV-CONTEXT").ok)
+        result = interface.execute(
+            'interview npc-turn IV-CONTEXT npc:observer ANSWER "What happened at the gate?"'
+        )
+        self.assertTrue(result.ok, result.message)
+        self.assertEqual(captured[0].known_facts, (fact,))
+        shown = interface.execute("interview show IV-CONTEXT")
+        self.assertIn("A blue delivery van entered the north gate.", shown.message)
+        self.assertIn(SOURCE_REF, shown.message)
+
+    def test_player_interface_records_non_answer_when_no_known_fact_matches(self):
+        store = InMemoryRuntimeStore()
+        kernel = RuntimeKernel(store)
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        interface = PlayerCommandInterface(
+            kernel, PlayerProfile("player-2", "Player"),
+            npc_interview_responder=module.respond_from_known_facts,
+            npc_source_authorizer=lambda *args: False,
+            npc_interview_context_provider=lambda npc_ref, tick: (),
+        )
+        self.assertTrue(interface.execute("start").ok)
+        self.assertTrue(interface.execute(
+            'interview create IV-NO-FACT CASE-1 npc:observer "No fact test"'
+        ).ok)
+        self.assertTrue(interface.execute("interview start IV-NO-FACT").ok)
+        result = interface.execute(
+            'interview npc-turn IV-NO-FACT npc:observer ANSWER "What happened?"'
+        )
+        self.assertTrue(result.ok, result.message)
+        shown = interface.execute("interview show IV-NO-FACT")
+        self.assertIn("NON_ANSWER", shown.message)
+        self.assertIn("I do not know", shown.message)
 
     def test_source_free_non_answer_is_recorded_without_fabricated_citation(self):
         record = create_interview(
