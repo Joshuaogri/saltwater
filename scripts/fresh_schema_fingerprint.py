@@ -94,10 +94,10 @@ PRE_0012_ACL_REMOVALS = {
         ("sw_core", "simulation_event", "idempotency_key"): {"sw_police_owner=r/sw_core_owner"},
     },
     "routines": {
-        ("sw_geo", "resolve_bp02_location"): {"sw_occurrence_owner=X/sw_geo_owner"},
-        ("sw_geo", "resolve_bp02_location_record"): {"sw_police_owner=X/sw_geo_owner"},
-        ("sw_runtime", "lock_committed_world_tick"): {"sw_police_owner=X/sw_runtime_owner"},
-        ("sw_runtime", "submit_event_work"): {"sw_police_owner=X/sw_runtime_owner"},
+        ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner"},
+        ("sw_geo", "resolve_bp02_location_record", "p_location_ref text"): {"sw_police_owner=X/sw_geo_owner"},
+        ("sw_runtime", "lock_committed_world_tick", "p_expected_tick bigint"): {"sw_police_owner=X/sw_runtime_owner"},
+        ("sw_runtime", "submit_event_work", "p_event_code text, p_owner_domain text, p_handler_key text, p_handler_version integer, p_schema_version integer, p_due_tick bigint, p_priority integer, p_idempotency_key text, p_actor_ref text, p_source_division text, p_source_ref text, p_causation_event_id bigint, p_correlation_id uuid, p_visibility_class text, p_max_attempts integer"): {"sw_police_owner=X/sw_runtime_owner"},
     },
 }
 
@@ -615,6 +615,11 @@ def _normalise_pre_0012_acl_overlay(
             removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
             if removals:
                 row[11] = _strip_acl_entries(row[11], removals, f"column {row[0]}.{row[1]}.{row[3]}")
+    if "routines" in selected:
+        for row in catalogue["routines"]:
+            removals = PRE_0012_ACL_REMOVALS["routines"].get((row[0], row[1], row[2]))
+            if removals:
+                row[12] = _strip_acl_entries(row[12], removals, f"routine {row[0]}.{row[1]}({row[2]})")
 
     if only_groups is not None:
         return
