@@ -109,6 +109,8 @@ class PostgresBP21IntelligenceStore:
             )
             return value
         latest = self._records.get_record(matches[-1].record_id, actor_ref=actor_ref)
+        if latest.payload() == payload:
+            return value
         self._records.correct_record(
             latest.record_id, payload=payload, references=(reference,),
             source_ref=reference, actor_ref="player",
