@@ -4,7 +4,6 @@
 BEGIN;
 SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_core_owner;
-GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner;
 GRANT SELECT ON sw_core.schema_migration,sw_core.simulation_event,
   sw_core.canonical_record,sw_core.canonical_record_event TO sw_runtime_owner;
 RESET ROLE;
@@ -508,6 +507,8 @@ $bp39$;
 
 REVOKE ALL ON sw_runtime.checkpoint_manifest,sw_runtime.checkpoint_domain_record_manifest,
   sw_runtime.event_claim_recovery FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_runtime.reject_bp39_audit_mutation() FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_runtime.guard_checkpoint_manifest_update() FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_runtime.capture_checkpoint_manifest(text,text,text,text,text,text) FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_runtime.capture_domain_record_manifest(uuid) FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_runtime.validate_checkpoint_manifest(uuid) FROM PUBLIC,sw_game_command,sw_game_readonly;
