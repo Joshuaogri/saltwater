@@ -49,6 +49,9 @@ class PostgresBP25ArrestStore:
                 value["grounds_refs"] = tuple(value["grounds_refs"])
             elif kind == "warrant":
                 value["scope"] = tuple(value["scope"])
+                value["conditions"] = tuple(value.get("conditions", ()))
+                value["execution_person_refs"] = tuple(value.get("execution_person_refs", ()))
+                value["execution_deviations"] = tuple(value.get("execution_deviations", ()))
             else:
                 value["scope"] = tuple(value["scope"])
                 value["seized_exhibit_refs"] = tuple(value.get("seized_exhibit_refs", ()))
