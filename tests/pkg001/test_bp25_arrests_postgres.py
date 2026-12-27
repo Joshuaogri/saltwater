@@ -47,6 +47,7 @@ class BP25PostgresIntegrationTests(unittest.TestCase):
             target_kind="PREMISES", scope=("ROOM-PG",), authority_ref="AUTH-PG",
             expiry_ref="EXP-PG", actor_ref="player", tick=1,
             event_id=f"{warrant_id}:drafted",
+            conditions=("Only listed premises and rooms",),
         )
         first.save_warrant(warrant, actor_ref=actor)
         warrant = submit_warrant(warrant, actor_ref="player", tick=2,
@@ -88,6 +89,7 @@ class BP25PostgresIntegrationTests(unittest.TestCase):
         restored = PostgresBP25ArrestStore(PostgresRecordStore(connect, lambda *_: True))
         self.assertEqual(restored.get_arrest(arrest_id, actor_ref=actor), arrest)
         self.assertEqual(restored.get_warrant(warrant_id, actor_ref=actor), warrant)
+        self.assertEqual(warrant.conditions, ("Only listed premises and rooms",))
         self.assertEqual(restored.get_search(search_id, actor_ref=actor), search)
         self.assertEqual(len(restored.list_arrests(actor_ref=actor)), 1)
         self.assertEqual(len(restored.list_warrants(actor_ref=actor)), 1)
