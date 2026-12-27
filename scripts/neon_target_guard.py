@@ -46,16 +46,31 @@ def _api_get(path: str, api_key: str, opener=urlopen) -> dict:
 def verify_provider_target(database_url: str, api_key: str, opener=urlopen) -> dict:
     if not database_url or not api_key:
         raise TargetGuardError("DATABASE_URL and NEON_API_KEY are both required")
-    parsed = urlparse(database_url)
-    if parsed.scheme not in {"postgres", "postgresql"} or not parsed.hostname:
-        raise TargetGuardError("DATABASE_URL must be a PostgreSQL URL with a hostname")
-    database_name = parsed.path.lstrip("/").split("/", 1)[0]
+    # Inspect the established libpq connection instead of assuming the secret
+    # is a URI. Saltwater's DATABASE_URL may be a keyword connection string.
+    try:
+        with psycopg.connect(
+            database_url, autocommit=True,
+            options="-c default_transaction_read_only=on",
+        ) as conn:
+            host = conn.info.host
+            with conn.cursor() as cursor:
+                cursor.execute("""
+                    SELECT current_database(),
+                           (SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid())
+                """)
+                database_name, ssl_in_use = cursor.fetchone()
+    except Exception as exc:
+        raise TargetGuardError(
+            f"PostgreSQL connection identity lookup failed: {type(exc).__name__}"
+        ) from exc
+    if not host:
+        raise TargetGuardError("DATABASE_URL must identify a Neon host")
     if database_name != EXPECTED_DATABASE:
-        raise TargetGuardError(f"Connection URL database must be {EXPECTED_DATABASE}")
-    sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
-    if sslmode not in {"require", "verify-ca", "verify-full"}:
-        raise TargetGuardError("Neon production connections must require TLS")
-    if "-pooler" in parsed.hostname:
+        raise TargetGuardError(f"Connected database must be {EXPECTED_DATABASE}")
+    if not ssl_in_use:
+        raise TargetGuardError("Neon production connections must use TLS")
+    if "-pooler" in host:
         raise TargetGuardError("Pooled Neon connections are prohibited for migrations")
 
     branch_payload = _api_get(
