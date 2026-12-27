@@ -12,6 +12,8 @@ on:
       - "db/domain-migrations/bp42/0012_bp42_bp22_crime_scene_player_grants.sql"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/fresh_migrate.py"
+      - "db/domain-migrations/bp39/**"
+      - "scripts/migrate_bp39.py"
       - "tests/database/test_fresh_schema_fingerprint.py"
       - "tests/database/test_fresh_migrate.py"
       - ".github/workflows/bp21-neon-preflight.yml"
@@ -66,3 +68,5 @@ jobs:
         run: python scripts/fresh_migrate.py --preflight --through-version 14
       - name: Verify BP42 permission migration read-only
         run: python scripts/migrate_bp42.py --expected-database neondb
+      - name: Measure BP39 recovery dependency installation read-only
+        run: python scripts/migrate_bp39.py --preflight --expected-database neondb
