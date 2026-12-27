@@ -6,6 +6,12 @@ on:
       - main
     paths:
       - "runtime/recovery.py"
+      - "db/domain-migrations/bp39/**"
+      - "scripts/migrate_bp39.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "tests/database/test_fresh_schema_fingerprint.py"
+      - "tests/pkg001/bp39_recovery_acceptance.sql"
+      - "tests/pkg001/test_bp22_postgres_integration.py"
       - "runtime/bp11_recovery.py"
       - "tests/pkg001/test_recovery.py"
       - "tests/pkg001/test_bp11_recovery.py"
@@ -31,5 +37,7 @@ jobs:
           python-version: "3.12"
       - name: Compile BP39 recovery adapters
         run: python -m compileall -q runtime/recovery.py runtime/bp11_recovery.py
+      - name: Compile BP39 owner migration runner
+        run: python -m py_compile scripts/migrate_bp39.py
       - name: Run BP39 recovery contract tests
-        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_bp11_recovery -v
+        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_bp11_recovery tests.database.test_fresh_schema_fingerprint -v
