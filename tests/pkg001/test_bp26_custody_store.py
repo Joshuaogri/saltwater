@@ -4,7 +4,7 @@ from runtime.bp26_custody_detention import (
     receive_handover, record_welfare_check, record_contact,
     begin_transfer, resolve_transfer, release_person,
 )
-from runtime.bp26_custody_store import PostgresBP26CustodyStore, BP26StoreError
+from runtime.bp26_custody_store import (\n    PostgresBP26CustodyStore, BP26StoreError, validate_bp26_checkpoint_records,\n)\nfrom runtime.bp26_custody_controls import CustodyClock
 from runtime.bp38_record_store import InMemoryRecordStore
 
 
@@ -89,6 +89,29 @@ class BP26CanonicalStoreTests(unittest.TestCase):
         self.assertEqual(restored, record)
         self.assertEqual(restored.control_records[0]["kind"], "SAFEGUARDING")
         self.assertEqual(restored.control_records[0]["reference"], "RISK-1")
+
+
+    def test_bp39_restore_owner_gate_validates_custody_episode_and_clock(self):
+        record = held("CU-BP39-RESTORE")
+        record = record_control(
+            record, control_kind="CLOCK",
+            payload={"start_tick": 1},
+            actor_ref="npc-director:booking-officer", tick=1,
+            event_id="CU-BP39-RESTORE:clock-start",
+        )
+        self.store.save(record, actor_ref=self.actor)
+        report = {"gates": {"domain_record_manifest": {"status": "pass"}}}
+        result = validate_bp26_checkpoint_records(
+            self.records, report, actor_ref="npc-director:bp26-recovery-validator"
+        )
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["custody_episode_count"], 1)
+        self.assertEqual(result["control_snapshot_count"], 1)
+        blocked = validate_bp26_checkpoint_records(
+            self.records, {"gates": {"domain_record_manifest": {"status": "fail"}}},
+            actor_ref="npc-director:bp26-recovery-validator",
+        )
+        self.assertEqual(blocked["status"], "fail")
 
     def test_missing_and_wrong_type(self):
         self.assertIsNone(self.store.get("MISSING", actor_ref=self.actor))
