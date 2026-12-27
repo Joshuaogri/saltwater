@@ -75,6 +75,10 @@ BEGIN
   v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
     'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
   );
+  report:=sw_runtime.validate_domain_record_manifest(v_checkpoint_id);
+  IF report->>'status'<>'pass' THEN
+    RAISE EXCEPTION 'BP38 canonical record manifest did not validate: %',report;
+  END IF;
   PERFORM sw_runtime.register_temporal_configuration(
     'bp39-fixture-calendar',2,
     jsonb_set(temporal_fixture,'{configuration_version}','2'::jsonb),
