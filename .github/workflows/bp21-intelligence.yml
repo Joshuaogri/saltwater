@@ -387,7 +387,7 @@ jobs:
           python scripts/migrate_bp30.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
-          --through-version 1
+          --through-version 2
       - name: Install BP06 personnel foundation through version 0001 in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp06.py --apply --allow-disposable
