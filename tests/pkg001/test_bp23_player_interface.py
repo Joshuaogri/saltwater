@@ -2,6 +2,8 @@ import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp23_evidence_store import PostgresBP23EvidenceStore
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
@@ -58,6 +60,33 @@ class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
         shown = self.interface.execute("evidence show EX-SECURE")
         self.assertTrue(shown.ok, shown.message)
         self.assertIn("EX-SECURE", shown.message)
+
+    def test_durable_exhibit_is_restored_by_a_new_player_interface(self):
+        store = PostgresBP23EvidenceStore(InMemoryRecordStore())
+
+        def new_interface():
+            kernel = RuntimeKernel(InMemoryRuntimeStore())
+            interface = PlayerCommandInterface(
+                kernel, PlayerProfile("bp23-player", "BP23 Player"),
+                evidence_store=store,
+            )
+            interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+            kernel.transition(Lifecycle.READY)
+            kernel.close_bootstrap()
+            self.assertTrue(interface.execute("start").ok)
+            return interface
+
+        first = new_interface()
+        created = first.execute(
+            'evidence register EX-RESTART BIOLOGICAL SRC-RESTART SCENE-RESTART CASE-RESTART "Recovered sample"'
+        )
+        self.assertTrue(created.ok, created.message)
+
+        restarted = new_interface()
+        shown = restarted.execute("evidence show EX-RESTART")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("EX-RESTART", shown.message)
+        self.assertIn("Recovered sample", shown.message)
 
     def test_evidence_transfer_requires_action_and_recipient_grants(self):
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
