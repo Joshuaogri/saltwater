@@ -6,8 +6,8 @@
 
 ## Evidence baseline
 
-- BP25 disposable PostgreSQL workflow: [run 52178667311](https://github.com/Joshuaogri/saltwater/actions/runs/52178667311) — PASS.
-- 24 tests passed, including BP25 domain rules, BP25 player interface, BP38 store adapter, actual PostgreSQL save/restart/restore, and BP26 custody intake from a persisted BP25 arrest.
+- BP25 disposable PostgreSQL workflow: [run 52179459425](https://github.com/Joshuaogri/saltwater/actions/runs/52178667311) — PASS.
+- 27 tests passed, including BP25 domain rules, BP25 player interface, BP38 store adapter, actual PostgreSQL save/restart/restore, and BP26 custody intake from a persisted BP25 arrest.
 - Global BP25 contract migration: `db/migrations/0017_bp25_arrests_warrants_record_contracts.sql`.
 - BP38 schema manifest: `db/schema-manifests/0017.json`.
 - BP42 player grants migration: `db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql`.
@@ -21,7 +21,7 @@
 | BP25-AT-01 — Legal/fictional authority | Explicit authority references on arrest, warrant and search; separate NPC decision events; versioned warrant variation. | Partial. Need full authority condition/version linkage and validate decision-maker role for every lifecycle transition. |
 | BP25-AT-02 — Person and case reference | Arrest links case/person; warrant/search link case and typed targets; BP42 source/reference checks. | Partial. Add owner-backed existence checks rather than relying only on grants/reference visibility. |
 | BP25-AT-03 — Grounds and rationale | Grounds/source references, purpose and event reasons are retained. | Partial. Explicit uncertainty, alternatives and structured decision rationale are not yet first-class fields. |
-| BP25-AT-04 — Warrant lifecycle | Draft, submission/decision, issue/refusal, suspension, revocation, expiry, execution outcomes and versioned expiry variation are represented. | Partial. Service, conditions and complete execution detail need explicit transitions and tests. |
+| BP25-AT-04 — Warrant lifecycle | Draft, submission, issue/refusal, service, suspension/revocation/expiry, execution outcome and versioned expiry variation; execution captures location, persons present and deviations. | Partial. Conditions are supported in the record contract but not yet fully surfaced in the player command; automatic expiry and full authority-condition validation remain. |
 | BP25-AT-05 — Execution record | Actor, monotonic game tick, event type, reason and outcome are append-only. | Partial. Location, persons present, action taken, scope confirmation and deviations need structured recording. |
 | BP25-AT-06 — Rights and safeguards | BP26 owns post-handover custody welfare/contact; BP42 gates BP25 records. | Gap. Arrest-stage notice, access, support, interpreter and welfare escalation references need an explicit BP25-to-owner interface. |
 | BP25-AT-07 — Property and exhibits | BP25 seizure links exact BP23 exhibit references; BP23 retains exhibit identity and custody. | Partial. Personal property needs a separate reference path and must not be conflated with exhibits. |
