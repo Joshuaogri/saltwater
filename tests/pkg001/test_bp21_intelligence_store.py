@@ -73,6 +73,7 @@ class BP21DurableStoreTests(unittest.TestCase):
         self.assertEqual(self.store.list_items(actor_ref="player:other"), ())
         self.assertEqual(self.store.get_item("private-report", actor_ref="player:owner"), item)
         self.assertEqual(self.store.get_item("private-report", actor_ref="player:owner").source_ref, "source:private-report")
+        self.assertEqual(self.store.get_item("private-report", actor_ref="player:owner").source_type, "NPC_REPORT")
 
     def test_replaying_identical_report_save_is_idempotent(self):
         actor = "player:test-player"
