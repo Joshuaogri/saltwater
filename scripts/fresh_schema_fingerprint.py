@@ -942,7 +942,8 @@ def _normalise_pre_0012_acl_overlay(
             if (row[0], row[1]) == ("sw_core", "simulation_event"):
                 row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "r", "relation sw_core.simulation_event")
                 row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "x", "relation sw_core.simulation_event")
-                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+                if "sw_police_owner" not in baseline_roles:
+                    row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
                 row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
     if "columns" in selected:
         for row in catalogue["columns"]:
