@@ -3,7 +3,7 @@
 **Blueprint:** BP-26 — Custody and Detention  
 **Repository:** `Joshuaogri/saltwater`, branch `main`  
 **Formal denominator:** 12 criteria from the BP17–BP44 Streamlined Acceptance Catalogue.  
-**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. Production Neon installation is pending explicit BP26 authorization. Full formal acceptance is not claimed.
+**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. BP26 global migration 0018 and BP42 migration 0016 are installed and read-only verified in production Neon. Full formal acceptance is not claimed.
 
 ## Reproducible evidence
 
