@@ -122,3 +122,70 @@ class PostgresBP19NPCKnowledgeContext:
                         "method": observation.method,
                     })
         return tuple(facts)
+
+
+def respond_from_known_facts(prompt, npc_ref: str, requested_kind: str,
+                             question: str, tick: int) -> dict:
+    """Conservative default NPC Director response using only projected known facts.
+
+    It answers only when a meaningful question term occurs in a known
+    observation. Otherwise it records a source-free NON_ANSWER.
+    """
+    import re
+
+    if not isinstance(question, str) or not question.strip():
+        return {
+            "kind": "NON_ANSWER",
+            "content": "I do not know the answer to that question.",
+            "source_ref": None,
+            "known_source_refs": (),
+        }
+    facts = getattr(prompt, "known_facts", ())
+    stop = {
+        "what", "when", "where", "who", "whom", "which", "why", "how",
+        "did", "does", "was", "were", "is", "are", "the", "a", "an",
+        "to", "of", "in", "on", "at", "for", "and", "or", "about",
+        "you", "your", "i", "me", "my", "see", "know", "tell", "please",
+    }
+    terms = {
+        token.casefold() for token in re.findall(r"[A-Za-z0-9]{3,}", question)
+        if token.casefold() not in stop
+    }
+    ranked = []
+    for fact in facts if isinstance(facts, (tuple, list)) else ():
+        if not isinstance(fact, dict):
+            continue
+        description = fact.get("description")
+        source_ref = fact.get("source_ref")
+        if not isinstance(description, str) or not description.strip():
+            continue
+        if not isinstance(source_ref, str) or not source_ref.strip():
+            continue
+        searchable = " ".join(
+            str(fact.get(name, "")) for name in ("description", "context", "method")
+        ).casefold()
+        score = sum(1 for term in terms if term in searchable)
+        if score:
+            ranked.append((score, fact))
+    if not ranked:
+        return {
+            "kind": "NON_ANSWER",
+            "content": "I do not know the answer to that question from what I have personally recorded or learned.",
+            "source_ref": None,
+            "known_source_refs": (),
+        }
+    ranked.sort(key=lambda pair: (-pair[0], pair[1].get("observation_tick", 0),
+                                  pair[1].get("information_ref", "")))
+    fact = ranked[0][1]
+    content = (
+        f"I can report this recorded observation: {fact['description']} "
+        f"Certainty recorded: {fact.get('certainty', 'not stated')}. "
+        f"Limitation: {fact.get('limitation', 'not recorded')}."
+    )
+    answer_kind = requested_kind if requested_kind in {"ANSWER", "VOLUNTEERED", "CLARIFICATION"} else "ANSWER"
+    return {
+        "kind": answer_kind,
+        "content": content,
+        "source_ref": fact["source_ref"],
+        "known_source_refs": (fact["source_ref"],),
+    }
