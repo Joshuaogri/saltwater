@@ -66,7 +66,6 @@ jobs:
           python scripts/migrate_bp39.py --preflight --expected-database neondb
           python scripts/migrate_bp39.py --expected-database neondb
           python scripts/migrate_bp42.py --preflight --expected-database neondb
-          python scripts/migrate_bp42.py --expected-database neondb
           python scripts/verify_bp22_neon_checkpoint.py
 
       - name: Publish parity result
