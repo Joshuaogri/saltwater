@@ -61,10 +61,14 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
 
 PRE_0012_ACL_REMOVALS = {
     "database": {
-        "neondb": {"sw_property_owner=C/neondb_owner"},
+        "neondb": {
+            "sw_property_owner=C/neondb_owner",
+            "saltwater_player_api=c/neondb_owner",
+            "saltwater_website_reader=c/neondb_owner",
+        },
     },
     "schemas": {
-        "public": set(),
+        "public": {"saltwater_player_api=U/pg_database_owner"},
         "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner", "sw_people_owner=U/sw_core_owner"},
         "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner", "sw_police_owner=U/sw_geo_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
@@ -96,7 +100,9 @@ PRE_0012_ACL_REMOVALS = {
     "routines": {
         ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner"},
     },
-    "default_privileges": {},
+    "default_privileges": {
+        ("neondb_owner", "public", "r"): {"saltwater_player_api=r/neondb_owner"},
+    },
 }
 
 
@@ -936,6 +942,7 @@ def _normalise_pre_0012_acl_overlay(
             if (row[0], row[1]) == ("sw_core", "simulation_event"):
                 row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "r", "relation sw_core.simulation_event")
                 row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "x", "relation sw_core.simulation_event")
+                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
                 row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
     if "columns" in selected:
         for row in catalogue["columns"]:
