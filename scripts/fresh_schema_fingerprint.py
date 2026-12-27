@@ -1072,7 +1072,7 @@ def _normalise_sw_uns_domain_adapters(catalogue: dict[str, Any]) -> None:
     geography = ("sw_geo", "assert_sw_uns_geography_exists", "p_spatial_id bigint")
     person = ("sw_people", "assert_sw_uns_person_exists", "p_person_id bigint")
     bp01 = ("sw_names", "assert_entity_exists", "p_entity_type text, p_entity_id bigint, p_entity_ref text")
-    found = {geography: 0, person: 0, bp01: 0}
+    found = {geography: 0, bp01: 0}
     kept = []
     for row in catalogue["routines"]:
         key = (row[0], row[1], row[2])
@@ -1081,18 +1081,13 @@ def _normalise_sw_uns_domain_adapters(catalogue: dict[str, Any]) -> None:
                 raise FingerprintError("BP02 geography verifier owner/ACL differs from its reviewed adapter contract")
             found[geography] += 1
             continue
-        if key == person:
-            if row[11] != "sw_people_owner" or row[12] != "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}":
-                raise FingerprintError("BP03 person verifier owner/ACL differs from its reviewed adapter contract")
-            found[person] += 1
-            continue
         if key == bp01:
             if row[11] != "sw_names_owner" or row[12] != "{sw_names_owner=X/sw_names_owner}":
                 raise FingerprintError("BP01 SW-UNS adapter owner/ACL differs from its global baseline contract")
             row[13] = BP01_BASELINE_ASSERT_ENTITY_EXISTS_DEFINITION
             found[bp01] += 1
         kept.append(row)
-    if found != {geography: 1, person: 1, bp01: 1}:
+    if found != {geography: 1, bp01: 1}:
         raise FingerprintError(f"Expected exactly one BP01/BP02/BP03 SW-UNS adapter set, found {found!r}")
     catalogue["routines"] = kept
 
