@@ -71,6 +71,10 @@ class PostgresBP23EvidenceStore:
                 retention=(RetentionRecord(**{**payload["retention"],
                                                "hold_refs": tuple(payload["retention"].get("hold_refs", ()))})
                            if payload.get("retention") else None),
+                retention_history=tuple(
+                    RetentionRecord(**{**x, "hold_refs": tuple(x.get("hold_refs", ()))})
+                    for x in payload.get("retention_history", ())
+                ),
                 exceptions=tuple(EvidenceException(**x) for x in payload.get("exceptions", ())),
                 corrections=tuple(ExhibitCorrection(**x) for x in payload.get("corrections", ())),
             )
@@ -206,7 +210,7 @@ def validate_bp23_checkpoint_records(connect, checkpoint_report: dict) -> dict:
                                'scene_refs','case_refs','conditions','custody','forensic_refs',
                                'unresolved_gaps','recovery_contexts','digital_acquisitions',
                                'access_log','packaging_history','forensic_links','disclosures',
-                               'court_productions','exceptions','corrections'
+                               'court_productions','retention_history','exceptions','corrections'
                              ])
                            )
                     FROM sw_core.canonical_record r
