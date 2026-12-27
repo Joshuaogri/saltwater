@@ -15,6 +15,9 @@ on:
       - "scripts/migrate_bp39.py"
       - "scripts/migrate_bp42.py"
       - "scripts/verify_bp22_neon_checkpoint.py"
+      - "runtime/bp23_evidence_management.py"
+      - "runtime/bp23_evidence_store.py"
+      - "tests/pkg001/test_bp23_*.py"
       - ".github/workflows/neon-production-migration-preflight.yml"
   schedule:
     - cron: "17 6 * * *"
@@ -56,10 +59,10 @@ jobs:
           test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
           # fresh_migrate verifies the live catalogue against the manifest
-          # recorded for the latest contiguous production migration (currently v14).
+          # recorded for the latest contiguous production migration (currently v15).
           # Read-only preflight reports exact pending migrations, package bytes,
           # database baseline and approval hash. It never applies SQL.
-          python scripts/fresh_migrate.py --preflight --through-version 14
+          python scripts/fresh_migrate.py --preflight --through-version 15
           python scripts/migrate_bp39.py --preflight --expected-database neondb
           python scripts/migrate_bp39.py --expected-database neondb
           python scripts/migrate_bp42.py --preflight --expected-database neondb
