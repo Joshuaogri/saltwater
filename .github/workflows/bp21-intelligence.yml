@@ -99,6 +99,11 @@ jobs:
               ).fetchone()
               if not exists:
                   conn.execute("CREATE ROLE sw_police_owner NOLOGIN")
+              exists = conn.execute(
+                  "SELECT 1 FROM pg_roles WHERE rolname='sw_hr_owner'"
+              ).fetchone()
+              if not exists:
+                  conn.execute("CREATE ROLE sw_hr_owner NOLOGIN")
           PY
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
