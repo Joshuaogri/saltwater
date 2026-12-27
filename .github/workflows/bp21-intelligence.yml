@@ -60,7 +60,15 @@ jobs:
           python-version: "3.12"
       - name: Install test dependencies
         run: python -m pip install -r requirements.txt
-      - name: Install disposable core schema through BP21 migration 0013
+      - name: Install disposable core foundation through migration 0009
+        run: >-
+          python scripts/fresh_migrate.py --apply --disposable
+          --through-version 9 --approval-reference BP21_DISPOSABLE_CI
+      - name: Install BP02 operational geography dependency
+        run: >-
+          python scripts/migrate_bp02.py --apply
+          --expected-database saltwater_test
+      - name: Resume disposable core migrations through BP21 migration 0013
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
           --through-version 13 --approval-reference BP21_DISPOSABLE_CI
