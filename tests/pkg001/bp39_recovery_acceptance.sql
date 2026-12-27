@@ -18,6 +18,7 @@ DECLARE
   blocked boolean:=false;
   checkpoint_row_bytes integer;
   recovery_row_bytes integer;
+  population_reconciled boolean:=true;
 BEGIN
   UPDATE sw_runtime.state SET state=1,player_present=false
     WHERE singleton=1 AND state=0;
