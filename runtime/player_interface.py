@@ -1314,6 +1314,8 @@ class PlayerCommandInterface:
                         f"Scope: {product.scope} | Cutoff tick: {product.cutoff_tick}",
                         f"Source items: {', '.join(product.item_refs)}",
                         f"Exact source versions: {', '.join(product.source_versions) or 'Not pinned'}",
+                        f"Originating claims: {', '.join(str(value) for value in product.source_origin_refs) or 'Unknown'}",
+                        f"Repeated origin claims: {', '.join(product.duplicate_origin_refs) or 'None identified'}",
                         f"Contradictions: {product.contradictions}",
                         f"Gaps: {product.gaps}",
                         f"Limitations: {product.limitations}",
@@ -1418,6 +1420,7 @@ class PlayerCommandInterface:
                     limitations=limitations, actor_ref="player",
                     tick=tick, event_id=f"{product_id}:created",
                     source_versions=source_versions,
+                    source_origin_refs=tuple(item.origin_ref for item in source_items),
                     contradictions=(product_args[10] if len(product_args) == 11 else "Not recorded"),
                 )
                 if store is not None:
