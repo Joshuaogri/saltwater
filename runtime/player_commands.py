@@ -131,7 +131,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("scene", "Manage fictional crime-scene records, boundaries, hazards, searches and handovers", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail"),
     _definition("evidence", "Manage fictional exhibits, custody, integrity, disclosure and retention", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine|recovery|digital|access|disclose|court|retention|dispose|exception|resolve-exception|correct"),
     _definition("forensics", "Manage fictional forensic examinations, samples, quality review and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|sample|qa|report|addendum|correct"),
-    _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|warrant-submit|warrant-serve|warrant-execute|search"),
+    _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|safeguards|execution-detail|property|warrant|warrant-submit|warrant-serve|warrant-execute|search"),
     _definition("custody", "Manage fictional custody handover, detention and release", "BP-26 Custody and Detention", CommandClass.DOMAIN_MUTATION, "list|intake|show|check|contact|release|transfer|resolve"),
     _definition("legal", "Manage fictional legal referrals, charge decisions and court filing", "BP-27 Legal Processes", CommandClass.DOMAIN_MUTATION, "list|create|show|submit|decide|disclose|file"),
     _definition("court", "Manage fictional court hearings, material, verdicts and orders", "BP-28 Courts and Outcomes", CommandClass.DOMAIN_MUTATION, "list|receive|show|hearing|hear|material|verdict|order"),
@@ -871,6 +871,9 @@ def parse_player_command(
             "show": (2, "arrest show <arrest-id>"),
             "decide": (5, 'arrest decide <arrest-id> <AUTHORISED|NOT_AUTHORISED|DEFERRED> <decision-ref> "<reason>"'),
             "execute": (4, 'arrest execute <arrest-id> <COMPLETED|FAILED|CANCELLED> "<reason>"'),
+            "safeguards": (7, 'arrest safeguards <arrest-id> <notice-ref[,ref]> <support-ref[,ref]|-> <interpreter-ref|-> <welfare-ref|-> "<reason>"'),
+            "execution-detail": (6, 'arrest execution-detail <arrest-id> <location-ref> <persons-present-ref[,ref]> <deviation-ref[,ref]|-> "<reason>"'),
+            "property": (4, 'arrest property <arrest-id> <personal-property-ref> "<reason>"'),
             "warrant": (8, 'arrest warrant <warrant-id> <case-ref> <target-ref> <PERSON|PREMISES|VEHICLE|PROPERTY> <scope[,scope]> <authority-ref> <expiry-ref>'),
             "warrant-show": (2, "arrest warrant-show <warrant-id>"),
             "warrant-submit": (3, 'arrest warrant-submit <warrant-id> "<reason>"'),
@@ -886,7 +889,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use arrest list|consider|show|decide|execute|warrant|warrant-submit|warrant-show|warrant-decide|warrant-serve|warrant-execute|warrant-update|search|search-show|search-state|seizure.",
+                "Use arrest list|consider|show|decide|execute|safeguards|execution-detail|property|warrant|warrant-submit|warrant-show|warrant-decide|warrant-serve|warrant-execute|warrant-update|search|search-show|search-state|seizure.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -910,6 +913,14 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant lifecycle update.", supplied_token=supplied))
         if action == "warrant-execute" and any(not ref.strip() for ref in args[4].split(",")):
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Persons-present entries must be comma-separated non-empty references.", supplied_token=supplied))
+        if action == "safeguards" and any(not ref.strip() for ref in args[2].split(",")):
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Safeguard notice references must be non-empty.", supplied_token=supplied))
+        if action == "safeguards" and args[3] != "-" and any(not ref.strip() for ref in args[3].split(",")):
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Safeguard support references must be non-empty.", supplied_token=supplied))
+        if action == "execution-detail" and any(not ref.strip() for ref in args[3].split(",")):
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Persons-present entries must be non-empty.", supplied_token=supplied))
+        if action == "execution-detail" and args[4] != "-" and any(not ref.strip() for ref in args[4].split(",")):
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Execution deviations must be non-empty.", supplied_token=supplied))
         if action in {"warrant", "search"}:
             kind_index = 4 if action == "warrant" else 4
             if args[kind_index] not in {"PERSON", "PREMISES", "VEHICLE", "PROPERTY"}:
