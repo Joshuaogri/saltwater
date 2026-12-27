@@ -111,8 +111,7 @@ class BP22CrimeSceneStoreTests(unittest.TestCase):
         with self.assertRaises(BP22StoreError):
             self.store.save_scene({"scene_id": "bad"}, actor_ref=self.actor)
         self.store.save_scene(self.scene(), actor_ref=self.actor)
-        with self.assertIsNotNone(self.store.get_scene("SC-STORE-1", actor_ref=self.actor)):
-            pass
+        self.assertIsNotNone(self.store.get_scene("SC-STORE-1", actor_ref=self.actor))
 
 
 if __name__ == "__main__":
