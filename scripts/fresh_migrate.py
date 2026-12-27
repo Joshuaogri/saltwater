@@ -44,6 +44,21 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
 LOCK_KEY = 0x5357414C544E4557  # "SWALTNEW"
 
+KNOWN_PRODUCTION_V12_LEDGER_FINGERPRINT = "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb"
+KNOWN_PRODUCTION_V12_OVERLAY_FINGERPRINT = "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bb"
+
+
+def _is_known_production_v12_overlay(migration, expected, actual, target) -> bool:
+    return (
+        target is not None
+        and target.get("project_id") == EXPECTED_PROJECT_ID
+        and target.get("branch_id") == EXPECTED_BRANCH_ID
+        and target.get("database") == EXPECTED_DATABASE
+        and migration.version == 12
+        and expected == KNOWN_PRODUCTION_V12_LEDGER_FINGERPRINT
+        and actual == KNOWN_PRODUCTION_V12_OVERLAY_FINGERPRINT
+    )
+
 
 @dataclass(frozen=True)
 class Migration:
@@ -183,9 +198,7 @@ def _verify_current_fingerprint(
     if actual != expected:
         known_v12_overlay = (
             allow_known_production_overlay
-            and migration.version == 12
-            and expected == "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb"
-            and actual == "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bb"
+            and _is_known_production_v12_overlay(migration, expected, actual, _CURRENT_VERIFY_TARGET)
         )
         if not known_v12_overlay:
             raise RuntimeError(
