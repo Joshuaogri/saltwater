@@ -4478,16 +4478,17 @@ class PlayerCommandInterface:
                     tick=tick, event_id=f"{examination_id}:sample:{tick}",
                     limitation=limitation,
                 )
-                from runtime.bp23_evidence_management import record_exhibit_access
-                bp23_updated = record_exhibit_access(
-                    exhibit, access_id=sample_id, action="SAMPLE",
-                    authority_ref=authority_ref, purpose=f"BP24 {sample_action} {sample_id}",
-                    condition_before=condition_before, condition_after=condition_after,
-                    limitation=limitation, actor_ref=exam.examiner_ref or "", tick=tick,
-                )
-                self._bp23_evidence_save(bp23_updated)
+                if sample_action != "NOT_REQUIRED":
+                    from runtime.bp23_evidence_management import record_exhibit_access
+                    bp23_updated = record_exhibit_access(
+                        exhibit, access_id=sample_id, action="SAMPLE",
+                        authority_ref=authority_ref, purpose=f"BP24 {sample_action} {sample_id}",
+                        condition_before=condition_before, condition_after=condition_after,
+                        limitation=limitation, actor_ref=exam.examiner_ref or "", tick=tick,
+                    )
+                    self._bp23_evidence_save(bp23_updated)
                 self._bp24_forensic_save(updated)
-                return CommandResult(True, f"Sample {sample_id} recorded; BP23 exhibit access and condition continuity updated.")
+                return CommandResult(True, f"Sample {sample_id} recorded; BP23 continuity updated where physical sampling occurred.")
 
             if action == "qa":
                 if len(arguments) != 9:
