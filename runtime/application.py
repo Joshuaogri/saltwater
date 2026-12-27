@@ -46,6 +46,7 @@ from runtime.bp42_game_access import (
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
+from runtime.bp19_npc_knowledge_context import PostgresBP19NPCKnowledgeContext
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
@@ -558,6 +559,7 @@ def create_postgres_player_application(
     academy_approver_principal_id_for_application: Callable[[dict], UUID | str | None] | None = None,
     npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
     npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
+    npc_interview_context_provider: Callable[[str, int], Any] | None = None,
     bp36_credential_for_player: Callable[[str], str | None] | None = None,
     bp36_credential_for_npc_director: Callable[[str], str | None] | None = None,
     bp03_person_id_for_npc: Callable[[str], int | None] | None = None,
@@ -605,6 +607,8 @@ def create_postgres_player_application(
         raise TypeError("npc_interview_responder must be a trusted callable")
     if npc_source_authorizer is not None and not callable(npc_source_authorizer):
         raise TypeError("npc_source_authorizer must be a trusted BP42 source validator")
+    if npc_interview_context_provider is not None and not callable(npc_interview_context_provider):
+        raise TypeError("npc_interview_context_provider must be a trusted BP42 knowledge provider")
     if (npc_investigation_proposal_provider is None) != (npc_investigation_context_provider is None):
         raise ValueError("NPC investigation proposal and context providers must be supplied together")
     if npc_investigation_proposal_provider is not None and not callable(npc_investigation_proposal_provider):
@@ -918,10 +922,26 @@ def create_postgres_player_application(
             # when the trusted identity/credential composition is unavailable.
             npc_source_authorizer = lambda _npc_ref, _source_ref, _tick: False
 
+    if npc_interview_context_provider is None:
+        if bp03_person_id_for_npc is not None and bp36_credential_for_npc_director is not None:
+            authorize_bp03_npc_knowledge = create_bp36_postgres_authorizer(
+                connect,
+                bp36_credential_for_player or (lambda _actor_ref: None),
+                bp36_credential_for_npc_director,
+            )
+            npc_interview_context_provider = PostgresBP19NPCKnowledgeContext(
+                connect,
+                authorize_bp03_npc_knowledge,
+                bp03_person_id_for_npc,
+                bp38_records,
+                director_actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}",
+            ).for_npc
+
     command_options = {
         "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
         "bp09_resource_read_service": PostgresPlayerResourceReadService(connect),
         "npc_source_authorizer": npc_source_authorizer,
+        "npc_interview_context_provider": npc_interview_context_provider,
         "interview_store": PostgresInterviewStore(
             bp38_records, actor_ref=f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}"
         ),
