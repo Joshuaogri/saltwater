@@ -6,11 +6,42 @@ from pathlib import Path
 from scripts.fresh_migrate import (
     Migration, _plan, _set_migration_context, _pre_0012_domain_overlay_present,
     discover, unwrap_transaction, validate_ledger_rows,
+    _is_known_production_v12_overlay,
 )
 from scripts.fresh_schema_fingerprint import load_manifest
 
 
 class FreshMigrationRunnerTests(unittest.TestCase):
+    def test_known_v12_overlay_requires_exact_production_target_and_hash(self):
+        migration = Migration(
+            12, "bp35_bp05_chief_term_event_interface", Path("0012.sql"),
+            "a" * 64, Path("0012.json"), "b" * 64,
+        )
+        target = {
+            "project_id": "misty-breeze-20463094",
+            "branch_id": "br-still-cloud-bdvaw8u4",
+            "database": "neondb",
+        }
+        self.assertTrue(_is_known_production_v12_overlay(
+            migration,
+            "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb",
+            "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bb",
+            target,
+        ))
+        wrong_branch = dict(target, branch_id="br-not-production")
+        self.assertFalse(_is_known_production_v12_overlay(
+            migration,
+            "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb",
+            "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bb",
+            wrong_branch,
+        ))
+        self.assertFalse(_is_known_production_v12_overlay(
+            migration,
+            "32ca74dea96f7e23be5360be9a3b8f3b5089f322adb405ece5ba17015a0f28cb",
+            "55f7df31f3e13ac0caeee116f4c1cbf0a9dd5e8c8a90a9e6d779b169502e22bc",
+            target,
+        ))
+
     def test_pre_0012_overlay_accepts_a_reviewed_partial_domain_schema_set(self):
         root = Path(__file__).resolve().parents[2]
         manifest = load_manifest(root / "db/schema-manifests" / "0012.json")
