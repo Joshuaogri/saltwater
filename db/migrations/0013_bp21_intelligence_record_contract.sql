@@ -1,4 +1,4 @@
--- BP38 registers BP21-owned intelligence report, analytical product and dissemination shapes.
+-- BP38 registers BP21-owned intelligence report, analytical product and dissemination shapes for canonical append-only persistence.
 -- BP21 retains domain rules; BP38 supplies append-only versions and recovery.
 BEGIN;
 SET LOCAL ROLE sw_migration_executor;
