@@ -285,12 +285,15 @@ class CustodyClock:
         now = _tick(canonical_tick)
         if now < self.start_tick or self.accumulated_paused_ticks < 0:
             raise CustodyControlError("invalid custody clock boundary")
-        pause_end = self.paused_at_tick if is_paused else now
-        if self.paused_at_tick is not None:
-            if pause_end is None or pause_end < self.start_tick or pause_end > now:
+        if is_paused:
+            if self.paused_at_tick is None:
+                raise CustodyControlError("a paused clock requires its BP37 pause boundary")
+            if self.paused_at_tick < self.start_tick or self.paused_at_tick > now:
                 raise CustodyControlError("invalid pause interval")
-            excluded = self.accumulated_paused_ticks + (pause_end - self.paused_at_tick)
+            excluded = self.accumulated_paused_ticks + (now - self.paused_at_tick)
         else:
+            if self.paused_at_tick is not None:
+                raise CustodyControlError("a resumed clock must close its active pause interval")
             excluded = self.accumulated_paused_ticks
         return max(0, now - self.start_tick - excluded)
 
