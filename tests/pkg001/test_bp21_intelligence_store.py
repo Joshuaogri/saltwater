@@ -74,6 +74,7 @@ class BP21DurableStoreTests(unittest.TestCase):
         reference = self.store._reference("report", "report-replay")
         records = self.records.find_by_reference(reference)
         self.assertEqual(len(records), 1)
+        self.assertEqual(len(self.store.list_items(actor_ref=actor)), 1)
         history = self.records.get_history(records[0].record_id)
         self.assertEqual([record.version for record in history], [1])
         self.assertEqual(self.store.get_item("report-replay", actor_ref=actor), item)
