@@ -10,7 +10,7 @@ INSERT INTO sw_core.record_schema_contract(
   source_required,contract_note
 ) VALUES (
   'investigations','crime_scene.record',1,'BP-22',
-  '["scene_id","scene_type","location_ref","case_refs","incident_refs","authority_ref","purpose","status","created_tick","access_log","search_areas","notes","recovery_refs","events"]'::jsonb,
+  '["scene_id","scene_type","location_ref","case_refs","incident_refs","authority_ref","purpose","status","created_tick","access_log","search_areas","notes","boundaries","hazards","search_activities","recovery_links","recovery_refs","events"]'::jsonb,
   '[]'::jsonb,'restricted',65536,true,
   'BP22 crime-scene record; BP22 owns lifecycle and examination notes, while BP04/BP15/BP20/BP23 retain linked source records.'
 )
@@ -24,7 +24,7 @@ BEGIN
       AND schema_version=1 AND owning_blueprint='BP-22'
       AND sensitivity='restricted' AND max_payload_bytes=65536
       AND source_required
-      AND required_payload_fields @> '["scene_id","scene_type","location_ref","case_refs","incident_refs","authority_ref","purpose","status","created_tick","access_log","search_areas","notes","recovery_refs","events"]'::jsonb
+      AND required_payload_fields @> '["scene_id","scene_type","location_ref","case_refs","incident_refs","authority_ref","purpose","status","created_tick","access_log","search_areas","notes","boundaries","hazards","search_activities","recovery_links","recovery_refs","events"]'::jsonb
   ) THEN
     RAISE EXCEPTION 'BP22 crime-scene record contract is missing or mismatched';
   END IF;
