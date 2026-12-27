@@ -43,7 +43,10 @@ def main() -> int:
     def connect():
         return psycopg.connect(dsn, options="-c role=sw_runtime_owner")
 
-    with connect() as conn:
+    def connect_admin():
+        return psycopg.connect(dsn)
+
+    with connect_admin() as conn:
         conn.execute("SET TRANSACTION READ ONLY")
         row = conn.execute(
             """
