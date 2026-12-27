@@ -97,6 +97,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
                 ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner,sw_training_owner=U/sw_runtime_owner,sw_hr_owner=U/sw_runtime_owner,sw_police_career_owner=U/sw_runtime_owner,sw_comms_owner=U/sw_runtime_owner,sw_incident_owner=U/sw_runtime_owner,sw_occurrence_owner=U/sw_runtime_owner,sw_professional_standards_owner=U/sw_runtime_owner,sw_people_owner=U/sw_runtime_owner}"],
             ],
             "relations": [
+                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_police_owner=ar/sw_core_owner}"],
                 ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=arx/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner,sw_people_owner=arx/sw_core_owner}"],
                 ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner}"],
                 ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner,sw_incident_owner=rU/sw_core_owner,sw_people_owner=rU/sw_core_owner}"],
@@ -111,7 +112,8 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         }
         _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"})
         self.assertEqual(catalogue["schemas"][0][2], "{sw_police_owner=U/sw_core_owner}")
-        self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=r/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
         self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["relations"][2][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
@@ -119,6 +121,18 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["schemas"][1][2], "")
         self.assertEqual(catalogue["columns"][1][11], "")
 
+
+    def test_v11_removes_the_preexisting_police_owner_event_type_acl_completely(self):
+        catalogue = {
+            "schemas": [],
+            "relations": [
+                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_police_owner=ar/sw_core_owner}"],
+            ],
+            "database": [], "columns": [], "types": [], "routines": [],
+            "default_privileges": [], "languages": [],
+        }
+        _normalise_pre_0012_acl_overlay(catalogue, set())
+        self.assertEqual(catalogue["relations"][0][5], "")
 
     def test_bp03_sw_uns_schema_grant_is_retained_in_global_baseline(self):
         acl = "{sw_people_owner=UC/sw_people_owner,sw_game_command=U/sw_people_owner,sw_game_readonly=U/sw_people_owner,sw_schema_verifier=U/sw_people_owner,sw_names_owner=U/sw_people_owner,sw_police_personnel_owner=U/sw_people_owner,sw_auth_owner=U/sw_people_owner,sw_hr_owner=U/sw_people_owner,sw_comms_owner=U/sw_people_owner,sw_incident_owner=U/sw_people_owner,sw_occurrence_owner=U/sw_people_owner,sw_professional_standards_owner=U/sw_people_owner}"
