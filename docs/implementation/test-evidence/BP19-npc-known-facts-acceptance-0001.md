@@ -3,8 +3,8 @@
 **Blueprint:** BP19 — Interviews and Interrogations  
 **Repository:** Joshuaogri/saltwater  
 **Branch:** main  
-**Verification commit:** `c28ec8e331032f661c08b01ad323353944464dc9`  
-**Focused workflow:** [BP19 interviews and NPC knowledge focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/52107638924)  
+**Verification commit:** `9d8420b7916dbd4702557a58418b749c12505ab7`  
+**Focused workflow:** [BP19 interviews and NPC knowledge focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/52108461916)  
 **Result:** PASS
 
 ## Implemented
@@ -16,7 +16,7 @@
 - The default responder only answers when a meaningful question term matches a projected observation. It repeats the recorded description, certainty and limitation and cites the BP03-known source.
 - If no matching known observation exists, the NPC records a source-free `NON_ANSWER`. No fake citation is created.
 - The player interface passes the NPC's known-fact projection to the existing responder hook. Application composition supplies the BP03/BP38 context provider when the trusted NPC-to-person resolver and Director credential are configured.
-- If those trusted identity or authorization dependencies are unavailable, the system fails closed and the NPC does not invent an answer.
+- If the canonical NPC identity cannot be resolved or BP42 denies the read, the system fails closed and the NPC does not invent an answer.
 
 ## Source-owner scope
 
@@ -28,11 +28,11 @@ The workflow completed successfully:
 
 1. Python compile check for BP19, BP20, BP36, player interface and application composition — PASS.
 2. Existing BP19 interview record tests — PASS.
-3. New BP19 NPC knowledge context tests — PASS.
+3. New BP19 NPC knowledge context and player-interface integration tests — PASS.
 
-Test coverage in the focused run: 31 existing BP19 interview tests plus 9 new NPC knowledge context tests (40 total).
+Test coverage in the focused run: 31 existing BP19 interview tests plus 10 new NPC knowledge context tests (41 total).
 
-The new tests cover exact known observation matching, non-disclosure of unrelated observations in the same record, future observation rejection, hidden-truth rejection, non-BP20 owner rejection, missing identity fail-closed behavior, conservative source-bound answers, source-free non-answers, player-interface prompt injection, and hidden-truth source-reference rejection.
+The new tests cover exact known observation matching, non-disclosure of unrelated observations in the same record, future observation rejection, hidden-truth rejection, non-BP20 owner rejection, missing identity fail-closed behavior, conservative source-bound answers, source-free non-answers, player-interface prompt injection, hidden-truth source-reference rejection, and canonical NPC identity resolution that excludes the player binding.
 
 ## Persistence and production boundary
 
