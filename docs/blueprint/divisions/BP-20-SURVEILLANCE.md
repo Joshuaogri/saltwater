@@ -42,15 +42,15 @@ The player interface supports `surveillance list`, `create`, `show`, `authorize`
 
 ## Verification
 
-- `tests/pkg001/test_bp20_surveillance.py`: 18 focused domain tests.
-- Player-interface command flow and BP38 adapter restore: `tests/pkg001/test_player_interface.py`.
-- Command parsing and validation: `tests/pkg001/test_player_commands.py`.
-- GitHub Actions fast-feedback run **48541651973** on `c9ba19a59aa984cbc9be24c24e7f1270865a7223`: SUCCESS, including `compile`, `fast-surveillance` and `fast-player-interface`.
-- Disposable BP11 PostgreSQL acceptance run **48541651897** on the same commit: SUCCESS. This is not a BP20 PostgreSQL integration test and does not establish production Neon persistence.
+- Formal acceptance: **9/9 PASS**. Criterion-level evidence is recorded in [BP20 Surveillance Acceptance Evidence 0001](../../implementation/test-evidence/BP20-surveillance-acceptance-0001.md).
+- BP20 domain suite: 19 tests passed in fast-surveillance job [52109847862](https://github.com/Joshuaogri/saltwater/actions/runs/52109847862).
+- Player-interface/regression suite: 86 tests passed, including BP20-specific BP42 permission, command, restore and source-read tests, in fast-player-interface job [52109847862](https://github.com/Joshuaogri/saltwater/actions/runs/52109847862).
+- Disposable PostgreSQL/BP38 integration: 24 tests passed, including BP20 lifecycle, observation and derivative restoration across new store instances, in [run 52109847837](https://github.com/Joshuaogri/saltwater/actions/runs/52109847837).
+- Runtime compilation passed. The aggregate fast-feedback workflow had one unrelated BP19 player-application factory regression failure; all BP20-specific jobs and the BP38 PostgreSQL job passed.
+- Production Neon read-only verification confirms migration 0007, the BP20 record contract, the `bp20` reference namespace and BP-20 owner registry are installed. No BP20 production records or test rows exist; world tick remains 0.
+- BP20 uses the existing BP38 canonical record store; no separate BP20 table or additional production migration is required.
 
-**Status remains PARTIAL.** Remaining formal evidence is BP42 control coverage, BP43 criterion-level evidence mapping, and a direct BP20 PostgreSQL-backed restore test. The current BP38 adapter round-trip tests use an in-memory canonical record store. No Neon writes or migrations are part of this work.
-
-
+**Sign-off:** BP20 implementation, automated acceptance and production Neon schema installation are complete. Hosted runtime deployment is a separate operation and is not claimed here.
 ---
 
 ## BP17–BP44 formal acceptance catalogue authority
