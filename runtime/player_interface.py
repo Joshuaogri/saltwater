@@ -4352,7 +4352,7 @@ class PlayerCommandInterface:
             if action == "show":
                 lines = [
                     f"Examination: {exam.examination_id} | {exam.status}",
-                    f"Case: {exam.case_ref} | BP23 exhibits: {', '.join(exam.exhibit_refs)}",
+                    f"Case: {exam.case_ref} | bp23 exhibits: {', '.join(exam.exhibit_refs)}",
                     f"Purpose: {exam.purpose}",
                     f"Question: {exam.question}",
                     f"Discipline / requested method: {exam.discipline} / {exam.requested_method_ref}",
