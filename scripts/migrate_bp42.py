@@ -192,6 +192,9 @@ def main():
         for i,(path,digest) in enumerate(files,1):
             print(f"{i:04d} {path.name} bytes={path.stat().st_size} sha256={digest}")
         if not a.apply:
+            if schema and applied==len(files):
+                verify(c,hashes)
+                print("BP42 full read-only postflight passed")
             if schema: c.execute("RESET ROLE")
             if a.preflight:
                 print(json.dumps({
