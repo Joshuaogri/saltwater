@@ -3,8 +3,8 @@
 **Project:** Saltwater — fictional, single-player police simulation  
 **Blueprint:** BP-19 of the fixed 44-blueprint structure  
 **Specification:** GAMEPLAY-SCOPE — simplified playable interview system  
-**Implementation:** PARTIAL  
-**Verification:** PARTIAL — focused interview tests and disposable PostgreSQL checks have passed on earlier commits; latest player-interface fixes await fast-feedback CI.  
+**Implementation:** COMPLETE — repository implementation committed to main  
+**Verification:** PASS — current BP19 focused workflow passed 38 interview and NPC knowledge tests, plus compile checks. See [BP19 NPC known-facts acceptance evidence](../../implementation/test-evidence/BP19-npc-known-facts-acceptance-0001.md).  
 **Persistence:** Interview records use the existing BP38 canonical record store. The BP03 per-person knowledge boundary is now installed in production Neon as BP03 migration 0005; BP19 does not own or duplicate that schema.
 
 ## 1. Purpose
@@ -29,11 +29,13 @@ BP-19 references existing cases and people. It does not create duplicate people 
 
 ## 3. NPC dialogue
 
-NPC replies must come from information that the NPC is already allowed to know. The player must not receive hidden BP14 occurrence truth through an interview.
+NPC replies come only from information the NPC is already allowed to know. The player must not receive hidden BP14 occurrence truth through an interview.
 
-The player-command interface already accepts an NPC Director responder and validates its returned source references. The shared NPC Director and BP16 investigation supervisor do not currently provide interview dialogue. The BP03 `sw_people.person_knowledge_item` table and BP42-authorized reader adapter are now present in production; the responder/provider is not yet wired into the command composition.
+The existing responder hook is now composed with a BP03/BP38 knowledge-context provider when the trusted NPC-to-person resolver and NPC Director credential are configured. The provider reads the NPC's BP03 knowledge projection at the interview tick, resolves the exact information reference to a BP20 surveillance observation through the BP38 record store, and relies on BP42 record/source/field authorization. It will not expose unrelated observations from the same operation.
 
-**Outstanding:** connect one simple provider to the installed BP03 person-knowledge reader and authorized information-source content, then return a reply or non-answer with its source. Reuse the current responder hook. Do not build another Director, a new dialogue engine, or a new knowledge database. Do not invent facts when no known source is available.
+The default responder uses a deliberately simple matching rule: it answers only when meaningful terms in the player's question match a known observation. It repeats the recorded description, certainty and limitation and cites the source. If no matching fact is known, it records a source-free `NON_ANSWER`. If identity or authorization dependencies are unavailable, the system fails closed.
+
+**Current source-owner scope:** BP20 surveillance observations are the supported durable narrative source. BP21 intelligence and BP22 scene records are not yet exposed through equivalent durable source readers; BP17 records are not witness transcripts. Do not treat those records as interview answers until their owners provide durable, authorized content-read contracts.
 
 ## 4. Player commands
 
@@ -63,8 +65,8 @@ The parser/help text is the command contract. Use supported turn kinds and statu
 3. Paused or completed interviews do not accept new turns.
 4. Dialogue is stored in the order it was entered.
 5. Corrections and disputes add history; original turns remain unchanged.
-6. An NPC can only answer from a source supplied by the NPC Director and accepted by the knowledge check.
-7. A missing NPC response provider or unknown source produces a clear non-success result; no answer is fabricated.
+6. An NPC can answer only from a BP03-known source accepted by the BP42 knowledge check and exact BP20 source resolver.
+7. If no matching known observation exists, the default NPC Director records a source-free non-answer; no answer or citation is fabricated.
 8. Interviews do not decide guilt, credibility or truth.
 9. The player chooses the interviewee and questions. The system does not reveal the hidden solution or suggest the next question.
 10. Simulation time follows the existing game clock; no background interview activity occurs while play is paused or exited.
@@ -89,7 +91,11 @@ BP-19 is complete when:
 - [x] Roles, notices, derivatives, translations and disputes are available through player commands.
 - [x] Interview records restore through the existing BP38 store in a new interface instance.
 - [x] NPC responses are source-checked and hidden BP14 truth is rejected.
-- [ ] The latest focused player-interface and interview tests pass on the current `main` commit.
-- [ ] The existing NPC Director is connected to an actual NPC-known-facts provider for interview replies using the installed BP03 knowledge boundary.
+- [x] The current BP19 interview and NPC knowledge focused tests pass on `main` (38 tests).
+- [x] The existing NPC Director responder hook receives BP03-known, BP42-authorized BP20 observation content and returns a cited answer or source-free non-answer.
+- [x] Missing NPC identity/authorization dependencies fail closed; hidden BP14 truth and unrelated source records are not disclosed.
+- [x] BP19 uses the already-installed BP03 knowledge boundary and BP38 interview persistence; no BP19-specific production migration is needed.
+
+**Deployment note:** the repository implementation is complete, but no hosted runtime deployment was performed. Deployment remains a separate authorized operation.
 
 The formal 12-criterion BP19 acceptance catalogue and the legacy-to-streamlined crosswalk remain the tracking references. Their older procedural detail is traceability material, not a request to build a real-world police platform. Do not mark BP-19 complete until the two outstanding items above are evidenced.
