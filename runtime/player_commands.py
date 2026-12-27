@@ -619,11 +619,12 @@ def parse_player_command(
             "receive": ({7, 8}, 'intelligence receive <item-id> <source-ref> <source-type> <origin-ref|-> <handling> "<report text>" "<source limitations>"'),
             "show": (2, "intelligence show <item-id>"),
             "evaluate": (7, 'intelligence evaluate <item-id> <evaluation-id> <SOURCE_RELIABILITY|INFORMATION_CREDIBILITY> <grade> <framework> "<caveat>"'),
+            "correct": (5, 'intelligence correct <item-id> "<corrected report text>" "<source limitations>" "<reason>"'),
             "link": (4, 'intelligence link <item-id> <record-ref> "<reason>"'),
             "supersede": (3, 'intelligence supersede <item-id> "<reason>"'),
             "withdraw": (3, 'intelligence withdraw <item-id> "<reason>"'),
             "product": ({11, 12}, 'intelligence product <product-id> <title> <scope> <cutoff-tick> <item-id[,item-id]> <LOW|MODERATE|HIGH|UNKNOWN> "<explanation>" "<caveat>" "<gaps>" "<limitations>" "<contradictions>"'),
-            "disseminate": ({6, 9}, 'intelligence disseminate <product-id> <dissemination-id> <recipient-ref> "<purpose>" <authority-ref> "<scope>" "<restrictions>" <delivery-result>'),
+            "disseminate": (9, 'intelligence disseminate <product-id> <dissemination-id> <recipient-ref> "<purpose>" <authority-ref> "<scope>" "<restrictions>" <delivery-result>'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
