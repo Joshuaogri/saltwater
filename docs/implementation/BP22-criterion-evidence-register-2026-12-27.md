@@ -2,8 +2,8 @@
 
 **Source of truth:** `docs/blueprint/divisions/BP-22-CRIME-SCENES.md` and the canonical BP17–BP44 acceptance catalogue.
 **Formal denominator:** 9 criteria.
-**Current disposition:** 8 PASS, 1 PARTIAL, 0 NOT APPLICABLE.
-**Scope:** Code and disposable PostgreSQL only. Production Neon migrations have not been applied.
+**Current disposition:** 9 PASS, 0 PARTIAL, 0 NOT APPLICABLE.
+**Scope:** Code, disposable PostgreSQL acceptance, and verified production Neon installation.
 
 ## Reproducible execution evidence
 
@@ -11,6 +11,16 @@
 - BP42 focused verification: [GitHub Actions run 52142253009](https://github.com/Joshuaogri/saltwater/actions/runs/52142253009), commit `cb547757f33867792d52b77a8453ec555d4c45b6`. BP22 output authorization, durable-store, player-interface and disposable PostgreSQL tests passed. The newer BP42 focused verification also passed: [run 52142563063](https://github.com/Joshuaogri/saltwater/actions/runs/52142563063), commit `212e044a47e66adb27242a595286e119127bee4e`.
 - Read-only production Neon preflight: [run 52142723078](https://github.com/Joshuaogri/saltwater/actions/runs/52142723078) passed. It verified global migration 0013 and reported only migration 0014 pending; BP42 verified 11/12 migrations with BP42 0012 pending. Production database size remained 157,409,280 bytes. The exact BP22 global plan SHA-256 is `705aee597342e3a4048c841f62b56912a04b2d0e1a885c9a6f89271b6eec2703`; global migration artifact size is 1,955 bytes. This was read-only and made no production writes.
 - The BP22 BP39 owner validator is implemented in `runtime/bp22_crime_scene_store.py::validate_bp22_checkpoint_records` and tested for digest match, event completeness and broken-history failure in `tests/pkg001/test_bp22_crime_scene_store.py`.
+
+## Production Neon installation evidence
+
+- Full BP22/BP39 real PostgreSQL acceptance: [GitHub Actions run 52154727996](https://github.com/Joshuaogri/saltwater/actions/runs/52154727996), commit `ff5ceab919693d0309ba8e4fb110a5bb45f52741`. Passed BP22 save/restore/correction and restart tests, BP39 checkpoint capture/validation/recovery acceptance, and the BP22 owner-specific checkpoint validator against the real PostgreSQL record/version chain. The global fingerprint projection was unchanged by the BP39 owner overlay.
+- BP39 focused verification: [run 52155202857](https://github.com/Joshuaogri/saltwater/actions/runs/52155202857), commit `b241a46ff6096bf8718b87e2353806d7842a9094`, passed.
+- BP42 disposable actor-session permission acceptance: [run 52154860506](https://github.com/Joshuaogri/saltwater/actions/runs/52154860506), commit `89a45db06eef99c142046d7a3a4a3d488b59a01b`, passed after updating the grant-inventory assertion for the BP22 permission migration.
+- Production Neon installation and read-only postflight: [run 52156820297](https://github.com/Joshuaogri/saltwater/actions/runs/52156820297), commit `39c8a9b0aeba9e9b39afddb89cc1ab8abf8ef9aa`, passed. It verified global migration v14, BP39 v1, BP42 v12, the BP22 contract, all BP42 owner checks, and the exact BP22 permission inventory.
+- Production migration records: BP39 v1 checksum `82e862a42541d0474cc48e2f1f9bef20529f7616453bccdf97f22478dbb7a247`; global BP22 v14 checksum `10790c1e428f94f428bb9631d581c6c47bb1ee8214852405c123c3a960cad6b6`; BP42 v12 checksum `8e7e0f5e62e2fdc887b389f4bcfa9c493606121fd66767349c92fdbbae484d1d`.
+- Production database size after installation: 157,720,576 bytes (157.721 MB), an increase of 311,296 bytes from the 157,409,280-byte pre-install baseline. BP39 growth was 278,528 bytes and BP42 growth was 32,768 bytes; both were below the 1 MiB per-migration ceiling.
+- The immutable global migration ledger row v14 retains its originally recorded fingerprint. Because the fingerprint includes the versioned manifest, a separate append-only verification operation records the correct manifest-0014 live fingerprint; `fresh_migrate.py` accepts only this exact target, row, contract, BP39 ledger and audit-attestation combination. The production postflight above verifies it. See `docs/implementation/BP22-production-ledger-attestation.md`.
 
 ## Criterion disposition
 
@@ -24,7 +34,7 @@
 | BP22-AT-06 | Search activity records area, method, personnel, observations and limitations without converting observation into conclusion | `test_search_activity_records_method_people_observations_and_limits`; PostgreSQL search restore | PASS |
 | BP22-AT-07 | Recovery handover to BP23 records source, collector, context, limitations, actor and tick; BP22 does not own exhibit custody | `test_recovery_link_keeps_source_collector_context_and_handover`; PostgreSQL recovery-link restore | PASS |
 | BP22-AT-08 | Lifecycle, suspension/release/reopening and scene handover remain historically traceable | `test_lifecycle_release_and_reopen`; `test_recovery_link_keeps_source_collector_context_and_handover`; BP38 append-only version acceptance | PASS |
-| BP22-AT-09 | BP42 permissions, BP38 durable persistence, BP39 checkpoint/recovery and BP43 criterion evidence pass end-to-end | BP42 and BP38 disposable acceptance pass; BP39 owner validator is unit-tested; BP43 evidence register created. The BP39 checkpoint functions/tables are not yet installed in production Neon, so a real BP39 capture/restore execution for BP22 remains outstanding. | PARTIAL |
+| BP22-AT-09 | BP42 permissions, BP38 durable persistence, BP39 checkpoint/recovery and BP43 criterion evidence pass end-to-end | BP38 real PostgreSQL save/restore/correction; BP39 checkpoint capture/validation/recovery; BP22 owner validator over the checkpointed canonical record/version chain; BP42 focused and standalone permission acceptance; production Neon BP39 v1, global BP22 v14 and BP42 v12 ledgers plus full owner/permission postflight. | PASS |
 
 ## Implementation inventory
 
@@ -36,6 +46,6 @@
 - BP42 player and record-store grants: `db/domain-migrations/bp42/0012_bp42_bp22_crime_scene_player_grants.sql`
 - Disposable/PostgreSQL acceptance: `tests/pkg001/test_bp22_crime_scenes.py`, `test_bp22_crime_scene_store.py`, `test_bp22_player_interface.py`, `test_bp22_postgres_integration.py`
 
-## Outstanding gate
+## Final disposition
 
-BP22 must not be marked fully complete until BP39's checkpoint manifest functions are available in the target environment and a real checkpoint capture/validation/restore test invokes the BP22 owner validator. Production Neon migration 0014 and BP42 migration 0012 also remain unapplied pending an exact production preflight and explicit production-write authorization.
+All 9 formal BP22 criteria are PASS. BP39 checkpoint/recovery is installed in production Neon; the real PostgreSQL acceptance run exercised checkpoint capture, validation, recovery and the BP22 owner-specific validator. Global BP22 contract migration 0014 and BP42 permission migration 0012 are installed and independently verified in production Neon. No outstanding BP22 installation or acceptance gate remains.
