@@ -153,6 +153,27 @@ class BP22ScenePlayerAuthorizationTests(unittest.TestCase):
         self.assertTrue(first.execute(
             'scene note SC-PERSIST NOTE-1 "Visible mark recorded" SRC-PERSIST HIGH "Origin unknown"'
         ).ok)
+        self.assertTrue(first.execute(
+            'scene boundary SC-PERSIST BND-1 "North edge" AP-PERSIST UNCERTAIN "Exact edge not surveyed"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene boundary-status SC-PERSIST BND-1 REVISED ESTIMATED "Property plan used" "Boundary reviewed"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene hazard SC-PERSIST HZ-1 CONTAMINATION "Potential cross-contamination" HIGH "Restricted access" SRC-HAZARD "Source not confirmed"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene hazard-status SC-PERSIST HZ-1 ESCALATED "Specialist review requested" "Risk remains" "Escalated"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene search SC-PERSIST SEARCH-1 AREA-1 "Visual examination" PERSON-PERSIST "No obvious damage" "Low-light conditions"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene recovery-detail SC-PERSIST REC-PERSIST SRC-PERSIST PERSON-PERSIST "Located during search" "Condition not assessed"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene handover SC-PERSIST npc-director:scene-manager "Scene examination" "Next shift assumes control"'
+        ).ok)
 
         restarted = new_interface()
         listed = restarted.execute("scene list")
@@ -163,6 +184,11 @@ class BP22ScenePlayerAuthorizationTests(unittest.TestCase):
         self.assertIn("CONTROLLED", shown.message)
         self.assertIn("AREA-1 | PARTIAL", shown.message)
         self.assertIn("NOTE-1", shown.message)
+        self.assertIn("BND-1 | REVISED", shown.message)
+        self.assertIn("HZ-1 | CONTAMINATION | HIGH | ESCALATED", shown.message)
+        self.assertIn("SEARCH-1", shown.message)
+        self.assertIn("REC-PERSIST", shown.message)
+        self.assertIn("SCENE_HANDED_OVER", shown.message)
 
 
 if __name__ == "__main__":
