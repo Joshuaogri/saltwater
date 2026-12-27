@@ -108,10 +108,21 @@ def validate_bp26_checkpoint_records(record_store, report: dict, *,
     if not isinstance(manifest, dict) or manifest.get("status") != "pass":
         return {"status": "fail", "reason": "bp38_domain_record_manifest_not_validated"}
     try:
-        records = PostgresBP26CustodyStore(record_store).list(actor_ref=actor_ref)
-        from runtime.bp26_custody_controls import validate_control_record, CustodyControlError
+        rows = record_store.list_records(
+            PostgresBP26CustodyStore.OWNER_DOMAIN,
+            PostgresBP26CustodyStore.RECORD_TYPE,
+            actor_ref=actor_ref,
+        )
+        from runtime.bp26_custody_controls import validate_control_record
         checked_controls = 0
-        for record in records:
+        for row in rows:
+            if row.schema_version != 1:
+                raise BP26StoreError("custody episode has an unsupported schema version")
+            payload = row.payload()
+            record = PostgresBP26CustodyStore._decode(payload)
+            expected_reference = PostgresBP26CustodyStore._reference(record.custody_id)
+            if expected_reference not in row.references:
+                raise BP26StoreError("custody episode is missing its canonical BP26 typed reference")
             if record.status not in {"HELD", "TRANSFER_PENDING", "RELEASED", "TRANSFERRED"}:
                 raise BP26StoreError("custody episode has an unsupported lifecycle state")
             if not record.events or record.events[0].kind != "CUSTODY_RECEIVED":
@@ -126,13 +137,12 @@ def validate_bp26_checkpoint_records(record_store, report: dict, *,
                 normalized = validate_control_record(item.get("kind"), item.get("value"))
                 if normalized["reference"] != item.get("reference"):
                     raise BP26StoreError("custody control reference does not match its payload")
-                if normalized["kind"] == "CLOCK":
-                    if normalized["value"]["start_tick"] > max(ticks):
-                        raise BP26StoreError("custody clock begins after the recorded episode history")
+                if normalized["kind"] == "CLOCK" and normalized["value"]["start_tick"] > max(ticks):
+                    raise BP26StoreError("custody clock begins after the recorded episode history")
                 checked_controls += 1
         return {
             "status": "pass",
-            "custody_episode_count": len(records),
+            "custody_episode_count": len(rows),
             "control_snapshot_count": checked_controls,
             "owner": "BP-26",
         }
