@@ -350,6 +350,48 @@ jobs:
           python scripts/migrate_bp03.py --apply
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Install BP05 structural baseline through version 0010 in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp05.py --apply
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 10
+      - name: Install BP06 personnel foundation through version 0001 in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp06.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 1
+      - name: Install BP07 career foundation through version 0001 in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp07.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 1
+      - name: Install BP30 authority decision reader through version 0001 in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp30.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 1
+      - name: Install BP37 temporal configuration and world-date reader through version 0002
+        run: >-
+          python scripts/migrate_bp37.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 2
+      - name: Install BP05 authoritative Chief-term ledger through version 0011
+        run: >-
+          python scripts/migrate_bp05.py --apply
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 11
+      - name: Complete BP37 Chief-term owner grants and anniversary reader through version 0004
+        run: >-
+          python scripts/migrate_bp37.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 4
       - name: Diagnose disposable extension inventory before migration 0012
         run: |
           python - <<'PY'
@@ -388,6 +430,12 @@ jobs:
                       conn.execute(f'GRANT {",".join(names)} ON SCHEMA "sw_auth" TO "{grantee}"')
                       conn.execute("RESET ROLE")
           PY
+      - name: Install BP05 authenticated Chief-term lifecycle writer through version 0012
+        run: >-
+          python scripts/migrate_bp05.py --apply
+          --expected-database saltwater_test
+          --approval-reference BP21_DISPOSABLE_CI
+          --through-version 12
       - name: Capture normalized v11 catalogue ACL rows after reviewed domain overlays
         run: |
           python - <<'PY'
