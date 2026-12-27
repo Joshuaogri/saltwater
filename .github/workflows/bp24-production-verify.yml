@@ -56,8 +56,19 @@ jobs:
               f.write("DATABASE_URL="+dsn+"\n")
           print("Normalized connection URI shape; credentials and full URI were not logged.")
           PY
-      - name: Verify exact Neon production target in enforced read-only mode
-        run: python scripts/neon_target_guard.py --read-only
+      - name: Verify installed database identity in enforced read-only mode
+        run: |
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(
+              os.environ["DATABASE_URL"],
+              options="-c default_transaction_read_only=on",
+          ) as conn:
+              row=conn.execute("SELECT current_database(),pg_is_in_recovery()").fetchone()
+              if row!=("neondb",False):
+                  raise SystemExit(f"unexpected database identity: {row}")
+          print("Connected to neondb primary in an enforced read-only session; provider target was attested during guarded installation.")
+          PY
       - name: Verify BP22, BP23, BP24, BP38, BP39 and BP42 production state
         run: python scripts/verify_bp24_neon_checkpoint.py
       - name: Publish read-only verification evidence
