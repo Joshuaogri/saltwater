@@ -907,6 +907,22 @@ BP39_DOMAIN_ROUTINES = {
 }
 
 
+def _strip_bp39_acl_privilege_if_present(
+    value: str, grantee: str, grantor: str, privilege: str, context: str
+) -> str:
+    entries = _acl_entries(value, context) if value else []
+    matches = [entry for entry in entries
+               if entry.startswith(grantee + "=") and entry.endswith("/" + grantor)]
+    if not matches:
+        return value
+    if len(matches) != 1:
+        raise FingerprintError(f"Expected one BP39 ACL entry for {grantee} on {context}")
+    privileges = matches[0][len(grantee) + 1:-(len(grantor) + 1)]
+    if privilege not in privileges:
+        return value
+    return _strip_acl_privilege(value, grantee, grantor, privilege, context)
+
+
 def _normalise_bp39_runtime_read_grants(catalogue: dict[str, Any]) -> None:
     """Remove only BP39's explicit read-only grants from the global schema projection."""
     schema_grants = {
@@ -916,7 +932,7 @@ def _normalise_bp39_runtime_read_grants(catalogue: dict[str, Any]) -> None:
     for row in catalogue["schemas"]:
         grantor = schema_grants.get(row[0])
         if grantor:
-            row[2] = _strip_acl_privilege_if_present(
+            row[2] = _strip_bp39_acl_privilege_if_present(
                 row[2], "sw_runtime_owner", grantor, "U", f"schema {row[0]}"
             )
     relation_grants = {
@@ -930,7 +946,7 @@ def _normalise_bp39_runtime_read_grants(catalogue: dict[str, Any]) -> None:
     for row in catalogue["relations"]:
         grantor = relation_grants.get((row[0], row[1]))
         if grantor:
-            row[5] = _strip_acl_privilege_if_present(
+            row[5] = _strip_bp39_acl_privilege_if_present(
                 row[5], "sw_runtime_owner", grantor, "r",
                 f"relation {row[0]}.{row[1]}"
             )
