@@ -142,6 +142,37 @@ class BP19KnownKnowledgeContextTests(unittest.TestCase):
         self.assertEqual(no_match["known_source_refs"], ())
 
 
+
+    def test_canonical_npc_person_resolver_validates_person_and_excludes_player_binding(self):
+        class Cursor:
+            def __init__(self, row):
+                self.row = row
+                self.sql = ""
+            def execute(self, sql, params):
+                self.sql = sql
+                self.params = params
+            def fetchone(self):
+                return self.row
+        class Connection:
+            def __init__(self, row):
+                self.cursor_value = Cursor(row)
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def cursor(self):
+                return self.cursor_value
+
+        connection = Connection((17,))
+        resolver = module.PostgresBP03NPCPersonResolver(lambda: connection)
+        self.assertEqual(resolver("npc:17"), 17)
+        self.assertIn("sw_player.identity_binding", connection.cursor_value.sql)
+        self.assertIn("life_status=1", connection.cursor_value.sql)
+        self.assertIsNone(resolver("npc:017"))
+        self.assertIsNone(resolver("npc:person-17"))
+        missing = module.PostgresBP03NPCPersonResolver(lambda: Connection(None))
+        self.assertIsNone(missing("npc:18"))
+
     def test_player_interface_passes_known_facts_to_responder_and_records_cited_turn(self):
         store = InMemoryRuntimeStore()
         kernel = RuntimeKernel(store)
