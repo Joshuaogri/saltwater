@@ -107,7 +107,7 @@ jobs:
           if len(reports)!=1: raise SystemExit(f"expected one BP42 preflight report, got {len(reports)}")
           report=reports[0]; target=report["target"]
           expected=("misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb")
-          if (target.get("project_id"),target.get("branch_id"),target.get("database"))!=expected:
+          if (target.get("project_id"),target.get("branch_id"),target.get("database"),target.get("endpoint_id"))!=expected+("ep-rough-shadow-bdexbsy3",):
               raise SystemExit(f"wrong BP42 Neon target: {target}")
           if report.get("applied_version")!=13 or report.get("pending")!=["0014_bp42_bp24_forensic_player_grants.sql"]:
               raise SystemExit(f"unexpected BP42 permission plan: {report}")
