@@ -127,6 +127,7 @@ class PackagingRecord:
 class ForensicLink:
     submission_ref: str
     lab_ref: str
+    authority_ref: str
     report_ref: str | None
     status: str
     submitted_by: str
@@ -405,8 +406,8 @@ def set_package_and_seal(exhibit: Exhibit, *, package_ref: str,
 
 
 def submit_for_forensics(exhibit: Exhibit, *, submission_ref: str,
-                         lab_ref: str, actor_ref: str, tick: int,
-                         event_id: str, purpose: str) -> Exhibit:
+                         lab_ref: str, authority_ref: str, actor_ref: str,
+                         tick: int, event_id: str, purpose: str) -> Exhibit:
     if exhibit.state in {"DISPOSED", "QUARANTINED"}:
         raise EvidenceError("exhibit cannot be submitted in its current state")
     ref = _required(submission_ref, "submission_ref")
@@ -417,8 +418,8 @@ def submit_for_forensics(exhibit: Exhibit, *, submission_ref: str,
         to_ref=_required(lab_ref, "lab_ref"), purpose=purpose,
         acknowledgement="PENDING")
     link = ForensicLink(
-        ref, _required(lab_ref, "lab_ref"), None, "PENDING",
-        _actor(actor_ref), _tick(tick), None, None,
+        ref, _required(lab_ref, "lab_ref"), _required(authority_ref, "authority_ref"),
+        None, "PENDING", _actor(actor_ref), _tick(tick), None, None,
         _required(purpose, "purpose"), "Report and interpretation remain BP24-owned.",
     )
     return replace(exhibit, state="IN_FORENSICS",
@@ -687,7 +688,7 @@ def record_exception(
     exhibit: Exhibit, *, exception_id: str, kind: str, description: str,
     source_ref: str, actor_ref: str, tick: int, limitation: str,
 ) -> Exhibit:
-    allowed = {"MISLABEL", "CONTAMINATION", "LOSS", "DAMAGE",
+    allowed = {"MISLABEL", "CONTAMINATION", "LOSS", "DAMAGE", "TAMPERING",
                "DUPLICATE", "DISPUTED_OWNERSHIP", "OTHER"}
     if kind not in allowed:
         raise EvidenceError("unsupported evidence exception kind")
