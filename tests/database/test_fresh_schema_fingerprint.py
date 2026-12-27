@@ -302,16 +302,14 @@ $function$
         self.assertNotIn("sw_people_owner=U/sw_runtime_owner", catalogue["schemas"][1][2])
         self.assertTrue(all("sw_people_owner=" not in row[5] for row in catalogue["relations"]))
 
-    def test_player_api_default_select_grant_is_retained_in_global_baseline(self):
+    def test_player_api_default_select_grant_is_removed_from_pre_v12_baseline(self):
         catalogue = {"default_privileges": [
             ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
         ]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"default_privileges"})
-        self.assertEqual(catalogue["default_privileges"], [
-            ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
-        ])
+        self.assertEqual(catalogue["default_privileges"], [])
 
-    def test_player_api_public_schema_grant_is_retained_in_global_baseline(self):
+    def test_player_api_public_schema_grant_is_removed_from_pre_v12_baseline(self):
         catalogue = {"schemas": [
             ["public", "pg_database_owner",
              "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,saltwater_player_api=U/pg_database_owner}"]
@@ -319,7 +317,7 @@ $function$
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas"})
         self.assertEqual(
             catalogue["schemas"][0][2],
-            "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,saltwater_player_api=U/pg_database_owner}",
+            "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}",
         )
 
     def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
