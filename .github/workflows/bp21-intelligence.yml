@@ -121,6 +121,29 @@ jobs:
           python scripts/migrate_bp42.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Reassert and verify the reviewed BP property-owner migration membership
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute(
+                  "GRANT sw_property_owner TO sw_migration_executor "
+                  "WITH INHERIT FALSE, SET TRUE"
+              )
+              row = conn.execute("""
+                  SELECT granted.rolname,member.rolname,
+                         am.admin_option,am.inherit_option,am.set_option
+                  FROM pg_auth_members am
+                  JOIN pg_roles granted ON granted.oid=am.roleid
+                  JOIN pg_roles member ON member.oid=am.member
+                  WHERE granted.rolname='sw_property_owner'
+                    AND member.rolname='sw_migration_executor'
+              """).fetchone()
+              expected = ("sw_property_owner", "sw_migration_executor", False, False, True)
+              if row != expected:
+                  raise RuntimeError(f"BP property-owner membership mismatch: {row!r}")
+          PY
       - name: Complete the reviewed pre-0012 domain schema inventory in disposable PostgreSQL
         run: |
           python - <<'PY'
