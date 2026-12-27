@@ -1,9 +1,11 @@
 import unittest
 from datetime import datetime, timezone
+from unittest.mock import patch
 
 from runtime.bp42_game_access import (
     GameAccessDecision, GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant,
-    InMemoryGameAccessAudit, PostgresGameAccessAuditSink, prepare_authorized_projection,
+    InMemoryGameAccessAudit, NPC_DIRECTOR_AUDIT_PRINCIPAL_ID,
+    PostgresGameAccessAuditSink, prepare_authorized_projection,
 )
 
 
@@ -28,6 +30,23 @@ class BP42GameAccessTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "non-director"):
             sink.append(decision)
         self.assertEqual(sink.records, ())
+
+    def test_durable_director_audit_accepts_canonical_bp03_service_actor(self):
+        with patch("runtime.bp42_game_access.PostgresAuditSink") as postgres_sink:
+            sink = PostgresGameAccessAuditSink(lambda: None)
+            decision = GameAccessDecision(
+                f"npc-director:{NPC_DIRECTOR_AUDIT_PRINCIPAL_ID}",
+                "social_context.person_knowledge.read",
+                "person:17",
+                "npc_knowledge_projection",
+                True,
+                "explicit_allow",
+                "bp42-director-baseline-6",
+                datetime.now(timezone.utc),
+            )
+            sink.append(decision)
+            postgres_sink.return_value.append.assert_called_once()
+            self.assertTrue(sink.verify())
 
     def test_durable_audit_failure_prevents_in_memory_acceptance(self):
         def unavailable():
