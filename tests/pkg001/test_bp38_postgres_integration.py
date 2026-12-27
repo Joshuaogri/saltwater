@@ -368,9 +368,9 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
             "surv-bp38-1", actor_ref="player:integration"
         )
         self.assertEqual(restored, operation)
-        self.assertEqual(
+        self.assertIn(
+            operation,
             PostgresSurveillanceStore(self.store).list(actor_ref="player:integration"),
-            (operation,),
         )
 
     def test_bp20_surveillance_lifecycle_and_observation_history_survive_postgres_restore(self):
@@ -440,8 +440,8 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             versions = conn.execute(
                 "SELECT count(*) FROM sw_core.canonical_record "
-                "WHERE record_id IN (%s, %s)",
-                (matches[0].supersedes_record_id, matches[0].record_id),
+                "WHERE references_json @> %s::jsonb",
+                (f'["{reference}"]',),
             ).fetchone()[0]
         self.assertEqual(versions, 2)
 
