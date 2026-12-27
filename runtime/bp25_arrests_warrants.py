@@ -64,6 +64,11 @@ class WarrantRecord:
     version: int
     expiry_ref: str
     events: tuple[ActionEvent, ...]
+    conditions: tuple[str, ...] = ()
+    service_ref: str | None = None
+    execution_location_ref: str | None = None
+    execution_person_refs: tuple[str, ...] = ()
+    execution_deviations: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
