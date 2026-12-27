@@ -694,7 +694,7 @@ def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[st
 
 
 def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
-    """Exclude only the exact BP35 owner ledger created after global migration 0012."""
+    """Exclude the exact BP35 owner ledger when present after global migration 0012."""
     table = ("sw_core", "bp35_schema_migration")
     relations = [row for row in catalogue["relations"] if tuple(row[:2]) == table]
     if not relations:
