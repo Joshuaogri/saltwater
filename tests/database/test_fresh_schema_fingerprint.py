@@ -115,7 +115,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["relations"][2][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
-        self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner}")
+        self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner,saltwater_player_api=c/neondb_owner}")
         self.assertEqual(catalogue["schemas"][1][2], "")
         self.assertEqual(catalogue["columns"][1][11], "")
 
@@ -273,14 +273,16 @@ $function$
         self.assertNotIn("sw_people_owner=U/sw_runtime_owner", catalogue["schemas"][1][2])
         self.assertTrue(all("sw_people_owner=" not in row[5] for row in catalogue["relations"]))
 
-    def test_player_api_default_select_grant_is_normalized_exactly(self):
+    def test_player_api_default_select_grant_is_retained_in_global_baseline(self):
         catalogue = {"default_privileges": [
             ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
         ]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"default_privileges"})
-        self.assertEqual(catalogue["default_privileges"], [])
+        self.assertEqual(catalogue["default_privileges"], [
+            ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
+        ])
 
-    def test_player_api_public_schema_grant_is_normalized_exactly(self):
+    def test_player_api_public_schema_grant_is_retained_in_global_baseline(self):
         catalogue = {"schemas": [
             ["public", "pg_database_owner",
              "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,saltwater_player_api=U/pg_database_owner}"]
@@ -288,7 +290,7 @@ $function$
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas"})
         self.assertEqual(
             catalogue["schemas"][0][2],
-            "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}",
+            "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,saltwater_player_api=U/pg_database_owner}",
         )
 
     def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
