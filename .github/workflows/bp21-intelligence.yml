@@ -88,22 +88,19 @@ jobs:
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
           --through-version 11 --approval-reference BP21_DISPOSABLE_CI
-      - name: Add the BP08 police owner placeholder required by BP02 consumer migrations
+      - name: Create missing domain owner roles for the disposable BP02 and BP42 chain
         run: |
           python - <<'PY'
           import os
           import psycopg
+          from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_ROLES
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              exists = conn.execute(
-                  "SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner'"
-              ).fetchone()
-              if not exists:
-                  conn.execute("CREATE ROLE sw_police_owner NOLOGIN")
-              exists = conn.execute(
-                  "SELECT 1 FROM pg_roles WHERE rolname='sw_hr_owner'"
-              ).fetchone()
-              if not exists:
-                  conn.execute("CREATE ROLE sw_hr_owner NOLOGIN")
+              for role in sorted(PRE_0012_DOMAIN_ROLES - {"sw_auth_owner"}):
+                  exists = conn.execute(
+                      "SELECT 1 FROM pg_roles WHERE rolname=%s", (role,)
+                  ).fetchone()
+                  if not exists:
+                      conn.execute(f'CREATE ROLE "{role}" NOLOGIN')
           PY
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
