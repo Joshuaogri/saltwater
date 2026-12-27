@@ -3,6 +3,8 @@ from dataclasses import FrozenInstanceError
 from runtime.bp22_crime_scenes import (
     SceneError, create_scene, set_scene_state, record_access, add_search_area,
     update_search_area, add_scene_note, link_recovery_request,
+    add_scene_boundary, update_scene_boundary, record_scene_hazard,
+    update_scene_hazard, record_search_activity, record_scene_handover,
     make_source_version_reader, prepare_scene_output, BP22AccessError
 )
 
@@ -141,6 +143,78 @@ class BP22CrimeSceneTests(unittest.TestCase):
         s = link_recovery_request(self.controlled(), recovery_ref="bp23:recovery-1",
             actor_ref="player", tick=5, event_id="e5", reason="Refer possible item")
         self.assertEqual(s.recovery_refs, ("bp23:recovery-1",))
+
+    def test_boundaries_are_versioned_and_uncertainty_is_explicit(self):
+        s = add_scene_boundary(
+            self.controlled(), boundary_id="BND-1", description="North edge",
+            access_point_refs=("bp04:access-point-1",), confidence="UNCERTAIN",
+            limitation="Exact edge not surveyed", actor_ref="player", tick=5,
+            event_id="e5",
+        )
+        s = update_scene_boundary(
+            s, boundary_id="BND-1", status="REVISED", confidence="ESTIMATED",
+            limitation="Revised from the available property plan", actor_ref="player",
+            tick=6, event_id="e6", reason="Boundary reviewed",
+        )
+        self.assertEqual(s.boundaries[0].status, "REVISED")
+        self.assertEqual(s.boundaries[0].confidence, "ESTIMATED")
+        self.assertIn("property plan", s.boundaries[0].limitation)
+
+    def test_hazards_and_contamination_controls_are_recorded_and_escalated(self):
+        s = record_scene_hazard(
+            self.controlled(), hazard_id="HZ-1", category="CONTAMINATION",
+            description="Potential cross-contamination risk", severity="HIGH",
+            controls="Restricted access and clean-zone procedure",
+            escalation_ref="bp30:decision-1", limitations="Source of risk not confirmed",
+            actor_ref="player", tick=5, event_id="e5",
+        )
+        s = update_scene_hazard(
+            s, hazard_id="HZ-1", status="ESCALATED",
+            controls="Specialist review requested",
+            limitations="Risk remains until review", actor_ref="player",
+            tick=6, event_id="e6", reason="Specialist review required",
+        )
+        self.assertEqual(s.hazards[0].status, "ESCALATED")
+        self.assertEqual(s.hazards[0].severity, "HIGH")
+        self.assertEqual(s.hazards[0].escalation_ref, "bp30:decision-1")
+
+    def test_search_activity_records_method_people_observations_and_limits(self):
+        s = add_search_area(
+            self.controlled(), area_id="area-1", description="North room",
+            actor_ref="player", tick=5, event_id="e5",
+            limitations="Furniture obstructs part of area",
+        )
+        s = record_search_activity(
+            s, activity_id="SEARCH-1", area_id="area-1",
+            method="Visual examination", person_refs=("person:PERSON-1",),
+            observations="No obvious damage observed",
+            limitations="Low-light conditions", actor_ref="player", tick=6,
+            event_id="e6",
+        )
+        activity = s.search_activities[0]
+        self.assertEqual(activity.method, "Visual examination")
+        self.assertEqual(activity.person_refs, ("person:PERSON-1",))
+        self.assertEqual(activity.observations, "No obvious damage observed")
+        self.assertEqual(activity.limitations, "Low-light conditions")
+
+    def test_recovery_link_keeps_source_collector_context_and_handover(self):
+        s = link_recovery_request(
+            self.controlled(), recovery_ref="bp23:recovery-1",
+            source_ref="bp20:observation-1", collector_ref="person:PERSON-1",
+            context="Item located during the recorded search",
+            limitations="Condition not yet assessed", actor_ref="player",
+            tick=5, event_id="e5", reason="Transfer to BP23",
+        )
+        s = record_scene_handover(
+            s, to_actor_ref="npc-director:scene-manager", scope="Scene examination",
+            reason="Next shift assumes scene control", actor_ref="player",
+            tick=6, event_id="e6",
+        )
+        self.assertEqual(s.recovery_links[0].source_ref, "bp20:observation-1")
+        self.assertEqual(s.recovery_links[0].collector_ref, "person:PERSON-1")
+        self.assertIn("recorded search", s.recovery_links[0].context)
+        self.assertEqual(s.events[-1].kind, "SCENE_HANDED_OVER")
+        self.assertIn("npc-director:scene-manager", s.events[-1].detail)
 
     def test_immutable_history_and_unique_event_ids(self):
         s = self.scene()
