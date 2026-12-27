@@ -207,6 +207,17 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
         )
 
+    def test_player_api_public_schema_grant_is_normalized_exactly(self):
+        catalogue = {"schemas": [
+            ["public", "pg_database_owner",
+             "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner,saltwater_player_api=U/pg_database_owner}"]
+        ]}
+        _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas"})
+        self.assertEqual(
+            catalogue["schemas"][0][2],
+            "{pg_database_owner=UC/pg_database_owner,=U/pg_database_owner}",
+        )
+
     def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
         row = ["sw_geo", "resolve_bp02_location", "p_location_ref text"] + [""] * 9 + [
             "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_occurrence_owner=X/sw_geo_owner}"
