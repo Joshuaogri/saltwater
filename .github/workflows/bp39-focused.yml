@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install PostgreSQL fingerprint-test dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Compile BP39 recovery adapters
         run: python -m compileall -q runtime/recovery.py runtime/bp11_recovery.py
       - name: Compile BP39 owner migration runner
