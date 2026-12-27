@@ -90,6 +90,21 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             _strip_acl_entries(original, {"sw_auth_owner=U/sw_people_owner"}, "schema sw_people")
 
 
+    def test_bp02_geography_police_and_people_acl_overlays_are_removed(self):
+        catalogue = {
+            "relations": [
+                ["sw_geo", "bp02_access_point", "r", "p", "sw_geo_owner", "{sw_police_owner=rx/sw_geo_owner}"],
+                ["sw_geo", "bp02_node", "r", "p", "sw_geo_owner", "{sw_police_owner=rx/sw_geo_owner}"],
+                ["sw_geo", "bp02_address", "r", "p", "sw_geo_owner", "{sw_police_owner=r/sw_geo_owner,sw_people_owner=rx/sw_geo_owner}"],
+                ["sw_geo", "bp02_release", "r", "p", "sw_geo_owner", "{sw_police_owner=rx/sw_geo_owner}"],
+                ["sw_geo", "bp02_segment", "r", "p", "sw_geo_owner", "{sw_police_owner=rx/sw_geo_owner}"],
+            ],
+            "database": [], "schemas": [], "columns": [], "types": [],
+            "routines": [], "default_privileges": [], "languages": [],
+        }
+        _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"relations"})
+        self.assertTrue(all(row[5] == "" for row in catalogue["relations"]))
+
     def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
         catalogue = {
             "schemas": [
