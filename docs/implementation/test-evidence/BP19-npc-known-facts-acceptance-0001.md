@@ -47,3 +47,23 @@ The new tests cover exact known observation matching, non-disclosure of unrelate
 **BP19 focused verification: PASS.**  
 **Production database schema dependency: INSTALLED (BP03 migration 0005 and shared BP38 store).**  
 **Hosted runtime deployment: NOT PERFORMED.**
+
+
+## BP19-AT-01 through BP19-AT-12 coverage
+
+| Acceptance criterion | Current implementation/test evidence |
+|---|---|
+| BP19-AT-01 — Interview identity | Stable session IDs, existing case/participant references, unique participant validation; `test_interview_references_case_and_participants`, `test_unique_participants_and_purpose_required`. |
+| BP19-AT-02 — Simple lifecycle | Create/start/pause/resume/complete transitions and invalid chronology; lifecycle and pause/resume tests in `test_bp19_interviews.py`. |
+| BP19-AT-03 — Participants and roles | Registered-speaker enforcement and role recording; `test_unregistered_speaker_rejected`, `test_participant_role_is_recorded_for_registered_person`. |
+| BP19-AT-04 — Exact dialogue | Speaker, exact wording, type, order and non-answer representation; `test_turn_sequence_preserves_exact_words_and_speaker`, `test_non_answer_is_explicit_not_inferred`. |
+| BP19-AT-05 — NPC replies | Exact BP03-known BP20 observation resolution, tick cutoff, BP42-protected BP38 read, question matching and source-free non-answer; all tests in `test_bp19_npc_knowledge_context.py`. |
+| BP19-AT-06 — Hidden-truth boundary | BP14 information and hidden-truth source references are rejected by both resolver and interview turn rules; hidden-truth tests in both focused suites. |
+| BP19-AT-07 — Neutral outcomes | Non-answers do not create guilt or credibility scores; `test_non_answer_never_creates_guilt_or_credibility_score`. |
+| BP19-AT-08 — Player control | Responder receives the player's exact question and only returns a matching known observation; non-matching questions produce a non-answer. |
+| BP19-AT-09 — Derivatives | Transcript/summary/translation derivatives retain source-turn links; derivative and translation tests in `test_bp19_interviews.py`. |
+| BP19-AT-10 — Corrections and disputes | Corrections and disputes append history without rewriting originals; correction and dispute tests in `test_bp19_interviews.py`. |
+| BP19-AT-11 — Save and restore | BP38 interview records round-trip across store instances and preserve update history; BP38 store tests in `test_bp19_interviews.py`. |
+| BP19-AT-12 — Test evidence | Focused GitHub Actions workflow passed 40 tests and compile checks on verification commit `c28ec8e331032f661c08b01ad323353944464dc9`. |
+
+The test catalogue retains older procedural traceability, but those out-of-scope requirements are not separate deliverables under the simplified fictional gameplay scope.
