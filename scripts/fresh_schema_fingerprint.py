@@ -884,6 +884,149 @@ def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     return catalogue
 
 
+BP39_DOMAIN_TABLES = frozenset({
+    "bp39_schema_migration",
+    "checkpoint_manifest",
+    "checkpoint_domain_record_manifest",
+    "event_claim_recovery",
+})
+BP39_DOMAIN_ROUTINES = {
+    ("reject_bp39_audit_mutation", ""): "{sw_runtime_owner=X/sw_runtime_owner}",
+    ("guard_checkpoint_manifest_update", ""): "{sw_runtime_owner=X/sw_runtime_owner}",
+    ("capture_domain_record_manifest", "p_checkpoint_id uuid"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("validate_domain_record_manifest", "p_checkpoint_id uuid"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("begin_event_claim_recovery", "p_actor_ref text, p_approval_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("reconcile_event_claim", "p_event_id bigint, p_claim_token uuid, p_decision text, p_owner_domain text, p_owner_response_ref text, p_outcome_ref text, p_actor_ref text, p_approval_ref text, p_reason_code text, p_recovery_key text, p_checkpoint_id uuid"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("resolve_quarantined_event_claim", "p_event_id bigint, p_original_claim_token uuid, p_decision text, p_owner_domain text, p_owner_response_ref text, p_outcome_ref text, p_actor_ref text, p_approval_ref text, p_reason_code text, p_recovery_key text, p_checkpoint_id uuid"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("capture_checkpoint_manifest", "p_source_environment text, p_source_project text, p_source_branch text, p_source_database text, p_actor_ref text, p_approval_ref text"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("validate_checkpoint_manifest", "p_checkpoint_id uuid"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+    ("finish_event_claim_recovery", "p_checkpoint_id uuid"): "{sw_runtime_owner=X/sw_runtime_owner,sw_migration_executor=X/sw_runtime_owner}",
+}
+
+
+def _normalise_bp39_runtime_read_grants(catalogue: dict[str, Any]) -> None:
+    """Remove only BP39's explicit read-only grants from the global schema projection."""
+    schema_grants = {
+        "sw_people": "sw_people_owner",
+        "sw_property": "sw_property_owner",
+    }
+    for row in catalogue["schemas"]:
+        grantor = schema_grants.get(row[0])
+        if grantor:
+            row[2] = _strip_acl_privilege_if_present(
+                row[2], "sw_runtime_owner", grantor, "U", f"schema {row[0]}"
+            )
+    relation_grants = {
+        ("sw_core", "schema_migration"): "sw_core_owner",
+        ("sw_core", "simulation_event"): "sw_core_owner",
+        ("sw_core", "canonical_record"): "sw_core_owner",
+        ("sw_core", "canonical_record_event"): "sw_core_owner",
+        ("sw_people", "population_counter"): "sw_people_owner",
+        ("sw_property", "business"): "sw_property_owner",
+    }
+    for row in catalogue["relations"]:
+        grantor = relation_grants.get((row[0], row[1]))
+        if grantor:
+            row[5] = _strip_acl_privilege_if_present(
+                row[5], "sw_runtime_owner", grantor, "r",
+                f"relation {row[0]}.{row[1]}"
+            )
+
+
+def _exclude_bp39_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
+    """Exclude the separately-ledgered BP39 runtime overlay after validating its owner surface."""
+    tables = BP39_DOMAIN_TABLES
+    present = {
+        row[1] for row in catalogue["relations"]
+        if row[0] == "sw_runtime" and row[1] in tables
+    }
+    routine_names = {name for name, _args in BP39_DOMAIN_ROUTINES}
+    present_routines = {
+        row[1] for row in catalogue["routines"]
+        if row[0] == "sw_runtime" and row[1] in routine_names
+    }
+    if not present and not present_routines:
+        return catalogue
+    if present != set(tables) or present_routines != routine_names:
+        raise FingerprintError(
+            f"BP39 runtime overlay is incomplete: tables={sorted(present)!r}, "
+            f"routines={sorted(present_routines)!r}"
+        )
+    relations = [
+        row for row in catalogue["relations"]
+        if row[0] == "sw_runtime" and row[1] in tables
+    ]
+    for row in relations:
+        if row[2] != "r" or row[3] != "p" or row[4] != "sw_runtime_owner":
+            raise FingerprintError(f"BP39 table owner/storage mismatch: {row[1]}")
+        acl = row[5] or ""
+        if acl and acl != "{sw_runtime_owner=arwdDxtm/sw_runtime_owner}":
+            raise FingerprintError(f"BP39 table ACL mismatch: {row[1]} {acl!r}")
+
+    sequence_refs = {
+        (row[0], row[1]) for row in catalogue["sequences"]
+        if row[0] == "sw_runtime" and row[9] == "sw_runtime.event_claim_recovery"
+    }
+    sequence_names = {name for _schema, name in sequence_refs}
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if row[0] == "sw_runtime" and row[1] in tables
+    }
+    excluded_relations = set(tables) | sequence_names | index_names
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_relations)
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_relations)
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        catalogue[group] = [
+            row for row in catalogue[group]
+            if not (row[0] == "sw_runtime" and row[1] in tables)
+        ]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if (row[0], row[1]) not in sequence_refs
+    ]
+    excluded_types = set(tables) | {"_" + name for name in tables}
+    catalogue["types"] = [
+        row for row in catalogue["types"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_types)
+    ]
+    catalogue["enum_labels"] = [
+        row for row in catalogue["enum_labels"]
+        if not (row[0] == "sw_runtime" and row[1] in excluded_types)
+    ]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if not ((row[0] == "sw_runtime" and row[1] in tables)
+                or (row[2] == "sw_runtime" and row[3] in tables))
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not any(str(row[1]).strip('"') in {
+            f"sw_runtime.{name}", f'"sw_runtime"."{name}"'
+        } for name in tables)
+    ]
+
+    kept = []
+    found = {key: 0 for key in BP39_DOMAIN_ROUTINES}
+    for row in catalogue["routines"]:
+        key = (row[1], row[2]) if row[0] == "sw_runtime" else None
+        if key in BP39_DOMAIN_ROUTINES:
+            if row[11] != "sw_runtime_owner" or row[12] != BP39_DOMAIN_ROUTINES[key]:
+                raise FingerprintError(f"BP39 routine owner/ACL mismatch: {key!r}")
+            found[key] += 1
+        else:
+            kept.append(row)
+    if any(count != 1 for count in found.values()):
+        raise FingerprintError(f"BP39 routine inventory mismatch: {found!r}")
+    catalogue["routines"] = kept
+    return catalogue
+
+
 def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str, context: str) -> str:
     entries = _acl_entries(value, context)
     prefix = grantee + "="
@@ -1893,6 +2036,8 @@ def fingerprint(
         catalogue = _exclude_bp03_person_knowledge_overlay(catalogue)
         catalogue = _exclude_bp35_owner_ledger(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
+        _normalise_bp39_runtime_read_grants(catalogue)
+        catalogue = _exclude_bp39_domain_objects(catalogue)
     legacy_grant_normalized = False
     if normalize_pre_0011_record_batch_grant:
         # A prior guarded BP03 repair granted this one function directly in
