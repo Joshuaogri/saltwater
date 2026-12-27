@@ -131,7 +131,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("scene", "Manage fictional crime-scene records, boundaries, hazards, searches and handovers", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail"),
     _definition("evidence", "Manage fictional exhibits, custody, integrity, disclosure and retention", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine|recovery|digital|access|disclose|court|retention|dispose|exception|resolve-exception|correct"),
     _definition("forensics", "Manage fictional forensic examinations, samples, quality review and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|sample|qa|report|addendum|correct"),
-    _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|search"),
+    _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|warrant-submit|warrant-serve|warrant-execute|search"),
     _definition("custody", "Manage fictional custody handover, detention and release", "BP-26 Custody and Detention", CommandClass.DOMAIN_MUTATION, "list|intake|show|check|contact|release|transfer|resolve"),
     _definition("legal", "Manage fictional legal referrals, charge decisions and court filing", "BP-27 Legal Processes", CommandClass.DOMAIN_MUTATION, "list|create|show|submit|decide|disclose|file"),
     _definition("court", "Manage fictional court hearings, material, verdicts and orders", "BP-28 Courts and Outcomes", CommandClass.DOMAIN_MUTATION, "list|receive|show|hearing|hear|material|verdict|order"),
@@ -873,8 +873,11 @@ def parse_player_command(
             "execute": (4, 'arrest execute <arrest-id> <COMPLETED|FAILED|CANCELLED> "<reason>"'),
             "warrant": (8, 'arrest warrant <warrant-id> <case-ref> <target-ref> <PERSON|PREMISES|VEHICLE|PROPERTY> <scope[,scope]> <authority-ref> <expiry-ref>'),
             "warrant-show": (2, "arrest warrant-show <warrant-id>"),
+            "warrant-submit": (3, 'arrest warrant-submit <warrant-id> "<reason>"'),
+            "warrant-serve": (4, 'arrest warrant-serve <warrant-id> <service-ref> "<reason>"'),
+            "warrant-execute": (6, 'arrest warrant-execute <warrant-id> <EXECUTED|PARTIALLY_EXECUTED|UNSUCCESSFUL> <location-ref> <persons-present-ref[,ref]> "<reason>"'),
             "warrant-decide": (4, 'arrest warrant-decide <warrant-id> <ISSUED|PARTIALLY_ISSUED|REFUSED> "<reason>"'),
-            "warrant-update": (5, 'arrest warrant-update <warrant-id> <SUSPENDED|REVOKED|EXPIRED|EXECUTED|PARTIALLY_EXECUTED|UNSUCCESSFUL|ISSUED> <new-expiry-ref|-> "<reason>"'),
+            "warrant-update": (5, 'arrest warrant-update <warrant-id> <SUSPENDED|REVOKED|EXPIRED|ISSUED> <new-expiry-ref|-> "<reason>"'),
             "search": (7, 'arrest search <search-id> <case-ref> <target-ref> <PERSON|PREMISES|VEHICLE|PROPERTY> <authority-ref> <scope[,scope]>'),
             "search-show": (2, "arrest search-show <search-id>"),
             "search-state": (4, 'arrest search-state <search-id> <AUTHORISED|IN_PROGRESS|COMPLETED|PARTIAL|ABANDONED|CANCELLED> "<reason>"'),
@@ -883,7 +886,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use arrest list|consider|show|decide|execute|warrant|warrant-show|warrant-decide|warrant-update|search|search-show|search-state|seizure.",
+                "Use arrest list|consider|show|decide|execute|warrant|warrant-submit|warrant-show|warrant-decide|warrant-serve|warrant-execute|warrant-update|search|search-show|search-state|seizure.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
