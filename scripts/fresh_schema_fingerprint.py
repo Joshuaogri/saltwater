@@ -43,7 +43,7 @@ PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS = {
     "sw_property": {"sw_hr_owner=U/sw_property_owner", "sw_comms_owner=U/sw_property_owner", "sw_police_owner=U/sw_property_owner"},
     "sw_police": {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
     "sw_core": {"sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner"},
-    "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner"},
+    "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner", "sw_police_owner=U/sw_geo_owner"},
     "sw_people": {"sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
     "sw_runtime": {"sw_comms_owner=U/sw_runtime_owner", "sw_incident_owner=U/sw_runtime_owner", "sw_occurrence_owner=U/sw_runtime_owner", "sw_professional_standards_owner=U/sw_runtime_owner"},
 }
