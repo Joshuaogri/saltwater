@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict
 from hashlib import sha256
 from typing import Any
+from uuid import UUID
 
 from runtime.bp21_intelligence import (
     Evaluation, Hypothesis, IntelligenceEvent, IntelligenceItem,
@@ -48,6 +49,7 @@ class PostgresBP21IntelligenceStore:
                 evaluations=tuple(Evaluation(**value) for value in payload.get("evaluations", ())),
                 linked_refs=tuple(payload.get("linked_refs", ())),
                 events=tuple(IntelligenceEvent(**value) for value in payload.get("events", ())),
+                source_limitations=payload.get("source_limitations", "Not provided"),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise BP21StoreError("stored intelligence report is invalid") from exc
@@ -63,6 +65,8 @@ class PostgresBP21IntelligenceStore:
                 gaps=payload["gaps"], limitations=payload["limitations"],
                 actor_ref=payload["actor_ref"], created_tick=payload["created_tick"],
                 events=tuple(IntelligenceEvent(**value) for value in payload.get("events", ())),
+                source_versions=tuple(payload.get("source_versions", ())),
+                contradictions=payload.get("contradictions", "Not recorded"),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise BP21StoreError("stored intelligence product is invalid") from exc
@@ -148,6 +152,28 @@ class PostgresBP21IntelligenceStore:
 
     def get_item(self, item_id: str, *, actor_ref: str):
         return self._get("report", item_id, actor_ref, self._decode_item)
+
+    def item_version_ref(self, item_id: str, *, actor_ref: str) -> str:
+        matches = self._records.find_by_reference(
+            self._reference("report", item_id), actor_ref=actor_ref
+        )
+        if not matches:
+            raise BP21StoreError("source intelligence report is unavailable")
+        record = self._records.get_record(matches[-1].record_id, actor_ref=actor_ref)
+        if self._decode_item(record.payload()).item_id != item_id:
+            raise BP21StoreError("stored BP21 source identity does not match")
+        return f"{record.record_id}:{record.version}"
+
+    def get_item_version(self, version_ref: str, *, actor_ref: str):
+        try:
+            record_id_text, version_text = version_ref.rsplit(":", 1)
+            record_id, version = UUID(record_id_text), int(version_text)
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise BP21StoreError("invalid exact BP21 source version reference") from exc
+        record = self._records.get_record(record_id, latest=False, actor_ref=actor_ref)
+        if record.version != version or record.record_type != self.ITEM_TYPE:
+            raise BP21StoreError("exact BP21 source version is unavailable")
+        return self._decode_item(record.payload())
 
     def get_product(self, product_id: str, *, actor_ref: str):
         return self._get("product", product_id, actor_ref, self._decode_product)
