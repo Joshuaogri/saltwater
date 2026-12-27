@@ -4,6 +4,7 @@ from runtime.bp25_arrests_warrants import (
     create_warrant, decide_warrant, update_warrant, create_search,
     update_search, record_seizure, prepare_action_output, BP25AccessError,
     submit_warrant, record_warrant_service, record_warrant_execution,
+    record_arrest_safeguards, record_arrest_execution_detail, record_personal_property,
 )
 
 
@@ -86,6 +87,43 @@ class BP25ActionTests(unittest.TestCase):
             actor_ref="npc-director:issuer", tick=4, event_id="E4", reason="Explicit variation")
         self.assertEqual(w.version, 2)
         self.assertEqual(w.expiry_ref, "EXPIRY-2")
+
+    def test_arrest_safeguards_execution_detail_and_personal_property_are_separate(self):
+        record = consider_arrest(
+            arrest_id="AR-SAFE", case_ref="CASE-1", person_ref="PERSON-1",
+            grounds_refs=("GROUND-1",), authority_ref="AUTH-1",
+            purpose="Fictional grounds", actor_ref="player", tick=1,
+            event_id="AR-SAFE:considered",
+        )
+        with self.assertRaises(ActionError):
+            record_arrest_safeguards(record, notice_refs=("NOTICE-1",),
+                actor_ref="player", tick=2, event_id="AR-SAFE:early-safeguard",
+                reason="Too early")
+        record = decide_arrest(record, decision="AUTHORISED", decision_ref="DEC-1",
+            actor_ref="npc-director:decision-maker", tick=2,
+            event_id="AR-SAFE:decision", reason="Approved")
+        record = record_arrest_safeguards(record, notice_refs=("NOTICE-1",),
+            support_refs=("SUPPORT-1",), interpreter_ref="INTERPRETER-1",
+            welfare_ref="WELFARE-1", actor_ref="npc-director:officer",
+            tick=3, event_id="AR-SAFE:safeguards", reason="Notices and support recorded")
+        record = record_arrest_execution(record, outcome="COMPLETED",
+            actor_ref="npc-director:officer", tick=4,
+            event_id="AR-SAFE:completed", reason="Arrest completed")
+        record = record_arrest_execution_detail(record, location_ref="LOC-1",
+            persons_present_refs=("OFFICER-1", "PERSON-1"),
+            deviations=("No deviation",), actor_ref="npc-director:officer",
+            tick=5, event_id="AR-SAFE:execution-detail", reason="Execution details")
+        record = record_personal_property(record, property_ref="PROPERTY-1",
+            actor_ref="npc-director:officer", tick=6,
+            event_id="AR-SAFE:property", reason="Personal property inventoried")
+        self.assertEqual(record.safeguard_notice_refs, ("NOTICE-1",))
+        self.assertEqual(record.safeguard_support_refs, ("SUPPORT-1",))
+        self.assertEqual(record.interpreter_ref, "INTERPRETER-1")
+        self.assertEqual(record.welfare_ref, "WELFARE-1")
+        self.assertEqual(record.execution_location_ref, "LOC-1")
+        self.assertEqual(record.execution_person_refs, ("OFFICER-1", "PERSON-1"))
+        self.assertEqual(record.personal_property_refs, ("PROPERTY-1",))
+        self.assertNotIn("PROPERTY-1", record.grounds_refs)
 
     def test_warrant_submission_service_and_execution_are_distinct(self):
         w = create_warrant(warrant_id="W-SERVICE", case_ref="C1", target_ref="PLACE-1",
