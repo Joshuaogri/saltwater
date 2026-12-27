@@ -60,6 +60,80 @@ def _is_known_production_v12_overlay(migration, expected, actual, target) -> boo
     )
 
 
+def _is_known_bp22_v14_fingerprint_correction(conn, migration, row, expected, actual, target) -> bool:
+    """Accept only the append-only attestation for the v14 manifest-specific hash correction."""
+    old_hash = "284445ed3240594a87ea73f94ef8031192b9797234c4f038255b28343ee00ec2"
+    actual_hash = "ef6e55f540d00ea189e3a728de2c7d3d160829c9bb1b14f7ef4871030b5315d9"
+    migration_checksum = "10790c1e428f94f428bb9631d581c6c47bb1ee8214852405c123c3a960cad6b6"
+    manifest_checksum = "8c503f1b22ab5bc9b4ed7cddade7724d7ed21faadd5fe31aafcb56b051d5bfbf"
+    commit_sha = "7d8ddc944ba10794bcb005a178d42f1def3030ea"
+    original_approval = "APPROVED:705aee597342e3a4048c841f62b56912a04b2d0e1a885c9a6f89271b6eec2703"
+    correction_approval = (
+        "APPROVED:BP22-FP-CORRECTION:v14:"
+        + old_hash + ":" + actual_hash
+    )
+    if not (
+        target is not None
+        and target.get("project_id") == EXPECTED_PROJECT_ID
+        and target.get("branch_id") == EXPECTED_BRANCH_ID
+        and target.get("database") == EXPECTED_DATABASE
+        and migration.version == 14
+        and migration.name == "bp22_crime_scene_record_contract"
+        and expected == old_hash
+        and actual == actual_hash
+        and migration.checksum == migration_checksum
+        and migration.manifest_checksum == manifest_checksum
+        and migration.artifact_bytes == 1955
+        and row[1] == "bp22_crime_scene_record_contract"
+        and row[2] == migration_checksum
+        and row[3] == manifest_checksum
+        and row[4] == commit_sha
+        and row[5] == 1955
+    ):
+        return False
+    try:
+        conn.execute("SET ROLE sw_core_owner")
+        try:
+            contract = conn.execute("""
+                SELECT owning_blueprint,sensitivity,max_payload_bytes,source_required
+                FROM sw_core.record_schema_contract
+                WHERE owner_domain='investigations' AND record_type='crime_scene.record' AND schema_version=1
+            """).fetchone()
+            original_audit = conn.execute("""
+                SELECT count(*) FROM sw_core.database_operation
+                WHERE operation_kind='migration' AND target_project_id=%s AND target_branch_id=%s
+                  AND database_name='neondb' AND artifact_sha256=%s AND artifact_bytes=1955
+                  AND approval_reference=%s AND outcome='succeeded'
+            """, (EXPECTED_PROJECT_ID,EXPECTED_BRANCH_ID,migration_checksum,original_approval)).fetchone()[0]
+            correction_audit = conn.execute("""
+                SELECT count(*) FROM sw_core.database_operation
+                WHERE operation_kind='verification' AND target_project_id=%s AND target_branch_id=%s
+                  AND database_name='neondb' AND artifact_sha256=%s AND artifact_bytes=1955
+                  AND approval_reference=%s AND outcome='succeeded'
+            """, (EXPECTED_PROJECT_ID,EXPECTED_BRANCH_ID,migration_checksum,correction_approval)).fetchone()[0]
+        finally:
+            conn.execute("RESET ROLE")
+        conn.execute("SET ROLE sw_runtime_owner")
+        try:
+            bp39_version = conn.execute(
+                "SELECT max(version) FROM sw_runtime.bp39_schema_migration"
+            ).fetchone()[0]
+        finally:
+            conn.execute("RESET ROLE")
+        return (
+            contract == ("BP-22","restricted",65536,True)
+            and original_audit == 1
+            and correction_audit == 1
+            and bp39_version == 1
+        )
+    except Exception:
+        try:
+            conn.execute("RESET ROLE")
+        except Exception:
+            pass
+        return False
+
+
 @dataclass(frozen=True)
 class Migration:
     version: int
@@ -196,6 +270,12 @@ def _verify_current_fingerprint(
     if not isinstance(expected, str) or not SHA256_RE.fullmatch(expected):
         raise RuntimeError(f"Missing or invalid schema fingerprint at migration {migration.version:04d}")
     if actual != expected:
+        if _is_known_bp22_v14_fingerprint_correction(conn, migration, row, expected, actual, target):
+            print(
+                "Recognized append-only BP22 v14 fingerprint correction attestation; "
+                "the immutable migration ledger row is preserved and its manifest-specific live hash is verified."
+            )
+            return actual
         known_v12_overlay = _is_known_production_v12_overlay(migration, expected, actual, target)
         if not known_v12_overlay:
             raise RuntimeError(
