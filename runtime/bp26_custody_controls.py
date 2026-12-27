@@ -200,6 +200,31 @@ class SafeguardingEvent:
 
 
 @dataclass(frozen=True, slots=True)
+class SafeguardingReview:
+    review_ref: str
+    event_ref: str
+    decision: str
+    actor_ref: str
+    reviewed_tick: int
+    basis_ref: str
+    action_ref: str
+    next_review_due_tick: int | None = None
+
+    def __post_init__(self):
+        for field in ("review_ref", "event_ref", "actor_ref", "basis_ref", "action_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.reviewed_tick, "reviewed_tick")
+        if self.decision not in {"CONTINUE", "MITIGATE", "ESCALATE", "CLOSE"}:
+            raise CustodyControlError("unsupported safeguarding review decision")
+        if self.decision == "CLOSE":
+            if self.next_review_due_tick is not None:
+                raise CustodyControlError("a closed safeguarding item cannot schedule another review")
+        elif (self.next_review_due_tick is None
+              or _tick(self.next_review_due_tick, "next_review_due_tick") <= self.reviewed_tick):
+            raise CustodyControlError("an open safeguarding item requires a future review tick")
+
+
+@dataclass(frozen=True, slots=True)
 class HealthcareEvent:
     event_ref: str
     concern_ref: str
@@ -318,7 +343,7 @@ def validate_owner_links(*, person_ref: str, arrest_ref: str, case_ref: str,
 CONTROL_RECORD_TYPES = {
     "HANDOVER": HandoverDecision, "BOOKING": BookingIdentity,
     "AUTHORITY": DetentionAuthority, "PLACEMENT": Placement,
-    "SAFEGUARDING": SafeguardingEvent, "HEALTHCARE": HealthcareEvent,
+    "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview, "HEALTHCARE": HealthcareEvent,
     "ACCESS": AccessArrangement, "PROPERTY": PropertyEntry,
     "MOVEMENT": CustodyMovement, "CLOCK": CustodyClock,
 }
@@ -343,7 +368,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
         raise CustodyControlError(f"invalid {kind.lower()} control record: {exc}") from exc
     reference_fields = {
         "HANDOVER": "offer_ref", "BOOKING": "booking_ref",
-        "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref",
+        "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
     }
