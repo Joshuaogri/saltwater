@@ -3,8 +3,8 @@
 **Blueprint:** BP19 — Interviews and Interrogations  
 **Repository:** Joshuaogri/saltwater  
 **Branch:** main  
-**Verification commit:** `dd3a2ce3a9bd4f03359bb27b771160e5a8af4e01`  
-**Focused workflow:** [BP19 interviews and NPC knowledge focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/52108671735)  
+**Verification commit:** `568d279e65fb615a5abef97e3d0e003539202777`  
+**Focused workflow:** [BP19 interviews and NPC knowledge focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/52108792213)  
 **Result:** PASS
 
 ## Implemented
@@ -28,9 +28,9 @@ The workflow completed successfully:
 
 1. Python compile check for BP19, BP20, BP36, player interface and application composition — PASS.
 2. Existing BP19 interview record tests — PASS.
-3. New BP19 NPC knowledge context and player-interface integration tests — PASS.\n4. BP42 Director policy/audit and Simulation Director regression tests — PASS (50 tests).
+3. New BP19 NPC knowledge context and player-interface integration tests — PASS.\n4. BP42 Director policy/audit and Simulation Director regression tests — PASS (51 tests).
 
-Test coverage in the focused run: 31 existing BP19 interview tests, 10 NPC knowledge/player-interface tests, 27 BP42 game-access tests and 23 Simulation Director tests (91 total).
+Test coverage in the focused run: 31 existing BP19 interview tests, 10 NPC knowledge/player-interface tests, 28 BP42 game-access tests and 23 Simulation Director tests (92 total).
 
 The new tests cover exact known observation matching, non-disclosure of unrelated observations in the same record, future observation rejection, hidden-truth rejection, non-BP20 owner rejection, missing identity fail-closed behavior, conservative source-bound answers, source-free non-answers, player-interface prompt injection, hidden-truth source-reference rejection, and canonical NPC identity resolution that excludes the player binding.
 
