@@ -103,6 +103,7 @@ class PlayerCommandInterface:
                  interview_store: Any | None = None,
                  surveillance_store: Any | None = None,
                  intelligence_store: Any | None = None,
+                 scene_store: Any | None = None,
                  training_record_store: Any | None = None,
                  bp41_mailbox: BP41MailboxService | None = None,
                  case_port: Any | None = None,
@@ -131,6 +132,8 @@ class PlayerCommandInterface:
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
         self.intelligence_store = intelligence_store
+        self.scene_store = scene_store
+        self.scene_actor_ref = f"player:{profile.player_id}"
         self.intelligence_actor_ref = f"player:{profile.player_id}"
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
@@ -1483,6 +1486,21 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Intelligence command unavailable.")
 
+    def _bp22_scene_get(self, scene_id: str):
+        if self.scene_store is not None:
+            return self.scene_store.get_scene(scene_id, actor_ref=self.scene_actor_ref)
+        return self._scenes.get(scene_id)
+
+    def _bp22_scene_values(self):
+        if self.scene_store is not None:
+            return self.scene_store.list_scenes(actor_ref=self.scene_actor_ref)
+        return tuple(self._scenes.values())
+
+    def _bp22_scene_save(self, scene) -> None:
+        if self.scene_store is not None:
+            self.scene_store.save_scene(scene, actor_ref=self.scene_actor_ref)
+        self._scenes[scene.scene_id] = scene
+
     def _scene_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple text-first BP22 scene gameplay using the existing scene rules."""
         action = arguments[0]
@@ -1490,7 +1508,7 @@ class PlayerCommandInterface:
             if action == "list":
                 self._bp42_require("list", "scene:register", "bp22_scene:list")
                 visible = []
-                for item in self._scenes.values():
+                for item in self._bp22_scene_values():
                     if (
                         self._bp42_allowed("read", f"scene:{item.scene_id}", "bp22_scene:list:record")
                         and self._bp42_allowed("read", f"location:{item.location_ref}", "bp22_scene:list:location")
@@ -1504,7 +1522,7 @@ class PlayerCommandInterface:
                 scene_id, scene_type, location_ref, authority_ref, purpose = arguments[1:]
                 self._bp42_require("read", f"location:{location_ref}", "bp22_scene:create:location")
                 self._bp42_require("read", f"authority:{authority_ref}", "bp22_scene:create:authority")
-                if scene_id in self._scenes:
+                if self._bp22_scene_get(scene_id) is not None:
                     return CommandResult(False, "That scene ID already exists.")
                 tick = self._advance_interview_tick()
                 scene = create_scene(
@@ -1513,7 +1531,7 @@ class PlayerCommandInterface:
                     purpose=purpose, actor_ref="player", tick=tick,
                     event_id=f"{scene_id}:created",
                 )
-                self._scenes[scene_id] = scene
+                self._bp22_scene_save(scene)
                 return CommandResult(True, f"Scene {scene_id} created. State: PROPOSED.")
             scene_id = arguments[1]
             if action == "show":
@@ -1525,7 +1543,7 @@ class PlayerCommandInterface:
                 )
             else:
                 return CommandResult(False, "Unsupported scene action.")
-            scene = self._scenes.get(scene_id)
+            scene = self._bp22_scene_get(scene_id)
             if scene is None:
                 return CommandResult(False, "Crime scene not found.")
             self._bp42_require("read", f"location:{scene.location_ref}", f"bp22_scene:{action}:location")
@@ -1575,7 +1593,7 @@ class PlayerCommandInterface:
                     scene, state=state, actor_ref="player", tick=tick,
                     event_id=f"{scene_id}:{state.lower()}:{tick}", reason=reason,
                 )
-                self._scenes[scene_id] = updated
+                self._bp22_scene_save(updated)
                 return CommandResult(True, f"Scene {scene_id} is now {state}.")
             if action == "access":
                 _, _, access_id, person_ref, role, access_action, purpose, zone_ref, uncertainty = arguments
