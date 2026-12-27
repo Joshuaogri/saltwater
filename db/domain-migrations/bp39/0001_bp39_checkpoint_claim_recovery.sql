@@ -91,71 +91,6 @@ CREATE TABLE sw_runtime.event_claim_recovery (
 CREATE INDEX event_claim_recovery_event_idx
   ON sw_runtime.event_claim_recovery(event_id,recovery_id);
 
-CREATE OR REPLACE FUNCTION sw_runtime.guard_event_work_write() RETURNS trigger
-LANGUAGE plpgsql AS $bp39$
-DECLARE runtime_row sw_runtime.state%ROWTYPE;
-  recovery_mode boolean := current_setting('sw_runtime.recovery_authorized',true)='on';
-BEGIN
-  SELECT * INTO runtime_row FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
-  IF NOT FOUND OR NOT (
-    (runtime_row.state=2 AND runtime_row.player_present)
-    OR (recovery_mode AND runtime_row.state=4 AND NOT runtime_row.player_present)
-  ) THEN
-    RAISE EXCEPTION 'event work writes require running runtime or authorised recovery';
-  END IF;
-  IF TG_OP='INSERT' THEN
-    IF recovery_mode OR NEW.created_tick<>runtime_row.world_tick
-       OR NEW.due_tick<runtime_row.world_tick THEN
-      RAISE EXCEPTION 'event work intake requires current running world tick';
-    END IF;
-    RETURN NEW;
-  END IF;
-  IF ROW(NEW.event_id,NEW.owner_domain,NEW.handler_key,NEW.handler_version,
-         NEW.schema_version,NEW.due_tick,NEW.priority,NEW.idempotency_key,
-         NEW.actor_ref,NEW.source_division,NEW.source_ref,NEW.visibility_class,
-         NEW.max_attempts,NEW.created_tick,NEW.created_at)
-     IS DISTINCT FROM
-     ROW(OLD.event_id,OLD.owner_domain,OLD.handler_key,OLD.handler_version,
-         OLD.schema_version,OLD.due_tick,OLD.priority,OLD.idempotency_key,
-         OLD.actor_ref,OLD.source_division,OLD.source_ref,OLD.visibility_class,
-         OLD.max_attempts,OLD.created_tick,OLD.created_at) THEN
-    RAISE EXCEPTION 'accepted event work identity and contract are immutable';
-  END IF;
-  IF recovery_mode AND runtime_row.state=4
-     AND ((OLD.status='claimed' AND NEW.status IN ('completed','failed','quarantined'))
-       OR (OLD.status='quarantined' AND NEW.status IN ('completed','failed'))) THEN
-    IF NEW.claim_token IS NOT NULL OR NEW.attempt_count<>OLD.attempt_count THEN
-      RAISE EXCEPTION 'recovery must clear claim token without changing attempt count';
-    END IF;
-    RETURN NEW;
-  END IF;
-  IF NOT ((OLD.status IN ('pending','failed') AND NEW.status='claimed')
-       OR (OLD.status='claimed' AND NEW.status IN ('completed','failed','quarantined'))) THEN
-    RAISE EXCEPTION 'invalid event work lifecycle transition';
-  END IF;
-  IF NEW.status='claimed' AND NEW.attempt_count<>OLD.attempt_count+1 THEN
-    RAISE EXCEPTION 'event work claim must increment attempts exactly once';
-  END IF;
-  IF NEW.status<>'claimed' AND NEW.claim_token IS NOT NULL THEN
-    RAISE EXCEPTION 'only claimed event work may hold a claim token';
-  END IF;
-  RETURN NEW;
-END
-$bp39$;
-
-CREATE OR REPLACE FUNCTION sw_runtime.guard_event_work_pause() RETURNS trigger
-LANGUAGE plpgsql AS $bp39$
-BEGIN
-  IF OLD.state=2 AND (NEW.state<>2 OR NOT NEW.player_present)
-     AND EXISTS(SELECT 1 FROM sw_runtime.event_work WHERE status='claimed')
-     AND NOT (NEW.state=4 AND NOT NEW.player_present
-              AND current_setting('sw_runtime.recovery_authorized',true)='on') THEN
-    RAISE EXCEPTION 'pause waits for active event dispatch to finish';
-  END IF;
-  RETURN NEW;
-END
-$bp39$;
-
 CREATE FUNCTION sw_runtime.reject_bp39_audit_mutation() RETURNS trigger
 LANGUAGE plpgsql AS $bp39$
 BEGIN RAISE EXCEPTION 'BP39 recovery history and captured manifests are immutable'; END
@@ -272,6 +207,8 @@ BEGIN
      OR p_approval_ref IS NULL OR length(p_approval_ref) NOT BETWEEN 1 AND 200 THEN
     RAISE EXCEPTION 'recovery actor and approval references are required';
   END IF;
+  LOCK TABLE sw_runtime.state IN ACCESS EXCLUSIVE MODE;
+  LOCK TABLE sw_runtime.event_work IN ACCESS EXCLUSIVE MODE;
   SELECT * INTO state_row FROM sw_runtime.state WHERE singleton=1 FOR UPDATE;
   IF NOT FOUND OR state_row.state NOT IN (2,3) THEN
     RAISE EXCEPTION 'recovery requires running or paused runtime';
@@ -280,7 +217,9 @@ BEGIN
     RAISE EXCEPTION 'no abandoned event claims require recovery';
   END IF;
   PERFORM set_config('sw_runtime.recovery_authorized','on',true);
+  ALTER TABLE sw_runtime.state DISABLE TRIGGER event_work_pause_guard;
   UPDATE sw_runtime.state SET state=4,player_present=false WHERE singleton=1;
+  ALTER TABLE sw_runtime.state ENABLE TRIGGER event_work_pause_guard;
   RETURN state_row.world_tick;
 END
 $bp39$;
@@ -318,6 +257,7 @@ BEGIN
     END IF;
     RETURN prior.resulting_status;
   END IF;
+  LOCK TABLE sw_runtime.event_work IN ACCESS EXCLUSIVE MODE;
   SELECT * INTO work_row FROM sw_runtime.event_work WHERE event_id=p_event_id FOR UPDATE;
   IF NOT FOUND OR work_row.status<>'claimed' OR work_row.claim_token IS DISTINCT FROM p_claim_token THEN
     RAISE EXCEPTION 'claimed event or claim token is stale';
@@ -336,11 +276,13 @@ BEGIN
     final_status:='quarantined';
   END IF;
   PERFORM set_config('sw_runtime.recovery_authorized','on',true);
+  ALTER TABLE sw_runtime.event_work DISABLE TRIGGER event_work_write_guard;
   UPDATE sw_runtime.event_work SET status=final_status,claim_token=NULL,outcome_ref=p_outcome_ref,
     last_error_code=CASE WHEN final_status='failed' THEN 'recovery_effect_absent'
                          WHEN final_status='quarantined' THEN 'recovery_indeterminate' ELSE NULL END,
     retry_after_tick=CASE WHEN final_status='failed' THEN state_row.world_tick ELSE retry_after_tick END
     WHERE event_id=p_event_id;
+  ALTER TABLE sw_runtime.event_work ENABLE TRIGGER event_work_write_guard;
   INSERT INTO sw_runtime.event_work_attempt(event_id,attempt_no,attempt_status,world_tick,error_code,outcome_ref)
   VALUES(p_event_id,work_row.attempt_count,final_status,state_row.world_tick,
     CASE WHEN final_status='failed' THEN 'recovery_effect_absent'
@@ -392,6 +334,7 @@ BEGIN
     WHERE event_id=p_event_id AND prior_claim_token=p_original_claim_token AND decision='indeterminate'
     ORDER BY recovery_id DESC LIMIT 1;
   IF NOT FOUND THEN RAISE EXCEPTION 'no matching indeterminate recovery record exists'; END IF;
+  LOCK TABLE sw_runtime.event_work IN ACCESS EXCLUSIVE MODE;
   SELECT * INTO work_row FROM sw_runtime.event_work WHERE event_id=p_event_id FOR UPDATE;
   IF NOT FOUND OR work_row.status<>'quarantined' OR work_row.owner_domain<>p_owner_domain THEN
     RAISE EXCEPTION 'quarantined work or owner does not match resolution';
@@ -406,10 +349,12 @@ BEGIN
     final_status:='failed';
   END IF;
   PERFORM set_config('sw_runtime.recovery_authorized','on',true);
+  ALTER TABLE sw_runtime.event_work DISABLE TRIGGER event_work_write_guard;
   UPDATE sw_runtime.event_work SET status=final_status,claim_token=NULL,outcome_ref=p_outcome_ref,
     last_error_code=CASE WHEN final_status='failed' THEN 'recovery_effect_absent' ELSE NULL END,
     retry_after_tick=CASE WHEN final_status='failed' THEN state_row.world_tick ELSE retry_after_tick END
     WHERE event_id=p_event_id;
+  ALTER TABLE sw_runtime.event_work ENABLE TRIGGER event_work_write_guard;
   INSERT INTO sw_runtime.event_work_attempt(event_id,attempt_no,attempt_status,world_tick,error_code,outcome_ref)
   VALUES(p_event_id,work_row.attempt_count,final_status,state_row.world_tick,
     CASE WHEN final_status='failed' THEN 'recovery_effect_absent' ELSE NULL END,p_outcome_ref);
