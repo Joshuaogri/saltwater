@@ -264,7 +264,7 @@ def record_sample(exam: Examination, *, sample_id: str, exhibit_ref: str,
                   limitation: str) -> Examination:
     if exam.status != "IN_PROGRESS" or actor_ref != exam.examiner_ref:
         raise ForensicError("sample actions require the assigned examiner during active work")
-    if action not in {"SUBDIVIDE", "TRANSFER", "CONSUME", "RETURN"}:
+    if action not in {"SUBDIVIDE", "TRANSFER", "CONSUME", "RETURN", "NOT_REQUIRED"}:
         raise ForensicError("unsupported sample action")
     if exhibit_ref not in exam.exhibit_refs:
         raise ForensicError("sample must link to an exhibit submitted for this examination")
@@ -275,11 +275,21 @@ def record_sample(exam: Examination, *, sample_id: str, exhibit_ref: str,
     consumed = _quantity(quantity_consumed, "quantity_consumed")
     if transferred + consumed > before:
         raise ForensicError("transferred and consumed quantities cannot exceed the quantity before action")
+    if parent_sample_ref:
+        parent = next((item for item in exam.samples if item.sample_id == parent_sample_ref), None)
+        if parent is None or parent.exhibit_ref != exhibit_ref:
+            raise ForensicError("parent sample must be an existing sample from the same BP23 exhibit")
+        if before != _quantity(parent.quantity_remaining, "parent_sample_remaining"):
+            raise ForensicError("child sample starting quantity must match the parent's recorded remaining quantity")
+    if action == "NOT_REQUIRED" and (before != 0 or transferred != 0 or consumed != 0):
+        raise ForensicError("NOT_REQUIRED sample decision must record zero quantities")
     remaining = before - transferred - consumed
     if action == "CONSUME" and consumed <= 0:
         raise ForensicError("consumption must record a positive quantity")
     if action in {"SUBDIVIDE", "TRANSFER", "RETURN"} and transferred <= 0:
         raise ForensicError("sample transfer or subdivision must record a positive quantity")
+    if action == "NOT_REQUIRED" and not _required(limitation, "sample decision reason"):
+        raise ForensicError("NOT_REQUIRED requires a reason")
     sample = SampleRecord(
         _required(sample_id, "sample_id"), exhibit_ref,
         _required(parent_sample_ref, "parent_sample_ref") if parent_sample_ref else None,
