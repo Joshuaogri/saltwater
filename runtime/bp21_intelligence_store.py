@@ -66,6 +66,8 @@ class PostgresBP21IntelligenceStore:
                 actor_ref=payload["actor_ref"], created_tick=payload["created_tick"],
                 events=tuple(IntelligenceEvent(**value) for value in payload.get("events", ())),
                 source_versions=tuple(payload.get("source_versions", ())),
+                source_origin_refs=tuple(payload.get("source_origin_refs", ())),
+                duplicate_origin_refs=tuple(payload.get("duplicate_origin_refs", ())),
                 contradictions=payload.get("contradictions", "Not recorded"),
             )
         except (KeyError, TypeError, ValueError) as exc:
