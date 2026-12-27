@@ -3,8 +3,8 @@
 **Blueprint:** BP19 — Interviews and Interrogations  
 **Repository:** Joshuaogri/saltwater  
 **Branch:** main  
-**Verification commit:** `1cd6f2ecb802da6a78caaf1e957eced75155d92e`  
-**Focused workflow:** [BP19 interviews and NPC knowledge focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/52107328677)  
+**Verification commit:** `c28ec8e331032f661c08b01ad323353944464dc9`  
+**Focused workflow:** [BP19 interviews and NPC knowledge focused verification](https://github.com/Joshuaogri/saltwater/actions/runs/52107638924)  
 **Result:** PASS
 
 ## Implemented
@@ -30,9 +30,9 @@ The workflow completed successfully:
 2. Existing BP19 interview record tests — PASS.
 3. New BP19 NPC knowledge context tests — PASS.
 
-Test coverage in the focused run: 31 existing BP19 interview tests plus 7 new NPC knowledge context tests (38 total).
+Test coverage in the focused run: 31 existing BP19 interview tests plus 9 new NPC knowledge context tests (40 total).
 
-The new tests cover exact known observation matching, non-disclosure of unrelated observations in the same record, future observation rejection, hidden-truth rejection, non-BP20 owner rejection, missing identity fail-closed behavior, conservative source-bound answers, and source-free non-answers.
+The new tests cover exact known observation matching, non-disclosure of unrelated observations in the same record, future observation rejection, hidden-truth rejection, non-BP20 owner rejection, missing identity fail-closed behavior, conservative source-bound answers, source-free non-answers, player-interface prompt injection, and hidden-truth source-reference rejection.
 
 ## Persistence and production boundary
 
