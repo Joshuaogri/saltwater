@@ -57,12 +57,60 @@ BEGIN
     'timezone',jsonb_build_object('timezone_id','bp39-fixture-zone','version',1,
       'initial_offset_ticks',0,'transitions','[]'::jsonb)
   );
+  -- The test must honour BP30 authority rather than bypassing its decision gate.
+  blocked:=false;
+  BEGIN
+    PERFORM sw_runtime.register_temporal_configuration(
+      'bp39-fixture-calendar',1,temporal_fixture,'test:operator','approval:BP39-01','fixture:bp39'
+    );
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='temporal configuration registration requires an approved BP30 decision' THEN
+      blocked:=true;
+    ELSE RAISE; END IF;
+  END;
+  IF NOT blocked THEN RAISE EXCEPTION 'BP37 accepted an unapproved temporal registration'; END IF;
+
+  INSERT INTO sw_governance.authority_grant(
+    authority_grant_id,grantor_ref,recipient_ref,authority_code,permitted_action,
+    scope_kind,scope_ref,effective_from_tick,effective_to_tick,subdelegation_allowed,
+    source_decision_ref,source_ref
+  ) VALUES
+    ('bp39-grant-register-v1','test:governance','test:operator','BP30_TEST',
+     'register_temporal_configuration','temporal_configuration','bp39-fixture-calendar:1',
+     0,NULL,false,'BP39-TEST-REGISTER-V1','test:bp39:authority-grant'),
+    ('bp39-grant-activate-v1','test:governance','test:operator','BP30_TEST',
+     'activate_temporal_configuration','temporal_configuration','bp39-fixture-calendar:1',
+     0,NULL,false,'BP39-TEST-ACTIVATE-V1','test:bp39:authority-grant'),
+    ('bp39-grant-register-v2','test:governance','test:operator','BP30_TEST',
+     'register_temporal_configuration','temporal_configuration','bp39-fixture-calendar:2',
+     0,NULL,false,'BP39-TEST-REGISTER-V2','test:bp39:authority-grant'),
+    ('bp39-grant-activate-v2','test:governance','test:operator','BP30_TEST',
+     'activate_temporal_configuration','temporal_configuration','bp39-fixture-calendar:2',
+     0,NULL,false,'BP39-TEST-ACTIVATE-V2','test:bp39:authority-grant');
+
+  INSERT INTO sw_governance.governance_decision(
+    decision_id,decision_class,decision_status,proposer_ref,approver_ref,authority_grant_id,
+    scope_kind,scope_ref,effective_tick,expires_tick,rationale,conditions,source_ref,idempotency_key
+  ) VALUES
+    ('BP39-TEST-REGISTER-V1','register_temporal_configuration','approved','test:operator',
+     'test:operator','bp39-grant-register-v1','temporal_configuration','bp39-fixture-calendar:1',
+     0,NULL,'Disposable BP39 temporal registration fixture','{}','test:bp39:decision','bp39:register:v1'),
+    ('BP39-TEST-ACTIVATE-V1','activate_temporal_configuration','approved','test:operator',
+     'test:operator','bp39-grant-activate-v1','temporal_configuration','bp39-fixture-calendar:1',
+     0,NULL,'Disposable BP39 temporal activation fixture','{}','test:bp39:decision','bp39:activate:v1'),
+    ('BP39-TEST-REGISTER-V2','register_temporal_configuration','approved','test:operator',
+     'test:operator','bp39-grant-register-v2','temporal_configuration','bp39-fixture-calendar:2',
+     0,NULL,'Disposable BP39 temporal registration fixture','{}','test:bp39:decision','bp39:register:v2'),
+    ('BP39-TEST-ACTIVATE-V2','activate_temporal_configuration','approved','test:operator',
+     'test:operator','bp39-grant-activate-v2','temporal_configuration','bp39-fixture-calendar:2',
+     0,NULL,'Disposable BP39 temporal activation fixture','{}','test:bp39:decision','bp39:activate:v2');
+
   PERFORM sw_runtime.register_temporal_configuration(
-    'bp39-fixture-calendar',1,temporal_fixture,'test:operator','approval:BP39-01','fixture:bp39'
+    'bp39-fixture-calendar',1,temporal_fixture,'test:operator','BP39-TEST-REGISTER-V1','fixture:bp39'
   );
   PERFORM sw_runtime.activate_temporal_configuration(
     'bp39-fixture-calendar',1,tick,'bp39-fixture-calendar-activation',
-    'test:operator','approval:BP39-01'
+    'test:operator','BP39-TEST-ACTIVATE-V1'
   );
 
   v_event_id:=sw_runtime.submit_event_work(
@@ -81,11 +129,11 @@ BEGIN
   PERFORM sw_runtime.register_temporal_configuration(
     'bp39-fixture-calendar',2,
     jsonb_set(temporal_fixture,'{configuration_version}','2'::jsonb),
-    'test:operator','approval:BP39-01','fixture:bp39-v2'
+    'test:operator','BP39-TEST-REGISTER-V2','fixture:bp39-v2'
   );
   PERFORM sw_runtime.activate_temporal_configuration(
     'bp39-fixture-calendar',2,tick,'bp39-fixture-calendar-activation-v2',
-    'test:operator','approval:BP39-01'
+    'test:operator','BP39-TEST-ACTIVATE-V2'
   );
 
   PERFORM sw_runtime.begin_event_claim_recovery('test:operator','approval:BP39-01');
