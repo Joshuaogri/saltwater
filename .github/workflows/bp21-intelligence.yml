@@ -107,6 +107,10 @@ jobs:
                   ).fetchone()
                   if not exists:
                       conn.execute(f'CREATE ROLE "{role}" NOLOGIN NOINHERIT')
+              conn.execute(
+                  "GRANT sw_property_owner TO sw_migration_executor "
+                  "WITH INHERIT FALSE, SET TRUE"
+              )
           PY
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
