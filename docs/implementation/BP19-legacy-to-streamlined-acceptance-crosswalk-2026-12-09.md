@@ -336,7 +336,7 @@ Every legacy criterion maps to one or more consolidated parent outcomes. Mapping
 - Unique parent criteria referenced: **12/12**
 - Unmapped IDs: **0**
 - Passed criteria from mapping alone: **0**
-- Focused suite: `tests/pkg001/test_bp19_interviews.py`; map each test method to parent criteria and require a successful run tied to the current commit.
+- Focused suites: `tests/pkg001/test_bp19_interviews.py` and `tests/pkg001/test_bp19_npc_knowledge_context.py`; the current passing workflow ran 31 interview tests and 7 NPC knowledge tests.
 - Current BP19 verification is unchanged. Catalogue reduction does not imply completion.
 
 ## Existing BP19 focused-test mapping
@@ -356,3 +356,20 @@ Source: `tests/pkg001/test_bp19_interviews.py` (9 test methods).
 | `test_closed_interview_cannot_receive_turns` | BP19-AT-04 |
 
 **Coverage limitation:** the focused suite does not by itself demonstrate recording/media integrity, transcript/interpreter lifecycle, disclosure authority, NPC knowledge boundaries, hidden-truth protection, full BP42 output enforcement or durable BP39 restore. These are not marked passed by the mapping.
+
+
+## Current NPC knowledge acceptance mapping
+
+Source: `tests/pkg001/test_bp19_npc_knowledge_context.py`; verification: [BP19 focused workflow run 1](https://github.com/Joshuaogri/saltwater/actions/runs/52107328677).
+
+| New test | Parent criterion(s) |
+|---|---|
+| `test_returns_only_exact_known_bp20_observation` | BP19-AT-05 |
+| `test_does_not_disclose_other_observations_in_same_record` | BP19-AT-05 |
+| `test_rejects_observation_after_interview_tick` | BP19-AT-05 |
+| `test_rejects_hidden_truth_and_non_bp20_owner_records` | BP19-AT-05, BP19-AT-06 |
+| `test_missing_person_or_invalid_npc_fails_closed` | BP19-AT-05 |
+| `test_default_responder_uses_matching_known_fact_or_non_answer` | BP19-AT-05, BP19-AT-07, BP19-AT-08 |
+| `test_source_free_non_answer_is_recorded_without_fabricated_citation` | BP19-AT-05, BP19-AT-07 |
+
+The current BP19 evidence report records the complete focused result. BP21/BP22/BP24 narrative source adapters are not claimed by this implementation; only durable BP20 observation records are currently resolved.
