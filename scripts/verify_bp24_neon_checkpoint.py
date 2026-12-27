@@ -180,7 +180,7 @@ def main() -> int:
         )
 
     checkpoint_id = UUID(checkpoint_row[0])
-    store = PostgresRecoveryStore(connect_admin)
+    store = PostgresRecoveryStore(connect)
     checkpoint = store.validate_checkpoint(checkpoint_id)
     domain_manifest = store.validate_domain_record_manifest(checkpoint_id)
     bp22_owner = validate_bp22_checkpoint_records(connect, checkpoint)
