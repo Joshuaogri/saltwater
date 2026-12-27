@@ -59,6 +59,7 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
     "admin_option": False, "inherit_option": False, "set_option": True,
 }]
 
+# Reproduce the immutable v12 ledger projection: API database grants added after v12 are excluded here.
 PRE_0012_ACL_REMOVALS = {
     "database": {
         "neondb": {
