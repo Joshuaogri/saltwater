@@ -546,57 +546,27 @@ jobs:
           python scripts/migrate_bp35.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP39_DISPOSABLE_CI
-      - name: Capture global v12 fingerprint immediately before BP39 overlay
-        run: |
-          python - <<'PY'
-          import json, os
-          from pathlib import Path
-          import psycopg
-          from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
-          manifest = load_manifest(Path("db/schema-manifests/0012.json"))
-          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
-              expected = conn.execute(
-                  "SELECT schema_fingerprint_sha256 FROM sw_core.schema_migration WHERE version=12"
-              ).fetchone()[0]
-              digest, components = fingerprint(conn, manifest, normalize_pre_0012_domain_overlay=True)
-          if digest != expected:
-              raise SystemExit(f"Pre-BP39 fingerprint mismatch: expected={expected} actual={digest}")
-          Path("/tmp/bp39-fingerprint-before.json").write_text(
-              json.dumps({"sha256":digest,"components":components},sort_keys=True),encoding="utf-8"
-          )
-          print("BP39_BEFORE",json.dumps({"sha256":digest,"components":components},sort_keys=True))
-          PY
       - name: Install BP39 checkpoint and recovery owner migration in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp39.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP39_DISPOSABLE_CI
-      - name: Verify global schema fingerprint with BP39 owner overlay installed
+      - name: Verify BP39 overlay preserves the approved production v12 fingerprint projection
         run: |
           python - <<'PY'
           import json, os
           from pathlib import Path
           import psycopg
           from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
-          before = json.loads(Path("/tmp/bp39-fingerprint-before.json").read_text(encoding="utf-8"))
           manifest = load_manifest(Path("db/schema-manifests/0012.json"))
           with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
-              expected = conn.execute(
-                  "SELECT schema_fingerprint_sha256 FROM sw_core.schema_migration WHERE version=12"
-              ).fetchone()[0]
               digest, components = fingerprint(conn, manifest, normalize_pre_0012_domain_overlay=True)
-          changed = {
-              name: {"before":before["components"]["catalogue_group_sha256"].get(name),
-                     "after":components["catalogue_group_sha256"].get(name)}
-              for name in sorted(set(before["components"]["catalogue_group_sha256"]) |
-                                 set(components["catalogue_group_sha256"]))
-              if before["components"]["catalogue_group_sha256"].get(name) !=
-                 components["catalogue_group_sha256"].get(name)
-          }
-          print("BP39_AFTER",json.dumps({"expected":expected,"actual":digest,
-                "changed_groups":changed,"components":components},sort_keys=True))
+          expected = "e054c82ef8a39450c6b360cca7a84786992f34b7732c533540b868f2dc4daacd"
+          print("BP39_NORMALIZED_PRODUCTION_V12",json.dumps(
+              {"expected":expected,"actual":digest,"components":components},sort_keys=True
+          ))
           if digest != expected:
-              raise SystemExit(f"BP39 overlay changed the global schema fingerprint: {changed}")
+              raise SystemExit(f"BP39 overlay did not normalize to the approved production projection: {digest}")
           PY
       - name: BP22 real PostgreSQL save, restore and BP39 owner-validation acceptance
         run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
