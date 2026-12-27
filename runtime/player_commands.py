@@ -809,19 +809,26 @@ def parse_player_command(
             "list": (1, "forensics list"),
             "request": (9, 'forensics request <examination-id> <case-ref> <exhibit-ref[,exhibit-ref]> "<purpose>" "<question>" <discipline> <method-ref> <authority-ref>'),
             "show": (2, "forensics show <examination-id>"),
-            "status": (6, 'forensics status <examination-id> <ACCEPTED|IN_PROGRESS|PAUSED|COMPLETED|REVIEWED|REJECTED|CANCELLED> <examiner-ref|-> <method-ref|-> "<reason>"'),
-            "finding": (7, 'forensics finding <examination-id> <finding-id> <OBSERVATION|RESULT|INTERPRETATION|LIMITATION> "<text>" "<limitation>" <raw-result|->'),
+            "status": (None, 'forensics status <examination-id> <ACCEPTED|IN_PROGRESS|PAUSED|COMPLETED|REVIEWED|REJECTED|CANCELLED> <examiner-ref|-> <method-ref|-> "<reason>" (ACCEPTED also requires method-version, equipment, reference-standard, competence, validation and limitations)'),
+            "finding": (10, 'forensics finding <examination-id> <finding-id> <OBSERVATION|RESULT|INTERPRETATION|LIMITATION|EXCLUSION|INCONCLUSIVE> "<text>" "<limitation>" <raw-result|-> "<uncertainty>" <interpretation-scope> <source-ref[,source-ref]|->'),
+            "sample": (16, 'forensics sample <examination-id> <sample-id> <exhibit-ref> <parent-sample|-> <SUBDIVIDE|TRANSFER|CONSUME|RETURN|NOT_REQUIRED> <quantity-before> <quantity-transferred> <quantity-consumed> <unit> <from-ref> <to-ref> <authority-ref> "<condition-before>" "<condition-after>" "<limitation>"'),
+            "qa": (9, 'forensics qa <examination-id> <review-id> <independent-reviewer> <checklist-ref> <PASS|CONDITIONAL_PASS|FAIL> <validation-ref[,ref]> "<deviations>" "<corrective-action>"'),
             "report": (3, "forensics report <examination-id> <report-id>"),
             "addendum": (4, 'forensics addendum <examination-id> <report-id> "<text>"'),
+            "correct": (7, 'forensics correct <examination-id> <report-id> <correction-id> "<corrected-text>" "<reason>" <source-ref>'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use forensics list|request|show|status|finding|report|addendum.",
+                "Use forensics list|request|show|status|finding|sample|qa|report|addendum|correct.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
-        if len(args) != count:
+        valid_count = (
+            len(args) in {6, 12} if action == "status"
+            else len(args) == count
+        )
+        if not valid_count:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
@@ -836,9 +843,24 @@ def parse_player_command(
                 ParseErrorCode.INVALID_VALUE, "Unknown forensic examination status.",
                 supplied_token=supplied,
             ))
-        if action == "finding" and args[3] not in {"OBSERVATION", "RESULT", "INTERPRETATION", "LIMITATION"}:
+        if action == "status" and args[2] == "ACCEPTED" and len(args) != 12:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
+                supplied_token=supplied,
+            ))
+        if action == "finding" and args[3] not in {"OBSERVATION", "RESULT", "INTERPRETATION", "LIMITATION", "EXCLUSION", "INCONCLUSIVE"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unknown forensic finding kind.",
+                supplied_token=supplied,
+            ))
+        if action == "sample" and args[5] not in {"SUBDIVIDE", "TRANSFER", "CONSUME", "RETURN", "NOT_REQUIRED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown forensic sample action.",
+                supplied_token=supplied,
+            ))
+        if action == "qa" and args[5] not in {"PASS", "CONDITIONAL_PASS", "FAIL"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown forensic quality-review result.",
                 supplied_token=supplied,
             ))
     elif definition.token == "arrest":
