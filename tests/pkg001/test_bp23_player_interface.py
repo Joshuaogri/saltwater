@@ -108,7 +108,7 @@ class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
         self.assertTrue(production.ok, production.message)
         self.assertIn("category: 'BIOLOGICAL'", production.message)
         self.assertNotIn("Protected exhibit description", production.message)
-        self.assertEqual(stored.court_productions, ())
+        self.assertEqual(len(self.interface._exhibits['EX-DISC'].court_productions), 1)
 
     def test_evidence_transfer_requires_action_and_recipient_grants(self):
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
