@@ -113,6 +113,34 @@ class BP25PlayerCommandTests(unittest.TestCase):
         self.assertIn("WR-1", self.interface.execute("arrest list").message)
         self.assertIn("SR-1", self.interface.execute("arrest list").message)
 
+
+    def test_canonical_store_restores_arrest_warrant_and_search_after_interface_restart(self):
+        from runtime.bp25_arrests_store import PostgresBP25ArrestStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        store = PostgresBP25ArrestStore(InMemoryRecordStore())
+        first_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        first = PlayerCommandInterface(first_kernel, PlayerProfile("player-persist", "Saltwater Player"), bp25_store=store)
+        first.set_bp42_authorizer(lambda action, resource, purpose: True)
+        first_kernel.transition(Lifecycle.READY)
+        first_kernel.close_bootstrap()
+        self.assertTrue(first.execute("start").ok)
+        self.assertTrue(first.execute('arrest consider AR-PERSIST CASE-P PERSON-P GROUND-P AUTH-P "Persistent grounds"').ok)
+        self.assertTrue(first.execute('arrest decide AR-PERSIST AUTHORISED DEC-P "Approved"').ok)
+        self.assertTrue(first.execute("arrest warrant WR-PERSIST CASE-P PLACE-P PREMISES ROOM-P AUTH-P EXP-P").ok)
+        self.assertTrue(first.execute('arrest warrant-decide WR-PERSIST ISSUED "Approved"').ok)
+        self.assertTrue(first.execute("arrest search SR-PERSIST CASE-P PLACE-P PREMISES AUTH-P ROOM-P").ok)
+
+        second_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        second = PlayerCommandInterface(second_kernel, PlayerProfile("player-persist", "Saltwater Player"), bp25_store=store)
+        second.set_bp42_authorizer(lambda action, resource, purpose: True)
+        second_kernel.transition(Lifecycle.READY)
+        second_kernel.close_bootstrap()
+        self.assertTrue(second.execute("start").ok)
+        self.assertIn("AUTHORISED", second.execute("arrest show AR-PERSIST").message)
+        self.assertIn("ISSUED", second.execute("arrest warrant-show WR-PERSIST").message)
+        self.assertIn("PLANNED", second.execute("arrest search-show SR-PERSIST").message)
+
     def test_arrest_execution_and_seizure_cannot_skip_required_steps(self):
         self.assertTrue(self.interface.execute('arrest consider AR-2 CASE-1 PERSON-2 SRC-1 AUTH-1 "Grounds"').ok)
         denied = self.interface.execute('arrest execute AR-2 COMPLETED "Attempt"')
