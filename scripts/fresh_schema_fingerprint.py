@@ -59,15 +59,13 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
     "admin_option": False, "inherit_option": False, "set_option": True,
 }]
 
-# Reproduce the immutable v12 ledger projection: API database grants added after v12 are excluded here.
+# Preserve external API CONNECT grants in the v12 projection; only the reviewed property-owner overlay is stripped.
 # Keep BP35 event-work and BP37 runtime additions in the observed production catalogue;
 # fresh_migrate.py accepts only their exact, separately ledger-verified v12 fingerprint.
 PRE_0012_ACL_REMOVALS = {
     "database": {
         "neondb": {
             "sw_property_owner=C/neondb_owner",
-            "saltwater_player_api=c/neondb_owner",
-            "saltwater_website_reader=c/neondb_owner",
         },
     },
     "schemas": {
