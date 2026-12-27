@@ -1858,6 +1858,10 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"case:{case_ref}", "bp23_evidence:linked_record")
             for forensic_ref in exhibit.forensic_refs:
                 self._bp42_require("read", f"forensic:{forensic_ref}", "bp23_evidence:linked_record")
+            for link in exhibit.forensic_links:
+                self._bp42_require("read", f"lab:{link.lab_ref}", "bp23_evidence:linked_record")
+                if link.report_ref:
+                    self._bp42_require("read", f"forensic:{link.report_ref}", "bp23_evidence:linked_record")
             if exhibit.current_custodian_ref:
                 self._bp42_require("read", f"custodian:{exhibit.current_custodian_ref}", "bp23_evidence:linked_record")
             if exhibit.current_location_ref:
