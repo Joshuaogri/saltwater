@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - "db/migrations/0013_bp21_intelligence_record_contract.sql"
+      - "db/migrations/0014_bp22_crime_scene_record_contract.sql"
       - "db/schema-manifests/0013.json"
+      - "db/schema-manifests/0014.json"
       - "db/domain-migrations/bp42/0011_bp42_bp21_intelligence_player_grants.sql"
+      - "db/domain-migrations/bp42/0012_bp42_bp22_crime_scene_player_grants.sql"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/fresh_migrate.py"
       - "tests/database/test_fresh_schema_fingerprint.py"
@@ -60,6 +63,6 @@ jobs:
           python -m unittest tests.database.test_fresh_schema_fingerprint
           python -m unittest tests.database.test_fresh_migrate
       - name: Verify core migration plan read-only
-        run: python scripts/fresh_migrate.py --preflight --through-version 13
+        run: python scripts/fresh_migrate.py --preflight --through-version 14
       - name: Verify BP42 permission migration read-only
         run: python scripts/migrate_bp42.py --expected-database neondb
