@@ -35,6 +35,62 @@ class BP21IntelligenceTests(unittest.TestCase):
         self.assertEqual((item.source_ref, item.origin_ref, item.handling),
                          ("source-alias-1", "claim-origin-1", "RESTRICTED"))
 
+    def test_intake_preserves_source_limitations_and_rejects_hidden_truth(self):
+        item = receive_item(
+            item_id="limited-1", source_ref="source:limited-1",
+            source_type="NPC_REPORT", information="Report",
+            source_limitations="Single observer; poor visibility",
+            actor_ref="player", tick=1, event_id="limited-1:received",
+        )
+        self.assertEqual(item.source_limitations, "Single observer; poor visibility")
+        with self.assertRaises(IntelligenceError):
+            receive_item(
+                item_id="hidden-1", source_ref="hidden_truth/case/1",
+                source_type="NPC_REPORT", information="Hidden",
+                actor_ref="player", tick=1, event_id="hidden-1:received",
+            )
+        with self.assertRaises(IntelligenceError):
+            receive_item(
+                item_id="hidden-origin-1", source_ref="source:ordinary",
+                source_type="NPC_REPORT", origin_ref="bp14:hidden-truth:case-1",
+                information="Hidden origin", actor_ref="player", tick=1,
+                event_id="hidden-origin-1:received",
+            )
+
+    def test_product_pins_source_versions_and_marks_duplicate_origin_claims(self):
+        product = create_product(
+            product_id="pinned-1", title="Pinned report", scope="test scope",
+            cutoff_tick=3, item_refs=("i1", "i2"),
+            hypotheses=(Hypothesis("h1", "Alternative", "LOW", "Unverified"),),
+            gaps="No independent source", limitations="Limited",
+            actor_ref="player", tick=4, event_id="pinned-1:created",
+            source_versions=("record-1:1", "record-2:2"),
+            source_origin_refs=("claim:origin-1", "claim:origin-1"),
+        )
+        self.assertEqual(product.source_versions, ("record-1:1", "record-2:2"))
+        self.assertEqual(product.duplicate_origin_refs, ("claim:origin-1",))
+        with self.assertRaises(IntelligenceError):
+            create_product(
+                product_id="pinned-2", title="Bad pin", scope="test scope",
+                cutoff_tick=3, item_refs=("i1", "i2"),
+                hypotheses=(Hypothesis("h1", "Alternative", "LOW", "Unverified"),),
+                gaps="No independent source", limitations="Limited",
+                actor_ref="player", tick=4, event_id="pinned-2:created",
+                source_versions=("record-1:1",),
+            )
+
+    def test_dissemination_records_authority_scope_and_delivery_result(self):
+        record = disseminate(
+            self.product(), dissemination_id="delivery-meta-1",
+            recipient_ref="unit-ref-1", purpose="operational_awareness",
+            restrictions="Restricted", actor_ref="player", tick=5,
+            authority_ref="authority:bp21-1", scope="Case 1; operational awareness",
+            delivery_result="DELIVERED",
+        )
+        self.assertEqual(record.authority_ref, "authority:bp21-1")
+        self.assertEqual(record.scope, "Case 1; operational awareness")
+        self.assertEqual(record.delivery_result, "DELIVERED")
+
     def test_source_and_content_evaluations_are_separate(self):
         item = evaluate_item(self.item(), evaluation_id="ev1",
             dimension="SOURCE_RELIABILITY", grade="C", framework="GAME-1",
