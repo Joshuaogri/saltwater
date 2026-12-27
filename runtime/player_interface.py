@@ -2137,6 +2137,15 @@ class PlayerCommandInterface:
                 return CommandResult(False, "Unsupported evidence action.")
 
             self._bp23_evidence_save(updated)
+            if action in {"disclose", "court"}:
+                projection = "\n".join(
+                    f"{field}: {getattr(exhibit, field)!r}" for field in fields
+                )
+                destination = recipient_ref if action == "disclose" else court_ref
+                return CommandResult(
+                    True,
+                    f"BP23 {action} to {destination} recorded against {source_version_ref}.\n{projection}",
+                )
             return CommandResult(True, f"Evidence {exhibit_id}: {action} recorded.")
         except (EvidenceError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
