@@ -40,6 +40,17 @@ BP25 records fictional arrest decisions and execution, warrant applications and 
 
 ---
 
+## Durable persistence extension — 2026-12-27
+
+- Added `runtime/bp25_arrests_store.py`, a BP38 canonical-record adapter for arrest, warrant and search records. Corrections append new canonical versions; event history, references and idempotency are preserved.
+- Wired the production application assembly to inject `PostgresBP25ArrestStore` into the player command interface. The in-memory dictionaries remain only as the no-adapter test/demo fallback.
+- BP26 custody intake now reads the arrest through the BP25 store port, so a completed arrest can be restored after a process restart before custody intake.
+- Added global migration `0017_bp25_arrests_warrants_record_contracts.sql` and manifest `0017.json`: three restricted BP25-owned BP38 record contracts and the already registered `bp25` typed namespace.
+- Added BP42 migration `0015_bp42_bp25_arrest_player_grants.sql` for player workflow, source/reference, field-level and canonical record operations. The BP42 verifier's baseline gameplay-grant inventory was advanced for the new BP25 command grant.
+- Disposable PostgreSQL workflow: [BP25 validation run 52178667311](https://github.com/Joshuaogri/saltwater/actions/runs/52178667311). It applied the BP38/BP42 prerequisites and BP25 migrations in isolated PostgreSQL 18, ran 24 tests (including actual PostgreSQL restart/restore and BP26 custody intake using the persisted arrest), and verified all three contracts, the BP25 namespace and 24 canonical record grants.
+- Production Neon was checked read-only after the implementation: database size 157,786,112 bytes; global migration 16; BP42 migration 14; BP25 contracts 0; BP25 records 0; BP25 grants 0. No production write was made. Global migration 0017 and BP42 migration 0015 remain pending production installation.
+- This extension does not by itself sign off every BP25 formal criterion. The 10-criterion catalogue remains the formal acceptance denominator; authority conditions, full warrant service/execution detail, safeguards, and complete lifecycle evidence still require explicit criterion-by-criterion review and tests.
+
 ## BP17–BP44 formal acceptance catalogue authority
 
 The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test or verification completion. The compact BP25 gameplay scope is complete on the recorded focused CI evidence; broader shared-platform persistence/integration is not claimed.
