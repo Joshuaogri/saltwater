@@ -61,7 +61,8 @@ jobs:
           python -m unittest tests.database.test_fresh_migrate
       - name: Compare migration 0012 fingerprint with the exact install-time implementation (read-only)
         run: |
-          git show a17b110af0874a7d545eecf32f458ad00d7cacdb:scripts/fresh_schema_fingerprint.py > scripts/_bp21_migration12_fingerprint_baseline.py
+          git fetch --no-tags --depth=1 origin a17b110af0874a7d545eecf32f458ad00d7cacdb
+          git show FETCH_HEAD:scripts/fresh_schema_fingerprint.py > scripts/_bp21_migration12_fingerprint_baseline.py
           python scripts/_bp21_migration12_fingerprint_baseline.py --database-url "$DATABASE_URL" --manifest db/schema-manifests/0012.json
           rm scripts/_bp21_migration12_fingerprint_baseline.py
       - name: Verify core migration plan read-only
