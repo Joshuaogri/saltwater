@@ -138,6 +138,16 @@ class PostgresBP23EvidenceStore:
             raise BP23StoreError("stored BP23 exhibit identity does not match its reference")
         return exhibit
 
+    def exhibit_version_ref(self, exhibit_id: str, *, actor_ref: str) -> str:
+        reference = self._reference(exhibit_id)
+        matches = self._records.find_by_reference(reference, actor_ref=actor_ref)
+        if not matches:
+            raise BP23StoreError("source BP23 exhibit is unavailable")
+        record = self._records.get_record(matches[-1].record_id, actor_ref=actor_ref)
+        if self._decode(record.payload()).exhibit_id != exhibit_id:
+            raise BP23StoreError("stored BP23 exhibit identity does not match its reference")
+        return f"{record.record_id}:{record.version}"
+
     def list_exhibits(self, *, actor_ref: str) -> tuple[Exhibit, ...]:
         rows = self._records.list_records(
             self.OWNER_DOMAIN, self.RECORD_TYPE, actor_ref=actor_ref
