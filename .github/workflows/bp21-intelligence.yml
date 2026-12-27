@@ -98,9 +98,10 @@ jobs:
         run: |
           python - <<'PY'
           import json, os
+          from pathlib import Path
           import psycopg
           from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
-          manifest = load_manifest("db/schema-manifests/0012.json")
+          manifest = load_manifest(Path("db/schema-manifests/0012.json"))
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               digest, components = fingerprint(conn, manifest)
           print("PRISTINE_V11_FINGERPRINT", digest)
