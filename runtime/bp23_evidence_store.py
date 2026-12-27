@@ -210,7 +210,7 @@ def validate_bp23_checkpoint_records(connect, checkpoint_report: dict) -> dict:
                                'scene_refs','case_refs','conditions','custody','forensic_refs',
                                'unresolved_gaps','recovery_contexts','digital_acquisitions',
                                'access_log','packaging_history','forensic_links','disclosures',
-                               'court_productions','retention_history','exceptions','corrections'
+                               'court_productions','retention','retention_history','exceptions','corrections'
                              ])
                            )
                     FROM sw_core.canonical_record r
