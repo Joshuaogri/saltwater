@@ -160,6 +160,9 @@ class BP22PostgresScenePersistenceTests(unittest.TestCase):
         ))
         checkpoint_report = recovery.validate_checkpoint(checkpoint_id)
         self.assertEqual(checkpoint_report["checkpoint_id"], str(checkpoint_id))
+        self.assertEqual(checkpoint_report["gates"]["manifest_identity"]["status"], "pass")
+        self.assertEqual(checkpoint_report["gates"]["domain_record_manifest"]["status"], "pass")
+        self.assertEqual(checkpoint_report["gates"]["permission_hidden_truth"]["status"], "pass")
         domain_manifest = recovery.validate_domain_record_manifest(checkpoint_id)
         self.assertEqual(domain_manifest["status"], "pass")
         owner_report = validate_bp22_checkpoint_records(
