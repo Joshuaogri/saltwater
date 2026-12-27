@@ -11,6 +11,7 @@ on:
       - "runtime/bp24_forensic_store.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp24_forensic_postgres.py"
+      - "tests/pkg001/test_bp24_player_interface.py"
       - "tests/database/bp24_postgres_fixture.sql"
       - ".github/workflows/bp24-disposable-postgres.yml"
 
