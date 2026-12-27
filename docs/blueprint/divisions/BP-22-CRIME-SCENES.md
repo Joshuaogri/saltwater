@@ -39,7 +39,7 @@ BP22 manages fictional examination locations. The user is the only human player;
 - The BP38 adapter stores complete versioned scene snapshots, restores them after interface restart, and preserves corrections as append-only record versions. The domain rules remain database-free.
 - BP42 gates scene commands and the narrow BP38 record create/find/list/read/correct operations. Source, person, access-point and authority references remain owner-controlled.
 
-The implementation now covers the compact scene lifecycle, versioned uncertain boundaries, access log, hazard/contamination controls, search-area progress and search activity, source-linked notes, BP23 recovery context and scene handover events. BP39 checkpoint/recovery proof and BP43 criterion-level evidence are still required before final sign-off.
+The implementation now covers the compact scene lifecycle, versioned uncertain boundaries, access log, hazard/contamination controls, search-area progress and search activity, source-linked notes, BP23 recovery context and scene handover events. The BP43 criterion evidence register records 8/9 formal criteria as PASS; BP22-AT-09 remains PARTIAL until a real BP39 checkpoint capture/validation/restore run includes the BP22 owner validator. See [BP22 criterion evidence register](../../implementation/BP22-criterion-evidence-register-2026-12-27.md).
 
 
 ---
