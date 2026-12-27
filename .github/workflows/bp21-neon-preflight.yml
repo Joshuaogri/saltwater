@@ -66,6 +66,22 @@ jobs:
           python -m unittest tests.database.test_fresh_migrate
       - name: Verify core migration plan read-only
         run: python scripts/fresh_migrate.py --preflight --through-version 14
+      - name: Verify BP22 global contract installation read-only
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+              row=conn.execute("""
+                SELECT owning_blueprint,sensitivity,max_payload_bytes,source_required
+                FROM sw_core.record_schema_contract
+                WHERE owner_domain='investigations' AND record_type='crime_scene.record' AND schema_version=1
+              """).fetchone()
+          if version!=14 or row!=("BP-22","restricted",65536,True):
+              raise SystemExit(f"BP22 production contract verification failed: global={version}, contract={row}")
+          print({"global_version":version,"bp22_contract":row,"read_only":True})
+          PY
       - name: Verify BP42 permission migration read-only
         run: python scripts/migrate_bp42.py --preflight --expected-database neondb
       - name: Measure BP39 recovery dependency installation read-only
