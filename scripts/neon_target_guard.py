@@ -11,7 +11,6 @@ import os
 import sys
 from urllib.error import HTTPError, URLError
 from urllib.parse import parse_qs, urlparse
-from psycopg.conninfo import conninfo_to_dict
 from urllib.request import Request, urlopen
 
 import psycopg
@@ -44,30 +43,31 @@ def _api_get(path: str, api_key: str, opener=urlopen) -> dict:
     return payload
 
 
-def verify_provider_target(database_url: str, api_key: str, opener=urlopen) -> dict:
+def verify_provider_target(database_url: str, api_key: str, opener=urlopen,
+                           connect=psycopg.connect) -> dict:
     if not database_url or not api_key:
         raise TargetGuardError("DATABASE_URL and NEON_API_KEY are both required")
-    parsed = urlparse(database_url)
-    if parsed.scheme in {"postgres", "postgresql"} and parsed.hostname:
-        host = parsed.hostname
-        database_name = parsed.path.lstrip("/").split("/", 1)[0]
-        sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
-    else:
-        # GitHub Actions and psycopg secrets are often stored in libpq keyword
-        # form (host=... dbname=... sslmode=require), not URI form.
-        try:
-            info = conninfo_to_dict(database_url)
-        except Exception as exc:
-            raise TargetGuardError("DATABASE_URL must be a PostgreSQL URL or valid libpq connection string") from exc
-        host = info.get("host", "")
-        database_name = info.get("dbname", info.get("database", ""))
-        sslmode = info.get("sslmode", "").lower()
+    # Read the actual host/database/TLS identity from the established libpq
+    # connection. This supports URI and keyword connection strings without
+    # parsing or exposing credentials, and is stronger than trusting a string.
+    try:
+        with connect(
+            database_url, autocommit=True,
+            options="-c default_transaction_read_only=on",
+        ) as conn:
+            host = conn.info.host
+            database_name = conn.info.dbname
+            ssl_in_use = conn.info.ssl_in_use
+    except Exception as exc:
+        raise TargetGuardError(
+            f"PostgreSQL connection identity lookup failed: {type(exc).__name__}"
+        ) from exc
     if not host:
         raise TargetGuardError("DATABASE_URL must identify a Neon host")
     if database_name != EXPECTED_DATABASE:
-        raise TargetGuardError(f"Connection URL database must be {EXPECTED_DATABASE}")
-    if sslmode not in {"require", "verify-ca", "verify-full"}:
-        raise TargetGuardError("Neon production connections must require TLS")
+        raise TargetGuardError(f"Connection database must be {EXPECTED_DATABASE}")
+    if not ssl_in_use:
+        raise TargetGuardError("Neon production connections must use TLS")
     if "-pooler" in host:
         raise TargetGuardError("Pooled Neon connections are prohibited for migrations")
 
