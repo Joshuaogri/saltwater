@@ -75,7 +75,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0018_bp26_custody_record_contracts.sql
-      - name: Apply BP42 player permissions through BP25 migration 0015
+      - name: Apply BP42 player permissions through BP26 migration 0016
         run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP25-DISPOSABLE-VALIDATION
       - name: Run BP25/BP26 domain, canonical store, command and real PostgreSQL restart tests
         run: |
