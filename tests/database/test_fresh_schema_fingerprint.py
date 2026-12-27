@@ -126,7 +126,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         catalogue = {
             "schemas": [],
             "relations": [
-                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_police_owner=ar/sw_core_owner,sw_police_personnel_owner=ar/sw_core_owner,sw_hr_owner=ar/sw_core_owner,sw_police_career_owner=r/sw_core_owner,sw_incident_owner=ar/sw_core_owner,sw_professional_standards_owner=ar/sw_core_owner,sw_people_owner=r/sw_core_owner}"],
+                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_police_owner=a/sw_core_owner,sw_police_personnel_owner=ar/sw_core_owner,sw_hr_owner=ar/sw_core_owner,sw_police_career_owner=r/sw_core_owner,sw_incident_owner=ar/sw_core_owner,sw_professional_standards_owner=ar/sw_core_owner,sw_people_owner=r/sw_core_owner}"],
             ],
             "database": [], "columns": [], "types": [], "routines": [],
             "default_privileges": [], "languages": [],
