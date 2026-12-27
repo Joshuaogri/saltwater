@@ -50,7 +50,7 @@ jobs:
           import json,re
           raw=open("/tmp/bp24-global-preflight.log",encoding="utf-8").read()
           decoder=json.JSONDecoder(); found=[]
-          for m in re.finditer(r"(?m)^[ \\t]*\\{",raw):
+          for m in re.finditer(r"(?m)^[ \t]*\{",raw):
               try: value,_=decoder.raw_decode(raw[m.start():])
               except json.JSONDecodeError: continue
               if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": found.append(value)
@@ -74,7 +74,7 @@ jobs:
           import json,re
           raw=open("/tmp/bp24-bp42-preflight.log",encoding="utf-8").read()
           decoder=json.JSONDecoder(); found=[]
-          for m in re.finditer(r"(?m)^[ \\t]*\\{",raw):
+          for m in re.finditer(r"(?m)^[ \t]*\{",raw):
               try: value,_=decoder.raw_decode(raw[m.start():])
               except json.JSONDecodeError: continue
               if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": found.append(value)
