@@ -807,6 +807,7 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
             + tuple(item.source_ref for item in exhibit.digital_acquisitions)
             + tuple(item.source_ref for item in exhibit.exceptions)
             + tuple(item.source_ref for item in exhibit.corrections)
+            + tuple(item.schedule_ref for item in exhibit.retention_history)
         ))
         if linked_refs:
             policy.require_sources(
@@ -822,6 +823,12 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
             if reference:
                 linked_records.append((kind, reference))
         linked_records.extend(("authority", item.authority_ref) for item in exhibit.access_log)
+        linked_records.extend(("location", item.location_ref) for item in exhibit.recovery_contexts)
+        linked_records.extend(("person", item.collector_ref) for item in exhibit.recovery_contexts)
+        linked_records.extend(("lab", item.lab_ref) for item in exhibit.forensic_links)
+        linked_records.extend(("forensic", item.report_ref) for item in exhibit.forensic_links if item.report_ref)
+        linked_records.extend(("package", item.package_ref) for item in exhibit.packaging_history)
+        linked_records.extend(("seal", item.seal_ref) for item in exhibit.packaging_history if item.seal_ref)
         linked_records.extend(("recipient", item.recipient_ref) for item in exhibit.disclosures)
         linked_records.extend(("authority", item.authority_ref) for item in exhibit.disclosures)
         linked_records.extend(("court", item.court_ref) for item in exhibit.court_productions)
@@ -829,6 +836,7 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
         linked_records.extend(
             ("hold", hold_ref) for item in exhibit.retention_history for hold_ref in item.hold_refs
         )
+        linked_records.extend(("authority", item.authority_ref) for item in exhibit.retention_history)
         for kind, reference in linked_records:
             policy.require(
                 actor, action="read", resource=f"{kind}:{reference}",
