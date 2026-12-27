@@ -632,7 +632,7 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
-        if len(args) != count:
+        if len(args) not in (count if isinstance(count, set) else {count}):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
