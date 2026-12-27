@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp26_custody_detention import (
-    receive_handover, record_welfare_check, record_contact,
+    receive_handover, record_welfare_check, record_contact, record_control,
     begin_transfer, resolve_transfer, release_person,
 )
 from runtime.bp26_custody_store import (
