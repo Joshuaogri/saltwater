@@ -125,15 +125,19 @@ def main():
             verify(conn,items)
             conn.execute("RESET ROLE")
             if args.preflight:
+                if db=="neondb":
+                    from scripts.neon_target_guard import verify_provider_target
+                    target=verify_provider_target(dsn,os.environ.get("NEON_API_KEY",""))
+                else:
+                    target={"database":db}
                 rows=conn.execute(f"SELECT version,migration_name,checksum_sha256 FROM {LEDGER} ORDER BY version").fetchall() if conn.execute("SELECT to_regclass(%s) IS NOT NULL",(LEDGER,)).fetchone()[0] else []
                 applied={r[0] for r in rows}
-                pending=[(p,d) for i,(p,d) in enumerate(items,1) if i not in applied]
-                target={"database":db}
-                plan={"target":target,"migrations":[{"version":i,"name":p.stem[5:],"sha256":d,"bytes":p.stat().st_size} for i,(p,d) in enumerate(items,1) if i not in applied]}
+                pending=[(i,p,d) for i,(p,d) in enumerate(items,1) if i not in applied]
+                plan={"target":target,"migrations":[{"version":i,"name":p.stem[5:],"sha256":d,"bytes":p.stat().st_size} for i,p,d in pending]}
                 plan_sha=hashlib.sha256(json.dumps(plan,sort_keys=True,separators=(",",":")).encode()).hexdigest()
                 db_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                 print(json.dumps({"status":"PREFLIGHT_PASS","target":target,
-                  "pending":[p.name for p,_ in pending],"artifact_bytes":sum(p.stat().st_size for p,_ in pending),
+                  "pending":[p.name for _,p,_ in pending],"artifact_bytes":sum(p.stat().st_size for _,p,_ in pending),
                   "database_bytes_before":db_bytes,"plan_sha256":plan_sha,
                   "approval_reference_required":"APPROVED:"+plan_sha,"no_database_writes":True},sort_keys=True))
             return
