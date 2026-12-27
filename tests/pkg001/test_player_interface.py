@@ -7,6 +7,11 @@ from runtime.player_case_selection import InMemoryPlayerCaseSelectionStore
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp20_surveillance import PostgresSurveillanceStore
+from runtime.bp23_evidence_management import (
+    register_exhibit, accept_initial_custody, record_condition, submit_for_forensics,
+)
+from runtime.bp23_evidence_store import PostgresBP23EvidenceStore
+from runtime.bp24_forensic_store import PostgresBP24ForensicStore
 
 
 
@@ -1114,6 +1119,41 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         self.assertEqual(self.kernel.status().lifecycle, Lifecycle.PAUSED)
 
     def test_bp24_forensic_player_commands_request_examine_review_and_issue_report(self):
+        self.records = InMemoryRecordStore()
+        evidence_store = PostgresBP23EvidenceStore(self.records)
+        forensic_store = PostgresBP24ForensicStore(self.records)
+        actor_ref = "player:player-1"
+        for exhibit_id, case_ref, submission_ref in (
+            ("EX-PLAY", "CASE-1", "SUB-PLAY"),
+            ("EX-2", "CASE-2", "SUB-2"),
+        ):
+            exhibit = register_exhibit(
+                exhibit_id=exhibit_id, description="Submitted trace sample",
+                category="TRACE", source_refs=("bp22:source-" + exhibit_id,),
+                case_refs=(case_ref,), actor_ref="player", tick=0,
+                event_id=f"{exhibit_id}:registered",
+            )
+            exhibit = accept_initial_custody(
+                exhibit, custodian_ref="person:OFFICER-1",
+                location_ref="location:STORE-1", actor_ref="npc-director:handler",
+                tick=0, event_id=f"{exhibit_id}:custody",
+            )
+            exhibit = record_condition(
+                exhibit, condition_id=f"{exhibit_id}:COND",
+                description="Sealed and intact", assessor_ref="person:OFFICER-1",
+                tick=0, event_id=f"{exhibit_id}:condition",
+                limitation="Visual only", actor_ref="player",
+            )
+            exhibit = submit_for_forensics(
+                exhibit, submission_ref=submission_ref, lab_ref="lab:TRACE-1",
+                authority_ref="AUTH-1", actor_ref="player", tick=0,
+                event_id=f"{exhibit_id}:submitted", purpose="Trace comparison",
+            )
+            evidence_store.save_exhibit(exhibit, actor_ref=actor_ref)
+        self.interface = PlayerCommandInterface(
+            self.kernel, self.profile, evidence_store=evidence_store,
+            forensic_store=forensic_store,
+        )
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute("start").ok)
         requested = self.interface.execute(
@@ -1121,23 +1161,31 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertTrue(requested.ok, requested.message)
         accepted = self.interface.execute(
-            'forensics status FX-PLAY ACCEPTED npc-director:examiner-1 METHOD-1 "NPC Director assigns examiner"'
+            'forensics status FX-PLAY ACCEPTED npc-director:examiner-1 METHOD-1 1.0 microscope-1 standard-1 competence-1 validation-1 "Limited to submitted material" "NPC Director assigns examiner"'
         )
         self.assertTrue(accepted.ok, accepted.message)
         started = self.interface.execute(
             'forensics status FX-PLAY IN_PROGRESS - - "Examination started"'
         )
         self.assertTrue(started.ok, started.message)
+        sampled = self.interface.execute(
+            'forensics sample FX-PLAY SAMP-1 EX-PLAY - CONSUME 1 0 0.1 mg lab:bench waste:controlled AUTH-1 "sealed" "opened" "Small destructive test"'
+        )
+        self.assertTrue(sampled.ok, sampled.message)
         finding = self.interface.execute(
-            'forensics finding FX-PLAY F-1 OBSERVATION "A feature is visible in the submitted description" "No original material was independently inspected" -'
+            'forensics finding FX-PLAY F-1 OBSERVATION "A feature is visible in the submitted description" "No original material was independently inspected" - "Not quantified" OBSERVATION_ONLY SRC-1'
         )
         self.assertTrue(finding.ok, finding.message)
         completed = self.interface.execute(
             'forensics status FX-PLAY COMPLETED - - "Examination completed"'
         )
         self.assertTrue(completed.ok, completed.message)
+        qa = self.interface.execute(
+            'forensics qa FX-PLAY QA-1 npc-director:reviewer-1 bp24:qa-checklist-v1 PASS peer-1 "No deviations" "No corrective action required"'
+        )
+        self.assertTrue(qa.ok, qa.message)
         reviewed = self.interface.execute(
-            'forensics status FX-PLAY REVIEWED - - "Player completed review"'
+            'forensics status FX-PLAY REVIEWED - - "Independent quality review accepted"'
         )
         self.assertTrue(reviewed.ok, reviewed.message)
         report = self.interface.execute("forensics report FX-PLAY REPORT-1")
@@ -1147,22 +1195,26 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertTrue(addendum.ok, addendum.message)
         shown = self.interface.execute("forensics show FX-PLAY")
+        self.assertTrue(shown.ok, shown.message)
         self.assertIn("ISSUED", shown.message)
         self.assertIn("npc-director:examiner-1", shown.message)
         self.assertIn("No original material was independently inspected", shown.message)
         self.assertIn("REPORT-1 v2", shown.message)
         self.assertIn("Clarification:", shown.message)
+        self.assertIn("BP23 versions:", shown.message)
         self.assertIn("FX-PLAY", self.interface.execute("forensics list").message)
 
         rejected_request = self.interface.execute(
-            'forensics request FX-REJECT CASE-2 EX-2 "Initial review" "Is this item suitable?" TRACE METHOD-2 AUTH-2'
+            'forensics request FX-REJECT CASE-2 EX-2 "Initial review" "Is this item suitable?" TRACE METHOD-2 AUTH-1'
         )
         self.assertTrue(rejected_request.ok, rejected_request.message)
         rejected = self.interface.execute(
             'forensics status FX-REJECT REJECTED - - "Insufficient material"'
         )
         self.assertTrue(rejected.ok, rejected.message)
-        self.assertIn("REJECTED", self.interface.execute("forensics show FX-REJECT").message)
+        rejected_show = self.interface.execute("forensics show FX-REJECT")
+        self.assertTrue(rejected_show.ok, rejected_show.message)
+        self.assertIn("REJECTED", rejected_show.message)
 
     def test_commands_reject_arguments_and_malformed_quotes(self):
         self.assertFalse(self.interface.execute("status extra").ok)
