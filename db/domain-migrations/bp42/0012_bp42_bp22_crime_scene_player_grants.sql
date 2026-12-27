@@ -50,7 +50,25 @@ WITH grants(action,resource_pattern,purpose) AS (
  ('read','record:investigations:crime_scene.record:*','canonical_record_read'),
  ('read','source:bp22:scene:*','canonical_record_source'),
  ('read','reference:bp22:scene:*','canonical_record_reference'),
- ('read_field','record:investigations:crime_scene.record:*','canonical_record_field')
+ ('read_field','record:investigations:crime_scene.record:*','canonical_record_field'),
+ ('bp22.scene.boundary','scene:*','bp22_scene:boundary'),
+ ('read','access_point:*','bp22_scene:boundary:access_point'),
+ ('bp22.scene.boundary-status','scene:*','bp22_scene:boundary-status'),
+ ('read','access_point:*','bp22_scene:show:boundary'),
+ ('bp22.scene.hazard','scene:*','bp22_scene:hazard'),
+ ('read','source:*','bp22_scene:hazard:escalation'),
+ ('bp22.scene.hazard-status','scene:*','bp22_scene:hazard-status'),
+ ('read','source:*','bp22_scene:show:hazard'),
+ ('bp22.scene.search','scene:*','bp22_scene:search'),
+ ('read','person:*','bp22_scene:search:person'),
+ ('read','person:*','bp22_scene:show:search'),
+ ('bp22.scene.handover','scene:*','bp22_scene:handover'),
+ ('read','actor:*','bp22_scene:handover:recipient'),
+ ('bp22.scene.recovery-detail','scene:*','bp22_scene:recovery-detail'),
+ ('read','source:*','bp22_scene:recovery-detail:source'),
+ ('read','person:*','bp22_scene:recovery-detail:collector'),
+ ('read','source:*','bp22_scene:show:recovery_detail'),
+ ('read','person:*','bp22_scene:show:recovery_detail')
 )
 INSERT INTO sw_auth.permission_grant(
  action,resource_pattern,purpose,effect,principal_kind,policy_version,valid_from
@@ -75,7 +93,7 @@ AND NOT EXISTS (
 
 DO $verify$
 DECLARE
-  expected_count integer := 45;
+  expected_count integer := 63;
   actual_count integer;
 BEGIN
   SELECT count(*) INTO actual_count
