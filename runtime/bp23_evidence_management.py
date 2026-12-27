@@ -589,6 +589,8 @@ def record_disclosure(
     selected = tuple(_required(x, "disclosure field") for x in fields)
     if not selected or len(set(selected)) != len(selected):
         raise EvidenceError("disclosure requires unique explicit fields")
+    if any(field not in Exhibit.__dataclass_fields__ for field in selected):
+        raise EvidenceError("disclosure requested an unknown exhibit field")
     item = DisclosureRecord(
         _required(disclosure_id, "disclosure_id"), _required(recipient_ref, "recipient_ref"),
         _required(authority_ref, "authority_ref"), selected, _tick(tick),
@@ -611,6 +613,8 @@ def record_court_production(
     selected = tuple(_required(x, "production field") for x in fields)
     if not selected or len(set(selected)) != len(selected):
         raise EvidenceError("court production requires unique explicit fields")
+    if any(field not in Exhibit.__dataclass_fields__ for field in selected):
+        raise EvidenceError("court production requested an unknown exhibit field")
     item = CourtProductionRecord(
         _required(production_id, "production_id"), _required(court_ref, "court_ref"),
         _required(authority_ref, "authority_ref"), selected, _tick(tick),
