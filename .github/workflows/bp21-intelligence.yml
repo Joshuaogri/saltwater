@@ -286,10 +286,10 @@ jobs:
                       continue
                   for entry in sorted(entries):
                       grantee, privileges, grantor = acl_parts(entry)
-                      names = [name for code, name in column_privileges.items() if code in privileges]
-                      if names:
-                          as_role(conn, grantor,
-                              f'GRANT {",".join(names)} ("{column}") ON TABLE "{schema}"."{relation}" TO "{grantee}"')
+                      for code, name in column_privileges.items():
+                          if code in privileges:
+                              as_role(conn, grantor,
+                                  f'GRANT {name} ("{column}") ON TABLE "{schema}"."{relation}" TO "{grantee}"')
 
               # Recreate routine EXECUTE grants only when the exact signature exists.
               for (schema, routine, identity_args), entries in PRE_0012_ACL_REMOVALS["routines"].items():
