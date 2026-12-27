@@ -33,7 +33,7 @@ from runtime.bp23_evidence_management import (
     resolve_exception, correct_exhibit, source_version_for_ref,
 )
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
-from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
+from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
@@ -4165,6 +4165,11 @@ class PlayerCommandInterface:
                         f"Grounds: {', '.join(record.grounds_refs)}",
                         f"Authority / purpose: {record.authority_ref} / {record.purpose}",
                         f"Decision / execution: {record.decision_ref or 'None'} / {record.execution_outcome or 'Not attempted'}",
+                        f"Safeguard notices / support: {', '.join(record.safeguard_notice_refs) or 'Not recorded'} / {', '.join(record.safeguard_support_refs) or 'None'}",
+                        f"Interpreter / welfare: {record.interpreter_ref or 'None'} / {record.welfare_ref or 'None'}",
+                        f"Execution location / persons: {record.execution_location_ref or 'Not recorded'} / {', '.join(record.execution_person_refs) or 'Not recorded'}",
+                        f"Execution deviations: {', '.join(record.execution_deviations) or 'None'}",
+                        f"Personal property (BP25 refs; BP23 exhibits remain separate): {', '.join(record.personal_property_refs) or 'None'}",
                     ]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
                     return CommandResult(True, "\n".join(lines))
@@ -4198,6 +4203,49 @@ class PlayerCommandInterface:
                     event_id=f"{warrant_id}:drafted")
                 self._bp25_save("warrant", record)
                 return CommandResult(True, f"Warrant {warrant_id} drafted; it is not yet issued.")
+            if action in {"safeguards", "execution-detail", "property"}:
+                arrest_id = arguments[1]
+                self._bp42_require("bp25.arrest.execute", f"arrest:{arrest_id}", "bp25_arrest:execute")
+                record = self._bp25_get("arrest", arrest_id)
+                if record is None:
+                    return CommandResult(False, "Arrest record not found.")
+                self._bp42_require("read", f"case:{record.case_ref}", "bp25_arrest:show:case")
+                self._bp42_require("read", f"person:{record.person_ref}", "bp25_arrest:show:person")
+                for ground in record.grounds_refs:
+                    self._bp42_require("read", f"ground:{ground}", "bp25_arrest:show:ground")
+                tick = self._advance_interview_tick()
+                if action == "safeguards":
+                    _, _, notices, supports, interpreter, welfare, reason = arguments
+                    updated = record_arrest_safeguards(
+                        record, notice_refs=tuple(notices.split(",")),
+                        support_refs=() if supports == "-" else tuple(supports.split(",")),
+                        interpreter_ref=None if interpreter == "-" else interpreter,
+                        welfare_ref=None if welfare == "-" else welfare,
+                        actor_ref="npc-director:arresting-officer", tick=tick,
+                        event_id=f"{arrest_id}:safeguards:{tick}", reason=reason,
+                    )
+                elif action == "execution-detail":
+                    _, _, location, people, deviations, reason = arguments
+                    person_refs = tuple(people.split(","))
+                    self._bp42_require("read", f"target:location:{location}", "bp25_arrest:list:target")
+                    for person_ref in person_refs:
+                        self._bp42_require("read", f"target:person:{person_ref}", "bp25_arrest:list:target")
+                    updated = record_arrest_execution_detail(
+                        record, location_ref=location, persons_present_refs=person_refs,
+                        deviations=() if deviations == "-" else tuple(deviations.split(",")),
+                        actor_ref="npc-director:arresting-officer", tick=tick,
+                        event_id=f"{arrest_id}:execution-detail:{tick}", reason=reason,
+                    )
+                else:
+                    _, _, property_ref, reason = arguments
+                    self._bp42_require("read", f"target:property:{property_ref}", "bp25_arrest:list:target")
+                    updated = record_personal_property(
+                        record, property_ref=property_ref,
+                        actor_ref="npc-director:arresting-officer", tick=tick,
+                        event_id=f"{arrest_id}:property:{tick}", reason=reason,
+                    )
+                self._bp25_save("arrest", updated)
+                return CommandResult(True, f"Arrest {arrest_id}: {action} recorded.")
             if action in {"warrant-show", "warrant-submit", "warrant-decide", "warrant-update", "warrant-serve", "warrant-execute"}:
                 warrant_id = arguments[1]
                 if action == "warrant-show":
