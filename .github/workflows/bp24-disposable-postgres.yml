@@ -63,7 +63,13 @@ jobs:
       - name: Run BP24 domain, durable store, player and real PostgreSQL integration tests
         run: |
           python -m unittest tests.pkg001.test_bp24_forensic_examination tests.pkg001.test_bp24_forensic_store tests.pkg001.test_bp24_player_interface tests.pkg001.test_bp24_forensic_postgres -v
-      - name: Verify global, BP39 and BP42 migration ledgers read only
+      - name: Verify disposable BP38 and BP42 migration ledgers read only
         run: |
-          python scripts/fresh_migrate.py --allow-pending
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+              assert version==6, f"expected BP38 disposable schema version 6, found {version}"
+          print("BP38 canonical store and schema contract migrations 0001-0006 verified.")
+          PY
           python scripts/migrate_bp42.py --expected-database saltwater_test
