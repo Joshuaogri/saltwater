@@ -654,6 +654,12 @@ def dispose_exhibit(
         raise EvidenceError("retention review date has not been reached")
     if record.status not in {"REVIEW_PENDING", "DISPOSAL_APPROVED"}:
         raise EvidenceError("retention state does not permit disposal")
+    if any(item.status == "OPEN" for item in exhibit.exceptions):
+        raise EvidenceError("unresolved evidence exceptions block disposal")
+    if any(item.status == "PENDING" for item in exhibit.forensic_links):
+        raise EvidenceError("pending BP24 forensic submissions block disposal")
+    if exhibit.state == "IN_FORENSICS":
+        raise EvidenceError("an exhibit in forensic custody cannot be disposed")
     if _required(authority_ref, "authority_ref") != record.authority_ref:
         raise EvidenceError("disposal authority does not match the retention decision")
     if _required(decision_ref, "decision_ref") != record.decision_ref:
@@ -724,6 +730,8 @@ def correct_exhibit(
 ) -> Exhibit:
     if field_name not in {"description", "category"}:
         raise EvidenceError("only description and category use this correction action")
+    if exhibit.state == "DISPOSED":
+        raise EvidenceError("disposed exhibits are immutable")
     if any(x.correction_id == correction_id for x in exhibit.corrections):
         raise EvidenceError("correction IDs must be unique")
     if source_ref not in exhibit.source_refs:
