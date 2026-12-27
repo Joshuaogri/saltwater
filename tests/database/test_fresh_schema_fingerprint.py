@@ -93,20 +93,20 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
     def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
         catalogue = {
             "schemas": [
-                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner}"],
-                ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner,sw_training_owner=U/sw_runtime_owner,sw_hr_owner=U/sw_runtime_owner,sw_police_career_owner=U/sw_runtime_owner}"],
+                ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner,sw_incident_owner=U/sw_core_owner,sw_professional_standards_owner=U/sw_core_owner}"],
+                ["sw_runtime", "sw_runtime_owner", "{sw_police_owner=U/sw_runtime_owner,sw_police_personnel_owner=U/sw_runtime_owner,sw_training_owner=U/sw_runtime_owner,sw_hr_owner=U/sw_runtime_owner,sw_police_career_owner=U/sw_runtime_owner,sw_comms_owner=U/sw_runtime_owner,sw_incident_owner=U/sw_runtime_owner,sw_occurrence_owner=U/sw_runtime_owner,sw_professional_standards_owner=U/sw_runtime_owner}"],
             ],
             "relations": [
-                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=arx/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner}"],
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_police_owner=arx/sw_core_owner,sw_runtime_owner=ax/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner}"],
                 ["sw_core", "event_type_event_type_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner}"],
-                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner}"],
-                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner,sw_training_owner=r/sw_runtime_owner,sw_hr_owner=r/sw_runtime_owner,sw_police_career_owner=r/sw_runtime_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_runtime_owner=rU/sw_core_owner,sw_police_personnel_owner=rU/sw_core_owner,sw_police_owner=rU/sw_core_owner,sw_hr_owner=rU/sw_core_owner,sw_police_career_owner=rU/sw_core_owner,sw_incident_owner=rU/sw_core_owner}"],
+                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_police_owner=r/sw_runtime_owner,sw_police_personnel_owner=r/sw_runtime_owner,sw_training_owner=r/sw_runtime_owner,sw_hr_owner=r/sw_runtime_owner,sw_police_career_owner=r/sw_runtime_owner,sw_comms_owner=r/sw_runtime_owner,sw_incident_owner=r/sw_runtime_owner,sw_occurrence_owner=r/sw_runtime_owner,sw_professional_standards_owner=r/sw_runtime_owner}"],
             ],
             "columns": [
-                ["sw_core", "simulation_event", 1, "event_id", "bigint", True, "", "", "", "", "", "{sw_police_owner=rx/sw_core_owner,sw_runtime_owner=r/sw_core_owner,sw_police_personnel_owner=rx/sw_core_owner}", ""],
-                ["sw_runtime", "state", 1, "singleton", "smallint", True, "", "", "", "", "", "{sw_police_owner=w/sw_runtime_owner,sw_police_personnel_owner=w/sw_runtime_owner,sw_hr_owner=w/sw_runtime_owner,sw_police_career_owner=w/sw_runtime_owner}", ""],
+                ["sw_core", "simulation_event", 1, "event_id", "bigint", True, "", "", "", "", "", "{sw_police_owner=rx/sw_core_owner,sw_runtime_owner=r/sw_core_owner,sw_police_personnel_owner=rx/sw_core_owner,sw_professional_standards_owner=rx/sw_core_owner}", ""],
+                ["sw_runtime", "state", 1, "singleton", "smallint", True, "", "", "", "", "", "{sw_police_owner=w/sw_runtime_owner,sw_police_personnel_owner=w/sw_runtime_owner,sw_hr_owner=w/sw_runtime_owner,sw_police_career_owner=w/sw_runtime_owner,sw_training_owner=w/sw_runtime_owner,sw_professional_standards_owner=w/sw_runtime_owner}", ""],
             ],
-            "database": [["neondb", "neondb_owner", 0, "", "", "", "", "{sw_property_owner=C/neondb_owner,saltwater_website_reader=c/neondb_owner}"]],
+            "database": [["neondb", "neondb_owner", 0, "", "", "", "", "{sw_property_owner=C/neondb_owner,saltwater_website_reader=c/neondb_owner,saltwater_player_api=c/neondb_owner}"]],
             "types": [], "routines": [], "default_privileges": [], "languages": [],
         }
         _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"})
@@ -204,8 +204,21 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         })
         self.assertEqual(
             PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS["sw_police"],
-            {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner"},
+            {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
         )
+
+    def test_domain_overlay_includes_new_investigation_and_professional_standards_owners(self):
+        self.assertEqual(
+            set(PRE_0012_DOMAIN_SCHEMAS),
+            {"sw_auth", "sw_comms", "sw_crime", "sw_governance", "sw_hr",
+             "sw_incident", "sw_police", "sw_professional_standards",
+             "sw_property", "sw_training"},
+        )
+        self.assertTrue({
+            "sw_comms_owner", "sw_crime_owner", "sw_incident_owner",
+            "sw_occurrence_owner", "sw_police_investigation_owner",
+            "sw_professional_standards_owner",
+        }.issubset(PRE_0012_DOMAIN_ROLES))
 
     def test_v12_manifest_declares_exact_production_owner_catalogue(self):
         root = Path(__file__).resolve().parents[2]
