@@ -1,0 +1,57 @@
+name: BP21 production Neon migration preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0013_bp21_intelligence_record_contract.sql"
+      - "db/schema-manifests/0013.json"
+      - "db/domain-migrations/bp42/0011_bp42_bp21_intelligence_player_grants.sql"
+      - ".github/workflows/bp21-neon-preflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp21-neon-production-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Select direct Neon endpoint
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+          parsed=urlsplit(os.environ["DATABASE_URL"])
+          if not parsed.hostname:
+              raise SystemExit("DATABASE_URL has no valid host")
+          if "-pooler." in parsed.hostname:
+              host=parsed.hostname.replace("-pooler.",".",1)
+              netloc=parsed.netloc.replace(parsed.hostname,host,1)
+              direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write("DATABASE_URL="+direct+"\n")
+              print("Selected matching direct Neon endpoint.")
+          else:
+              print("DATABASE_URL already uses a direct Neon endpoint.")
+          PY
+      - name: Verify core migration plan read-only
+        run: python scripts/fresh_migrate.py --preflight --through-version 13
+      - name: Verify BP42 permission migration read-only
+        run: python scripts/migrate_bp42.py --expected-database neondb
