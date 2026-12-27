@@ -67,10 +67,11 @@ class PlayerProfile:
 
 @dataclass(frozen=True, slots=True)
 class NPCInterviewPrompt:
-    """Minimum interview routing context; excludes player-held turns and source records."""
+    """Interview routing context plus only the NPC's BP42-approved known facts."""
     interview_id: str
     state: str
     current_tick: int
+    known_facts: tuple[dict[str, Any], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +99,7 @@ class PlayerCommandInterface:
                  investigation_service: PostgresBP16PlayerService | None = None,
                  npc_interview_responder: Callable[[Any, str, str, str, int], Any] | None = None,
                  npc_source_authorizer: Callable[[str, str, int], bool] | None = None,
+                 npc_interview_context_provider: Callable[[str, int], Any] | None = None,
                  interview_store: Any | None = None,
                  surveillance_store: Any | None = None,
                  training_record_store: Any | None = None,
@@ -122,6 +124,9 @@ class PlayerCommandInterface:
         self.investigation_service = investigation_service
         self.npc_interview_responder = npc_interview_responder
         self.npc_source_authorizer = npc_source_authorizer
+        if npc_interview_context_provider is not None and not callable(npc_interview_context_provider):
+            raise TypeError("npc_interview_context_provider must be a trusted callable")
+        self.npc_interview_context_provider = npc_interview_context_provider
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
@@ -4175,10 +4180,19 @@ class PlayerCommandInterface:
                     return CommandResult(False, "NPC speaker must use an npc: reference.")
                 tick = self._advance_interview_tick()
                 try:
+                    known_facts = ()
+                    if self.npc_interview_context_provider is not None:
+                        supplied_facts = self.npc_interview_context_provider(npc_ref, tick)
+                        if not isinstance(supplied_facts, (tuple, list)):
+                            return CommandResult(False, "NPC known information could not be verified.")
+                        known_facts = tuple(
+                            item for item in supplied_facts if isinstance(item, dict)
+                        )
                     prompt = NPCInterviewPrompt(
                         interview_id=record.interview_id,
                         state=record.state,
                         current_tick=tick,
+                        known_facts=known_facts,
                     )
                     response = self.npc_interview_responder(
                         prompt, npc_ref, kind, question, tick
