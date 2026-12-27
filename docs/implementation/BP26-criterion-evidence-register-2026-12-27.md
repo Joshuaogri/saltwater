@@ -13,7 +13,7 @@
 - BP42 migration: `db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql`.
 - Runtime: `runtime/bp26_custody_detention.py`, `runtime/bp26_custody_store.py`, `runtime/player_interface.py`, `runtime/application.py`.
 - Disposable PostgreSQL confirms custody episode contract, existing BP26 typed namespace, BP42 canonical grants, append-only version progression and restart restore.
-- Production Neon read-only baseline: `neondb`, 157,802,496 bytes; global migration 17; BP42 migration 15; BP26 contracts 0; BP26 records 0; BP26-specific grants 0. No production BP26 write has occurred.
+- Production Neon read-only preflight: [run 52182937520](https://github.com/Joshuaogri/saltwater/actions/runs/52182937520) — PASS. Exact target verified: project `misty-breeze-20463094`, production branch `br-still-cloud-bdvaw8u4`, endpoint `ep-rough-shadow-bdexbsy3`, database `neondb`. Baseline 157,802,496 bytes; global migration 17; BP42 migration 15; BP26 contracts 0; BP26 records 0; BP26-specific grants 0. Global migration 0018 checksum `812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99`, manifest checksum `10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1`, artifact 1,441 bytes; global plan SHA-256 `1d508b28ab842c1cdab44eea5a1b90011b025201ce9923cc43ce23b53410231c`. BP42 migration 0016 checksum `fb5a04229f6f468e6549a8e63e77415e41808c04c63afdfd16f186f190bfdcde`, artifact 3,542 bytes; BP42 plan SHA-256 `213e3dab46ad35a825121aa20c19eb05d928736e71e92c1d02722ce7efdd4dfc`. BP38/BP39 owner-ledger checks passed read only. No production BP26 write has occurred.
 
 ## Formal acceptance assessment
 
