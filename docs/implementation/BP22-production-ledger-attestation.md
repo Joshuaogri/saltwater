@@ -33,6 +33,8 @@ The original BP22 migration audit record remains separately preserved as operati
 ## Verification
 
 - Production preflight after the correction: GitHub Actions run [52156516107](https://github.com/Joshuaogri/saltwater/actions/runs/52156516107) passed. It reported 14 applied global migrations, no pending global migrations, and verified checksums, manifest hashes and the live PostgreSQL catalogue fingerprint.
-- Final BP22/BP39/BP42 production postflight: GitHub Actions run [52156820297](https://github.com/Joshuaogri/saltwater/actions/runs/52156820297) passed, including BP22 contract verification, full BP42 owner verification, BP22 grant inventory and BP39 ledger verification.
+- Final BP22/BP39/BP42 production postflight: GitHub Actions run [52157393839](https://github.com/Joshuaogri/saltwater/actions/runs/52157393839) passed, including BP22 contract verification, full BP42 owner verification, BP22 grant inventory, BP39 ledger verification, and the live BP22 owner-checkpoint acceptance. The separate read-only parity workflow [run 52157393991](https://github.com/Joshuaogri/saltwater/actions/runs/52157393991) also passed.
+
+The live BP22 checkpoint acceptance is checkpoint `1a6662b9-13ab-4748-9ebb-15202a14669c`. Its BP22 owner digest, event linkage and version-chain checks passed. The overall BP39 checkpoint's separate `business_minimum` gate remains failed because the BP04 business registry is currently empty; that independent world-population requirement is not part of the BP22 migration or fingerprint correction.
 
 This is an append-only audit attestation for a manifest-version-specific fingerprint correction. It does not change application tables, BP22 scene records, or the immutable migration ledger rows.
