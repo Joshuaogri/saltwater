@@ -1,6 +1,6 @@
 # BP24 production Neon installation approval
 
-**User authorization: yes**
+User authorization: yes
 
 The user explicitly directed: "dont stop until neon". This authorizes completion and production installation of BP24 Forensic Examination, including the narrowly scoped BP42 permission dependency.
 
