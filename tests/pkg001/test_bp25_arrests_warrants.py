@@ -2,7 +2,8 @@ import unittest
 from runtime.bp25_arrests_warrants import (
     ActionError, consider_arrest, decide_arrest, record_arrest_execution,
     create_warrant, decide_warrant, update_warrant, create_search,
-    update_search, record_seizure, prepare_action_output, BP25AccessError,\n    submit_warrant, record_warrant_service, record_warrant_execution,
+    update_search, record_seizure, prepare_action_output, BP25AccessError,
+    submit_warrant, record_warrant_service, record_warrant_execution,
 )
 
 
