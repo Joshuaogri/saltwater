@@ -7,7 +7,8 @@ import psycopg
 
 from runtime.bp25_arrests_warrants import (
     consider_arrest, decide_arrest, create_warrant, decide_warrant,
-    create_search, update_search, record_seizure, submit_warrant,\n    record_warrant_service, record_warrant_execution,
+    create_search, update_search, record_seizure, submit_warrant,
+    record_warrant_service, record_warrant_execution,
 )
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore
 from runtime.bp38_record_store import PostgresRecordStore
