@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 from runtime.bp24_forensic_examination import (
     ForensicError, request_examination, set_status, add_finding,
     record_sample, record_quality_review, issue_report, add_report_addendum,
-    correct_report, prepare_forensic_output, BP24AccessError,
+    correct_report, link_exhibit_version, prepare_forensic_output, BP24AccessError,
 )
 
 
@@ -85,6 +85,16 @@ class BP24ForensicTests(unittest.TestCase):
                 authority_ref="A", actor_ref="player", tick=1, event_id="BAD-1",
                 submission_refs=("SUB-1",), exhibit_version_refs=("VERSION-1",),
             )
+
+    def test_exact_bp23_source_version_is_refreshed_after_sampling(self):
+        exam = request()
+        updated = link_exhibit_version(
+            exam, exhibit_ref="EX-1", version_ref="bp23-record-1:2",
+            actor_ref="npc-director:examiner-1", tick=2,
+            event_id="EV-SOURCE-2",
+        )
+        self.assertEqual(updated.exhibit_version_refs, ("bp23-record-1:2",))
+        self.assertEqual(updated.events[-1].kind, "BP23_SOURCE_VERSION_LINKED")
 
     def test_method_equipment_reference_standard_and_competence_are_required(self):
         exam = request()
