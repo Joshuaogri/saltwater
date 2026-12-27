@@ -129,7 +129,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("surveillance", "Record fictional surveillance operations and observations", "BP-20 Surveillance", CommandClass.DOMAIN_MUTATION, "list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage"),
     _definition("intelligence", "Record and review fictional intelligence reports", "BP-21 Intelligence", CommandClass.DOMAIN_MUTATION, "list|receive|show|evaluate|link|supersede|withdraw|product|disseminate"),
     _definition("scene", "Manage fictional crime-scene records, boundaries, hazards, searches and handovers", "BP-22 Crime Scenes", CommandClass.DOMAIN_MUTATION, "list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail"),
-    _definition("evidence", "Register fictional exhibits and track custody", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine"),
+    _definition("evidence", "Manage fictional exhibits, custody, integrity, disclosure and retention", "BP-23 Evidence Management", CommandClass.DOMAIN_MUTATION, "list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine|recovery|digital|access|disclose|court|retention|dispose|exception|resolve-exception|correct"),
     _definition("forensics", "Manage fictional forensic examinations and reports", "BP-24 Forensic Examination", CommandClass.DOMAIN_MUTATION, "list|request|show|status|finding|report|addendum"),
     _definition("arrest", "Manage fictional arrests, warrants, searches and seizure links", "BP-25 Arrests and Warrants", CommandClass.DOMAIN_MUTATION, "list|consider|show|decide|execute|warrant|search"),
     _definition("custody", "Manage fictional custody handover, detention and release", "BP-26 Custody and Detention", CommandClass.DOMAIN_MUTATION, "list|intake|show|check|contact|release|transfer|resolve"),
@@ -174,7 +174,7 @@ def render_command_help() -> str:
                   " [list|create|show|authorize|start|pause|resume|complete|cancel|source|source-status|observe|link|summary|coverage]" if item.token == "surveillance" else
                   " [list|receive|show|evaluate|link|supersede|withdraw|product|disseminate]" if item.token == "intelligence" else
                   " [list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail]" if item.token == "scene" else
-                  " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine]" if item.token == "evidence" else
+                  " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine|recovery|digital|access|disclose|court|retention|dispose|exception|resolve-exception|correct]" if item.token == "evidence" else
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
                   " [directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> \"subject\" \"message\"]" if item.token == "mail" else
