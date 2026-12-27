@@ -4,12 +4,65 @@ import unittest
 from pathlib import Path
 
 from scripts.fresh_migrate import (
-    Migration, _plan, _set_migration_context, discover, unwrap_transaction, validate_ledger_rows,
+    Migration, _plan, _set_migration_context, _pre_0012_domain_overlay_present,
+    discover, unwrap_transaction, validate_ledger_rows,
 )
 from scripts.fresh_schema_fingerprint import load_manifest
 
 
 class FreshMigrationRunnerTests(unittest.TestCase):
+    def test_pre_0012_overlay_accepts_a_reviewed_partial_domain_schema_set(self):
+        root = Path(__file__).resolve().parents[2]
+        manifest = load_manifest(root / "db/schema-manifests" / "0012.json")
+
+        class Result:
+            def __init__(self, rows):
+                self.rows = rows
+            def fetchall(self):
+                return self.rows
+
+        class Connection:
+            def __init__(self, schemas, roles, extensions):
+                self.values = (schemas, roles, extensions)
+            def execute(self, sql):
+                if "FROM pg_namespace" in sql:
+                    return Result([(value,) for value in sorted(self.values[0])])
+                if "FROM pg_roles" in sql:
+                    return Result([(value,) for value in sorted(self.values[1])])
+                if "FROM pg_extension" in sql:
+                    return Result([(value,) for value in sorted(self.values[2])])
+                raise AssertionError(f"Unexpected catalogue query: {sql}")
+
+        schemas = set(manifest["schemas"]) | {"sw_auth"}
+        roles = set(manifest["roles"]) | {"sw_auth_owner"}
+        extensions = set(manifest["extensions"]) | {"pgcrypto"}
+        self.assertTrue(_pre_0012_domain_overlay_present(
+            Connection(schemas, roles, extensions), manifest
+        ))
+
+    def test_pre_0012_overlay_rejects_unreviewed_domain_role(self):
+        root = Path(__file__).resolve().parents[2]
+        manifest = load_manifest(root / "db/schema-manifests" / "0012.json")
+
+        class Result:
+            def __init__(self, rows):
+                self.rows = rows
+            def fetchall(self):
+                return self.rows
+
+        class Connection:
+            def execute(self, sql):
+                if "FROM pg_namespace" in sql:
+                    return Result([(value,) for value in manifest["schemas"]])
+                if "FROM pg_roles" in sql:
+                    return Result([(value,) for value in sorted(set(manifest["roles"]) | {"sw_unapproved_owner"})])
+                if "FROM pg_extension" in sql:
+                    return Result([(value,) for value in manifest["extensions"]])
+                raise AssertionError(f"Unexpected catalogue query: {sql}")
+
+        with self.assertRaisesRegex(RuntimeError, "Unreviewed pre-0012 catalogue inventory"):
+            _pre_0012_domain_overlay_present(Connection(), manifest)
+
     def test_discover_requires_matching_versioned_manifest(self):
         manifest = load_manifest()
         with tempfile.TemporaryDirectory() as tmp:
