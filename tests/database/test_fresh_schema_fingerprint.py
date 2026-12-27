@@ -105,7 +105,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"relations"})
         self.assertEqual([row[5] for row in catalogue["relations"]], ["", "", "{sw_people_owner=rx/sw_geo_owner}", "", ""])
 
-    def test_v12_preserves_bp35_core_grants_and_normalizes_post_v12_api_database_grants(self):
+    def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
         catalogue = {
             "schemas": [
                 ["sw_core", "sw_core_owner", "{sw_police_owner=U/sw_core_owner,sw_police_personnel_owner=U/sw_core_owner,sw_hr_owner=U/sw_core_owner,sw_police_career_owner=U/sw_core_owner,sw_incident_owner=U/sw_core_owner,sw_professional_standards_owner=U/sw_core_owner,sw_people_owner=U/sw_core_owner}"],
@@ -132,7 +132,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["relations"][2][5], "{sw_police_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["relations"][3][5], "{sw_police_owner=rU/sw_core_owner,sw_people_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
-        self.assertEqual(catalogue["database"][0][7], "")
+        self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner,saltwater_player_api=c/neondb_owner}")
         self.assertEqual(catalogue["schemas"][1][2], "{sw_people_owner=U/sw_runtime_owner}")
         self.assertEqual(catalogue["columns"][1][11], "")
 
