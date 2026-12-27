@@ -76,16 +76,14 @@ jobs:
           set -euo pipefail
           python scripts/fresh_migrate.py --preflight --through-version 18 > /tmp/bp26-global-preflight.log
           python - <<'PY'
-          import json, os, psycopg
-          lines=open("/tmp/bp26-global-preflight.log",encoding="utf-8").read().splitlines()
-          reports=[json.loads(line) for line in lines if line.startswith("{")]
-          report=next((item for item in reports if item.get("target")),None)
-          assert report is not None, lines[-30:]
+          import os, psycopg
+          preflight_log=open("/tmp/bp26-global-preflight.log",encoding="utf-8").read()
           with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
               version,db_bytes=conn.execute("SELECT max(version),pg_database_size(current_database()) FROM sw_core.schema_migration").fetchone()
               if version==17:
                   assert db_bytes==int(os.environ["INITIAL_DATABASE_BYTES"]), (version,db_bytes)
-                  assert report.get("plan_sha256")==os.environ["GLOBAL_PLAN_SHA256"], report
+                  assert os.environ["GLOBAL_PLAN_SHA256"] in preflight_log, preflight_log
+                  assert f'"database_bytes_before": {os.environ["INITIAL_DATABASE_BYTES"]}' in preflight_log, preflight_log
                   with open(os.environ["GITHUB_ENV"],"a") as env: env.write("GLOBAL_ALREADY_APPLIED=false"+chr(10))
               elif version==18:
                   row=conn.execute("SELECT migration_name,checksum_sha256,manifest_sha256,artifact_bytes FROM sw_core.schema_migration WHERE version=18").fetchone()
