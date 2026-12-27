@@ -9,6 +9,7 @@ on:
       - "runtime/bp38_record_store.py"
       - "runtime/player_interface.py"
       - "runtime/application.py"
+      - "scripts/migrate_bp42.py"
       - "db/migrations/0017_bp25_arrests_warrants_record_contracts.sql"
       - "db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql"
       - "db/schema-manifests/0017.json"
