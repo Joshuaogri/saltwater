@@ -1,8 +1,8 @@
 # BP-26 — Custody and Detention
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PASS — GitHub Actions run 48549382571, job `fast-custody-detention`, 12/12 focused tests
+**Implementation:** COMPACT_EXECUTABLE_BASELINE + BP38 durable custody persistence  
+**Automated verification:** PASS — compact gameplay baseline run 48549382571 (12/12 focused tests); durable persistence and disposable PostgreSQL run 52182761671 (45/45 tests).
 
 ## Simple operating model
 
@@ -30,10 +30,23 @@ BP26 begins only after a completed BP25 arrest is formally handed over. The NPC 
 - Intake requires BP25 arrest status COMPLETED; an authorisation alone is insufficient.
 - Facility, cell, person, case, arrest and contact details are references, not duplicated source records.
 - No real-world identity verification, biometric data, medical diagnosis, audio/video, hidden-truth access or automatic legal decisions.
-- Text-only and lightweight. No database persistence or Neon writes; durable storage belongs to BP38/BP39.
+- Text-only and lightweight. BP38 owns canonical durable record storage; BP39 owns backup, checkpoint and recovery policy.
 
 
 ---
+
+
+## Durable persistence extension — 2026-12-27
+
+- Added `runtime/bp26_custody_store.py`, a BP38 canonical-record adapter for custody episodes. Custody state, welfare-check history, contact references and event chronology are restored through canonical versions after a process restart.
+- Wired `bp26_store` into `runtime/player_interface.py` and production assembly in `runtime/application.py`. The in-memory custody dictionary remains only as the no-adapter test/demo fallback.
+- Added global migration `0018_bp26_custody_record_contracts.sql` and manifest `0018.json`, registering the restricted BP26-owned `custody.episode` contract in BP38. The existing `bp26` typed reference namespace is verified, not recreated.
+- Added BP42 migration `0016_bp42_bp26_custody_player_grants.sql` for custody workflow actions, reference reads and canonical record operations.
+- Added adapter round-trip, player-interface restart, and real PostgreSQL restart/version-history tests.
+- Disposable PostgreSQL validation: [run 52182761671](https://github.com/Joshuaogri/saltwater/actions/runs/52182761671) — **45/45 tests passed**; migrations 0018 and BP42 0016 applied in the disposable database; BP25 regression and BP26 integration remained green.
+- Production Neon was checked read-only: database `neondb`, 157,802,496 bytes; global migration 17; BP42 migration 15; BP26 contracts 0; BP26 records 0; BP26-specific grants 0. No BP26 production write has been made.
+- BP26 is not yet formally complete. The 12-criterion catalogue still has material gaps in handover decision states, booking identity/discrepancy capture, detention authority conditions and reviews, custody clock, capacity/placement, risk and healthcare, legal communication/access, property/incidents/movement, full release/transfer interfaces, shift handover and BP39 recovery evidence.
+
 
 ## BP17–BP44 formal acceptance catalogue authority
 
@@ -42,4 +55,4 @@ The formal sign-off catalogue for BP26 is the consolidated [BP17–BP44 Streamli
 
 ## Completion record
 
-**Status: COMPLETE — compact single-player gameplay scope.** The player can list and inspect custody episodes, accept a completed BP25 arrest into detention through an NPC custodian, record welfare checks and contact outcomes, release with an authority reference, and transfer custody only after receiving NPC acknowledgement. Rejected transfers leave the person held at the original facility. The focused GitHub Actions job passed **12/12 tests** in run [48549382571](https://github.com/Joshuaogri/saltwater/actions/runs/48549382571). This completion does not claim durable restart persistence, full facility-capacity simulation, or production Neon changes; those remain outside this compact gameplay baseline.
+**Status: COMPLETE — compact single-player gameplay scope.** The player can list and inspect custody episodes, accept a completed BP25 arrest into detention through an NPC custodian, record welfare checks and contact outcomes, release with an authority reference, and transfer custody only after receiving NPC acknowledgement. Rejected transfers leave the person held at the original facility. The focused GitHub Actions job passed **12/12 tests** in run [48549382571](https://github.com/Joshuaogri/saltwater/actions/runs/48549382571). This completion does not claim full facility-capacity simulation or production Neon installation. Durable BP38 restart persistence is now implemented and disposable-PostgreSQL verified; production migration installation and full formal acceptance remain pending.
