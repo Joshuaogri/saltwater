@@ -100,7 +100,7 @@ jobs:
                       "SELECT 1 FROM pg_roles WHERE rolname=%s", (role,)
                   ).fetchone()
                   if not exists:
-                      conn.execute(f'CREATE ROLE "{role}" NOLOGIN')
+                      conn.execute(f'CREATE ROLE "{role}" NOLOGIN NOINHERIT')
           PY
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
