@@ -109,6 +109,10 @@ class BP19KnownKnowledgeContextTests(unittest.TestCase):
         context, _ = self.make_context([record(owner="cases")])
         self.assertEqual(context.for_npc("npc:observer", 8), ())
 
+        KnowledgeReader.items = (knowledge_item(source_ref="source:hidden_truth:case-1"),)
+        context, _ = self.make_context([record()])
+        self.assertEqual(context.for_npc("npc:observer", 8), ())
+
     def test_missing_person_or_invalid_npc_fails_closed(self):
         context, _ = self.make_context([record()])
         self.assertEqual(context.for_npc("person:17", 8), ())
