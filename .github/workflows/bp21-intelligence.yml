@@ -101,7 +101,7 @@ jobs:
           import psycopg
           from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_ROLES
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              for role in sorted(PRE_0012_DOMAIN_ROLES - {"sw_auth_owner"}):
+              for role in sorted(PRE_0012_DOMAIN_ROLES):
                   exists = conn.execute(
                       "SELECT 1 FROM pg_roles WHERE rolname=%s", (role,)
                   ).fetchone()
