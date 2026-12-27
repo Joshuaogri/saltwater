@@ -15,6 +15,7 @@ on:
       - "scripts/migrate_bp39.py"
       - "scripts/migrate_bp42.py"
       - "scripts/verify_bp22_neon_checkpoint.py"
+      - "scripts/verify_bp23_neon_checkpoint.py"
       - "runtime/bp23_evidence_management.py"
       - "runtime/bp23_evidence_store.py"
       - "tests/pkg001/test_bp23_*.py"
@@ -67,6 +68,26 @@ jobs:
           python scripts/migrate_bp39.py --expected-database neondb
           python scripts/migrate_bp42.py --preflight --expected-database neondb
           python scripts/verify_bp22_neon_checkpoint.py
+          python - <<'PY'
+          import os, subprocess, sys
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              state=conn.execute("""
+                SELECT
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT max(version) FROM sw_runtime.bp39_schema_migration),
+                  EXISTS(
+                    SELECT 1 FROM sw_runtime.checkpoint_manifest
+                    WHERE actor_ref='system:bp23-neon-acceptance'
+                      AND approval_ref='APPROVED:BP23-NEON-END-TO-END-VALIDATION'
+                  )
+              """).fetchone()
+          if state==(15,13,1,True):
+              subprocess.run([sys.executable,"scripts/verify_bp23_neon_checkpoint.py"],check=True)
+          else:
+              print({"bp23_checkpoint_verification":"deferred","production_state":state,"read_only":True})
+          PY
 
       - name: Publish parity result
         if: always()
