@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Guarded BP42 actor/session authorization migration runner."""
 from __future__ import annotations
-import argparse, hashlib, os
+import argparse, hashlib, json, os
 from pathlib import Path
 import psycopg
 
@@ -143,16 +143,25 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--expected-database",required=True)
     p.add_argument("--apply",action="store_true")
+    p.add_argument("--preflight",action="store_true")
     g=p.add_mutually_exclusive_group()
     g.add_argument("--allow-disposable",action="store_true")
     g.add_argument("--allow-production",action="store_true")
     p.add_argument("--approval-reference")
+    p.add_argument("--expected-plan-sha256")
+    p.add_argument("--expected-database-bytes",type=int)
     p.add_argument("--max-growth-bytes",type=int,default=1_048_576)
     a=p.parse_args()
+    if a.apply and a.preflight: raise SystemExit("--apply and --preflight are mutually exclusive")
     if a.apply:
         if a.allow_disposable==a.allow_production: raise SystemExit("--apply requires exactly one allow flag")
         if not a.approval_reference or not a.approval_reference.strip(): raise SystemExit("--approval-reference required")
-    elif a.allow_disposable or a.allow_production: raise SystemExit("allow flags require --apply")
+        if a.allow_production and (not a.expected_plan_sha256 or a.expected_database_bytes is None):
+            raise SystemExit("production apply requires exact preflight plan hash and database byte baseline")
+    elif a.allow_disposable or a.allow_production:
+        raise SystemExit("allow flags require --apply")
+    elif a.expected_plan_sha256 or a.expected_database_bytes is not None:
+        raise SystemExit("expected preflight values are accepted only with --apply")
     if a.max_growth_bytes<0: raise SystemExit("growth ceiling cannot be negative")
     dsn=os.environ.get("DATABASE_URL")
     if not dsn: raise SystemExit("DATABASE_URL required")
@@ -165,13 +174,42 @@ def main():
         if a.allow_disposable and db!="saltwater_test": raise RuntimeError("disposable mode restricted to saltwater_test")
         owner_ready=ensure_owner(c,a.apply)
         db,principal,before,schema,applied=read_state(c,files)
-        print(f"BP42 target={db} principal={principal} bytes={before} schema={schema} ledger={applied}/{len(files)} pending={len(files)-applied}")
-        for i,(path,digest) in enumerate(files,1): print(f"{i:04d} {path.name} bytes={path.stat().st_size} sha256={digest}")
+        target={"database":db}
+        if (a.preflight or a.allow_production) and db=="neondb":
+            from neon_target_guard import verify_provider_target
+            target=verify_provider_target(dsn,os.environ.get("NEON_API_KEY",""))
+        pending=[(i,path,digest) for i,(path,digest) in enumerate(files,1) if i>applied]
+        plan={
+            "target":target,
+            "schema_exists":schema,
+            "applied_version":applied,
+            "migrations":[{"version":i,"name":path.stem[5:],"sha256":digest,
+                           "bytes":path.stat().st_size} for i,path,digest in pending],
+        }
+        plan_sha=hashlib.sha256(json.dumps(plan,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+        artifact_bytes=sum(path.stat().st_size for _,path,_ in pending)
+        print(f"BP42 target={db} principal={principal} bytes={before} schema={schema} ledger={applied}/{len(files)} pending={len(pending)}")
+        for i,(path,digest) in enumerate(files,1):
+            print(f"{i:04d} {path.name} bytes={path.stat().st_size} sha256={digest}")
         if not a.apply:
             if schema: c.execute("RESET ROLE")
-            print("BP42 read-only preflight complete; no writes performed")
+            if a.preflight:
+                print(json.dumps({
+                    "status":"PREFLIGHT_PASS","target":target,"applied_version":applied,
+                    "pending":[path.name for _,path,_ in pending],
+                    "artifact_bytes":artifact_bytes,"database_bytes_before":before,
+                    "plan_sha256":plan_sha,
+                    "approval_reference_required":"APPROVED:"+plan_sha,
+                    "owner_ready":owner_ready,"no_database_writes":True,
+                },sort_keys=True))
+            else:
+                print("BP42 read-only verification complete; no writes performed")
             return
         if not owner_ready: raise RuntimeError("BP42 owner role is unavailable")
+        if a.allow_production:
+            if before!=a.expected_database_bytes: raise RuntimeError("BP42 database size changed since preflight")
+            if plan_sha!=a.expected_plan_sha256: raise RuntimeError("BP42 migration plan changed since preflight")
+            if a.approval_reference!="APPROVED:"+plan_sha: raise RuntimeError("BP42 approval reference does not match preflight plan")
         if applied==len(files):
             verify(c,hashes); c.execute("RESET ROLE")
             print("BP42 already current; no migration writes required")
@@ -198,15 +236,16 @@ def main():
                 c.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",(version,path.stem[5:],digest))
             verify(c,hashes)
             c.execute("RESET ROLE")
+            after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            growth=after-before
+            if growth<0 or growth>a.max_growth_bytes:
+                raise RuntimeError(f"BP42 storage growth {growth} exceeds ceiling {a.max_growth_bytes}; transaction rolled back")
         with c.transaction():
             c.execute("SET TRANSACTION READ ONLY")
             c.execute("SET ROLE sw_auth_owner")
             verify(c,hashes)
             c.execute("RESET ROLE")
             after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-        growth=after-before
-        if growth<0 or growth>a.max_growth_bytes: raise RuntimeError(f"BP42 storage growth {growth} exceeds ceiling {a.max_growth_bytes}")
-        applied=len(files)
-        print(f"BP42 applied {applied} migration(s); bytes={after}; growth={growth}; approval={a.approval_reference}")
+        print(f"BP42 applied {len(files)} migration(s); bytes={after}; growth={after-before}; approval={a.approval_reference}")
 
 if __name__=="__main__": main()
