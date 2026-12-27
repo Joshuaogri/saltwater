@@ -6,18 +6,25 @@ on:
     paths:
       - "runtime/bp25_arrests_warrants.py"
       - "runtime/bp25_arrests_store.py"
+      - "runtime/bp26_custody_detention.py"
+      - "runtime/bp26_custody_store.py"
       - "runtime/bp38_record_store.py"
       - "runtime/player_interface.py"
       - "runtime/application.py"
       - "scripts/migrate_bp42.py"
       - "db/migrations/0017_bp25_arrests_warrants_record_contracts.sql"
+      - "db/migrations/0018_bp26_custody_record_contracts.sql"
       - "db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql"
+      - "db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql"
       - "db/schema-manifests/0017.json"
+      - "db/schema-manifests/0018.json"
       - "tests/pkg001/test_bp25_arrests_warrants.py"
       - "tests/pkg001/test_bp25_arrests_store.py"
       - "tests/pkg001/test_bp25_player_interface.py"
       - "tests/pkg001/test_bp25_arrests_postgres.py"
       - "tests/pkg001/test_bp26_player_interface.py"
+      - "tests/pkg001/test_bp26_custody_store.py"
+      - "tests/pkg001/test_bp26_custody_postgres.py"
       - "tests/database/bp24_postgres_fixture.sql"
       - ".github/workflows/bp25-disposable-postgres.yml"
 
@@ -49,6 +56,7 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
       BP25_POSTGRES_INTEGRATION: "1"
+      BP26_POSTGRES_INTEGRATION: "1"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,15 +70,16 @@ jobs:
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 6 --approval-reference BP25-DISPOSABLE-VALIDATION
       - name: Create minimal BP03 and BP42 prerequisite fixture
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_postgres_fixture.sql
-      - name: Apply previously accepted BP24 and new BP25 canonical contracts
+      - name: Apply previously accepted BP24, BP25 and BP26 canonical contracts
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0018_bp26_custody_record_contracts.sql
       - name: Apply BP42 player permissions through BP25 migration 0015
         run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP25-DISPOSABLE-VALIDATION
-      - name: Run BP25 domain, canonical store, command and real PostgreSQL restart tests
+      - name: Run BP25/BP26 domain, canonical store, command and real PostgreSQL restart tests
         run: |
-          python -m unittest tests.pkg001.test_bp25_arrests_warrants tests.pkg001.test_bp25_arrests_store tests.pkg001.test_bp25_player_interface tests.pkg001.test_bp25_arrests_postgres tests.pkg001.test_bp26_player_interface -v
+          python -m unittest tests.pkg001.test_bp25_arrests_warrants tests.pkg001.test_bp25_arrests_store tests.pkg001.test_bp25_player_interface tests.pkg001.test_bp25_arrests_postgres tests.pkg001.test_bp26_custody_detention tests.pkg001.test_bp26_custody_store tests.pkg001.test_bp26_custody_postgres tests.pkg001.test_bp26_player_interface -v
       - name: Verify BP25 contracts, namespaces and BP42 grants read only
         run: |
           python - <<'PY'
