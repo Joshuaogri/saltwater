@@ -697,6 +697,11 @@ def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
     """Exclude only the exact BP35 owner ledger created after global migration 0012."""
     table = ("sw_core", "bp35_schema_migration")
     relations = [row for row in catalogue["relations"] if tuple(row[:2]) == table]
+    if not relations:
+        # Clean disposable baselines may be inspected before the BP35 domain
+        # ledger is installed. Production ledgers, when present, are checked
+        # against the complete contract below.
+        return catalogue
     if len(relations) != 1:
         raise FingerprintError(f"BP35 owner-ledger relation inventory mismatch: {len(relations)}")
     relation = relations[0]
