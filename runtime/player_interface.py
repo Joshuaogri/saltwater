@@ -32,7 +32,7 @@ from runtime.bp23_evidence_management import (
     record_court_production, set_retention, dispose_exhibit, record_exception,
     resolve_exception, correct_exhibit, source_version_for_ref,
 )
-from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
+from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
@@ -4269,13 +4269,13 @@ class PlayerCommandInterface:
             return CommandResult(False, "Arrest/warrant command unavailable.")
 
     def _forensics_command(self, arguments: tuple[str, ...]) -> CommandResult:
-        """Simple player-facing BP24 workflow backed by the existing forensic rules."""
+        """BP24 forensic workflow backed by BP38 durable canonical records."""
         action = arguments[0]
         try:
             if action == "list":
                 self._bp42_require("list", "forensics:register", "bp24_forensics:list")
                 visible = []
-                for item in self._forensic_examinations.values():
+                for item in self._bp24_forensic_values():
                     if (
                         self._bp42_allowed("read", f"forensic:{item.examination_id}", "bp24_forensics:list:record")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp24_forensics:list:case")
@@ -4285,35 +4285,66 @@ class PlayerCommandInterface:
                             f"{item.examination_id} | {item.status} | {item.discipline} | case {item.case_ref}"
                         )
                 return CommandResult(True, "\n".join(visible) if visible else "No accessible forensic examinations.")
+
             if action == "request":
                 self._bp42_require("bp24.forensics.request", "forensics:register", "bp24_forensics:request")
                 examination_id, case_ref, exhibit_refs, purpose, question, discipline, method_ref, authority_ref = arguments[1:]
                 self._bp42_require("read", f"case:{case_ref}", "bp24_forensics:request:case")
-                self._bp42_exhibits(tuple(exhibit_refs.split(",")), "bp24_forensics:request")
-                if examination_id in self._forensic_examinations:
+                refs = tuple(dict.fromkeys(exhibit_refs.split(",")))
+                if not refs or any(not ref.strip() for ref in refs):
+                    return CommandResult(False, "One or more exact BP23 exhibit references are required.")
+                if self._bp24_forensic_get(examination_id) is not None:
                     return CommandResult(False, "That examination ID already exists.")
+                submissions, versions, conditions = [], [], []
+                for ref in refs:
+                    self._bp42_exhibits((ref,), "bp24_forensics:request")
+                    exhibit = self._bp23_evidence_get(ref)
+                    if exhibit is None:
+                        return CommandResult(False, f"BP23 exhibit {ref} does not exist.")
+                    if case_ref not in exhibit.case_refs:
+                        return CommandResult(False, f"BP23 exhibit {ref} is not linked to case {case_ref}.")
+                    if exhibit.state != "IN_FORENSICS":
+                        return CommandResult(False, f"BP23 exhibit {ref} has not been submitted to forensics.")
+                    pending = [link for link in exhibit.forensic_links if link.status == "PENDING"]
+                    if not pending:
+                        return CommandResult(False, f"BP23 exhibit {ref} has no pending forensic submission.")
+                    link = pending[-1]
+                    if link.authority_ref != authority_ref:
+                        return CommandResult(False, f"BP23 submission authority does not match for exhibit {ref}.")
+                    if not exhibit.conditions:
+                        return CommandResult(False, f"BP23 exhibit {ref} has no recorded condition assessment.")
+                    if self.evidence_store is None:
+                        return CommandResult(False, "BP24 requires the durable BP23/BP38 exhibit store.")
+                    submissions.append(link.submission_ref)
+                    versions.append(self.evidence_store.exhibit_version_ref(
+                        ref, actor_ref=self.evidence_actor_ref
+                    ))
+                    conditions.append(exhibit.conditions[-1].condition_id)
                 tick = self._advance_interview_tick()
                 exam = request_examination(
                     examination_id=examination_id, case_ref=case_ref,
-                    exhibit_refs=tuple(exhibit_refs.split(",")),
-                    purpose=purpose, question=question, discipline=discipline,
-                    method_ref=method_ref, authority_ref=authority_ref,
-                    actor_ref="player", tick=tick,
+                    exhibit_refs=refs, purpose=purpose, question=question,
+                    discipline=discipline, method_ref=method_ref,
+                    authority_ref=authority_ref, actor_ref="player", tick=tick,
                     event_id=f"{examination_id}:requested",
+                    submission_refs=tuple(submissions),
+                    exhibit_version_refs=tuple(versions),
+                    condition_refs=tuple(conditions),
                 )
-                self._forensic_examinations[examination_id] = exam
-                return CommandResult(True, f"Forensic examination {examination_id} requested. NPC Director can assign an examiner.")
+                self._bp24_forensic_save(exam)
+                return CommandResult(True, f"Forensic examination {examination_id} requested and linked to {len(refs)} submitted BP23 exhibit(s). NPC Director can assign a competent examiner.")
+
             examination_id = arguments[1]
             if action == "show":
                 self._bp42_require("read", f"forensic:{examination_id}", "bp24_forensics:show")
-            elif action in {"status", "finding", "report", "addendum"}:
+            elif action in {"status", "finding", "sample", "qa", "report", "addendum", "correct"}:
                 self._bp42_require(
                     f"bp24.forensics.{action}", f"forensic:{examination_id}",
                     f"bp24_forensics:{action}",
                 )
             else:
                 return CommandResult(False, "Unsupported forensic action.")
-            exam = self._forensic_examinations.get(examination_id)
+            exam = self._bp24_forensic_get(examination_id)
             if exam is None:
                 return CommandResult(False, "Forensic examination not found.")
             self._bp42_require("read", f"case:{exam.case_ref}", f"bp24_forensics:{action}:case")
@@ -4326,52 +4357,135 @@ class PlayerCommandInterface:
                     f"Question: {exam.question}",
                     f"Discipline / requested method: {exam.discipline} / {exam.requested_method_ref}",
                     f"Authority: {exam.authority_ref}",
+                    f"Submissions: {', '.join(exam.submission_refs) or 'Not recorded'}",
+                    f"Exact BP23 versions: {', '.join(exam.exhibit_version_refs) or 'Not recorded'}",
                     f"Examiner / accepted method: {exam.examiner_ref or 'Unassigned'} / {exam.accepted_method_ref or 'Not accepted'}",
                 ]
+                if exam.method_record:
+                    m = exam.method_record
+                    lines.append(f"Method {m.method_ref} v{m.method_version} | equipment {m.equipment_ref} | standard {m.reference_standard_ref} | competence {m.competence_ref} | validation {m.validation_ref} | limitations {m.limitations}")
                 lines.extend(
-                    f"Finding {f.finding_id} | {f.kind} | {f.text} | method {f.method_ref} | author {f.author_ref} | limitation {f.limitation}"
-                    + (f" | raw result: {f.raw_result}" if f.raw_result else "")
+                    f"Sample {s.sample_id} | {s.action} | {s.quantity_before} {s.unit} -> {s.quantity_remaining} remaining | {s.condition_before} -> {s.condition_after} | {s.limitation}"
+                    for s in exam.samples
+                )
+                lines.extend(
+                    f"Finding {f.finding_id} | {f.kind} | {f.text} | uncertainty {f.uncertainty} | scope {f.interpretation_scope} | method {f.method_ref} | limitation {f.limitation}"
                     for f in exam.findings
                 )
                 lines.extend(
-                    f"Report {r.report_id} v{r.version} | {r.status} | findings {', '.join(r.finding_ids)} | addenda: {'; '.join(r.addenda) or 'None'}"
+                    f"Quality review {q.review_id} | {q.result} | reviewer {q.reviewer_ref} | checklist {q.checklist_ref} | deviations {q.deviations} | corrective action {q.corrective_action}"
+                    for q in exam.quality_reviews
+                )
+                lines.extend(
+                    f"Report {r.report_id} v{r.version} | {r.status} | source versions {', '.join(r.source_exhibit_version_refs)} | method {r.method_ref} v{r.method_version} | reviewer {r.quality_review_ref} | addenda: {'; '.join(r.addenda) or 'None'}"
                     for r in exam.reports
+                )
+                lines.extend(
+                    f"Report correction {r.correction_id} | {r.report_id} v{r.previous_version} -> v{r.superseding_version} | {r.reason}"
+                    for r in exam.report_corrections
                 )
                 lines.extend(
                     f"Event {e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}"
                     for e in exam.events
                 )
                 return CommandResult(True, "\n".join(lines))
+
             tick = self._advance_interview_tick()
             if action == "status":
-                _, _, new_status, examiner_ref, method_ref, reason = arguments
+                if len(arguments) == 12 and arguments[2] == "ACCEPTED":
+                    (_, _, new_status, examiner_ref, method_ref, method_version,
+                     equipment_ref, standard_ref, competence_ref, validation_ref,
+                     limitations, reason) = arguments
+                else:
+                    if len(arguments) != 6:
+                        return CommandResult(False, "Use status <id> <state> <examiner|-> <method|-> <reason>; ACCEPTED additionally requires method version, equipment, reference standard, competence and validation references.")
+                    _, _, new_status, examiner_ref, method_ref, reason = arguments
+                    method_version = equipment_ref = standard_ref = competence_ref = validation_ref = limitations = None
                 updated = set_forensic_status(
                     exam, new_status=new_status, actor_ref="player", tick=tick,
                     event_id=f"{examination_id}:{new_status.lower()}:{tick}",
                     reason=reason,
                     examiner_ref=None if examiner_ref == "-" else examiner_ref,
                     method_ref=None if method_ref == "-" else method_ref,
+                    method_version=method_version, equipment_ref=equipment_ref,
+                    reference_standard_ref=standard_ref, competence_ref=competence_ref,
+                    validation_ref=validation_ref, method_limitations=limitations,
                 )
-                self._forensic_examinations[examination_id] = updated
+                self._bp24_forensic_save(updated)
                 return CommandResult(True, f"Examination {examination_id} is now {new_status}.")
+
             if action == "finding":
-                _, _, finding_id, kind, finding_text, limitation, raw_result = arguments
+                if len(arguments) != 10:
+                    return CommandResult(False, "Use finding <id> <finding-id> <kind> \"text\" \"limitation\" <raw-result|-> \"uncertainty\" <interpretation-scope> <source-ref[,source-ref]|->.")
+                _, _, finding_id, kind, finding_text, limitation, raw_result, uncertainty, scope, source_refs = arguments
                 updated = add_finding(
                     exam, finding_id=finding_id, kind=kind, text=finding_text,
                     limitation=limitation, actor_ref=exam.examiner_ref or "",
                     tick=tick, event_id=f"{examination_id}:finding:{tick}",
                     raw_result=None if raw_result == "-" else raw_result,
+                    uncertainty=uncertainty,
+                    interpretation_scope=scope,
+                    source_refs=() if source_refs == "-" else tuple(source_refs.split(",")),
                 )
-                self._forensic_examinations[examination_id] = updated
-                return CommandResult(True, f"Finding {finding_id} recorded by assigned NPC examiner.")
+                self._bp24_forensic_save(updated)
+                return CommandResult(True, f"Finding {finding_id} recorded by the assigned examiner.")
+
+            if action == "sample":
+                if len(arguments) != 17:
+                    return CommandResult(False, "Use sample <id> <sample-id> <exhibit-ref> <parent-sample|-> <SUBDIVIDE|TRANSFER|CONSUME|RETURN> <before> <transferred> <consumed> <unit> <from> <to> <authority> \"condition-before\" \"condition-after\" \"limitation\".")
+                (_, _, sample_id, exhibit_ref, parent_ref, sample_action,
+                 before, transferred, consumed, unit, from_ref, to_ref,
+                 authority_ref, condition_before, condition_after, limitation) = arguments
+                if self.evidence_store is None:
+                    return CommandResult(False, "BP24 sample continuity requires the durable BP23 exhibit store.")
+                exhibit = self._bp23_evidence_get(exhibit_ref)
+                if exhibit is None:
+                    return CommandResult(False, "BP23 exhibit not found.")
+                updated = record_sample(
+                    exam, sample_id=sample_id, exhibit_ref=exhibit_ref,
+                    parent_sample_ref=None if parent_ref == "-" else parent_ref,
+                    action=sample_action, quantity_before=before,
+                    quantity_transferred=transferred, quantity_consumed=consumed,
+                    unit=unit, from_ref=from_ref, to_ref=to_ref,
+                    authority_ref=authority_ref, condition_before=condition_before,
+                    condition_after=condition_after, actor_ref=exam.examiner_ref or "",
+                    tick=tick, event_id=f"{examination_id}:sample:{tick}",
+                    limitation=limitation,
+                )
+                from runtime.bp23_evidence_management import record_exhibit_access
+                bp23_updated = record_exhibit_access(
+                    exhibit, access_id=sample_id, action="SAMPLE",
+                    authority_ref=authority_ref, purpose=f"BP24 {sample_action} {sample_id}",
+                    condition_before=condition_before, condition_after=condition_after,
+                    limitation=limitation, actor_ref=exam.examiner_ref or "", tick=tick,
+                )
+                self._bp23_evidence_save(bp23_updated)
+                self._bp24_forensic_save(updated)
+                return CommandResult(True, f"Sample {sample_id} recorded; BP23 exhibit access and condition continuity updated.")
+
+            if action == "qa":
+                if len(arguments) != 9:
+                    return CommandResult(False, "Use qa <id> <review-id> <independent-reviewer> <checklist> <PASS|CONDITIONAL_PASS|FAIL> <validation-ref[,ref]> \"deviations\" \"corrective-action\".")
+                _, _, review_id, reviewer_ref, checklist_ref, result, validation_refs, deviations, corrective_action = arguments
+                updated = record_quality_review(
+                    exam, review_id=review_id, reviewer_ref=reviewer_ref,
+                    checklist_ref=checklist_ref, result=result,
+                    validation_refs=tuple(validation_refs.split(",")),
+                    deviations=deviations, corrective_action=corrective_action,
+                    tick=tick, event_id=f"{examination_id}:qa:{tick}",
+                )
+                self._bp24_forensic_save(updated)
+                return CommandResult(True, f"Independent quality review {review_id} recorded: {result}.")
+
             if action == "report":
                 report_id = arguments[2]
                 updated = issue_report(
                     exam, report_id=report_id, actor_ref="player", tick=tick,
                     event_id=f"{examination_id}:report:{tick}",
                 )
-                self._forensic_examinations[examination_id] = updated
-                return CommandResult(True, f"Forensic report {report_id} issued.")
+                self._bp24_forensic_save(updated)
+                return CommandResult(True, f"Forensic report {report_id} issued with exact BP23 source-version and QA provenance.")
+
             if action == "addendum":
                 report_id, addendum_text = arguments[2:]
                 updated = add_report_addendum(
@@ -4379,8 +4493,20 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick,
                     event_id=f"{examination_id}:addendum:{tick}",
                 )
-                self._forensic_examinations[examination_id] = updated
-                return CommandResult(True, f"Addendum added to report {report_id}; original report retained.")
+                self._bp24_forensic_save(updated)
+                return CommandResult(True, f"Addendum added to report {report_id}; prior canonical version retained.")
+
+            if action == "correct":
+                _, _, report_id, correction_id, corrected_text, reason, source_ref = arguments
+                updated = correct_report(
+                    exam, report_id=report_id, correction_id=correction_id,
+                    corrected_text=corrected_text, reason=reason,
+                    source_ref=source_ref, actor_ref="player", tick=tick,
+                    event_id=f"{examination_id}:correction:{tick}",
+                )
+                self._bp24_forensic_save(updated)
+                return CommandResult(True, f"Report correction {correction_id} recorded as a superseding version.")
+
             return CommandResult(False, "Unsupported forensic action.")
         except (ForensicError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
