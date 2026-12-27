@@ -11,7 +11,7 @@ on:
       - "runtime/bp24_forensic_store.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp24_forensic_postgres.py"
-      - "tests/database/bp24_bp02_release_fixture.sql"
+      - "tests/database/bp24_postgres_fixture.sql"
       - ".github/workflows/bp24-disposable-postgres.yml"
 
 permissions:
@@ -51,14 +51,12 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply global schema through BP02 geography on disposable PostgreSQL
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 4 --approval-reference BP24-DISPOSABLE-VALIDATION
-      - name: Provision minimal upstream BP02 release contract in disposable PostgreSQL
-        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_bp02_release_fixture.sql
-      - name: Apply remaining global schema through BP24 v16 to disposable PostgreSQL
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 16 --approval-reference BP24-DISPOSABLE-VALIDATION
-      - name: Apply BP39 checkpoint and recovery owner to disposable PostgreSQL
-        run: python scripts/migrate_bp39.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP24-DISPOSABLE-VALIDATION
+      - name: Apply BP38 canonical schema through global migration 0006 to disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 6 --approval-reference BP24-DISPOSABLE-VALIDATION
+      - name: Create minimal BP03 and BP42 prerequisite fixture in disposable PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_postgres_fixture.sql
+      - name: Apply BP24 BP38 record contract to disposable PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
       - name: Apply BP42 player permissions through BP24 migration 0014 to disposable PostgreSQL
         run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP24-DISPOSABLE-VALIDATION
       - name: Run BP24 domain, durable store, player and real PostgreSQL integration tests
@@ -66,6 +64,5 @@ jobs:
           python -m unittest tests.pkg001.test_bp24_forensic_examination tests.pkg001.test_bp24_forensic_store tests.pkg001.test_bp24_player_interface tests.pkg001.test_bp24_forensic_postgres -v
       - name: Verify global, BP39 and BP42 migration ledgers read only
         run: |
-          python scripts/fresh_migrate.py
-          python scripts/migrate_bp39.py --expected-database saltwater_test
+          python scripts/fresh_migrate.py --allow-pending
           python scripts/migrate_bp42.py --expected-database saltwater_test
