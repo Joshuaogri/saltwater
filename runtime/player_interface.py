@@ -1870,23 +1870,34 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"package:{exhibit.package_ref}", "bp23_evidence:linked_record")
             if exhibit.seal_ref:
                 self._bp42_require("read", f"seal:{exhibit.seal_ref}", "bp23_evidence:linked_record")
+            for package_event in exhibit.packaging_history:
+                self._bp42_require("read", f"package:{package_event.package_ref}", "bp23_evidence:linked_record")
+                if package_event.seal_ref:
+                    self._bp42_require("read", f"seal:{package_event.seal_ref}", "bp23_evidence:linked_record")
+                if package_event.previous_seal_ref:
+                    self._bp42_require("read", f"seal:{package_event.previous_seal_ref}", "bp23_evidence:linked_record")
             for condition in exhibit.conditions:
                 self._bp42_require("read", f"assessor:{condition.assessor_ref}", "bp23_evidence:linked_record")
             for recovery in exhibit.recovery_contexts:
-                self._bp42_require("read", f"location:{recovery.location_ref}", f"bp23_evidence:{action}:recovery-location")
-                self._bp42_require("read", f"person:{recovery.collector_ref}", f"bp23_evidence:{action}:recovery-collector")
+                self._bp42_require("read", f"location:{recovery.location_ref}", "bp23_evidence:linked_record")
+                self._bp42_require("read", f"person:{recovery.collector_ref}", "bp23_evidence:linked_record")
             for access in exhibit.access_log:
-                self._bp42_require("read", f"authority:{access.authority_ref}", f"bp23_evidence:{action}:access-authority")
+                self._bp42_require("read", f"authority:{access.authority_ref}", "bp23_evidence:linked_record")
             for disclosure in exhibit.disclosures:
-                self._bp42_require("read", f"recipient:{disclosure.recipient_ref}", f"bp23_evidence:{action}:disclosure-recipient")
-                self._bp42_require("read", f"authority:{disclosure.authority_ref}", f"bp23_evidence:{action}:disclosure-authority")
+                self._bp42_require("read", f"recipient:{disclosure.recipient_ref}", "bp23_evidence:linked_record")
+                self._bp42_require("read", f"authority:{disclosure.authority_ref}", "bp23_evidence:linked_record")
             for production in exhibit.court_productions:
-                self._bp42_require("read", f"court:{production.court_ref}", f"bp23_evidence:{action}:court")
-                self._bp42_require("read", f"authority:{production.authority_ref}", f"bp23_evidence:{action}:court-authority")
+                self._bp42_require("read", f"court:{production.court_ref}", "bp23_evidence:linked_record")
+                self._bp42_require("read", f"authority:{production.authority_ref}", "bp23_evidence:linked_record")
             if exhibit.retention is not None:
-                self._bp42_require("read", f"authority:{exhibit.retention.authority_ref}", f"bp23_evidence:{action}:retention-authority")
+                self._bp42_require("read", f"authority:{exhibit.retention.authority_ref}", "bp23_evidence:linked_record")
                 for hold_ref in exhibit.retention.hold_refs:
-                    self._bp42_require("read", f"hold:{hold_ref}", f"bp23_evidence:{action}:retention-hold")
+                    self._bp42_require("read", f"hold:{hold_ref}", "bp23_evidence:linked_record")
+            for retention_item in exhibit.retention_history:
+                self._bp42_require("read", f"source:{retention_item.schedule_ref}", "bp23_evidence:source")
+                self._bp42_require("read", f"authority:{retention_item.authority_ref}", "bp23_evidence:linked_record")
+                for hold_ref in retention_item.hold_refs:
+                    self._bp42_require("read", f"hold:{hold_ref}", "bp23_evidence:linked_record")
 
             if action == "show":
                 fields = (
