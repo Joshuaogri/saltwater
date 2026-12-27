@@ -108,37 +108,29 @@ class BP26PlayerCommandTests(unittest.TestCase):
 
     def test_custody_intake_requires_bp03_person_and_matching_bp25_owner_links(self):
         self._completed_arrest("AR-BP03-VALID")
-        missing_person = PlayerCommandInterface(
-            self.kernel, PlayerProfile("player-1", "Saltwater Player"),
-            bp03_person_exists=lambda ref: False,
-        )
-        missing_person.set_bp42_authorizer(lambda action, resource, purpose: True)
-        rejected = missing_person.execute(
+        self.interface.bp03_person_exists = lambda ref: False
+        rejected = self.interface.execute(
             "custody intake CU-BP03-MISSING AR-BP03-VALID FAC-1 CELL-1"
         )
         self.assertFalse(rejected.ok)
         self.assertIn("BP03 canonical person reference does not resolve", rejected.message)
 
-        valid_person = PlayerCommandInterface(
-            self.kernel, PlayerProfile("player-1", "Saltwater Player"),
-            bp03_person_exists=lambda ref: ref == "PERSON-1",
-        )
-        valid_person.set_bp42_authorizer(lambda action, resource, purpose: True)
-        accepted = valid_person.execute(
+        self.interface.bp03_person_exists = lambda ref: ref == "PERSON-1"
+        accepted = self.interface.execute(
             "custody intake CU-BP03-VALID AR-BP03-VALID FAC-1 CELL-1"
         )
         self.assertTrue(accepted.ok, accepted.message)
 
-        mismatched = PlayerCommandInterface(
-            self.kernel, PlayerProfile("player-1", "Saltwater Player"),
-            bp03_person_exists=lambda ref: True,
-        )
-        mismatched.set_bp42_authorizer(lambda action, resource, purpose: True)
-        mismatch_result = mismatched.execute(
-            "custody intake CU-BP03-MISMATCH AR-BP03-VALID FAC-1 CELL-1"
-        )
-        self.assertFalse(mismatch_result.ok)
-        self.assertIn("BP25 arrest person/case relationship does not match", mismatch_result.message)
+        from runtime.bp26_custody_controls import validate_owner_links, CustodyControlError
+        from types import SimpleNamespace
+        with self.assertRaisesRegex(CustodyControlError, "person/case relationship"):
+            validate_owner_links(
+                person_ref="PERSON-1", arrest_ref="AR-BP03-OTHER",
+                case_ref="CASE-1", person_exists=lambda ref: True,
+                arrest_lookup=lambda ref: SimpleNamespace(
+                    status="COMPLETED", person_ref="PERSON-2", case_ref="CASE-1"
+                ),
+            )
 
     def test_custody_intake_reads_bp25_arrest_restored_from_canonical_store(self):
         from runtime.bp25_arrests_store import PostgresBP25ArrestStore
