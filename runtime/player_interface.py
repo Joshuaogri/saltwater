@@ -22,7 +22,7 @@ from runtime.bp33_civilian_roster_store import CivilianRosterStoreError
 from runtime.bp16_player_service import PostgresBP16PlayerService, BP16PlayerServiceError
 from runtime.bp19_interviews import (InterviewError, create_interview, change_state, add_turn, add_npc_turn, record_notice, assign_participant_role, record_derivative, record_dispute)
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
-from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, link_item, change_item_state, create_product, disseminate)
+from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, correct_item, link_item, change_item_state, create_product, disseminate)
 from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request)
 from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
@@ -1345,7 +1345,7 @@ class PlayerCommandInterface:
                 )
                 return CommandResult(True, "\n".join(lines))
 
-            if action in {"evaluate", "link", "supersede", "withdraw"}:
+            if action in {"evaluate", "correct", "link", "supersede", "withdraw"}:
                 item_id = arguments[1]
                 item = get_item(item_id)
                 if item is None:
@@ -1353,6 +1353,18 @@ class PlayerCommandInterface:
                 self._bp42_require(f"bp21.intelligence.{action}", f"intelligence:{item_id}", f"bp21_intelligence:{action}")
                 self._bp42_sources((item.source_ref,), f"bp21_intelligence:{action}")
                 tick = self._advance_interview_tick()
+                if action == "correct":
+                    _, _, information, source_limitations, reason = arguments
+                    updated = correct_item(
+                        item, information=information,
+                        source_limitations=source_limitations, reason=reason,
+                        actor_ref="player", tick=tick,
+                        event_id=f"{item_id}:correction:{tick}",
+                    )
+                    self._intelligence_items[item_id] = updated
+                    if store is not None:
+                        store.save_item(updated, actor_ref=actor_ref)
+                    return CommandResult(True, f"Intelligence item {item_id} corrected; prior version retained.")
                 if action == "evaluate":
                     _, _, evaluation_id, dimension, grade, framework, caveat = arguments
                     updated = evaluate_item(
