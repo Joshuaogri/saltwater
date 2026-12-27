@@ -5,7 +5,7 @@ import unittest
 from runtime.bp26_custody_controls import (
     AccessArrangement, BookingIdentity, CustodyClock, CustodyControlError,
     CustodyMovement, DetentionAuthority, HandoverDecision, HealthcareEvent,
-    Placement, PropertyEntry, SafeguardingEvent, validate_owner_links,
+    Placement, PropertyEntry, SafeguardingEvent, SafeguardingReview, validate_owner_links,
 )
 
 
@@ -80,6 +80,30 @@ class BP26SafeguardAndWelfareTests(unittest.TestCase):
         with self.assertRaises(CustodyControlError):
             SafeguardingEvent("risk-2", "OBSERVATION", "npc-director:staff",
                               8, "basis-1", "measure-1", 8)
+
+
+    def test_safeguarding_review_requires_attributed_decision_and_future_deadline(self):
+        review = SafeguardingReview(
+            "review-1", "risk-1", "MITIGATE", "npc-director:staff",
+            12, "review-basis-1", "mitigation-action-1", 18,
+        )
+        self.assertEqual(review.reviewed_tick, 12)
+        self.assertEqual(review.next_review_due_tick, 18)
+        closed = SafeguardingReview(
+            "review-2", "risk-1", "CLOSE", "npc-director:staff",
+            18, "closure-basis", "closure-action", None,
+        )
+        self.assertEqual(closed.decision, "CLOSE")
+        with self.assertRaises(CustodyControlError):
+            SafeguardingReview(
+                "review-3", "risk-1", "MITIGATE", "npc-director:staff",
+                12, "basis", "action", 12,
+            )
+        with self.assertRaises(CustodyControlError):
+            SafeguardingReview(
+                "review-4", "risk-1", "CLOSE", "npc-director:staff",
+                18, "basis", "action", 20,
+            )
 
     def test_healthcare_event_captures_response_without_diagnosis_field(self):
         event = HealthcareEvent("health-1", "concern-ref", "npc-director:staff",
