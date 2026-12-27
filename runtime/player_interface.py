@@ -1250,12 +1250,15 @@ class PlayerCommandInterface:
                 self._bp42_require("list", "intelligence:register", "bp21_intelligence:list")
                 items = tuple(self._intelligence_items.values())
                 products = tuple(self._intelligence_products.values())
+                deliveries = tuple(self._intelligence_disseminations.values())
                 if store is not None:
                     items = store.list_items(actor_ref=actor_ref)
                     products = store.list_products(actor_ref=actor_ref)
+                    deliveries = store.list_disseminations(actor_ref=actor_ref)
                     self._intelligence_items = {item.item_id: item for item in items}
                     self._intelligence_products = {item.product_id: item for item in products}
-                if not items and not products:
+                    self._intelligence_disseminations = {item.dissemination_id: item for item in deliveries}
+                if not items and not products and not deliveries:
                     return CommandResult(True, "No intelligence reports or products have been recorded.")
                 lines = [
                     f"{item.item_id} | {item.state} | {item.source_type} | {item.information}"
@@ -1265,11 +1268,22 @@ class PlayerCommandInterface:
                     f"{item.product_id} | PRODUCT | {item.title} | sources {','.join(item.item_refs)}"
                     for item in products
                 )
+                lines.extend(
+                    f"{item.dissemination_id} | DISSEMINATED | {item.product_id} | {item.recipient_ref} | {item.delivery_result}"
+                    for item in deliveries
+                )
                 return CommandResult(True, "\n".join(lines))
 
             if action == "receive":
                 self._bp42_require("bp21.intelligence.receive", "intelligence:register", "bp21_intelligence:receive")
-                item_id, source_ref, source_type, origin_ref, handling, information = arguments[1:]
+                receive_args = arguments[1:]
+                if len(receive_args) == 6:
+                    item_id, source_ref, source_type, origin_ref, handling, information = receive_args
+                    source_limitations = "Not provided"
+                elif len(receive_args) == 7:
+                    item_id, source_ref, source_type, origin_ref, handling, information, source_limitations = receive_args
+                else:
+                    return CommandResult(False, "Receive requires report ID, source, type, origin, handling, information and source limitations.")
                 if get_item(item_id) is not None:
                     return CommandResult(False, "That intelligence item ID already exists.")
                 self._bp42_sources((source_ref,), "bp21_intelligence:receive")
@@ -1279,8 +1293,8 @@ class PlayerCommandInterface:
                 item = receive_item(
                     item_id=item_id, source_ref=source_ref, source_type=source_type,
                     origin_ref=None if origin_ref == "-" else origin_ref,
-                    information=information, handling=handling, actor_ref="player",
-                    tick=tick, event_id=f"{item_id}:received",
+                    information=information, handling=handling, source_limitations=source_limitations,
+                    actor_ref="player", tick=tick, event_id=f"{item_id}:received",
                 )
                 if store is not None:
                     store.save_item(item, actor_ref=actor_ref)
@@ -1299,6 +1313,8 @@ class PlayerCommandInterface:
                         f"Product: {product.product_id} | {product.title}",
                         f"Scope: {product.scope} | Cutoff tick: {product.cutoff_tick}",
                         f"Source items: {', '.join(product.item_refs)}",
+                        f"Exact source versions: {', '.join(product.source_versions) or 'Not pinned'}",
+                        f"Contradictions: {product.contradictions}",
                         f"Gaps: {product.gaps}",
                         f"Limitations: {product.limitations}",
                     ]
@@ -1314,6 +1330,7 @@ class PlayerCommandInterface:
                     f"Source: {item.source_ref} ({item.source_type}) | Origin: {item.origin_ref or 'Unknown'}",
                     f"Received tick: {item.received_tick} | Handling: {item.handling}",
                     f"Report: {item.information}",
+                    f"Source limitations: {item.source_limitations}",
                     f"Linked records: {', '.join(item.linked_refs) or 'None'}",
                 ]
                 lines.extend(
@@ -1388,12 +1405,17 @@ class PlayerCommandInterface:
                         hypotheses.append(Hypothesis(parts[0], parts[2], parts[1], parts[3]))
                 else:
                     hypotheses.append(Hypothesis("H1", explanation, confidence, caveat))
+                source_versions = tuple(
+                    store.item_version_ref(ref, actor_ref=actor_ref) for ref in refs
+                ) if store is not None else tuple(f"{ref}:UNPINNED" for ref in refs)
                 product = create_product(
                     product_id=product_id, title=title, scope=scope,
                     cutoff_tick=int(cutoff), item_refs=refs,
                     hypotheses=tuple(hypotheses), gaps=gaps,
                     limitations=limitations, actor_ref="player",
                     tick=tick, event_id=f"{product_id}:created",
+                    source_versions=source_versions,
+                    contradictions=(arguments[10] if len(arguments) > 10 else "Not recorded"),
                 )
                 if store is not None:
                     store.save_product(product, actor_ref=actor_ref)
@@ -1401,7 +1423,14 @@ class PlayerCommandInterface:
                 return CommandResult(True, f"Intelligence product {product_id} created from {len(refs)} report(s).")
 
             if action == "disseminate":
-                product_id, dissemination_id, recipient_ref, purpose, restrictions = arguments[1:]
+                delivery_args = arguments[1:]
+                if len(delivery_args) == 5:
+                    product_id, dissemination_id, recipient_ref, purpose, restrictions = delivery_args
+                    authority_ref, scope, delivery_result = "UNSPECIFIED", "UNSPECIFIED", "RECORDED"
+                elif len(delivery_args) == 8:
+                    product_id, dissemination_id, recipient_ref, purpose, authority_ref, scope, restrictions, delivery_result = delivery_args
+                else:
+                    return CommandResult(False, "Disseminate requires product, delivery ID, recipient, purpose, authority, scope, restrictions and delivery result.")
                 self._bp42_require("bp21.intelligence.disseminate", f"intelligence:{product_id}", "bp21_intelligence:disseminate")
                 product = get_product(product_id)
                 if product is None:
@@ -1420,6 +1449,8 @@ class PlayerCommandInterface:
                     product, dissemination_id=dissemination_id,
                     recipient_ref=recipient_ref, purpose=purpose,
                     restrictions=restrictions, actor_ref="player", tick=tick,
+                    authority_ref=authority_ref, scope=scope,
+                    delivery_result=delivery_result,
                 )
                 if store is not None:
                     store.save_dissemination(record, actor_ref=actor_ref)
