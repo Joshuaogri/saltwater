@@ -307,7 +307,7 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             'evidence reject EX-1 T-1 "Manifest mismatch"',
             'evidence condition EX-1 C-1 OFFICER-1 "Package intact" "Visual check only"',
             'evidence package EX-1 PKG-1 SEAL-1 "Secure storage"',
-            'evidence forensic-submit EX-1 FS-1 LAB-1 "Specialist examination"',
+            'evidence forensic-submit EX-1 FS-1 LAB-1 BP27:AUTH-1 "Specialist examination"',
             'evidence forensic-return EX-1 LAB-1 OFFICER-2 STORE-2 BP24:REPORT-1 "Examination complete"',
             'evidence quarantine EX-1 "Seal discrepancy"',
             'evidence recovery EX-1 REC-1 LOCATION-1 "Visual collection" OFFICER-1 "Intact" "No laboratory assessment"',
