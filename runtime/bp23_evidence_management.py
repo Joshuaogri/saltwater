@@ -804,17 +804,22 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
             policy.require_sources(
                 actor, linked_refs, action="read", purpose=f"{purpose}:source",
             )
-        linked_records = (
-            *(("custodian", exhibit.current_custodian_ref),) if exhibit.current_custodian_ref else (),
-            *(("location", exhibit.current_location_ref),) if exhibit.current_location_ref else (),
-            *(("package", exhibit.package_ref),) if exhibit.package_ref else (),
-            *(("seal", exhibit.seal_ref),) if exhibit.seal_ref else (),
-            *(("authority", item.authority_ref) for item in exhibit.access_log),
-            *(("recipient", item.recipient_ref) for item in exhibit.disclosures),
-            *(("authority", item.authority_ref) for item in exhibit.disclosures),
-            *(("court", item.court_ref) for item in exhibit.court_productions),
-            *(("authority", item.authority_ref) for item in exhibit.court_productions),
-            *(("hold", hold_ref) for item in exhibit.retention_history for hold_ref in item.hold_refs),
+        linked_records = []
+        for kind, reference in (
+            ("custodian", exhibit.current_custodian_ref),
+            ("location", exhibit.current_location_ref),
+            ("package", exhibit.package_ref),
+            ("seal", exhibit.seal_ref),
+        ):
+            if reference:
+                linked_records.append((kind, reference))
+        linked_records.extend(("authority", item.authority_ref) for item in exhibit.access_log)
+        linked_records.extend(("recipient", item.recipient_ref) for item in exhibit.disclosures)
+        linked_records.extend(("authority", item.authority_ref) for item in exhibit.disclosures)
+        linked_records.extend(("court", item.court_ref) for item in exhibit.court_productions)
+        linked_records.extend(("authority", item.authority_ref) for item in exhibit.court_productions)
+        linked_records.extend(
+            ("hold", hold_ref) for item in exhibit.retention_history for hold_ref in item.hold_refs
         )
         for kind, reference in linked_records:
             policy.require(
