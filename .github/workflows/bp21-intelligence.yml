@@ -68,26 +68,22 @@ jobs:
         run: >-
           python scripts/migrate_bp02.py --apply
           --expected-database saltwater_test --through-version 4
-      - name: Add the non-login Neon owner placeholder required by the production grant migration
+      - name: Add the BP08 police owner placeholder required by BP02 consumer migrations
         run: |
           python - <<'PY'
           import os
           import psycopg
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
-              conn.execute("""
-                  DO $
-                  BEGIN
-                    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
-                      CREATE ROLE neondb_owner NOLOGIN;
-                    END IF;
-                  END
-                  $;
-              """)
+              exists = conn.execute(
+                  "SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner'"
+              ).fetchone()
+              if not exists:
+                  conn.execute("CREATE ROLE sw_police_owner NOLOGIN")
           PY
-      - name: Resume disposable core migrations through BP21 migration 0013
+      - name: Resume disposable core migrations through global migration 0011
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
-          --through-version 13 --approval-reference BP21_DISPOSABLE_CI
+          --through-version 11 --approval-reference BP21_DISPOSABLE_CI
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
           python scripts/migrate_bp02.py --apply
@@ -97,6 +93,17 @@ jobs:
           python scripts/migrate_bp42.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Apply BP21 record contracts to the disposable BP38 catalogue
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          sql = Path("db/migrations/0013_bp21_intelligence_record_contract.sql").read_text()
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute(sql)
+          print("BP21 contracts installed in disposable PostgreSQL.")
+          PY
       - name: BP21 domain, durable-store and player-interface tests
         run: |
           python -m unittest \
