@@ -1,6 +1,11 @@
 -- Minimal BP02-owned release catalogue required by BP03 migration 0010.
 -- This is a disposable fixture only; no production BP02 data is copied or modified.
 BEGIN;
+DO $role$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
+    CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE INHERIT NOREPLICATION NOBYPASSRLS;
+  END IF;
+END $role$;
 SET LOCAL ROLE sw_geo_owner;
 CREATE TABLE sw_geo.bp02_release (
   release_id text PRIMARY KEY,
