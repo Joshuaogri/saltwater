@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import asdict
 from hashlib import sha256
+import json
 from typing import Any
 
 from runtime.bp22_crime_scenes import (
@@ -68,7 +69,7 @@ class PostgresBP22CrimeSceneStore:
         if not isinstance(scene, Scene):
             raise BP22StoreError("a valid BP22 Scene is required")
         reference = self._reference(scene.scene_id)
-        payload = asdict(scene)
+        payload = json.loads(json.dumps(asdict(scene), ensure_ascii=False, sort_keys=True))
         tick = self._tick(scene)
         matches = self._records.find_by_reference(reference, actor_ref=actor_ref)
         if not matches:
