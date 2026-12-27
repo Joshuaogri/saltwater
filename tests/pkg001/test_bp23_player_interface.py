@@ -88,6 +88,28 @@ class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
         self.assertIn("EX-RESTART", shown.message)
         self.assertIn("Recovered sample", shown.message)
 
+    def test_disclosure_and_court_production_return_only_selected_fields(self):
+        self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+        self.assertTrue(self.interface.execute(
+            'evidence register EX-DISC BIOLOGICAL SRC-DISC - - "Protected exhibit description"'
+        ).ok)
+        disclosure = self.interface.execute(
+            'evidence disclose EX-DISC DISC-1 RECIPIENT-1 BP27:AUTH-1 description "Authorised disclosure"'
+        )
+        self.assertTrue(disclosure.ok, disclosure.message)
+        self.assertIn("Protected exhibit description", disclosure.message)
+        self.assertNotIn("BIOLOGICAL", disclosure.message)
+        stored = self.interface._exhibits["EX-DISC"]
+        self.assertTrue(stored.disclosures[0].source_version_ref.startswith("BP23-SHA256:"))
+
+        production = self.interface.execute(
+            'evidence court EX-DISC PROD-1 BP28:COURT-1 BP28:ORDER-1 category "Court production"'
+        )
+        self.assertTrue(production.ok, production.message)
+        self.assertIn("category: 'BIOLOGICAL'", production.message)
+        self.assertNotIn("Protected exhibit description", production.message)
+        self.assertEqual(stored.court_productions, ())
+
     def test_evidence_transfer_requires_action_and_recipient_grants(self):
         self.interface.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(self.interface.execute(
