@@ -805,6 +805,10 @@ def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
 
 def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     tables = BP37_DOMAIN_TABLES
+    bp37_tables_present = any(
+        row[0] == "sw_runtime" and row[1] in tables
+        for row in catalogue["relations"]
+    )
     sequence_names = {
         row[1] for row in catalogue["sequences"]
         if row[0] == "sw_runtime" and row[9] == "sw_runtime.temporal_configuration_activation"
@@ -861,6 +865,12 @@ def _exclude_bp37_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
             found[key] += 1
             continue
         kept_routines.append(row)
+    if not bp37_tables_present and not any(found.values()):
+        # BP21's clean disposable baseline can be evaluated before BP37's
+        # temporal domain objects are installed. If any BP37 object exists,
+        # the complete table/routine contract remains mandatory.
+        catalogue["routines"] = kept_routines
+        return catalogue
     if any(count != 1 for count in found.values()):
         raise FingerprintError(f"BP37 temporal routine inventory mismatch: {found!r}")
     catalogue["routines"] = kept_routines
