@@ -17,6 +17,7 @@ on:
       - "scripts/fresh_migrate.py"
       - "db/domain-migrations/bp39/**"
       - "scripts/migrate_bp39.py"
+      - "scripts/verify_bp23_neon_checkpoint.py"
       - "runtime/bp23_evidence_management.py"
       - "runtime/bp23_evidence_store.py"
       - "tests/pkg001/test_bp23_*.py"
