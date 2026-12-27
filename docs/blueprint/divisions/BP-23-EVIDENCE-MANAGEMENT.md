@@ -1,44 +1,78 @@
-# BP-23 — Evidence Management
+# BP23 — Evidence Management
 
-**Project:** Saltwater — fictional, text-first police simulation  
-**Implementation status:** PARTIAL  
-**Verification status:** FAST_FEEDBACK_PASSED — 40/40 jobs on `main`
+## Purpose
 
-## Simple game model
+BP23 owns the identity, continuity, custody, integrity metadata, authorised access, disclosure receipts, retention decisions and exception history for physical and digital exhibits.
 
-BP23 gives each exhibit a stable ID and tracks its source references, current holder/location, condition notes, packaging/seal labels and custody history. The user is the only human player; the NPC Director handles all NPC custodians and laboratory staff.
+It is a text-first evidence register. It does not store binary media, perform forensic analysis, decide legal authority, or replace the source records owned by other blueprints.
 
-1. Register an exhibit from a BP22 recovery or another existing source reference. Incomplete intake may be provisional only when the missing information is explicitly recorded.
-2. Accept initial custody into a named fictional custodian and storage location.
-3. Record transfers as dispatched and pending. The receiving NPC must explicitly accept or reject; dispatch alone never changes the recorded custodian.
-4. Add condition assessments, packaging and seal references without overwriting earlier history.
-5. Link forensic submissions to BP24. Return from examination is a separate acknowledged custody event.
-6. Quarantine an item when a discrepancy needs review. Preserve the event history and unresolved gaps.
+## Ownership boundaries
 
-## Ownership and boundaries
+- **BP22 — Crime Scenes:** owns scene control, search and recovery source records. BP23 links to those records and records the exhibit's recovery context.
+- **BP24 — Forensic Examination:** owns laboratory methods, examination work, findings and reports. BP23 records the authorised submission and the returned BP24 report reference.
+- **BP27/BP28 — Legal and Courts:** own legal authority, disclosure orders, court production, holds, retention schedules and disposal decisions. BP23 records their exact references and prevents disposal while a recorded hold remains active.
+- **BP38 — Canonical Records:** owns immutable record versions, source/reference validation and append-only correction events.
+- **BP39 — Persistence and Recovery:** captures the BP38 owner-domain manifest and coordinates checkpoint validation with BP23's owner validator.
+- **BP42 — Access Control:** authorises each evidence action, linked-record access and field-level output.
+- **BP43 — Testing and Quality Assurance:** owns the criterion evidence register and acceptance traceability.
 
-- BP22 owns scene control, search and recovery context; BP23 links to it without copying it.
-- BP23 owns exhibit IDs and custody/continuity records.
-- BP19/BP20/BP21 own their original interview, surveillance and intelligence records; BP23 stores references only.
-- BP24 owns forensic methods, results and interpretation. BP23 records submission/return references only.
-- Registration or custody does not establish authenticity, guilt, evidential weight or admissibility.
-- No hidden-truth access, automatic guilt inference, media/binary storage or real-world procedural advice.
-- NPC Director controls all NPC actors. All mechanics are fictional.
-- BP38/BP39 own durable persistence. No Neon writes or migrations.
+## BP23-owned record
 
-## Implementation
+The canonical BP38 record is evidence.exhibit.record, schema version 1, in the bp23 reference namespace. It is restricted and source-required.
 
-- Runtime: `runtime/bp23_evidence_management.py`
-- Focused tests: `tests/pkg001/test_bp23_evidence_management.py` plus player-command coverage in `tests/pkg001/test_player_interface.py` and `tests/pkg001/test_player_commands.py`.
-- Player commands: `evidence list/register/show/custody/transfer/accept/reject/condition/package/forensic-submit/forensic-return/quarantine`.
-- Commands reuse `runtime/bp23_evidence_management.py` through `runtime/player_interface.py`; exhibits are currently in-session only and do not claim restart recovery.
-- GitHub Actions fast-feedback run **48545744602** on commit `7859815619ce49d497d578d778db343d68a5ceb3` passed **40/40 jobs**, including `compile`, `fast-evidence-management` and `fast-player-interface`.
+An exhibit records:
 
-Detailed digital acquisition, cryptographic integrity workflows, complex seal/packaging hierarchies, multi-item manifests, disclosure/court interfaces, detailed retention/disposal, specialist contamination reviews, BP42 integration, durable BP38/BP39 storage and BP43 criterion-level evidence remain outstanding. BP23 remains PARTIAL; do not rebuild the working baseline.
+- Stable exhibit ID, description, category, state, source references, BP22 scene references and case references.
+- Initial registering actor and tick through the first custody event.
+- Recovery context: exact BP22 source and scene, location, method, collector, tick, condition, packaging reference and limitations.
+- Custody events: releasing/receiving references, actor, tick, purpose, condition and pending/accepted/rejected acknowledgement.
+- Condition assessments, package/seal history, opening and re-sealing events, and access/examination actions.
+- Digital acquisition metadata: original and acquired SHA-256 values, source reference, derivative lineage, format, byte length and limitations. Hash values are recorded assertions; binary content is not stored and is not claimed to have been independently verified.
+- BP24 forensic submission, explicit authority, laboratory reference, return acknowledgement and report reference.
+- Field-limited disclosure and court-production receipts pinned to the exact exhibit version disclosed or produced.
+- Retention schedule, review tick, authority, decision, holds and disposition history.
+- Source-linked exceptions and corrections, including mislabelling, contamination, loss, damage, tampering, duplication and disputed ownership.
 
+Corrections and dispositions create new BP38 record versions. They do not delete or rewrite earlier canonical versions. Disposal changes the exhibit's state and preserves the record and its history.
 
----
+## Player command interface
 
-## BP17–BP44 formal acceptance catalogue authority
+The command family is evidence:
 
-The formal sign-off catalogue for this division is now the consolidated [BP17–BP44 Streamlined Acceptance Catalogue](../BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md): **10 formal criteria** for this blueprint. This replaces the former oversized numbered AT list as the formal denominator. The detailed requirements and legacy IDs in this specification remain source/traceability material; useful existing test assertions remain regression subtests mapped to the consolidated criteria. They are not additional formal acceptance criteria. This catalogue change does not itself establish implementation, test, verification or production-persistence completion. BP43 evidence remains required.
+- list, register, show
+- custody, transfer, accept, reject
+- condition, package, quarantine
+- recovery, digital, access
+- forensic-submit, forensic-return
+- disclose, court
+- retention, dispose
+- exception, resolve-exception, correct
+
+Forensic submission requires a BP27/BP28 authority reference and a BP24 laboratory reference. Return requires the linked BP24 report reference. Disclosure and court commands return only the explicitly selected, BP42-authorised fields and record the exact exhibit version. Disposal requires the recorded authority/decision, a reached review tick, no active holds, no unresolved exceptions and no pending forensic submission.
+
+## Acceptance criteria
+
+| Criterion | Required outcome |
+|---|---|
+| BP23-AT-01 | Stable exhibit identity and explicit source, scene and case links. |
+| BP23-AT-02 | Recovery time/tick, location, method, collector, condition, packaging and limitations recorded. |
+| BP23-AT-03 | Complete custody handovers with releasing/receiving parties, time, purpose, condition and acknowledgement. |
+| BP23-AT-04 | Versioned condition, packaging/seal, tampering, damage and exception history. |
+| BP23-AT-05 | Authorised opening, sampling, testing, viewing and return with before/after condition. |
+| BP23-AT-06 | Digital originals, copies and derivatives distinguished by source references and hashes. |
+| BP23-AT-07 | Authorised BP24 submission and linked returned report without changing exhibit identity. |
+| BP23-AT-08 | BP27/BP28 authority, disclosure, court production, retention, holds and disposal controls. |
+| BP23-AT-09 | Source-linked corrections and exceptions preserve prior values, actor, reason and time. |
+| BP23-AT-10 | BP42 action/field controls, BP38 durable versions, BP39 checkpoint/owner validation and BP43 evidence. |
+
+## Implementation and verification state
+
+- Domain rules: runtime/bp23_evidence_management.py.
+- BP38 durable adapter and BP39 owner validator: runtime/bp23_evidence_store.py.
+- Player command integration: runtime/player_interface.py, runtime/player_commands.py.
+- Global BP38 contract: db/migrations/0015_bp23_evidence_record_contract.sql, db/schema-manifests/0015.json.
+- BP42 permission overlay: db/domain-migrations/bp42/0013_bp42_bp23_evidence_player_grants.sql.
+- Disposable PostgreSQL integration: tests/pkg001/test_bp23_postgres_integration.py.
+- Read-only production owner verifier, for use after authorised installation and checkpoint capture: scripts/verify_bp23_neon_checkpoint.py.
+
+The BP23 domain, durable-store, player, BP42 and disposable PostgreSQL checkpoint/owner-validation suites have passed in GitHub Actions. Production Neon remains at global migration v14 and BP42 migration v12; BP23 migrations 0015 and 0013 are pending explicit production-write approval. No BP23 production migration or checkpoint write has been performed.
