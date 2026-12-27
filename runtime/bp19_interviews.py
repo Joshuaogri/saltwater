@@ -254,12 +254,19 @@ def _is_hidden_truth_source(source_ref: str) -> bool:
 
 
 def add_npc_turn(record, *, turn_id, speaker_ref, kind, content, tick,
-                 source_ref, known_source_refs):
-    """Record an NPC answer only when its source is in the NPC Director's known-fact list."""
+                 source_ref=None, known_source_refs=()):
+    """Record an NPC answer only from known sources, or a source-free non-answer."""
     if not isinstance(speaker_ref, str) or not speaker_ref.startswith("npc:"):
         raise InterviewError("NPC turn speaker must use an NPC reference")
+    if kind == "NON_ANSWER":
+        if source_ref is not None or known_source_refs not in ((), [], set(), frozenset()):
+            raise InterviewError("a non-answer must not imply a supporting source")
+        return _append_turn(
+            record, turn_id=turn_id, speaker_ref=speaker_ref, kind=kind,
+            content=content, tick=tick, source_ref=None,
+        )
     if not isinstance(source_ref, str) or not source_ref.strip():
-        raise InterviewError("NPC turn requires a known source reference")
+        raise InterviewError("NPC answer requires a known source reference")
     if not isinstance(known_source_refs, (tuple, list, set, frozenset)):
         raise InterviewError("NPC known sources must be an explicit collection")
     if any(not isinstance(ref, str) or not ref.strip() for ref in known_source_refs):
