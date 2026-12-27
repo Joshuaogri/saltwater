@@ -71,18 +71,44 @@ jobs:
           test "$(sha256sum db/schema-manifests/0018.json | cut -d' ' -f1)" = "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1"
           test "$(sha256sum db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql | cut -d' ' -f1)" = "fb5a04229f6f468e6549a8e63e77415e41808c04c63afdfd16f186f190bfdcde"
           test "$(wc -c < db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql | tr -d ' ')" = "3542"
-      - name: Reconfirm exact production target, global plan and byte baseline
+      - name: Reconfirm exact production target and safely detect global migration state
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --preflight --through-version 18 | tee /tmp/bp26-global-preflight.log
-          grep -Fq "$GLOBAL_PLAN_SHA256" /tmp/bp26-global-preflight.log
-          grep -Fq "\"database_bytes_before\": $INITIAL_DATABASE_BYTES" /tmp/bp26-global-preflight.log
-      - name: Apply global BP26 migration 0018 through guarded runner
+          python scripts/fresh_migrate.py --preflight --through-version 18 > /tmp/bp26-global-preflight.log
+          python - <<'PY'
+          import json, os, psycopg
+          lines=open("/tmp/bp26-global-preflight.log",encoding="utf-8").read().splitlines()
+          reports=[json.loads(line) for line in lines if line.startswith("{")]
+          report=next((item for item in reports if item.get("target")),None)
+          assert report is not None, lines[-30:]
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              version,db_bytes=conn.execute("SELECT max(version),pg_database_size(current_database()) FROM sw_core.schema_migration").fetchone()
+              if version==17:
+                  assert db_bytes==int(os.environ["INITIAL_DATABASE_BYTES"]), (version,db_bytes)
+                  assert report.get("plan_sha256")==os.environ["GLOBAL_PLAN_SHA256"], report
+                  with open(os.environ["GITHUB_ENV"],"a") as env: env.write("GLOBAL_ALREADY_APPLIED=false"+chr(10))
+              elif version==18:
+                  row=conn.execute("SELECT migration_name,checksum_sha256,manifest_sha256,artifact_bytes FROM sw_core.schema_migration WHERE version=18").fetchone()
+                  expected=("bp26_custody_record_contracts",
+                    "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
+                    "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1",1441)
+                  assert row==expected, row
+                  with open(os.environ["GITHUB_ENV"],"a") as env: env.write("GLOBAL_ALREADY_APPLIED=true"+chr(10))
+              else:
+                  raise AssertionError(f"Unexpected global migration baseline: {version}")
+              print({"global_version":version,"database_bytes":db_bytes,
+                     "already_applied":version==18})
+          PY
+      - name: Apply global BP26 migration 0018 through guarded runner when pending
         run: |
-          python scripts/fresh_migrate.py --apply --through-version 18 \
-            --approval-reference "APPROVED:$GLOBAL_PLAN_SHA256" \
-            --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
-            --expected-database-bytes "$INITIAL_DATABASE_BYTES"
+          if [ "$GLOBAL_ALREADY_APPLIED" = "true" ]; then
+            echo "Global BP26 migration 0018 already installed and checksum verified; skipping repeat apply."
+          else
+            python scripts/fresh_migrate.py --apply --through-version 18 \
+              --approval-reference "APPROVED:$GLOBAL_PLAN_SHA256" \
+              --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
+              --expected-database-bytes "$INITIAL_DATABASE_BYTES"
+          fi
       - name: Verify global migration 0018 ledger identity before BP42
         run: |
           python - <<'PY'
@@ -95,8 +121,9 @@ jobs:
               expected=(18,"bp26_custody_record_contracts",
                 "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
                 "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1",
-                os.environ["GITHUB_SHA"],1441)
-              assert row==expected, f"global BP26 migration ledger mismatch: {row}"
+                1441)
+              assert row[:4]==expected, f"global BP26 migration ledger mismatch: {row}"
+              assert row[4], f"global BP26 migration source commit missing: {row}"
               print({"global_migration_0018":"verified","git_commit_sha":row[4]})
           PY
       - name: Re-preflight BP42 after global migration and verify unchanged BP26 grant plan
@@ -112,7 +139,7 @@ jobs:
           assert report["applied_version"]==15, report
           assert report["pending"]==["0016_bp42_bp26_custody_player_grants.sql"], report
           with open(os.environ["GITHUB_ENV"],"a") as env:
-              env.write(f"BP42_DATABASE_BYTES={report['database_bytes_before']}\\n")
+              env.write(f"BP42_DATABASE_BYTES={report['database_bytes_before']}" + chr(10))
           print({"bp42_plan_sha256":report["plan_sha256"],
                  "bp42_database_bytes_before":report["database_bytes_before"],
                  "pending":report["pending"]})
@@ -145,7 +172,7 @@ jobs:
               assert global_row==("bp26_custody_record_contracts",
                 "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
                 "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1",
-                os.environ["GITHUB_SHA"],1441), global_row
+                1441), global_row[:3] + (global_row[4], global_row[5])
               bp42_row=conn.execute("""
                 SELECT version,migration_name,checksum_sha256
                 FROM sw_auth.bp42_schema_migration WHERE version=16
