@@ -120,9 +120,8 @@ jobs:
               """).fetchone()
               expected=(18,"bp26_custody_record_contracts",
                 "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
-                "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1",
-                1441)
-              assert row[:4]==expected, f"global BP26 migration ledger mismatch: {row}"
+                "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1")
+              assert row[:4]==expected and row[5]==1441, f"global BP26 migration ledger mismatch: {row}"
               assert row[4], f"global BP26 migration source commit missing: {row}"
               print({"global_migration_0018":"verified","git_commit_sha":row[4]})
           PY
@@ -169,10 +168,10 @@ jobs:
                 SELECT migration_name,checksum_sha256,manifest_sha256,git_commit_sha,artifact_bytes
                 FROM sw_core.schema_migration WHERE version=18
               """).fetchone()
-              assert global_row==("bp26_custody_record_contracts",
+              assert global_row[:3]==("bp26_custody_record_contracts",
                 "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
-                "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1",
-                1441), global_row[:3] + (global_row[4], global_row[5])
+                "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1") and global_row[4]==1441, global_row
+              assert global_row[3], global_row
               bp42_row=conn.execute("""
                 SELECT version,migration_name,checksum_sha256
                 FROM sw_auth.bp42_schema_migration WHERE version=16
