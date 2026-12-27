@@ -34,6 +34,7 @@ from runtime.bp23_evidence_management import (
 )
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
+from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
@@ -121,7 +122,8 @@ class PlayerCommandInterface:
                  case_selection_key: str | None = None,
                  bp09_resource_read_service: Any | None = None,
                  evidence_store: Any | None = None,
-                 forensic_store: Any | None = None):
+                 forensic_store: Any | None = None,
+                 bp25_store: Any | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -145,6 +147,8 @@ class PlayerCommandInterface:
         self.scene_actor_ref = f"player:{profile.player_id}"
         self.evidence_store = evidence_store
         self.forensic_store = forensic_store
+        self.bp25_store = bp25_store
+        self.bp25_actor_ref = f"player:{profile.player_id}"
         self.forensic_actor_ref = f"player:{profile.player_id}"
         self.evidence_actor_ref = f"player:{profile.player_id}"
         self.intelligence_actor_ref = f"player:{profile.player_id}"
@@ -4067,6 +4071,26 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Legal command unavailable.")
 
+    def _bp25_values(self, kind: str):
+        if self.bp25_store is not None:
+            method = {"arrest": "list_arrests", "warrant": "list_warrants", "search": "list_searches"}[kind]
+            return getattr(self.bp25_store, method)(actor_ref=self.bp25_actor_ref)
+        return tuple({"arrest": self._arrests, "warrant": self._warrants, "search": self._searches}[kind].values())
+
+    def _bp25_get(self, kind: str, identity: str):
+        if self.bp25_store is not None:
+            method = {"arrest": "get_arrest", "warrant": "get_warrant", "search": "get_search"}[kind]
+            return getattr(self.bp25_store, method)(identity, actor_ref=self.bp25_actor_ref)
+        return {"arrest": self._arrests, "warrant": self._warrants, "search": self._searches}[kind].get(identity)
+
+    def _bp25_save(self, kind: str, record):
+        if self.bp25_store is not None:
+            method = {"arrest": "save_arrest", "warrant": "save_warrant", "search": "save_search"}[kind]
+            return getattr(self.bp25_store, method)(record, actor_ref=self.bp25_actor_ref)
+        identity = {"arrest": record.arrest_id, "warrant": record.warrant_id, "search": record.search_id}[kind]
+        {"arrest": self._arrests, "warrant": self._warrants, "search": self._searches}[kind][identity] = record
+        return record
+
     def _arrest_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP25 player workflow; BP23 retains ownership of exhibit custody."""
         action = arguments[0]
@@ -4074,7 +4098,7 @@ class PlayerCommandInterface:
             if action == "list":
                 self._bp42_require("list", "arrest:register", "bp25_arrest:list")
                 rows = []
-                for item in self._arrests.values():
+                for item in self._bp25_values("arrest"): 
                     if (
                         self._bp42_allowed("read", f"arrest:{item.arrest_id}", "bp25_arrest:list:record")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
@@ -4082,7 +4106,7 @@ class PlayerCommandInterface:
                         and all(self._bp42_allowed("read", f"ground:{g}", "bp25_arrest:list:ground") for g in item.grounds_refs)
                     ):
                         rows.append(f"Arrest {item.arrest_id} | {item.status} | person {item.person_ref}")
-                for item in self._warrants.values():
+                for item in self._bp25_values("warrant"): 
                     if (
                         self._bp42_allowed("read", f"warrant:{item.warrant_id}", "bp25_arrest:list:warrant")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
@@ -4090,7 +4114,7 @@ class PlayerCommandInterface:
                         and all(self._bp42_allowed("read", f"scope:{s}", "bp25_arrest:list:scope") for s in item.scope)
                     ):
                         rows.append(f"Warrant {item.warrant_id} | {item.status} | target {item.target_ref}")
-                for item in self._searches.values():
+                for item in self._bp25_values("search"): 
                     if (
                         self._bp42_allowed("read", f"search:{item.search_id}", "bp25_arrest:list:search")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
@@ -4106,7 +4130,7 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"person:{person_ref}", "bp25_arrest:consider:person")
                 for ground in grounds.split(","):
                     self._bp42_require("read", f"ground:{ground}", "bp25_arrest:consider:ground")
-                if arrest_id in self._arrests:
+                if self._bp25_get("arrest", arrest_id) is not None:
                     return CommandResult(False, "That arrest ID already exists.")
                 tick = self._advance_interview_tick()
                 record = consider_arrest(
@@ -4115,7 +4139,7 @@ class PlayerCommandInterface:
                     purpose=purpose, actor_ref="player", tick=tick,
                     event_id=f"{arrest_id}:considered",
                 )
-                self._arrests[arrest_id] = record
+                self._bp25_save("arrest", record)
                 return CommandResult(True, f"Arrest {arrest_id} considered. NPC Director can record the decision.")
             if action in {"show", "decide", "execute"}:
                 arrest_id = arguments[1]
@@ -4126,7 +4150,7 @@ class PlayerCommandInterface:
                         f"bp25.arrest.{action}", f"arrest:{arrest_id}",
                         f"bp25_arrest:{action}",
                     )
-                record = self._arrests.get(arrest_id)
+                record = self._bp25_get("arrest", arrest_id)
                 if record is None:
                     return CommandResult(False, "Arrest record not found.")
                 self._bp42_require("read", f"case:{record.case_ref}", f"bp25_arrest:{action}:case")
@@ -4154,7 +4178,7 @@ class PlayerCommandInterface:
                     updated = record_arrest_execution(record, outcome=outcome,
                         actor_ref="npc-director:arresting-officer", tick=tick,
                         event_id=f"{arrest_id}:execution:{tick}", reason=reason)
-                self._arrests[arrest_id] = updated
+                self._bp25_save("arrest", updated)
                 return CommandResult(True, f"Arrest {arrest_id} is now {updated.status}.")
             if action == "warrant":
                 self._bp42_require("bp25.warrant.create", "warrant:register", "bp25_warrant:create")
@@ -4163,7 +4187,7 @@ class PlayerCommandInterface:
                 self._bp42_target(target_kind, target_ref, "bp25_warrant:create")
                 for scope_ref in scope.split(","):
                     self._bp42_require("read", f"scope:{scope_ref}", "bp25_warrant:create:scope")
-                if warrant_id in self._warrants:
+                if self._bp25_get("warrant", warrant_id) is not None:
                     return CommandResult(False, "That warrant ID already exists.")
                 tick = self._advance_interview_tick()
                 record = create_warrant(warrant_id=warrant_id, case_ref=case_ref,
@@ -4171,7 +4195,7 @@ class PlayerCommandInterface:
                     scope=tuple(scope.split(",")), authority_ref=authority,
                     expiry_ref=expiry, actor_ref="player", tick=tick,
                     event_id=f"{warrant_id}:drafted")
-                self._warrants[warrant_id] = record
+                self._bp25_save("warrant", record)
                 return CommandResult(True, f"Warrant {warrant_id} drafted; it is not yet issued.")
             if action in {"warrant-show", "warrant-decide", "warrant-update"}:
                 warrant_id = arguments[1]
@@ -4182,7 +4206,7 @@ class PlayerCommandInterface:
                         f"bp25.warrant.{action.split('-')[1]}", f"warrant:{warrant_id}",
                         f"bp25_warrant:{action}",
                     )
-                record = self._warrants.get(warrant_id)
+                record = self._bp25_get("warrant", warrant_id)
                 if record is None:
                     return CommandResult(False, "Warrant not found.")
                 self._bp42_require("read", f"case:{record.case_ref}", f"bp25_warrant:{action}:case")
@@ -4208,7 +4232,7 @@ class PlayerCommandInterface:
                         new_expiry_ref=None if expiry == "-" else expiry,
                         actor_ref="npc-director:warrant-issuer", tick=tick,
                         event_id=f"{warrant_id}:update:{tick}", reason=reason)
-                self._warrants[warrant_id] = updated
+                self._bp25_save("warrant", updated)
                 return CommandResult(True, f"Warrant {warrant_id} is now {updated.status} (v{updated.version}).")
             if action == "search":
                 self._bp42_require("bp25.search.create", "search:register", "bp25_search:create")
@@ -4217,14 +4241,14 @@ class PlayerCommandInterface:
                 self._bp42_target(target_kind, target_ref, "bp25_search:create")
                 for scope_ref in scope.split(","):
                     self._bp42_require("read", f"scope:{scope_ref}", "bp25_search:create:scope")
-                if search_id in self._searches:
+                if self._bp25_get("search", search_id) is not None:
                     return CommandResult(False, "That search ID already exists.")
                 tick = self._advance_interview_tick()
                 record = create_search(search_id=search_id, case_ref=case_ref,
                     target_ref=target_ref, target_kind=target_kind,
                     authority_ref=authority, scope=tuple(scope.split(",")),
                     actor_ref="player", tick=tick, event_id=f"{search_id}:planned")
-                self._searches[search_id] = record
+                self._bp25_save("search", record)
                 return CommandResult(True, f"Search {search_id} planned; it is not yet authorised.")
             if action in {"search-show", "search-state", "seizure"}:
                 search_id = arguments[1]
@@ -4233,7 +4257,7 @@ class PlayerCommandInterface:
                 else:
                     permission = "bp25.search.state" if action == "search-state" else "bp25.search.seizure"
                     self._bp42_require(permission, f"search:{search_id}", f"bp25_search:{action}")
-                record = self._searches.get(search_id)
+                record = self._bp25_get("search", search_id)
                 if record is None:
                     return CommandResult(False, "Search record not found.")
                 self._bp42_require("read", f"case:{record.case_ref}", f"bp25_search:{action}:case")
@@ -4260,7 +4284,7 @@ class PlayerCommandInterface:
                     updated = record_seizure(record, exhibit_ref=exhibit_ref,
                         authority_ref=authority, actor_ref="npc-director:search-officer",
                         tick=tick, event_id=f"{search_id}:seizure:{tick}", reason=reason)
-                self._searches[search_id] = updated
+                self._bp25_save("search", updated)
                 return CommandResult(True, f"Search {search_id} updated. BP23 exhibit custody remains separate.")
             return CommandResult(False, "Unsupported arrest/warrant action.")
         except (ActionError, PermissionError, KernelError, ValueError) as exc:
