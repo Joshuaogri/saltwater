@@ -7,7 +7,7 @@ is a persistent game save.
 from __future__ import annotations
 
 from contextvars import ContextVar, Token
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 import json
 from typing import Any, Callable
 from uuid import UUID
@@ -37,7 +37,7 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control)
-from runtime.bp26_custody_controls import validate_owner_links
+from runtime.bp26_custody_controls import CustodyClock, validate_owner_links
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
@@ -2235,6 +2235,15 @@ class PlayerCommandInterface:
                     arrest_status=arrest.status, actor_ref="npc-director:booking-officer",
                     tick=tick, event_id=f"{custody_id}:received",
                 )
+                # BP37 is authoritative: start the custody clock at the same
+                # canonical world tick as accepted custody, then persist it
+                # inside the existing BP38 custody episode.
+                record = record_control(
+                    record, control_kind="CLOCK",
+                    payload=asdict(CustodyClock(start_tick=tick)),
+                    actor_ref="npc-director:booking-officer", tick=tick,
+                    event_id=f"{custody_id}:clock-start",
+                )
                 self._bp26_save(record)
                 return CommandResult(True, f"Arrest {arrest_id} accepted into custody as {custody_id}.")
             custody_id = arguments[1]
@@ -2262,6 +2271,29 @@ class PlayerCommandInterface:
                     f"Contact references: " + (", ".join(record.contact_refs) or "None"),
                     f"Structured control records: {len(record.control_records)}",
                 ]
+                clock_entry = next(
+                    (item for item in reversed(record.control_records)
+                     if item.get("kind") == "CLOCK"), None
+                )
+                if clock_entry is not None:
+                    runtime_state = self.kernel.status()
+                    custody_clock = CustodyClock(**clock_entry["value"])
+                    paused = runtime_state.lifecycle == Lifecycle.PAUSED
+                    # World ticks do not advance in PAUSED, so the active pause
+                    # contributes zero simulation ticks. Reconstruct the
+                    # transient pause boundary from the canonical runtime.
+                    custody_clock = replace(
+                        custody_clock,
+                        paused_at_tick=runtime_state.world_tick if paused else None,
+                    )
+                    elapsed = custody_clock.elapsed(
+                        runtime_state.world_tick, is_paused=paused
+                    )
+                    lines.append(
+                        f"Custody clock: {elapsed} simulation ticks elapsed "
+                        f"(BP37 world tick {runtime_state.world_tick}; "
+                        f"{'paused' if paused else runtime_state.lifecycle.value.lower()})"
+                    )
                 lines.extend(
                     f"CONTROL {item['kind']} | {item['reference']}"
                     for item in record.control_records
@@ -2274,6 +2306,8 @@ class PlayerCommandInterface:
                     payload = json.loads(payload_text)
                 except (TypeError, ValueError) as exc:
                     raise CustodyError("custody control payload must be valid JSON") from exc
+                if control_kind.upper() == "CLOCK":
+                    raise CustodyError("the BP37-bound custody clock is managed by the runtime")
                 tick = self._advance_interview_tick()
                 updated = record_control(
                     record, control_kind=control_kind, payload=payload,
