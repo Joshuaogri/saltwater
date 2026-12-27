@@ -229,6 +229,7 @@ class Exhibit:
     disclosures: tuple[DisclosureRecord, ...] = ()
     court_productions: tuple[CourtProductionRecord, ...] = ()
     retention: RetentionRecord | None = None
+    retention_history: tuple[RetentionRecord, ...] = ()
     exceptions: tuple[EvidenceException, ...] = ()
     corrections: tuple[ExhibitCorrection, ...] = ()
 
@@ -635,7 +636,9 @@ def set_retention(
     events = _append(exhibit, event_id=f"{decision_ref}:retention", kind="RETENTION_SET",
         actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None,
         purpose=reason, condition=record.status)
-    return replace(exhibit, retention=record, custody=events)
+    return replace(exhibit, retention=record,
+                   retention_history=exhibit.retention_history + (record,),
+                   custody=events)
 
 
 def dispose_exhibit(
@@ -658,9 +661,14 @@ def dispose_exhibit(
     events = _append(exhibit, event_id=event_id, kind="DISPOSED",
         actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
         to_ref=None, purpose=reason, condition="Disposition recorded; history retained.")
-    return replace(exhibit, state="DISPOSED",
-                   retention=replace(record, status="DISPOSED"),
-                   custody=events)
+    disposed_record = replace(record, status="DISPOSED")
+    history = list(exhibit.retention_history)
+    if history:
+        history[-1] = disposed_record
+    else:
+        history.append(disposed_record)
+    return replace(exhibit, state="DISPOSED", retention=disposed_record,
+                   retention_history=tuple(history), custody=events)
 
 
 def record_exception(
