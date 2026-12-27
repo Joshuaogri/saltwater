@@ -589,14 +589,14 @@ def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[st
                  "person_knowledge_item", "person_knowledge_summary"
              }]
     expected_types = {
-        ("_person_knowledge_item", "b", "A", True, -1, False, False, "sw_people_owner", "", "-", "-", "sw_people.person_knowledge_item"),
-        ("_person_knowledge_summary", "b", "A", True, -1, False, False, "sw_people_owner", "", "-", "-", "sw_people.person_knowledge_summary"),
+        ("_person_knowledge_item", "b", "A", True, -1, False, False, "sw_people_owner", "", "-", "-", "sw_people.person_knowledge_item", "-"),
+        ("_person_knowledge_summary", "b", "A", True, -1, False, False, "sw_people_owner", "", "-", "-", "sw_people.person_knowledge_summary", "-"),
         ("person_knowledge_item", "c", "C", True, -1, False, False, "sw_people_owner", "", "-", "-", "-", "sw_people.person_knowledge_item"),
         ("person_knowledge_summary", "c", "C", True, -1, False, False, "sw_people_owner", "", "-", "-", "-", "sw_people.person_knowledge_summary"),
     }
     actual_types = {
         (row[1], row[2], row[3], row[4], row[5], row[6], row[7],
-         row[10], row[11], row[12], row[13], row[15])
+         row[10], row[11], row[12], row[13], row[14], row[15])
         for row in types
     }
     if actual_types != expected_types or len(types) != 4:
