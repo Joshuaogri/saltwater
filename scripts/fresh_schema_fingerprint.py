@@ -67,7 +67,7 @@ PRE_0012_ACL_REMOVALS = {
         "public": {"saltwater_player_api=U/pg_database_owner"},
         "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner", "sw_people_owner=U/sw_core_owner"},
         "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner"},
-        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
+        "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner", "sw_names_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner", "sw_comms_owner=U/sw_runtime_owner", "sw_incident_owner=U/sw_runtime_owner", "sw_occurrence_owner=U/sw_runtime_owner", "sw_professional_standards_owner=U/sw_runtime_owner", "sw_people_owner=U/sw_runtime_owner"},
     },
     "relations": {
@@ -405,6 +405,32 @@ def _verify_bp03_person_knowledge_migration(conn) -> None:
     expected = [[5, "bp03_person_knowledge_boundary", BP03_PERSON_KNOWLEDGE_MIGRATION_SHA256]]
     if rows != expected:
         raise FingerprintError(f"BP03 person-knowledge migration ledger mismatch: {rows!r}")
+
+
+def _exclude_bp03_sw_uns_verifier(catalogue: dict[str, Any]) -> dict[str, Any]:
+    """Exclude the exact BP03-owned verifier installed by BP03 domain migration 0001."""
+    expected = (
+        "assert_sw_uns_person_exists", "p_person_id bigint", "f", "void",
+        "plpgsql", "v", False, True, False,
+        ("search_path=pg_catalog, sw_people",), "sw_people_owner",
+        "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}",
+        "5610fd2711992fcf1932823e622295d20474418eb89f6b805effac3497147c85",
+    )
+    routines = [row for row in catalogue["routines"]
+                if row[0] == "sw_people" and row[1] == "assert_sw_uns_person_exists"]
+    actual = {
+        (row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8],
+         row[9], tuple(row[10]) if row[10] is not None else None,
+         row[11], row[12], hashlib.sha256(row[13].encode("utf-8")).hexdigest())
+        for row in routines
+    }
+    if len(routines) != 1 or actual != {expected}:
+        raise FingerprintError("BP03 SW-UNS person verifier definition/owner/ACL mismatch")
+    catalogue["routines"] = [
+        row for row in catalogue["routines"]
+        if not (row[0] == "sw_people" and row[1] == "assert_sw_uns_person_exists")
+    ]
+    return catalogue
 
 
 def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[str, Any]:
@@ -1774,6 +1800,7 @@ def fingerprint(
     if normalize_pre_0012_domain_overlay:
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
         catalogue = _exclude_bp03_person_detail_overlay(catalogue)
+        catalogue = _exclude_bp03_sw_uns_verifier(catalogue)
         _verify_bp03_person_knowledge_migration(conn)
         catalogue = _exclude_bp03_person_knowledge_overlay(catalogue)
         catalogue = _exclude_bp35_owner_ledger(catalogue)
