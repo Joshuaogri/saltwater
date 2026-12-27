@@ -26,7 +26,7 @@ Migration 0014 adds 59 rows in total:
 - 8 BP38 canonical-record create/correct/find/list/read/source/reference/field grants for the restricted forensics.examination.record owner domain.
 - 1 player gameplay grant for the forensics command.
 
-Expected post-install inventory: 217 active player allow grants and 18 gameplay grants. The BP42 standalone-player postflight count is updated to 18. Production remains at 13/14 until the BP24 installation is explicitly approved and verified.
+Expected post-install inventory: 218 active player allow grants and 18 gameplay grants (including the separate field-limited forensic output grant). The BP42 standalone-player postflight count is updated to 18. Production remains at 13/14 until the BP24 installation is explicitly approved and verified.
 
 ## Migrations
 
