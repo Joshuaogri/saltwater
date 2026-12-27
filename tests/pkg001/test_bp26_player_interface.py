@@ -1,6 +1,6 @@
 import unittest
 
-from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel, RuntimeState
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
 
 
@@ -250,14 +250,19 @@ class BP26PlayerCommandTests(unittest.TestCase):
             'custody check CU-BP26-RESTORE WC-1 COMPLETED "Routine check"'
         ).ok)
 
-        second_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        # BP37's canonical runtime clock is restored independently from the
+        # BP38 custody record; a fresh zero-tick kernel would be an invalid
+        # simulation restart and must not be used for elapsed-time assertions.
+        restored_runtime = RuntimeState(
+            lifecycle=Lifecycle.READY, player_present=False,
+            bootstrap_open=False, world_tick=first_kernel.status().world_tick,
+        )
+        second_kernel = RuntimeKernel(InMemoryRuntimeStore(state=restored_runtime))
         second = PlayerCommandInterface(
             second_kernel, PlayerProfile("player-bp26-restart", "Saltwater Player"),
             bp25_store=arrest_store, bp26_store=custody_store,
         )
         second.set_bp42_authorizer(lambda action, resource, purpose: True)
-        second_kernel.transition(Lifecycle.READY)
-        second_kernel.close_bootstrap()
         self.assertTrue(second.execute("start").ok)
         restored = second.execute("custody show CU-BP26-RESTORE")
         self.assertTrue(restored.ok, restored.message)
