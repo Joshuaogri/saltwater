@@ -308,8 +308,18 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
             'evidence condition EX-1 C-1 OFFICER-1 "Package intact" "Visual check only"',
             'evidence package EX-1 PKG-1 SEAL-1 "Secure storage"',
             'evidence forensic-submit EX-1 FS-1 LAB-1 "Specialist examination"',
-            'evidence forensic-return EX-1 LAB-1 OFFICER-2 STORE-2 "Examination complete"',
+            'evidence forensic-return EX-1 LAB-1 OFFICER-2 STORE-2 BP24:REPORT-1 "Examination complete"',
             'evidence quarantine EX-1 "Seal discrepancy"',
+            'evidence recovery EX-1 REC-1 LOCATION-1 "Visual collection" OFFICER-1 "Intact" "No laboratory assessment"',
+            'evidence digital EX-1 DIG-1 BP22:REC-1 aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb OFFICER-1 application/pdf 1024 "Metadata only"',
+            'evidence access EX-1 ACC-1 OPEN BP27:AUTH-1 "Authorised opening" "Sealed" "Opened intact" "Visual check only"',
+            'evidence disclose EX-1 DISC-1 RECIPIENT-1 BP27:AUTH-1 description,category "Authorised disclosure" BP23:VERSION-1',
+            'evidence court EX-1 PROD-1 BP28:COURT-1 BP28:ORDER-1 description "Court production" BP23:VERSION-1',
+            'evidence retention EX-1 BP27:SCHEDULE-1 100 - BP27:AUTH-1 BP27:DECISION-1 "Retention review"',
+            'evidence dispose EX-1 BP27:AUTH-1 BP27:DECISION-1 "Approved disposal"',
+            'evidence exception EX-1 EXC-1 MISLABEL BP22:REC-1 "Label discrepancy" "Source unverified"',
+            'evidence resolve-exception EX-1 EXC-1 BP27:REVIEW-1 "Label reconciled"',
+            'evidence correct EX-1 COR-1 description "Corrected item description" BP22:REC-1 "Original description inaccurate"',
         )
         for command in commands:
             with self.subTest(command=command):
