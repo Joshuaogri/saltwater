@@ -43,13 +43,14 @@ def _api_get(path: str, api_key: str, opener=urlopen) -> dict:
     return payload
 
 
-def verify_provider_target(database_url: str, api_key: str, opener=urlopen,\n                           connect=psycopg.connect) -> dict:
+def verify_provider_target(database_url: str, api_key: str, opener=urlopen,
+                           connect=psycopg.connect) -> dict:
     if not database_url or not api_key:
         raise TargetGuardError("DATABASE_URL and NEON_API_KEY are both required")
     # Inspect the established libpq connection instead of assuming the secret
     # is a URI. Saltwater's DATABASE_URL may be a keyword connection string.
     try:
-        with psycopg.connect(
+        with connect(
             database_url, autocommit=True,
             options="-c default_transaction_read_only=on",
         ) as conn:
