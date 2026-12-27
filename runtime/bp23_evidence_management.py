@@ -451,7 +451,8 @@ def return_from_forensics(exhibit: Exhibit, *, lab_ref: str,
     return replace(exhibit, state="STORED",
         current_custodian_ref=_required(custodian_ref, "custodian_ref"),
         current_location_ref=_required(location_ref, "location_ref"),
-        custody=events, forensic_links=tuple(links))
+        custody=events, forensic_links=tuple(links),
+        forensic_refs=exhibit.forensic_refs + (report,))
 
 
 def add_source_reference(exhibit: Exhibit, *, source_ref: str,
@@ -803,6 +804,7 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
         linked_refs = tuple(dict.fromkeys(
             tuple(exhibit.source_refs) + tuple(exhibit.scene_refs)
             + tuple(exhibit.case_refs) + tuple(exhibit.forensic_refs)
+            + tuple(item.report_ref for item in exhibit.forensic_links if item.report_ref)
             + tuple(item.source_ref for item in exhibit.recovery_contexts)
             + tuple(item.source_ref for item in exhibit.digital_acquisitions)
             + tuple(item.source_ref for item in exhibit.exceptions)
