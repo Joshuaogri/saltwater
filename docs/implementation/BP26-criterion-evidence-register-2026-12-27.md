@@ -78,3 +78,14 @@ The formal 12-criterion assessment remains partial. The command/store integratio
 - Player-supplied `CLOCK` snapshots are rejected; clock ownership remains with the runtime. No new database schema or migration is needed because BP38 already persists typed custody control snapshots.
 - Focused regression tests cover automatic clock start, canonical tick advancement, pause freeze, resume progression, rejection of forged clock values, and restart using the restored BP37 world tick. GitHub Actions run [52189144251](https://github.com/Joshuaogri/saltwater/actions/runs/52189144251), job `fast-custody-detention`, passed; compile also passed.
 - This closes the BP26-AT-05 runtime clock/pause integration gap at the command and persistence boundary. Formal overall acceptance remains partial until reviews/deadline enforcement and the other outstanding criteria are proven.
+
+
+## Facility and cell source audit — 2026-12-28
+
+A read-only production Neon audit checked the existing BP04 and BP09 owners before connecting placement enforcement:
+
+- `sw_property.facility` and `sw_property.facility_service_operational_state` exist, but the production `sw_property.facility` table currently contains **0 rows**.
+- BP09 `sw_police.resource_facility_profile`, `sw_police.resource_facility_use`, and `sw_police.resource_facility_readiness` exist, but each currently contains **0 rows**.
+- BP09 facility-use records describe personnel/unit use of police facilities; they are not a detention-cell occupancy ledger. The BP04 facility register has no cell-level custody inventory. No detention-cell table or canonical cell registry was found in the production schema.
+- Therefore BP26 must not infer cell capacity, occupancy, accessibility, separation, or staffing from generic police-facility capacity or unseeded property data. The current placement value-object validation remains helper-level evidence only. The next implementation step is a BP26-owned, BP38-persisted facility/cell profile and occupancy interface (or a formally approved upstream source contract), with disposable tests before any production install.
+- This is a verified data-owner/inventory gap, not permission to seed invented production facilities or to repurpose BP09 personnel-use records.
