@@ -63,8 +63,8 @@ PRE_0012_ACL_REMOVALS = {
     "database": {
         "neondb": {
             "sw_property_owner=C/neondb_owner",
-            
-            
+            "saltwater_player_api=c/neondb_owner",
+            "saltwater_website_reader=c/neondb_owner",
         },
     },
     "schemas": {
