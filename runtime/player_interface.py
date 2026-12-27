@@ -102,6 +102,7 @@ class PlayerCommandInterface:
                  npc_interview_context_provider: Callable[[str, int], Any] | None = None,
                  interview_store: Any | None = None,
                  surveillance_store: Any | None = None,
+                 intelligence_store: Any | None = None,
                  training_record_store: Any | None = None,
                  bp41_mailbox: BP41MailboxService | None = None,
                  case_port: Any | None = None,
@@ -129,6 +130,8 @@ class PlayerCommandInterface:
         self.npc_interview_context_provider = npc_interview_context_provider
         self.interview_store = interview_store
         self.surveillance_store = surveillance_store
+        self.intelligence_store = intelligence_store
+        self.intelligence_actor_ref = f"player:{profile.player_id}"
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
         self.bp41_mailbox = bp41_mailbox
         self.case_port = case_port
@@ -1222,26 +1225,56 @@ class PlayerCommandInterface:
             return CommandResult(False, "Surveillance command unavailable.")
 
     def _intelligence(self, arguments: tuple[str, ...]) -> CommandResult:
-        """Simple in-session BP21 report and analysis gameplay."""
+        """BP21 text-first intelligence workflow backed by BP38 when composed in production."""
         action = arguments[0]
+        store = self.intelligence_store
+        actor_ref = self.intelligence_actor_ref
         try:
+            def get_item(item_id):
+                value = self._intelligence_items.get(item_id)
+                if value is None and store is not None:
+                    value = store.get_item(item_id, actor_ref=actor_ref)
+                    if value is not None:
+                        self._intelligence_items[item_id] = value
+                return value
+
+            def get_product(product_id):
+                value = self._intelligence_products.get(product_id)
+                if value is None and store is not None:
+                    value = store.get_product(product_id, actor_ref=actor_ref)
+                    if value is not None:
+                        self._intelligence_products[product_id] = value
+                return value
+
             if action == "list":
-                if not self._intelligence_items and not self._intelligence_products:
+                self._bp42_require("list", "intelligence:register", "bp21_intelligence:list")
+                items = tuple(self._intelligence_items.values())
+                products = tuple(self._intelligence_products.values())
+                if store is not None:
+                    items = store.list_items(actor_ref=actor_ref)
+                    products = store.list_products(actor_ref=actor_ref)
+                    self._intelligence_items = {item.item_id: item for item in items}
+                    self._intelligence_products = {item.product_id: item for item in products}
+                if not items and not products:
                     return CommandResult(True, "No intelligence reports or products have been recorded.")
                 lines = [
                     f"{item.item_id} | {item.state} | {item.source_type} | {item.information}"
-                    for item in self._intelligence_items.values()
+                    for item in items
                 ]
                 lines.extend(
                     f"{item.product_id} | PRODUCT | {item.title} | sources {','.join(item.item_refs)}"
-                    for item in self._intelligence_products.values()
+                    for item in products
                 )
                 return CommandResult(True, "\n".join(lines))
 
             if action == "receive":
+                self._bp42_require("bp21.intelligence.receive", "intelligence:register", "bp21_intelligence:receive")
                 item_id, source_ref, source_type, origin_ref, handling, information = arguments[1:]
-                if item_id in self._intelligence_items:
+                if get_item(item_id) is not None:
                     return CommandResult(False, "That intelligence item ID already exists.")
+                self._bp42_sources((source_ref,), "bp21_intelligence:receive")
+                if origin_ref != "-":
+                    self._bp42_sources((origin_ref,), "bp21_intelligence:receive:origin")
                 tick = self._advance_interview_tick()
                 item = receive_item(
                     item_id=item_id, source_ref=source_ref, source_type=source_type,
@@ -1249,15 +1282,19 @@ class PlayerCommandInterface:
                     information=information, handling=handling, actor_ref="player",
                     tick=tick, event_id=f"{item_id}:received",
                 )
+                if store is not None:
+                    store.save_item(item, actor_ref=actor_ref)
                 self._intelligence_items[item_id] = item
                 return CommandResult(True, f"Intelligence item {item_id} received.")
 
             if action == "show":
-                item = self._intelligence_items.get(arguments[1])
+                item_id = arguments[1]
+                item = get_item(item_id)
                 if item is None:
-                    product = self._intelligence_products.get(arguments[1])
+                    product = get_product(item_id)
                     if product is None:
                         return CommandResult(False, "Intelligence item or product not found.")
+                    self._bp42_require("read", f"intelligence:{product.product_id}", "bp21_intelligence:show")
                     lines = [
                         f"Product: {product.product_id} | {product.title}",
                         f"Scope: {product.scope} | Cutoff tick: {product.cutoff_tick}",
@@ -1270,6 +1307,8 @@ class PlayerCommandInterface:
                         for h in product.hypotheses
                     )
                     return CommandResult(True, "\n".join(lines))
+                self._bp42_require("read", f"intelligence:{item.item_id}", "bp21_intelligence:show")
+                self._bp42_sources((item.source_ref,), "bp21_intelligence:show")
                 lines = [
                     f"Intelligence: {item.item_id} | {item.state}",
                     f"Source: {item.source_ref} ({item.source_type}) | Origin: {item.origin_ref or 'Unknown'}",
@@ -1289,9 +1328,11 @@ class PlayerCommandInterface:
 
             if action in {"evaluate", "link", "supersede", "withdraw"}:
                 item_id = arguments[1]
-                item = self._intelligence_items.get(item_id)
+                item = get_item(item_id)
                 if item is None:
                     return CommandResult(False, "Intelligence item not found.")
+                self._bp42_require(f"bp21.intelligence.{action}", f"intelligence:{item_id}", f"bp21_intelligence:{action}")
+                self._bp42_sources((item.source_ref,), f"bp21_intelligence:{action}")
                 tick = self._advance_interview_tick()
                 if action == "evaluate":
                     _, _, evaluation_id, dimension, grade, framework, caveat = arguments
@@ -1302,70 +1343,86 @@ class PlayerCommandInterface:
                         event_id=f"{item_id}:evaluation:{tick}",
                     )
                     self._intelligence_items[item_id] = updated
+                    if store is not None:
+                        store.save_item(updated, actor_ref=actor_ref)
                     return CommandResult(True, f"Recorded {dimension} evaluation for {item_id}.")
                 if action == "link":
                     _, _, source_ref, reason = arguments
+                    self._bp42_sources((source_ref,), "bp21_intelligence:link")
                     updated = link_item(
                         item, source_ref=source_ref, actor_ref="player", tick=tick,
                         event_id=f"{item_id}:link:{tick}", reason=reason,
                     )
-                    self._intelligence_items[item_id] = updated
-                    return CommandResult(True, f"Linked {source_ref} to {item_id} by reference.")
-                _, _, reason = arguments
-                state = "SUPERSEDED" if action == "supersede" else "WITHDRAWN"
-                updated = change_item_state(
-                    item, state=state, actor_ref="player", tick=tick,
-                    event_id=f"{item_id}:{state.lower()}:{tick}", reason=reason,
-                )
+                else:
+                    _, _, reason = arguments
+                    state = "SUPERSEDED" if action == "supersede" else "WITHDRAWN"
+                    updated = change_item_state(
+                        item, state=state, actor_ref="player", tick=tick,
+                        event_id=f"{item_id}:{state.lower()}:{tick}", reason=reason,
+                    )
                 self._intelligence_items[item_id] = updated
-                return CommandResult(True, f"Intelligence item {item_id} is now {state}.")
+                if store is not None:
+                    store.save_item(updated, actor_ref=actor_ref)
+                return CommandResult(True, f"Intelligence item {item_id} updated.")
 
             if action == "product":
                 (product_id, title, scope, cutoff, item_ids, confidence,
                  explanation, caveat, gaps, limitations) = arguments[1:]
-                if product_id in self._intelligence_products:
+                self._bp42_require("bp21.intelligence.product", "intelligence:products", "bp21_intelligence:product")
+                if get_product(product_id) is not None:
                     return CommandResult(False, "That intelligence product ID already exists.")
                 refs = tuple(item_ids.split(","))
-                if any(ref not in self._intelligence_items for ref in refs):
+                source_items = tuple(get_item(ref) for ref in refs)
+                if any(item is None for item in source_items):
                     return CommandResult(False, "Every product source must be an existing intelligence item.")
+                for item in source_items:
+                    self._bp42_require("read", f"intelligence:{item.item_id}", "bp21_intelligence:product:source")
+                    self._bp42_sources((item.source_ref,), "bp21_intelligence:product")
                 tick = self._advance_interview_tick()
-                # Optional compact alternatives: ID|CONFIDENCE|EXPLANATION|CAVEAT;
-                # retain the original single-hypothesis command for simple use.
                 hypotheses = []
                 if ";" in explanation or explanation.count("|") >= 3:
                     for entry in explanation.split(";"):
                         parts = entry.split("|", 3)
                         if len(parts) != 4:
-                            return CommandResult(
-                                False,
-                                "Each alternative must use ID|CONFIDENCE|EXPLANATION|CAVEAT.",
-                            )
+                            return CommandResult(False, "Each alternative must use ID|CONFIDENCE|EXPLANATION|CAVEAT.")
                         hypotheses.append(Hypothesis(parts[0], parts[2], parts[1], parts[3]))
                 else:
                     hypotheses.append(Hypothesis("H1", explanation, confidence, caveat))
                 product = create_product(
                     product_id=product_id, title=title, scope=scope,
                     cutoff_tick=int(cutoff), item_refs=refs,
-                    hypotheses=tuple(hypotheses),
-                    gaps=gaps, limitations=limitations, actor_ref="player",
+                    hypotheses=tuple(hypotheses), gaps=gaps,
+                    limitations=limitations, actor_ref="player",
                     tick=tick, event_id=f"{product_id}:created",
                 )
+                if store is not None:
+                    store.save_product(product, actor_ref=actor_ref)
                 self._intelligence_products[product_id] = product
                 return CommandResult(True, f"Intelligence product {product_id} created from {len(refs)} report(s).")
 
             if action == "disseminate":
                 product_id, dissemination_id, recipient_ref, purpose, restrictions = arguments[1:]
-                product = self._intelligence_products.get(product_id)
+                self._bp42_require("bp21.intelligence.disseminate", f"intelligence:{product_id}", "bp21_intelligence:disseminate")
+                product = get_product(product_id)
                 if product is None:
                     return CommandResult(False, "Intelligence product not found.")
                 if dissemination_id in self._intelligence_disseminations:
                     return CommandResult(False, "That dissemination ID already exists.")
+                for item_ref in product.item_refs:
+                    source_item = get_item(item_ref)
+                    if source_item is None:
+                        return CommandResult(False, "A pinned source report is unavailable.")
+                    self._bp42_require("read", f"intelligence:{item_ref}", "bp21_intelligence:disseminate:source")
+                    self._bp42_sources((source_item.source_ref,), "bp21_intelligence:disseminate")
+                self._bp42_require("bp21.intelligence.receive", f"recipient:{recipient_ref}", "bp21_intelligence:recipient")
                 tick = self._advance_interview_tick()
                 record = disseminate(
                     product, dissemination_id=dissemination_id,
                     recipient_ref=recipient_ref, purpose=purpose,
                     restrictions=restrictions, actor_ref="player", tick=tick,
                 )
+                if store is not None:
+                    store.save_dissemination(record, actor_ref=actor_ref)
                 self._intelligence_disseminations[dissemination_id] = record
                 return CommandResult(True, f"Product {product_id} disseminated to {recipient_ref}.")
 
