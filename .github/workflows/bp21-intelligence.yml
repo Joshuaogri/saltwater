@@ -541,13 +541,13 @@ jobs:
             tests.pkg001.test_bp22_crime_scenes \
             tests.pkg001.test_bp22_crime_scene_store \
             tests.pkg001.test_bp22_player_interface
-      - name: BP22 real PostgreSQL save, restore and correction acceptance
-        run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
       - name: Install BP39 checkpoint and recovery owner migration in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp39.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP39_DISPOSABLE_CI
+      - name: BP22 real PostgreSQL save, restore and BP39 owner-validation acceptance
+        run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
       - name: Run BP39 real PostgreSQL checkpoint and abandoned-claim recovery acceptance
         run: |
           python - <<'PY'
