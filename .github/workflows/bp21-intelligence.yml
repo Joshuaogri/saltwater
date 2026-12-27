@@ -541,6 +541,11 @@ jobs:
             tests.pkg001.test_bp22_crime_scenes \
             tests.pkg001.test_bp22_crime_scene_store \
             tests.pkg001.test_bp22_player_interface
+      - name: Install BP35 durable event-work owner migrations in disposable PostgreSQL
+        run: >-
+          python scripts/migrate_bp35.py --apply --allow-disposable
+          --expected-database saltwater_test
+          --approval-reference BP39_DISPOSABLE_CI
       - name: Install BP39 checkpoint and recovery owner migration in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp39.py --apply --allow-disposable
