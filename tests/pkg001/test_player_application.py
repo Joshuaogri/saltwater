@@ -245,7 +245,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 civilian_roster_plan_provider=lambda **kwargs: None,
             )
 
-    def test_factory_composes_bp19_npc_source_gate_from_bp03_and_bp42(self):
+    def test_factory_composes_bp19_npc_source_gate_from_bp03_and_director_policy(self):
         profile = PlayerProfile(
             "00000000-0000-4000-8000-000000000001", "Saltwater Player"
         )
@@ -281,12 +281,26 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             bp36_factory.call_args.args[2]("npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731"),
             "opaque-director-credential",
         )
-        bp03_factory.assert_called_once_with(
-            connect,
-            bp42_authorize,
-            resolve_person,
-            director_actor_ref="npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731",
+        bp03_factory.assert_called_once()
+        self.assertIs(bp03_factory.call_args.args[0], connect)
+        source_authorize = bp03_factory.call_args.args[1]
+        self.assertTrue(callable(source_authorize))
+        self.assertIsNot(source_authorize, bp42_authorize)
+        self.assertIs(bp03_factory.call_args.args[2], resolve_person)
+        self.assertEqual(
+            bp03_factory.call_args.kwargs["director_actor_ref"],
+            "npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731",
         )
+        # BP19 source reads are restricted to the canonical in-game Director;
+        # players and other NPC directors fail closed before policy evaluation.
+        self.assertFalse(source_authorize(
+            "player", "npc-director:2df0d0a7-20f6-5c92-ae0a-bd5f98f3e731",
+            "record.read", "npc-knowledge:*", "npc_interview",
+        ))
+        self.assertFalse(source_authorize(
+            "npc_director", "npc-director:unauthorised",
+            "record.read", "npc-knowledge:*", "npc_interview",
+        ))
         self.assertIs(
             commands_type.call_args.kwargs["npc_source_authorizer"],
             source_authorizer,
