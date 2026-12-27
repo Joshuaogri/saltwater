@@ -123,7 +123,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
     def test_bp03_sw_uns_schema_grant_is_normalized_exactly(self):
         catalogue = {
             "schemas": [["sw_people", "sw_people_owner",
-                "{sw_people_owner=UC/sw_people_owner,sw_names_owner=U/sw_people_owner}"]],
+                "{sw_people_owner=UC/sw_people_owner,sw_game_command=U/sw_people_owner,sw_game_readonly=U/sw_people_owner,sw_schema_verifier=U/sw_people_owner,sw_names_owner=U/sw_people_owner,sw_police_personnel_owner=U/sw_people_owner,sw_auth_owner=U/sw_people_owner,sw_hr_owner=U/sw_people_owner,sw_comms_owner=U/sw_people_owner,sw_incident_owner=U/sw_people_owner,sw_occurrence_owner=U/sw_people_owner,sw_professional_standards_owner=U/sw_people_owner}"]],
             "database": [], "relations": [], "columns": [], "types": [],
             "routines": [], "default_privileges": [], "languages": [],
         }
