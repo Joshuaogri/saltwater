@@ -220,7 +220,7 @@ def _verify_current_fingerprint(
             "SELECT to_regclass('sw_runtime.bp39_schema_migration') IS NOT NULL"
         ).fetchone()[0]
         if bp39_ledger_present:
-            from scripts.migrate_bp39 import migration_files as bp39_migration_files, verify as verify_bp39
+            from migrate_bp39 import migration_files as bp39_migration_files, verify as verify_bp39
             conn.execute("SET ROLE sw_runtime_owner")
             try:
                 bp39_items = bp39_migration_files()
