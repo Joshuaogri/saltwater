@@ -6,8 +6,9 @@ from uuid import uuid4
 import psycopg
 
 from runtime.bp25_arrests_warrants import (
-    consider_arrest, decide_arrest, create_warrant, decide_warrant,
-    create_search, update_search, record_seizure, submit_warrant,
+    consider_arrest, decide_arrest, record_arrest_execution,
+    record_arrest_safeguards, record_arrest_execution_detail, record_personal_property,
+    create_warrant, decide_warrant, create_search, update_search, record_seizure, submit_warrant,
     record_warrant_service, record_warrant_execution,
 )
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore
@@ -40,6 +41,20 @@ class BP25PostgresIntegrationTests(unittest.TestCase):
             actor_ref="npc-director:decision-maker", tick=2,
             event_id=f"{arrest_id}:decision", reason="Disposable decision",
         )
+        arrest = record_arrest_safeguards(arrest, notice_refs=("NOTICE-PG",),
+            support_refs=("SUPPORT-PG",), interpreter_ref="INTERPRETER-PG",
+            welfare_ref="WELFARE-PG", actor_ref="npc-director:officer",
+            tick=3, event_id=f"{arrest_id}:safeguards", reason="Safeguards recorded")
+        arrest = record_arrest_execution(arrest, outcome="COMPLETED",
+            actor_ref="npc-director:officer", tick=4,
+            event_id=f"{arrest_id}:completed", reason="Arrest completed")
+        arrest = record_arrest_execution_detail(arrest, location_ref="LOC-PG",
+            persons_present_refs=("OFFICER-PG", "PERSON-PG"),
+            deviations=("No deviation",), actor_ref="npc-director:officer",
+            tick=5, event_id=f"{arrest_id}:execution-detail", reason="Details recorded")
+        arrest = record_personal_property(arrest, property_ref="PROPERTY-PG",
+            actor_ref="npc-director:officer", tick=6,
+            event_id=f"{arrest_id}:property", reason="Property recorded")
         first.save_arrest(arrest, actor_ref=actor)
 
         warrant = create_warrant(
