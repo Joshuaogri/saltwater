@@ -1,8 +1,8 @@
 # BP-20 — Surveillance
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation status:** COMPACT_EXECUTABLE_BASELINE  
-**Verification status:** PENDING_AUTOMATED_WORKFLOW
+**Implementation status:** COMPLETE  
+**Verification status:** PASS — 9/9 formal acceptance criteria  
 
 ## Purpose
 
