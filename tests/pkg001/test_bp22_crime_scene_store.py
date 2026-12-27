@@ -7,9 +7,45 @@ from runtime.bp22_crime_scenes import (
     record_scene_handover,
 )
 from runtime.bp22_crime_scene_store import (
-    BP22StoreError, PostgresBP22CrimeSceneStore,
+    BP22StoreError, PostgresBP22CrimeSceneStore, validate_bp22_checkpoint_records,
 )
 from runtime.bp38_record_store import InMemoryRecordStore
+
+
+class _FakeCursor:
+    def __init__(self, rows):
+        self.rows = list(rows)
+        self.statements = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql, params):
+        self.statements.append((sql, params))
+
+    def fetchone(self):
+        return self.rows.pop(0)
+
+
+class _FakeConnection:
+    def __init__(self, rows):
+        self.cursor_value = _FakeCursor(rows)
+        self.closed = False
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def cursor(self):
+        return self.cursor_value
+
+    def close(self):
+        self.closed = True
 
 
 class BP22CrimeSceneStoreTests(unittest.TestCase):
@@ -155,6 +191,35 @@ class BP22CrimeSceneStoreTests(unittest.TestCase):
         )[0]
         self.assertEqual(len(self.records._records), 1)
         self.assertEqual(len(self.records._events), 1)
+
+    def test_bp39_checkpoint_owner_validator_matches_bp22_records_and_history(self):
+        conn = _FakeConnection([
+            (2, "bp22-digest"),
+            (2, "bp22-digest", 0, 0, 0),
+        ])
+        report = validate_bp22_checkpoint_records(
+            lambda: conn, {"checkpoint_id": "checkpoint-bp22-1"}
+        )
+        self.assertEqual(report["status"], "pass")
+        self.assertTrue(report["checkpoint_digest_matches"])
+        self.assertEqual(report["records_without_matching_event"], 0)
+        self.assertTrue(conn.closed)
+        self.assertEqual(
+            conn.cursor_value.statements[0][1],
+            ("checkpoint-bp22-1", "investigations", "crime_scene.record"),
+        )
+
+    def test_bp39_checkpoint_owner_validator_fails_closed_on_digest_or_history_drift(self):
+        conn = _FakeConnection([
+            (2, "checkpoint-digest"),
+            (2, "different-current-digest", 0, 1, 0),
+        ])
+        report = validate_bp22_checkpoint_records(
+            lambda: conn, {"checkpoint_id": "checkpoint-bp22-2"}
+        )
+        self.assertEqual(report["status"], "fail")
+        self.assertFalse(report["checkpoint_digest_matches"])
+        self.assertEqual(report["records_with_non_single_event_history"], 1)
 
     def test_store_rejects_non_scene_and_wrong_identity(self):
         with self.assertRaises(BP22StoreError):
