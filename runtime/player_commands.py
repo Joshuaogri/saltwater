@@ -552,6 +552,21 @@ def parse_player_command(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
             ))
+        if action == "access" and args[3] not in {"OPEN", "SAMPLE", "TEST", "VIEW", "RETURN"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown exhibit access action.",
+                supplied_token=supplied,
+            ))
+        if action == "exception" and args[3] not in {"MISLABEL", "CONTAMINATION", "LOSS", "DAMAGE", "DUPLICATE", "DISPUTED_OWNERSHIP", "OTHER"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown evidence exception kind.",
+                supplied_token=supplied,
+            ))
+        if action == "correct" and args[3] not in {"description", "category"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Only description or category may be corrected.",
+                supplied_token=supplied,
+            ))
         if any(not value.strip() for value in args[1:]):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Interview command values cannot be blank.",
@@ -758,13 +773,23 @@ def parse_player_command(
             "condition": (6, 'evidence condition <exhibit-id> <condition-id> <assessor-ref> "<description>" "<limitation>"'),
             "package": (5, 'evidence package <exhibit-id> <package-ref> <seal-ref> "<purpose>"'),
             "forensic-submit": (5, 'evidence forensic-submit <exhibit-id> <submission-ref> <lab-ref> "<purpose>"'),
-            "forensic-return": (6, 'evidence forensic-return <exhibit-id> <lab-ref> <custodian-ref> <location-ref> "<reason>"'),
+            "forensic-return": (7, 'evidence forensic-return <exhibit-id> <lab-ref> <custodian-ref> <location-ref> <report-ref> "<reason>"'),
             "quarantine": (3, 'evidence quarantine <exhibit-id> "<reason>"'),
+            "recovery": (8, 'evidence recovery <exhibit-id> <recovery-id> <location-ref> <method> <collector-ref> "<condition>" "<limitation>"'),
+            "digital": (10, 'evidence digital <exhibit-id> <acquisition-id> <source-ref> <original-sha256> <acquired-sha256> <acquired-by> <format-ref> <byte-length> "<limitation>"'),
+            "access": (9, 'evidence access <exhibit-id> <access-id> <OPEN|SAMPLE|TEST|VIEW|RETURN> <authority-ref> "<purpose>" "<condition-before>" "<condition-after>" "<limitation>"'),
+            "disclose": (8, 'evidence disclose <exhibit-id> <disclosure-id> <recipient-ref> <authority-ref> <field[,field]> "<purpose>" <source-version-ref>'),
+            "court": (8, 'evidence court <exhibit-id> <production-id> <court-ref> <authority-ref> <field[,field]> "<purpose>" <source-version-ref>'),
+            "retention": (8, 'evidence retention <exhibit-id> <schedule-ref> <review-tick> <hold-ref[,hold-ref]|-> <authority-ref> <decision-ref> "<reason>"'),
+            "dispose": (5, 'evidence dispose <exhibit-id> <authority-ref> <decision-ref> "<reason>"'),
+            "exception": (7, 'evidence exception <exhibit-id> <exception-id> <MISLABEL|CONTAMINATION|LOSS|DAMAGE|DUPLICATE|DISPUTED_OWNERSHIP|OTHER> <source-ref> "<description>" "<limitation>"'),
+            "resolve-exception": (5, 'evidence resolve-exception <exhibit-id> <exception-id> <resolution-ref> "<reason>"'),
+            "correct": (7, 'evidence correct <exhibit-id> <correction-id> <description|category> "<new-value>" <source-ref> "<reason>"'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use evidence list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine.",
+                "Use evidence list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine|recovery|digital|access|disclose|court|retention|dispose|exception|resolve-exception|correct.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
