@@ -123,6 +123,40 @@ class BP24ForensicTests(unittest.TestCase):
         self.assertEqual(updated.samples[0].quantity_remaining, "1.5")
         self.assertEqual(updated.samples[0].quantity_consumed, "0.5")
 
+    def test_sample_subdivision_lineage_and_no_sampling_decision(self):
+        exam = working()
+        parent = record_sample(
+            exam, sample_id="S-PARENT", exhibit_ref="EX-1", parent_sample_ref=None,
+            action="SUBDIVIDE", quantity_before="2", quantity_transferred="1",
+            quantity_consumed="0", unit="mg", from_ref="lab:bench",
+            to_ref="lab:subsample-1", authority_ref="AUTH-1",
+            condition_before="sealed", condition_after="opened",
+            actor_ref="npc-director:examiner-1", tick=4, event_id="S-PARENT",
+            limitation="One milligram retained as parent material.",
+        )
+        child = record_sample(
+            parent, sample_id="S-CHILD", exhibit_ref="EX-1",
+            parent_sample_ref="S-PARENT", action="CONSUME",
+            quantity_before="1", quantity_transferred="0",
+            quantity_consumed="0.25", unit="mg", from_ref="lab:subsample-1",
+            to_ref="waste:controlled", authority_ref="AUTH-1",
+            condition_before="intact", condition_after="partly consumed",
+            actor_ref="npc-director:examiner-1", tick=5, event_id="S-CHILD",
+            limitation="Destructive test of a recorded child sample.",
+        )
+        self.assertEqual(child.samples[-1].quantity_remaining, "0.75")
+        no_sample = record_sample(
+            working(), sample_id="S-NONE", exhibit_ref="EX-1",
+            parent_sample_ref=None, action="NOT_REQUIRED",
+            quantity_before="0", quantity_transferred="0",
+            quantity_consumed="0", unit="mg", from_ref="exhibit:EX-1",
+            to_ref="not-applicable", authority_ref="AUTH-1",
+            condition_before="unchanged", condition_after="unchanged",
+            actor_ref="npc-director:examiner-1", tick=4, event_id="S-NONE",
+            limitation="Non-destructive visual assessment; no physical sample required.",
+        )
+        self.assertEqual(no_sample.samples[0].quantity_remaining, "0")
+
     def test_finding_kinds_uncertainty_and_interpretation_boundary(self):
         exam = working()
         with self.assertRaises(ForensicError):
