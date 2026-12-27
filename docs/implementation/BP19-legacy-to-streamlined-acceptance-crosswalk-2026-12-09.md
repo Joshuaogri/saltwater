@@ -336,7 +336,7 @@ Every legacy criterion maps to one or more consolidated parent outcomes. Mapping
 - Unique parent criteria referenced: **12/12**
 - Unmapped IDs: **0**
 - Passed criteria from mapping alone: **0**
-- Focused suites: `tests/pkg001/test_bp19_interviews.py` and `tests/pkg001/test_bp19_npc_knowledge_context.py`; the current passing workflow ran 31 interview tests and 10 NPC knowledge tests.
+- Focused suites: `tests/pkg001/test_bp19_interviews.py` and `tests/pkg001/test_bp19_npc_knowledge_context.py`; the current passing workflow ran 31 interview tests, 10 NPC knowledge/player-interface tests, and 50 BP42/Simulation Director tests (91 total).
 - Current BP19 verification is unchanged. Catalogue reduction does not imply completion.
 
 ## Existing BP19 focused-test mapping
