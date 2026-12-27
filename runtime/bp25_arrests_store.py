@@ -47,6 +47,10 @@ class PostgresBP25ArrestStore:
             value["events"] = tuple(ActionEvent(**event) for event in value.get("events", ()))
             if kind == "arrest":
                 value["grounds_refs"] = tuple(value["grounds_refs"])
+                for field in ("safeguard_notice_refs", "safeguard_support_refs",
+                              "execution_person_refs", "execution_deviations",
+                              "personal_property_refs"):
+                    value[field] = tuple(value.get(field, ()))
             elif kind == "warrant":
                 value["scope"] = tuple(value["scope"])
                 value["conditions"] = tuple(value.get("conditions", ()))
