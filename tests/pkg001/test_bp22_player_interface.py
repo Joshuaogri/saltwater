@@ -2,6 +2,8 @@ import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp22_crime_scene_store import PostgresBP22CrimeSceneStore
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP22ScenePlayerAuthorizationTests(unittest.TestCase):
@@ -111,6 +113,56 @@ class BP22ScenePlayerAuthorizationTests(unittest.TestCase):
         self.assertFalse(denied_access.ok)
         self.assertIn("BP42 access denied", denied_access.message)
         self.assertEqual(self.interface._scenes["SC-MUTATE"].access_log, ())
+
+
+    def test_scene_commands_restore_from_bp38_store_after_interface_restart(self):
+        records = InMemoryRecordStore()
+        scene_store = PostgresBP22CrimeSceneStore(records)
+
+        def new_interface():
+            kernel = RuntimeKernel(InMemoryRuntimeStore())
+            interface = PlayerCommandInterface(
+                kernel, PlayerProfile("player-1", "Saltwater Player"),
+                scene_store=scene_store,
+            )
+            interface.set_bp42_authorizer(lambda action, resource, purpose: True)
+            kernel.transition(Lifecycle.READY)
+            kernel.close_bootstrap()
+            self.assertTrue(interface.execute("start").ok)
+            return interface
+
+        first = new_interface()
+        self.assertTrue(first.execute(
+            'scene create SC-PERSIST ROBBERY LOC-PERSIST AUTH-PERSIST "Protect the scene"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene state SC-PERSIST DESIGNATED "Authority confirmed"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene state SC-PERSIST ASSESSED "Initial assessment complete"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene state SC-PERSIST CONTROLLED "Scene control established"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene area SC-PERSIST AREA-1 "North room" "Furniture obstructs part of area"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene area-status SC-PERSIST AREA-1 PARTIAL "One section inaccessible" "Incomplete coverage"'
+        ).ok)
+        self.assertTrue(first.execute(
+            'scene note SC-PERSIST NOTE-1 "Visible mark recorded" SRC-PERSIST HIGH "Origin unknown"'
+        ).ok)
+
+        restarted = new_interface()
+        listed = restarted.execute("scene list")
+        self.assertTrue(listed.ok, listed.message)
+        self.assertIn("SC-PERSIST", listed.message)
+        shown = restarted.execute("scene show SC-PERSIST")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("CONTROLLED", shown.message)
+        self.assertIn("AREA-1 | PARTIAL", shown.message)
+        self.assertIn("NOTE-1", shown.message)
 
 
 if __name__ == "__main__":
