@@ -94,6 +94,18 @@ jobs:
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
           --through-version 11 --approval-reference BP21_DISPOSABLE_CI
+      - name: Capture pristine global v11 fingerprint components before domain overlays
+        run: |
+          python - <<'PY'
+          import json, os
+          import psycopg
+          from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
+          manifest = load_manifest("db/schema-manifests/0012.json")
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              digest, components = fingerprint(conn, manifest)
+          print("PRISTINE_V11_FINGERPRINT", digest)
+          print(json.dumps(components, sort_keys=True))
+          PY
       - name: Create missing domain owner roles for the disposable BP02 and BP42 chain
         run: |
           python - <<'PY'
