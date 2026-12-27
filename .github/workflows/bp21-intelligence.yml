@@ -307,6 +307,15 @@ jobs:
                           as_role(conn, grantor,
                               f'GRANT EXECUTE ON FUNCTION {signature[0]} TO "{grantee}"')
 
+              # These narrow BP05 runtime-owner grants predate global migration 0012;
+              # migration 0012 adds the separate BP35 player-owner interface.
+              as_role(conn, "sw_core_owner",
+                  'GRANT INSERT ON TABLE "sw_core"."event_type" TO "sw_police_owner"')
+              as_role(conn, "sw_core_owner",
+                  'GRANT SELECT, REFERENCES ON TABLE "sw_core"."simulation_event" TO "sw_police_owner"')
+              as_role(conn, "sw_core_owner",
+                  'GRANT INSERT ON TABLE "sw_core"."simulation_event" TO "sw_runtime_owner"')
+
           print("Reviewed pre-0012 schemas, roles, extensions and ACL overlays are present in disposable PostgreSQL.")
           PY
       - name: Install BP03 person and knowledge owner migrations in disposable PostgreSQL
