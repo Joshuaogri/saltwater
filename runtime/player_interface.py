@@ -4303,8 +4303,8 @@ class PlayerCommandInterface:
                 self._bp42_require("bp24.forensics.request", "forensics:register", "bp24_forensics:request")
                 examination_id, case_ref, exhibit_refs, purpose, question, discipline, method_ref, authority_ref = arguments[1:]
                 self._bp42_require("read", f"case:{case_ref}", "bp24_forensics:request:case")
-                self._bp42_require("read", f"authority:{authority_ref}", "bp24_forensics:linked_record")
-                self._bp42_require("read", f"method:{method_ref}", "bp24_forensics:linked_record")
+                self._bp42_require("read", authority_ref if authority_ref.startswith("authority:") else f"authority:{authority_ref}", "bp24_forensics:linked_record")
+                self._bp42_require("read", method_ref if method_ref.startswith("method:") else f"method:{method_ref}", "bp24_forensics:linked_record")
                 refs = tuple(dict.fromkeys(exhibit_refs.split(",")))
                 if not refs or any(not ref.strip() for ref in refs):
                     return CommandResult(False, "One or more exact BP23 exhibit references are required.")
@@ -4422,7 +4422,8 @@ class PlayerCommandInterface:
                         ("standard", standard_ref), ("personnel", competence_ref),
                         ("validation", validation_ref),
                     ):
-                        self._bp42_require("read", f"{prefix}:{ref}", "bp24_forensics:linked_record")
+                        resource = ref if ref.startswith(prefix + ":") else f"{prefix}:{ref}"
+                        self._bp42_require("read", resource, "bp24_forensics:linked_record")
                 updated = set_forensic_status(
                     exam, new_status=new_status, actor_ref="player", tick=tick,
                     event_id=f"{examination_id}:{new_status.lower()}:{tick}",
@@ -4441,7 +4442,7 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Use finding <id> <finding-id> <kind> \"text\" \"limitation\" <raw-result|-> \"uncertainty\" <interpretation-scope> <source-ref[,source-ref]|->.")
                 _, _, finding_id, kind, finding_text, limitation, raw_result, uncertainty, scope, source_refs = arguments
                 if source_refs != "-":
-                    self._bp42_sources(tuple(source_refs.split(",")), "bp24_forensics")
+                    self._bp42_sources(tuple(source_refs.split(",")), "bp24_forensics:finding")
                 updated = add_finding(
                     exam, finding_id=finding_id, kind=kind, text=finding_text,
                     limitation=limitation, actor_ref=exam.examiner_ref or "",
@@ -4465,7 +4466,7 @@ class PlayerCommandInterface:
                 exhibit = self._bp23_evidence_get(exhibit_ref)
                 if exhibit is None:
                     return CommandResult(False, "BP23 exhibit not found.")
-                self._bp42_require("read", f"authority:{authority_ref}", "bp24_forensics:linked_record")
+                self._bp42_require("read", authority_ref if authority_ref.startswith("authority:") else f"authority:{authority_ref}", "bp24_forensics:linked_record")
                 updated = record_sample(
                     exam, sample_id=sample_id, exhibit_ref=exhibit_ref,
                     parent_sample_ref=None if parent_ref == "-" else parent_ref,
@@ -4492,7 +4493,6 @@ class PlayerCommandInterface:
                 if len(arguments) != 9:
                     return CommandResult(False, "Use qa <id> <review-id> <independent-reviewer> <checklist> <PASS|CONDITIONAL_PASS|FAIL> <validation-ref[,ref]> \"deviations\" \"corrective-action\".")
                 _, _, review_id, reviewer_ref, checklist_ref, result, validation_refs, deviations, corrective_action = arguments
-                self._bp42_require("read", f"personnel:{reviewer_ref}", "bp24_forensics:linked_record")
                 for validation_ref in validation_refs.split(","):
                     self._bp42_require("read", f"validation:{validation_ref}", "bp24_forensics:linked_record")
                 updated = record_quality_review(
@@ -4526,7 +4526,7 @@ class PlayerCommandInterface:
 
             if action == "correct":
                 _, _, report_id, correction_id, corrected_text, reason, source_ref = arguments
-                self._bp42_sources((source_ref,), "bp24_forensics")
+                self._bp42_sources((source_ref,), "bp24_forensics:correct")
                 updated = correct_report(
                     exam, report_id=report_id, correction_id=correction_id,
                     corrected_text=corrected_text, reason=reason,
