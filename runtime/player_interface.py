@@ -1601,15 +1601,15 @@ class PlayerCommandInterface:
                     for b in scene.boundaries
                 )
                 lines.extend(
-                    f"Hazard {h.hazard_id} | {h.category} | {h.severity} | {h.status} | controls {h.controls} | escalation {h.escalation_ref or 'None'} | {h.limitations}"
+                    f"Hazard {h.hazard_id} | {h.category} | {h.severity} | {h.status} | controls {h.controls} | escalation {h.escalation_ref or 'None'} | tick {h.tick} | actor {h.actor_ref} | {h.limitations}"
                     for h in scene.hazards
                 )
                 lines.extend(
-                    f"Search {s.activity_id} | area {s.area_id} | method {s.method} | people {', '.join(s.person_refs)} | observations {s.observations} | {s.limitations}"
+                    f"Search {s.activity_id} | area {s.area_id} | method {s.method} | people {', '.join(s.person_refs)} | observations {s.observations} | tick {s.tick} | actor {s.actor_ref} | {s.limitations}"
                     for s in scene.search_activities
                 )
                 lines.extend(
-                    f"Recovery {r.recovery_ref} | source {r.source_ref or 'Not recorded'} | collector {r.collector_ref or 'Not recorded'} | {r.context} | {r.limitations}"
+                    f"Recovery {r.recovery_ref} | source {r.source_ref or 'Not recorded'} | collector {r.collector_ref or 'Not recorded'} | {r.context} | tick {r.tick} | actor {r.actor_ref} | {r.limitations}"
                     for r in scene.recovery_links
                 )
                 lines.extend(
