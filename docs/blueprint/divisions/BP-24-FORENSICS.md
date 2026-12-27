@@ -62,7 +62,8 @@ BP24 never duplicates an exhibit or case record, stores binary evidence, decides
 - Global BP38 contract: db/migrations/0016_bp24_forensic_examination_record_contract.sql, db/schema-manifests/0016.json.
 - BP42 action and canonical-record grants: db/domain-migrations/bp42/0014_bp42_bp24_forensic_player_grants.sql.
 - Unit/store/player tests: tests/pkg001/test_bp24_forensic_examination.py, tests/pkg001/test_bp24_forensic_store.py, tests/pkg001/test_bp24_player_interface.py.
-- Disposable PostgreSQL/BP39 acceptance: tests/pkg001/test_bp24_postgres_integration.py.
+- Disposable PostgreSQL/BP39 acceptance: tests/pkg001/test_bp24_forensic_postgres.py; .github/workflows/bp24-disposable-postgres.yml.
+- BP43 formal evidence: docs/implementation/BP24-criterion-evidence-register-2026-12-27.md.
 - Read-only production preflight: .github/workflows/bp24-production-preflight.yml.
 
-**Production state:** BP24's code, BP38 contract, BP42 migration and guarded read-only preflight are prepared. No BP24 production migration or permission write has been made. Production installation remains gated on passing disposable PostgreSQL/BP39 acceptance, a fresh exact-target read-only preflight and explicit approval for the reviewed BP24 migration plan.
+**Production state (2026-12-27):** Installed in production Neon. Global migration 0016 and BP42 migration 0014 are applied and independently verified. The BP38 restricted forensic contract is present once; 49 BP42 BP24-scoped player grants are active; no fictional examination records were seeded. The disposable PostgreSQL suite passed 21 tests. All nine formal BP24 criteria have reproducible evidence in the BP43 register. BP22, BP23 and BP24 owner checkpoint validators, BP38 domain manifest and all 12 required BP39 technical gates passed. The separate BP39 BP04 business-minimum gate remains failed and is not owned by BP24; therefore the overall BP39 checkpoint is not claimed complete.
