@@ -322,7 +322,7 @@ $function$
 
     def test_missing_pre_v12_police_event_grants_are_tolerated(self):
         catalogue = {"relations": [
-            ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"],
+            ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=arx/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"],
         ]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"relations"})
         self.assertEqual(catalogue["relations"][0][5], "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
