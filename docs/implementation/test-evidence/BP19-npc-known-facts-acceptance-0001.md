@@ -38,7 +38,9 @@ The new tests cover exact known observation matching, non-disclosure of unrelate
 
 - BP03 person-knowledge migration 0005 is already installed in production Neon and was independently verified in the prior BP03 acceptance evidence.
 - BP19 continues to use the existing BP38 canonical interview record store. No BP19-specific database migration is required.
-- This implementation and its focused tests do not write to production Neon or advance the game world tick.
+- A read-only production Neon check found 0 BP03 person-knowledge rows, 0 BP20/BP21/BP22/BP24 source events, and world_tick 0. This is consistent with the current design-stage world; no NPC facts were fabricated or seeded.
+- BP03 migration 0005 supplies the durable append-only writer, but source-owning event flows must call that writer when an NPC actually acquires information. BP19 only consumes that owner-approved knowledge; it does not invent or seed facts.
+- This implementation and its focused tests did not write to production Neon or advance the game world tick.
 - No Vercel or Render operation was performed. Repository code is committed to `main`; deployment of the hosted runtime is a separate operation and remains subject to the existing deployment authorization rules.
 
 ## Status
