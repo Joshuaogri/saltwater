@@ -84,6 +84,32 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("CU-1", listing.message)
         self.assertIn("CU-2", listing.message)
 
+
+    def test_custody_intake_reads_bp25_arrest_restored_from_canonical_store(self):
+        from runtime.bp25_arrests_store import PostgresBP25ArrestStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        store = PostgresBP25ArrestStore(InMemoryRecordStore())
+        first_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        first = PlayerCommandInterface(first_kernel, PlayerProfile("player-cross-bp", "Saltwater Player"), bp25_store=store)
+        first.set_bp42_authorizer(lambda action, resource, purpose: True)
+        first_kernel.transition(Lifecycle.READY)
+        first_kernel.close_bootstrap()
+        self.assertTrue(first.execute("start").ok)
+        self.assertTrue(first.execute('arrest consider AR-CROSS CASE-1 PERSON-1 SOURCE-1 AUTH-1 "Grounds"').ok)
+        self.assertTrue(first.execute('arrest decide AR-CROSS AUTHORISED DEC-1 "Approved"').ok)
+        self.assertTrue(first.execute('arrest execute AR-CROSS COMPLETED "Completed"').ok)
+
+        second_kernel = RuntimeKernel(InMemoryRuntimeStore())
+        second = PlayerCommandInterface(second_kernel, PlayerProfile("player-cross-bp", "Saltwater Player"), bp25_store=store)
+        second.set_bp42_authorizer(lambda action, resource, purpose: True)
+        second_kernel.transition(Lifecycle.READY)
+        second_kernel.close_bootstrap()
+        self.assertTrue(second.execute("start").ok)
+        intake = second.execute("custody intake CU-CROSS AR-CROSS FAC-1 CELL-1")
+        self.assertTrue(intake.ok, intake.message)
+        self.assertIn("CU-CROSS", second.execute("custody list").message)
+
     def test_custody_intake_rejects_uncompleted_arrest_and_transfer_rejection(self):
         self.assertTrue(self.interface.execute(
             'arrest consider AR-PENDING CASE-1 PERSON-2 SOURCE-1 AUTH-1 "Grounds"'
