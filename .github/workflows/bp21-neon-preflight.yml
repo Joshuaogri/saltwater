@@ -10,6 +10,7 @@ on:
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/fresh_migrate.py"
       - "tests/database/test_fresh_schema_fingerprint.py"
+      - "tests/database/test_fresh_migrate.py"
       - ".github/workflows/bp21-neon-preflight.yml"
   workflow_dispatch:
 
