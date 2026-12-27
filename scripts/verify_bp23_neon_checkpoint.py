@@ -73,10 +73,42 @@ def main() -> int:
               )
             """
         ).fetchone()
+        permissions = conn.execute(
+            """
+            SELECT
+              count(*) FILTER (
+                WHERE purpose LIKE 'bp23_evidence:%'
+                  AND principal_kind='player' AND effect='allow'
+                  AND policy_version='BP42-PLAYER-BASELINE-V1' AND revoked_at IS NULL
+              ),
+              count(*) FILTER (
+                WHERE purpose LIKE 'canonical_record_%'
+                  AND principal_kind='player' AND effect='allow'
+                  AND policy_version='BP42-PLAYER-BASELINE-V1' AND revoked_at IS NULL
+                  AND (
+                    resource_pattern='record-set:evidence:exhibit.record'
+                    OR resource_pattern LIKE 'record:evidence:exhibit.record:%'
+                    OR resource_pattern='reference:bp23:exhibit:*'
+                    OR resource_pattern='source:bp23:exhibit:*'
+                  )
+              ),
+              count(*) FILTER (
+                WHERE action='player.command.evidence' AND purpose='gameplay'
+                  AND resource_pattern='player:*'
+                  AND principal_kind='player' AND effect='allow'
+                  AND policy_version='BP42-PLAYER-BASELINE-V1' AND revoked_at IS NULL
+              ),
+              has_table_privilege('sw_game_command','sw_core.canonical_record','SELECT'),
+              has_table_privilege('sw_game_command','sw_auth.permission_grant','SELECT')
+            FROM sw_auth.permission_grant
+            """
+        ).fetchone()
     if row is None:
         raise SystemExit("No tagged production BP23 acceptance checkpoint exists")
     if ledgers != (15, 13, 1, True):
         raise SystemExit(f"BP23 production migration ledgers/contracts are incomplete: {ledgers}")
+    if permissions != (51, 8, 1, False, False):
+        raise SystemExit(f"BP23 production permission inventory is incomplete or overexposed: {permissions}")
 
     checkpoint_id = UUID(row[0])
     store = PostgresRecoveryStore(connect)
@@ -110,6 +142,13 @@ def main() -> int:
         "production_ledgers": {
             "global": ledgers[0], "BP42": ledgers[1], "BP39": ledgers[2],
             "BP23_contract_installed": ledgers[3],
+        },
+        "bp42_permissions": {
+            "bp23_scoped_grants": permissions[0],
+            "bp38_canonical_record_grants": permissions[1],
+            "evidence_gameplay_grants": permissions[2],
+            "game_command_direct_canonical_record_select": permissions[3],
+            "game_command_direct_permission_catalogue_select": permissions[4],
         },
         "bp39_required_gates": {name: gates[name]["status"] for name in REQUIRED_BP39_GATES},
         "bp39_business_minimum_gate": gates.get("business_minimum", {}).get("status"),
