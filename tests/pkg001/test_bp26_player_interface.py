@@ -103,8 +103,9 @@ class BP26PlayerCommandTests(unittest.TestCase):
         rejected = self.interface.execute(invalid)
         self.assertFalse(rejected.ok)
         shown = self.interface.execute("custody show CU-CONTROL")
-        self.assertIn("Structured control records: 3", shown.message)
+        self.assertIn("Structured control records: 4", shown.message)
         self.assertIn("CONTROL HANDOVER | OFFER-1", shown.message)
+        self.assertIn("CONTROL CLOCK | custody-clock", shown.message)
 
     def test_custody_intake_requires_bp03_person_and_matching_bp25_owner_links(self):
         self._completed_arrest("AR-BP03-VALID")
@@ -131,6 +132,50 @@ class BP26PlayerCommandTests(unittest.TestCase):
                     status="COMPLETED", person_ref="PERSON-2", case_ref="CASE-1"
                 ),
             )
+
+
+    def test_custody_clock_uses_bp37_world_tick_and_freezes_while_paused(self):
+        self._completed_arrest("AR-CLOCK")
+        intake = self.interface.execute(
+            "custody intake CU-CLOCK AR-CLOCK FAC-1 CELL-1"
+        )
+        self.assertTrue(intake.ok, intake.message)
+        clock = next(
+            item for item in self.interface._custody_records["CU-CLOCK"].control_records
+            if item["kind"] == "CLOCK"
+        )
+        self.assertEqual(clock["value"]["start_tick"], self.kernel.status().world_tick)
+
+        self.assertTrue(self.interface.execute(
+            'custody check CU-CLOCK CHECK-CLOCK-1 COMPLETED "Tick advances"'
+        ).ok)
+        before_pause = self.interface.execute("custody show CU-CLOCK")
+        self.assertIn("Custody clock: 1 simulation ticks elapsed", before_pause.message)
+
+        self.assertTrue(self.interface.execute("pause").ok)
+        paused_tick = self.kernel.status().world_tick
+        paused_view = self.interface.execute("custody show CU-CLOCK")
+        self.assertIn("Custody clock: 1 simulation ticks elapsed", paused_view.message)
+        self.assertIn("paused", paused_view.message.lower())
+        self.assertEqual(self.kernel.status().world_tick, paused_tick)
+        blocked = self.interface.execute(
+            'custody check CU-CLOCK CHECK-CLOCK-PAUSED COMPLETED "Must not advance while paused"'
+        )
+        self.assertFalse(blocked.ok)
+        self.assertEqual(self.kernel.status().world_tick, paused_tick)
+
+        self.assertTrue(self.interface.execute("resume").ok)
+        self.assertTrue(self.interface.execute(
+            'custody check CU-CLOCK CHECK-CLOCK-2 COMPLETED "Tick resumes"'
+        ).ok)
+        resumed_view = self.interface.execute("custody show CU-CLOCK")
+        self.assertIn("Custody clock: 2 simulation ticks elapsed", resumed_view.message)
+
+        forged = self.interface.execute(
+            'custody control CU-CLOCK CLOCK \'{"start_tick":0}\''
+        )
+        self.assertFalse(forged.ok)
+        self.assertIn("managed by the runtime", forged.message)
 
     def test_custody_intake_reads_bp25_arrest_restored_from_canonical_store(self):
         from runtime.bp25_arrests_store import PostgresBP25ArrestStore
