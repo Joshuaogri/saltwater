@@ -904,6 +904,12 @@ def parse_player_command(
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown arrest decision.", supplied_token=supplied))
         if action == "execute" and args[2] not in {"COMPLETED", "FAILED", "CANCELLED"}:
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown arrest execution outcome.", supplied_token=supplied))
+        if action == "warrant-execute" and args[2] not in {"EXECUTED", "PARTIALLY_EXECUTED", "UNSUCCESSFUL"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant execution outcome.", supplied_token=supplied))
+        if action == "warrant-update" and args[2] not in {"SUSPENDED", "REVOKED", "EXPIRED", "ISSUED"}:
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown warrant lifecycle update.", supplied_token=supplied))
+        if action == "warrant-execute" and any(not ref.strip() for ref in args[4].split(",")):
+            return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Persons-present entries must be comma-separated non-empty references.", supplied_token=supplied))
         if action in {"warrant", "search"}:
             kind_index = 4 if action == "warrant" else 4
             if args[kind_index] not in {"PERSON", "PREMISES", "VEHICLE", "PROPERTY"}:
