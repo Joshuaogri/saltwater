@@ -105,7 +105,8 @@ class BP22CrimeSceneStoreTests(unittest.TestCase):
         record = self.records.find_by_reference(
             self.store._reference(scene.scene_id), actor_ref=self.actor
         )[0]
-        self.assertEqual(len(self.records.get_history(record.record_id)), 1)
+        self.assertEqual(len(self.records._records), 1)
+        self.assertEqual(len(self.records._events), 1)
 
     def test_store_rejects_non_scene_and_wrong_identity(self):
         with self.assertRaises(BP22StoreError):
