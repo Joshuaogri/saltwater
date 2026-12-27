@@ -1,0 +1,70 @@
+name: BP02 reviewed resolver ACL repair prerequisite for BP21
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp02/0009_bp02_restore_police_location_record_resolver_grant.sql"
+      - ".github/workflows/bp02-resolver-acl-repair.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp02-production-resolver-acl-repair
+  cancel-in-progress: false
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Select direct Neon endpoint
+        run: |
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+          parsed=urlsplit(os.environ["DATABASE_URL"])
+          if not parsed.hostname:
+              raise SystemExit("DATABASE_URL has no valid host")
+          if "-pooler." in parsed.hostname:
+              host=parsed.hostname.replace("-pooler.",".",1)
+              netloc=parsed.netloc.replace(parsed.hostname,host,1)
+              direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write("DATABASE_URL="+direct+"\n")
+              print("Selected matching direct Neon endpoint.")
+          else:
+              print("DATABASE_URL already uses a direct Neon endpoint.")
+          PY
+      - name: Attest exact production Neon target
+        run: |
+          python - <<'PY'
+          import os
+          from scripts.neon_target_guard import verify_provider_target, verify_database
+          target=verify_provider_target(os.environ["DATABASE_URL"],os.environ["NEON_API_KEY"])
+          identity=verify_database(os.environ["DATABASE_URL"])
+          if target["project_id"] != "misty-breeze-20463094" or target["branch_id"] != "br-still-cloud-bdvaw8u4":
+              raise SystemExit("Unexpected Neon production target")
+          print({**target,**identity})
+          PY
+      - name: Apply the checksum-controlled BP02 permission repair
+        run: >-
+          python scripts/migrate_bp02.py --apply --allow-production
+          --expected-database neondb
+      - name: Verify BP02 ledger and resolver permission
+        run: python scripts/migrate_bp02.py --verify --expected-database neondb
+      - name: Re-run the read-only global migration preflight
+        run: python scripts/fresh_migrate.py --preflight --through-version 13
