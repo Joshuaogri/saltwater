@@ -323,6 +323,18 @@ jobs:
           python scripts/migrate_bp03.py --apply
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Diagnose disposable extension inventory before migration 0012
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              print("EXTENSIONS", conn.execute("""
+                  SELECT e.extname,e.extversion,n.nspname,pg_get_userbyid(e.extowner)
+                  FROM pg_extension e JOIN pg_namespace n ON n.oid=e.extnamespace
+                  ORDER BY e.extname
+              """).fetchall())
+          PY
       - name: Apply global migration 0012 against the complete disposable domain baseline
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
