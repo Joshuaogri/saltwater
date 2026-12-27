@@ -1,0 +1,219 @@
+name: BP25 guarded production Neon installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/production-approvals/BP25-NEON-INSTALL-2026-12-27.md"
+      - ".github/workflows/bp25-production-install.yml"
+      - "db/migrations/0017_bp25_arrests_warrants_record_contracts.sql"
+      - "db/schema-manifests/0017.json"
+      - "db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/neon_target_guard.py"
+      - "scripts/migrate_bp42.py"
+      - "scripts/migrate_bp39.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp25-neon-production-install
+  cancel-in-progress: false
+
+jobs:
+  install-bp25:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      GLOBAL_PLAN_SHA256: "8ce947612babcd112c99fbde203f963c0f95130412d3b0558fc2627dc33e7c12"
+      BP42_PLAN_SHA256: "356ed168f479c9b516193c6b383f4df769549cedbd70c73e2e7942e7405355d1"
+      INITIAL_DATABASE_BYTES: "157786112"
+    steps:
+      - name: Check out approved main source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact BP25 production approval and artifact checksums
+        run: |
+          set -euo pipefail
+          approval="docs/production-approvals/BP25-NEON-INSTALL-2026-12-27.md"
+          test -s "$approval"
+          grep -Fqx "User authorization: yes" "$approval"
+          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
+          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
+          grep -Fqx "database: neondb" "$approval"
+          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
+          grep -Fqx "global_plan_sha256: $GLOBAL_PLAN_SHA256" "$approval"
+          grep -Fqx "global_approval_reference: APPROVED:$GLOBAL_PLAN_SHA256" "$approval"
+          grep -Fqx "global_migration_sha256: ea50d58c6a2efecc314947ab09b0bd35bf693e2bc301435424636bb5a9676cde" "$approval"
+          grep -Fqx "global_migration_bytes: 2029" "$approval"
+          grep -Fqx "global_manifest_sha256: 939be9893f57400cad0f5c2d6a57deb6ea016ccad66b8a804c5fd3bd84475ac0" "$approval"
+          grep -Fqx "bp42_plan_sha256: $BP42_PLAN_SHA256" "$approval"
+          grep -Fqx "bp42_approval_reference: APPROVED:$BP42_PLAN_SHA256" "$approval"
+          grep -Fqx "bp42_migration_sha256: 607a61c0b055dab8ea2dcf5065e472d53d0a6af5dd1287d2176526d0d7140abb" "$approval"
+          grep -Fqx "bp42_migration_bytes: 5632" "$approval"
+          grep -Fqx "production_record_seeding: prohibited" "$approval"
+          test "$(sha256sum db/migrations/0017_bp25_arrests_warrants_record_contracts.sql | cut -d' ' -f1)" = "ea50d58c6a2efecc314947ab09b0bd35bf693e2bc301435424636bb5a9676cde"
+          test "$(sha256sum db/schema-manifests/0017.json | cut -d' ' -f1)" = "939be9893f57400cad0f5c2d6a57deb6ea016ccad66b8a804c5fd3bd84475ac0"
+          test "$(sha256sum db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql | cut -d' ' -f1)" = "607a61c0b055dab8ea2dcf5065e472d53d0a6af5dd1287d2176526d0d7140abb"
+      - name: Reconfirm exact global production plan and byte baseline
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 17 | tee /tmp/bp25-global-preflight.log
+          grep -Fq "$GLOBAL_PLAN_SHA256" /tmp/bp25-global-preflight.log
+          grep -Fq "\"database_bytes_before\": $INITIAL_DATABASE_BYTES" /tmp/bp25-global-preflight.log
+      - name: Apply global BP25 migration 0017 through guarded runner
+        run: |
+          python scripts/fresh_migrate.py --apply --through-version 17 \
+            --approval-reference "APPROVED:$GLOBAL_PLAN_SHA256" \
+            --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
+            --expected-database-bytes "$INITIAL_DATABASE_BYTES"
+      - name: Verify global migration 0017 ledger identity
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT version,migration_name,checksum_sha256,manifest_sha256,git_commit_sha,artifact_bytes
+                FROM sw_core.schema_migration WHERE version=17
+              """).fetchone()
+              expected=(17,"bp25_arrests_warrants_record_contracts",
+                "ea50d58c6a2efecc314947ab09b0bd35bf693e2bc301435424636bb5a9676cde",
+                "939be9893f57400cad0f5c2d6a57deb6ea016ccad66b8a804c5fd3bd84475ac0",
+                os.environ["GITHUB_SHA"],2029)
+              assert row==expected, f"global BP25 migration ledger mismatch: {row}"
+              print({"global_migration_0017":"verified","git_commit_sha":row[4]})
+          PY
+      - name: Re-preflight BP42 after global migration and verify unchanged grant plan
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp42.py --expected-database neondb --preflight > /tmp/bp25-bp42-preflight.log
+          python - <<'PY'
+          import json, os
+          lines=open("/tmp/bp25-bp42-preflight.log",encoding="utf-8").read().splitlines()
+          report=json.loads(next(line for line in reversed(lines) if line.startswith("{")))
+          assert report["status"]=="PREFLIGHT_PASS", report
+          assert report["plan_sha256"]==os.environ["BP42_PLAN_SHA256"], report
+          assert report["applied_version"]==14, report
+          assert report["pending"]==["0015_bp42_bp25_arrest_player_grants.sql"], report
+          assert report["database_bytes_before"]>=int(os.environ["INITIAL_DATABASE_BYTES"]), report
+          with open(os.environ["GITHUB_ENV"],"a") as env:
+              env.write(f"BP42_DATABASE_BYTES={report['database_bytes_before']}\\n")
+          print({"bp42_plan_sha256":report["plan_sha256"],
+                 "bp42_database_bytes_before":report["database_bytes_before"],
+                 "pending":report["pending"]})
+          PY
+      - name: Apply BP42 BP25 permission migration 0015 through guarded runner
+        run: |
+          python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
+            --approval-reference "APPROVED:$BP42_PLAN_SHA256" \
+            --expected-plan-sha256 "$BP42_PLAN_SHA256" \
+            --expected-database-bytes "$BP42_DATABASE_BYTES" \
+            --max-growth-bytes 1048576
+      - name: Verify global, BP42 and BP39 owner ledgers read only
+        run: |
+          python scripts/fresh_migrate.py
+          python scripts/migrate_bp42.py --expected-database neondb
+          python scripts/migrate_bp39.py --expected-database neondb
+      - name: Verify BP25 contracts, permissions, empty production records and migration checksums
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+              bp42_version=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
+              assert global_version==17, global_version
+              assert bp42_version==15, bp42_version
+              global_row=conn.execute("""
+                SELECT migration_name,checksum_sha256,manifest_sha256,git_commit_sha,artifact_bytes
+                FROM sw_core.schema_migration WHERE version=17
+              """).fetchone()
+              assert global_row==("bp25_arrests_warrants_record_contracts",
+                "ea50d58c6a2efecc314947ab09b0bd35bf693e2bc301435424636bb5a9676cde",
+                "939be9893f57400cad0f5c2d6a57deb6ea016ccad66b8a804c5fd3bd84475ac0",
+                os.environ["GITHUB_SHA"],2029), global_row
+              bp42_row=conn.execute("""
+                SELECT version,migration_name,checksum_sha256
+                FROM sw_auth.bp42_schema_migration WHERE version=15
+              """).fetchone()
+              assert bp42_row==(15,"bp42_bp25_arrest_player_grants",
+                "607a61c0b055dab8ea2dcf5065e472d53d0a6af5dd1287d2176526d0d7140abb"), bp42_row
+              contracts=conn.execute("""
+                SELECT record_type,owning_blueprint,sensitivity,max_payload_bytes,source_required
+                FROM sw_core.record_schema_contract
+                WHERE owner_domain='arrests' AND owning_blueprint='BP-25' AND schema_version=1
+                ORDER BY record_type
+              """).fetchall()
+              assert contracts==[
+                ("arrest.record","BP-25","restricted",65536,True),
+                ("search.record","BP-25","restricted",65536,True),
+                ("warrant.record","BP-25","restricted",65536,True)
+              ], contracts
+              namespace=conn.execute("""
+                SELECT owning_blueprint FROM sw_core.record_reference_namespace_contract WHERE namespace='bp25'
+              """).fetchone()
+              assert namespace==("BP-25",), namespace
+              records=conn.execute("""
+                SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='arrests'
+              """).fetchone()[0]
+              assert records==0, f"unexpected BP25 production records: {records}"
+              conn.execute("SET ROLE sw_auth_owner")
+              grants=conn.execute("""
+                SELECT count(*) FROM sw_auth.permission_grant
+                WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player'
+                  AND effect='allow' AND revoked_at IS NULL
+                  AND (purpose LIKE 'bp25_%' OR purpose LIKE 'canonical_record_%')
+              """).fetchone()[0]
+              command_grant=conn.execute("""
+                SELECT count(*) FROM sw_auth.permission_grant
+                WHERE action='player.command.arrest' AND resource_pattern='player:*'
+                  AND purpose='gameplay' AND policy_version='BP42-PLAYER-BASELINE-V1'
+                  AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+              """).fetchone()[0]
+              forbidden=conn.execute("""
+                SELECT count(*) FROM sw_auth.permission_grant
+                WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player'
+                  AND effect='allow' AND revoked_at IS NULL AND purpose LIKE 'bp25_%'
+                  AND (resource_pattern ILIKE '%hidden_truth%' OR resource_pattern ILIKE '%hidden-truth%')
+              """).fetchone()[0]
+              conn.execute("RESET ROLE")
+              assert grants>=24, grants
+              assert command_grant==1, command_grant
+              assert forbidden==0, forbidden
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              print({"global_version":global_version,"bp42_version":bp42_version,
+                "bp25_contracts":len(contracts),"bp25_namespace":"verified",
+                "bp25_scoped_grants":grants,"arrest_command_grant":command_grant,
+                "hidden_truth_grants":forbidden,"bp25_records":records,
+                "database_bytes_after":size})
+          PY
+      - name: Run BP25 and BP26 acceptance tests
+        run: |
+          python -m unittest tests.pkg001.test_bp25_arrests_warrants tests.pkg001.test_bp25_arrests_store tests.pkg001.test_bp25_player_interface tests.pkg001.test_bp25_arrests_postgres tests.pkg001.test_bp26_player_interface -v
+      - name: Publish BP25 production installation evidence
+        if: always()
+        run: |
+          {
+            echo "## BP25 production Neon installation"
+            echo
+            if [ "${{ job.status }}" = "success" ]; then
+              echo "- Result: PASS — global migration 0017 and BP42 migration 0015 applied through guarded migration runners."
+              echo "- BP38 BP25 arrest, warrant and search contracts and BP42 player permissions verified."
+              echo "- BP39 and BP42 owner ledgers verified read only; BP25 production record count remains zero."
+              echo "- No fictional arrest, warrant, search, person or case records were seeded."
+            else
+              echo "- Result: **FAILED OR BLOCKED** — inspect the failing guarded step. Each migration runner applies atomically and verifies its ledger."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
