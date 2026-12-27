@@ -2,7 +2,7 @@ import unittest
 from runtime.bp25_arrests_warrants import (
     ActionError, consider_arrest, decide_arrest, record_arrest_execution,
     create_warrant, decide_warrant, update_warrant, create_search,
-    update_search, record_seizure, prepare_action_output, BP25AccessError,
+    update_search, record_seizure, prepare_action_output, BP25AccessError,\n    submit_warrant, record_warrant_service, record_warrant_execution,
 )
 
 
@@ -85,6 +85,48 @@ class BP25ActionTests(unittest.TestCase):
             actor_ref="npc-director:issuer", tick=4, event_id="E4", reason="Explicit variation")
         self.assertEqual(w.version, 2)
         self.assertEqual(w.expiry_ref, "EXPIRY-2")
+
+    def test_warrant_submission_service_and_execution_are_distinct(self):
+        w = create_warrant(warrant_id="W-SERVICE", case_ref="C1", target_ref="PLACE-1",
+            target_kind="PREMISES", scope=("ROOM-A",), authority_ref="RULE-1",
+            expiry_ref="EXP-1", actor_ref="player", tick=1, event_id="E1")
+        w = submit_warrant(w, actor_ref="player", tick=2,
+            event_id="E2", reason="Application submitted")
+        self.assertEqual(w.status, "SUBMITTED")
+        w = decide_warrant(w, decision="ISSUED", actor_ref="npc-director:issuer",
+            tick=3, event_id="E3", reason="Issued")
+        with self.assertRaises(ActionError):
+            record_warrant_execution(w, outcome="EXECUTED", location_ref="LOC-1",
+                persons_present_refs=("PERSON-1",), actor_ref="npc-director:officer",
+                tick=4, event_id="E4", reason="Cannot execute before service")
+        w = record_warrant_service(w, service_ref="SERVICE-1",
+            actor_ref="npc-director:server", tick=4, event_id="E4",
+            reason="Service recorded")
+        self.assertEqual(w.status, "SERVED")
+        with self.assertRaises(ActionError):
+            record_warrant_execution(w, outcome="EXECUTED", location_ref="LOC-1",
+                persons_present_refs=(), actor_ref="npc-director:officer",
+                tick=5, event_id="E5", reason="Persons present missing")
+        w = record_warrant_execution(w, outcome="PARTIALLY_EXECUTED",
+            location_ref="LOC-1", persons_present_refs=("PERSON-1", "OFFICER-1"),
+            deviations=("One room inaccessible",), actor_ref="npc-director:officer",
+            tick=5, event_id="E5", reason="Partial execution")
+        self.assertEqual(w.status, "PARTIALLY_EXECUTED")
+        self.assertEqual(w.execution_location_ref, "LOC-1")
+        self.assertEqual(w.execution_person_refs, ("PERSON-1", "OFFICER-1"))
+        self.assertEqual(w.execution_deviations, ("One room inaccessible",))
+
+    def test_warrant_cannot_skip_submission_or_issue_before_service(self):
+        w = create_warrant(warrant_id="W-GATED", case_ref="C1", target_ref="PLACE-1",
+            target_kind="PREMISES", scope=("ROOM-A",), authority_ref="RULE-1",
+            expiry_ref="EXP-1", actor_ref="player", tick=1, event_id="E1")
+        with self.assertRaises(ActionError):
+            record_warrant_service(w, service_ref="SERVICE-1",
+                actor_ref="npc-director:server", tick=2, event_id="E2",
+                reason="Draft cannot be served")
+        with self.assertRaises(ActionError):
+            update_warrant(w, new_status="EXECUTED", actor_ref="player",
+                tick=2, event_id="E2", reason="Cannot bypass service")
 
     def test_search_requires_explicit_scope_and_authority(self):
         with self.assertRaises(ActionError):
