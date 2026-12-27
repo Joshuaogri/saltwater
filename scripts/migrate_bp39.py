@@ -126,7 +126,7 @@ def main():
             conn.execute("RESET ROLE")
             if args.preflight:
                 if db=="neondb":
-                    from scripts.neon_target_guard import verify_provider_target
+                    from neon_target_guard import verify_provider_target
                     target=verify_provider_target(dsn,os.environ.get("NEON_API_KEY",""))
                 else:
                     target={"database":db}
