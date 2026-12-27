@@ -52,6 +52,11 @@ class BP21DurableStoreTests(unittest.TestCase):
         self.assertEqual(restored.list_products(actor_ref=actor), (product,))
         self.assertEqual(restored.list_disseminations(actor_ref=actor), (receipt,))
 
+    def test_empty_store_lists_no_items_products_or_disseminations(self):
+        self.assertEqual(self.store.list_items(actor_ref="player:test-player"), ())
+        self.assertEqual(self.store.list_products(actor_ref="player:test-player"), ())
+        self.assertEqual(self.store.list_disseminations(actor_ref="player:test-player"), ())
+
     def test_missing_report_lookup_returns_none(self):
         self.assertIsNone(self.store.get_item("missing-report", actor_ref="player:test-player"))
 
