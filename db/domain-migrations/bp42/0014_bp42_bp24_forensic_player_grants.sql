@@ -54,8 +54,10 @@ WITH grants(action,resource_pattern,purpose) AS (
  ('read','standard:*','bp24_forensics:linked_record'),
  ('read','personnel:*','bp24_forensics:linked_record'),
  ('read','validation:*','bp24_forensics:linked_record'),
+ ('read_field','forensic:*/field/*','bp24_forensics:list'),
  ('read_field','forensic:*/field/*','bp24_forensics:show'),
  ('read_field','forensic:*/field/*','bp24_forensics:report'),
+ ('forensic.read_field','forensic:*/field/*','forensic_review'),
 
  -- BP38 canonical append-only persistence for BP24 examination records.
  ('create','record-set:forensics:examination.record','canonical_record_create'),
