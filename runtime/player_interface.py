@@ -1587,17 +1587,6 @@ class PlayerCommandInterface:
                 if link.collector_ref:
                     self._bp42_require("read", f"person:{link.collector_ref}", f"bp22_scene:{action}:recovery_detail")
             if action == "show":
-                for field in (
-                    "examination_id", "status", "case_ref", "exhibit_refs", "purpose",
-                    "question", "discipline", "requested_method_ref", "authority_ref",
-                    "submission_refs", "exhibit_version_refs", "examiner_ref",
-                    "accepted_method_ref", "method_record", "samples", "findings",
-                    "quality_reviews", "reports", "report_corrections", "events",
-                ):
-                    self._bp42_require(
-                        "read_field", f"forensic:{exam.examination_id}/field/{field}",
-                        "bp24_forensics:show",
-                    )
                 lines = [
                     f"Scene: {scene.scene_id} | {scene.status}",
                     f"Type / location: {scene.scene_type} / {scene.location_ref}",
@@ -4365,6 +4354,17 @@ class PlayerCommandInterface:
             self._bp42_require("read", f"case:{exam.case_ref}", f"bp24_forensics:{action}:case")
             self._bp42_exhibits(exam.exhibit_refs, f"bp24_forensics:{action}")
             if action == "show":
+                for field in (
+                    "examination_id", "status", "case_ref", "exhibit_refs", "purpose",
+                    "question", "discipline", "requested_method_ref", "authority_ref",
+                    "submission_refs", "exhibit_version_refs", "examiner_ref",
+                    "accepted_method_ref", "method_record", "samples", "findings",
+                    "quality_reviews", "reports", "report_corrections", "events",
+                ):
+                    self._bp42_require(
+                        "read_field", f"forensic:{exam.examination_id}/field/{field}",
+                        "bp24_forensics:show",
+                    )
                 lines = [
                     f"Examination: {exam.examination_id} | {exam.status}",
                     f"Case: {exam.case_ref} | bp23 exhibits: {', '.join(exam.exhibit_refs)}",
