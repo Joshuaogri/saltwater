@@ -203,20 +203,25 @@ def _pre_0012_domain_overlay_present(conn, manifest: dict) -> bool:
         baseline_schemas, baseline_roles, baseline_extensions
     ):
         return False
-    reviewed_overlay = (
-        baseline_schemas | set(PRE_0012_DOMAIN_SCHEMAS),
-        baseline_roles | set(PRE_0012_DOMAIN_ROLES),
-        baseline_extensions | {"pgcrypto"},
-    )
-    if (actual_schemas, actual_roles, actual_extensions) == reviewed_overlay:
-        return True
+    schemas_added = actual_schemas - baseline_schemas
+    roles_added = actual_roles - baseline_roles
+    extensions_added = actual_extensions - baseline_extensions
+    if (
+        not (baseline_schemas - actual_schemas)
+        and not (baseline_roles - actual_roles)
+        and not (baseline_extensions - actual_extensions)
+        and schemas_added <= set(PRE_0012_DOMAIN_SCHEMAS)
+        and roles_added <= set(PRE_0012_DOMAIN_ROLES)
+        and extensions_added <= {"pgcrypto"}
+    ):
+        return bool(schemas_added or roles_added or extensions_added)
     raise RuntimeError(
         "Unreviewed pre-0012 catalogue inventory: "
-        f"schemas_added={sorted(actual_schemas-baseline_schemas)!r}, "
+        f"schemas_added={sorted(schemas_added)!r}, "
         f"schemas_missing={sorted(baseline_schemas-actual_schemas)!r}, "
-        f"roles_added={sorted(actual_roles-baseline_roles)!r}, "
+        f"roles_added={sorted(roles_added)!r}, "
         f"roles_missing={sorted(baseline_roles-actual_roles)!r}, "
-        f"extensions_added={sorted(actual_extensions-baseline_extensions)!r}, "
+        f"extensions_added={sorted(extensions_added)!r}, "
         f"extensions_missing={sorted(baseline_extensions-actual_extensions)!r}"
     )
 
