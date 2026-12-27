@@ -58,6 +58,9 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
     "granted_role": "sw_property_owner", "member": "sw_migration_executor",
     "admin_option": False, "inherit_option": False, "set_option": True,
 }]
+BP39_EXTRA_DOMAIN_SCHEMA_ACL = {
+    "sw_property": {"sw_runtime_owner=U/sw_property_owner"},
+}
 
 # Preserve external API CONNECT grants in the v12 projection when sw_police_owner is a manifest role; strip only the reviewed property-owner overlay.
 # Keep BP35 event-work and BP37 runtime additions in the observed production catalogue;
@@ -1171,7 +1174,11 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
     for name, owner, acl in extra_schema_rows:
         expected_owner, expected_acl = PRE_0012_DOMAIN_SCHEMAS[name]
         entries = _acl_entries(acl, f"extra schema {name}")
-        for removal in sorted(PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get(name, set())):
+        removals = set(PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get(name, set()))
+        bp39_ledger_present = _rows(conn, "SELECT to_regclass('sw_runtime.bp39_schema_migration') IS NOT NULL")[0][0]
+        if bp39_ledger_present:
+            removals.update(BP39_EXTRA_DOMAIN_SCHEMA_ACL.get(name, set()))
+        for removal in sorted(removals):
             if entries.count(removal) != 1:
                 raise FingerprintError(f"Expected exactly one reviewed domain-schema ACL entry {removal!r} on {name}")
             entries.remove(removal)
