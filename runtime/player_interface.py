@@ -24,7 +24,14 @@ from runtime.bp19_interviews import (InterviewError, create_interview, change_st
 from runtime.bp20_surveillance import (SurveillanceError, create_operation, register_source, set_source_status, set_operation_state, record_observation, link_source_record, record_derivative as record_surveillance_derivative, assess_coverage)
 from runtime.bp21_intelligence import (IntelligenceError, Hypothesis, receive_item, evaluate_item, correct_item, link_item, change_item_state, create_product, disseminate)
 from runtime.bp22_crime_scenes import (SceneError, create_scene, set_scene_state, record_access, add_search_area, update_search_area, add_scene_note, link_recovery_request, add_scene_boundary, update_scene_boundary, record_scene_hazard, update_scene_hazard, record_search_activity, record_scene_handover)
-from runtime.bp23_evidence_management import (EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer, resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics, return_from_forensics, quarantine_exhibit)
+from runtime.bp23_evidence_management import (
+    EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer,
+    resolve_transfer, record_condition, set_package_and_seal, submit_for_forensics,
+    return_from_forensics, quarantine_exhibit, record_recovery_context,
+    record_digital_acquisition, record_exhibit_access, record_disclosure,
+    record_court_production, set_retention, dispose_exhibit, record_exception,
+    resolve_exception, correct_exhibit, source_version_for_ref,
+)
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, issue_report, add_report_addendum)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
@@ -1782,26 +1789,27 @@ class PlayerCommandInterface:
         self._exhibits[exhibit.exhibit_id] = exhibit
 
     def _evidence_command(self, arguments: tuple[str, ...]) -> CommandResult:
-        """Simple BP23 exhibit and custody gameplay using the existing domain rules."""
+        """BP23 exhibit custody, integrity, disclosure and retention workflow."""
         action = arguments[0]
         try:
             if action == "list":
                 self._bp42_require("list", "evidence:register", "bp23_evidence:list")
                 visible = []
                 for item in self._bp23_evidence_values():
-                    if (
+                    permitted = (
                         self._bp42_allowed("read", f"exhibit:{item.exhibit_id}", "bp23_evidence:list:record")
                         and all(self._bp42_allowed("read", f"source:{ref}", "bp23_evidence:list:source") for ref in item.source_refs)
                         and all(self._bp42_allowed("read", f"scene:{ref}", "bp23_evidence:list:scene") for ref in item.scene_refs)
                         and all(self._bp42_allowed("read", f"case:{ref}", "bp23_evidence:list:case") for ref in item.case_refs)
-                        and (not item.current_custodian_ref or self._bp42_allowed(
-                            "read", f"custodian:{item.current_custodian_ref}", "bp23_evidence:list:custodian"
-                        ))
-                    ):
+                        and all(self._bp42_allowed("read_field", f"exhibit:{item.exhibit_id}/field/{field}", "bp23_evidence:list")
+                                for field in ("exhibit_id", "state", "category", "current_custodian_ref"))
+                    )
+                    if permitted:
                         visible.append(
                             f"{item.exhibit_id} | {item.state} | {item.category} | custodian {item.current_custodian_ref or 'unassigned'}"
                         )
                 return CommandResult(True, "\n".join(visible) if visible else "No accessible exhibits have been registered.")
+
             if action == "register":
                 self._bp42_require("bp23.evidence.register", "evidence:register", "bp23_evidence:register")
                 exhibit_id, category, source_ref, scene_ref, case_ref, description = arguments[1:]
@@ -1810,7 +1818,7 @@ class PlayerCommandInterface:
                     self._bp42_require("read", f"scene:{scene_ref}", "bp23_evidence:register:scene")
                 if case_ref != "-":
                     self._bp42_require("read", f"case:{case_ref}", "bp23_evidence:register:case")
-                if exhibit_id in self._exhibits:
+                if self._bp23_evidence_get(exhibit_id) is not None:
                     return CommandResult(False, "That exhibit ID already exists.")
                 tick = self._advance_interview_tick()
                 exhibit = register_exhibit(
@@ -1822,17 +1830,24 @@ class PlayerCommandInterface:
                 )
                 self._bp23_evidence_save(exhibit)
                 return CommandResult(True, f"Exhibit {exhibit_id} registered.")
+
             exhibit_id = arguments[1]
+            write_actions = {
+                "custody", "transfer", "accept", "reject", "condition", "package",
+                "forensic-submit", "forensic-return", "quarantine", "recovery",
+                "digital", "access", "disclose", "court", "retention", "dispose",
+                "exception", "resolve-exception", "correct",
+            }
             if action == "show":
                 self._bp42_require("read", f"exhibit:{exhibit_id}", "bp23_evidence:show")
-            elif action in {"custody", "transfer", "accept", "reject", "condition",
-                            "package", "forensic-submit", "forensic-return", "quarantine"}:
+            elif action in write_actions:
                 self._bp42_require(
                     f"bp23.evidence.{action}", f"exhibit:{exhibit_id}",
                     f"bp23_evidence:{action}",
                 )
             else:
                 return CommandResult(False, "Unsupported evidence action.")
+
             exhibit = self._bp23_evidence_get(exhibit_id)
             if exhibit is None:
                 return CommandResult(False, "Exhibit not found.")
@@ -1853,7 +1868,37 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"seal:{exhibit.seal_ref}", f"bp23_evidence:{action}:seal")
             for condition in exhibit.conditions:
                 self._bp42_require("read", f"assessor:{condition.assessor_ref}", f"bp23_evidence:{action}:assessor")
+            for recovery in exhibit.recovery_contexts:
+                self._bp42_require("read", f"location:{recovery.location_ref}", f"bp23_evidence:{action}:recovery-location")
+                self._bp42_require("read", f"person:{recovery.collector_ref}", f"bp23_evidence:{action}:recovery-collector")
+            for access in exhibit.access_log:
+                self._bp42_require("read", f"authority:{access.authority_ref}", f"bp23_evidence:{action}:access-authority")
+            for disclosure in exhibit.disclosures:
+                self._bp42_require("read", f"recipient:{disclosure.recipient_ref}", f"bp23_evidence:{action}:disclosure-recipient")
+                self._bp42_require("read", f"authority:{disclosure.authority_ref}", f"bp23_evidence:{action}:disclosure-authority")
+            for production in exhibit.court_productions:
+                self._bp42_require("read", f"court:{production.court_ref}", f"bp23_evidence:{action}:court")
+                self._bp42_require("read", f"authority:{production.authority_ref}", f"bp23_evidence:{action}:court-authority")
+            if exhibit.retention is not None:
+                self._bp42_require("read", f"authority:{exhibit.retention.authority_ref}", f"bp23_evidence:{action}:retention-authority")
+                for hold_ref in exhibit.retention.hold_refs:
+                    self._bp42_require("read", f"hold:{hold_ref}", f"bp23_evidence:{action}:retention-hold")
+
             if action == "show":
+                fields = (
+                    "exhibit_id", "state", "description", "category", "source_refs",
+                    "scene_refs", "case_refs", "current_custodian_ref", "current_location_ref",
+                    "package_ref", "seal_ref", "forensic_refs", "unresolved_gaps",
+                    "recovery_contexts", "digital_acquisitions", "access_log",
+                    "packaging_history", "forensic_links", "disclosures",
+                    "court_productions", "retention", "retention_history",
+                    "exceptions", "corrections", "custody", "conditions",
+                )
+                for field in fields:
+                    self._bp42_require(
+                        "read_field", f"exhibit:{exhibit_id}/field/{field}",
+                        "bp23_evidence:show",
+                    )
                 lines = [
                     f"Exhibit: {exhibit.exhibit_id} | {exhibit.state}",
                     f"Description / category: {exhibit.description} / {exhibit.category}",
@@ -1862,6 +1907,8 @@ class PlayerCommandInterface:
                     f"Custodian / location: {exhibit.current_custodian_ref or 'Unassigned'} / {exhibit.current_location_ref or 'Unassigned'}",
                     f"Package / seal: {exhibit.package_ref or 'None'} / {exhibit.seal_ref or 'None'}",
                     f"Forensic references: {', '.join(exhibit.forensic_refs) or 'None'}",
+                    f"Digital acquisitions: {len(exhibit.digital_acquisitions)} | disclosures: {len(exhibit.disclosures)} | court productions: {len(exhibit.court_productions)}",
+                    f"Retention: {exhibit.retention.status if exhibit.retention else 'Not set'} | exceptions: {len(exhibit.exceptions)} | corrections: {len(exhibit.corrections)}",
                     f"Unresolved gaps: {', '.join(exhibit.unresolved_gaps) or 'None'}",
                 ]
                 lines.extend(
@@ -1869,10 +1916,23 @@ class PlayerCommandInterface:
                     for e in exhibit.custody
                 )
                 lines.extend(
-                    f"Condition {c.condition_id} | {c.description} | assessor {c.assessor_ref} | {c.limitation}"
-                    for c in exhibit.conditions
+                    f"Condition {item.condition_id} | {item.description} | assessor {item.assessor_ref} | {item.limitation}"
+                    for item in exhibit.conditions
+                )
+                lines.extend(
+                    f"Digital {item.acquisition_id} | SHA-256 original {item.original_sha256} | acquired {item.acquired_sha256} | {item.integrity_status}"
+                    for item in exhibit.digital_acquisitions
+                )
+                lines.extend(
+                    f"Exception {item.exception_id} | {item.kind} | {item.status} | {item.description}"
+                    for item in exhibit.exceptions
+                )
+                lines.extend(
+                    f"Correction {item.correction_id} | {item.field_name}: {item.previous_value} -> {item.corrected_value} | {item.reason}"
+                    for item in exhibit.corrections
                 )
                 return CommandResult(True, "\n".join(lines))
+
             tick = self._advance_interview_tick()
             if action == "custody":
                 _, _, custodian_ref, location_ref = arguments
@@ -1882,9 +1942,7 @@ class PlayerCommandInterface:
                     exhibit, custodian_ref=custodian_ref, location_ref=location_ref,
                     actor_ref="player", tick=tick, event_id=f"{exhibit_id}:custody:{tick}",
                 )
-                self._bp23_evidence_save(updated)
-                return CommandResult(True, f"Initial custody for {exhibit_id} accepted.")
-            if action == "transfer":
+            elif action == "transfer":
                 _, _, transfer_id, receiving_custodian, purpose = arguments
                 self._bp42_require("read", f"custodian:{receiving_custodian}", "bp23_evidence:transfer:recipient")
                 updated = dispatch_transfer(
@@ -1893,9 +1951,7 @@ class PlayerCommandInterface:
                     to_ref=receiving_custodian, actor_ref="player", tick=tick,
                     event_id=f"{exhibit_id}:transfer:{tick}", purpose=purpose,
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Transfer {transfer_id} dispatched; receiving acknowledgement is pending.")
-            if action in {"accept", "reject"}:
+            elif action in {"accept", "reject"}:
                 _, _, transfer_id, *details = arguments
                 accepted = action == "accept"
                 location_ref, reason = (details[0], details[1]) if accepted else (None, details[0])
@@ -1907,9 +1963,7 @@ class PlayerCommandInterface:
                     event_id=f"{exhibit_id}:transfer-resolution:{tick}",
                     receiving_location_ref=location_ref, reason=reason,
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Transfer {transfer_id} {'accepted' if accepted else 'rejected'} by the receiving NPC.")
-            if action == "condition":
+            elif action == "condition":
                 _, _, condition_id, assessor_ref, description, limitation = arguments
                 self._bp42_require("read", f"assessor:{assessor_ref}", "bp23_evidence:condition:assessor")
                 updated = record_condition(
@@ -1918,18 +1972,16 @@ class PlayerCommandInterface:
                     event_id=f"{exhibit_id}:condition:{tick}",
                     limitation=limitation, actor_ref="player",
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Condition {condition_id} recorded.")
-            if action == "package":
+            elif action == "package":
                 _, _, package_ref, seal_ref, purpose = arguments
+                self._bp42_require("read", f"package:{package_ref}", "bp23_evidence:package:package")
+                self._bp42_require("read", f"seal:{seal_ref}", "bp23_evidence:package:seal")
                 updated = set_package_and_seal(
                     exhibit, package_ref=package_ref, seal_ref=seal_ref,
                     actor_ref="player", tick=tick,
                     event_id=f"{exhibit_id}:package:{tick}", purpose=purpose,
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Exhibit {exhibit_id} packaged and sealed.")
-            if action == "forensic-submit":
+            elif action == "forensic-submit":
                 _, _, submission_ref, lab_ref, purpose = arguments
                 self._bp42_require("read", f"lab:{lab_ref}", "bp23_evidence:forensic-submit:lab")
                 updated = submit_for_forensics(
@@ -1937,30 +1989,127 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick,
                     event_id=f"{exhibit_id}:forensic-submit:{tick}", purpose=purpose,
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Exhibit {exhibit_id} submitted to forensics.")
-            if action == "forensic-return":
-                _, _, lab_ref, custodian_ref, location_ref, reason = arguments
+            elif action == "forensic-return":
+                _, _, lab_ref, custodian_ref, location_ref, report_ref, reason = arguments
                 self._bp42_require("read", f"lab:{lab_ref}", "bp23_evidence:forensic-return:lab")
                 self._bp42_require("read", f"custodian:{custodian_ref}", "bp23_evidence:forensic-return:custodian")
                 self._bp42_require("read", f"location:{location_ref}", "bp23_evidence:forensic-return:location")
+                self._bp42_require("read", f"forensic:{report_ref}", "bp23_evidence:forensic-return:report")
                 updated = return_from_forensics(
                     exhibit, lab_ref=lab_ref, custodian_ref=custodian_ref,
-                    location_ref=location_ref, actor_ref="npc-director:lab",
-                    tick=tick, event_id=f"{exhibit_id}:forensic-return:{tick}",
-                    reason=reason,
+                    location_ref=location_ref, report_ref=report_ref,
+                    actor_ref="npc-director:lab", tick=tick,
+                    event_id=f"{exhibit_id}:forensic-return:{tick}", reason=reason,
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Exhibit {exhibit_id} returned from forensics.")
-            if action == "quarantine":
-                reason = arguments[2]
+            elif action == "quarantine":
                 updated = quarantine_exhibit(
                     exhibit, actor_ref="player", tick=tick,
-                    event_id=f"{exhibit_id}:quarantine:{tick}", reason=reason,
+                    event_id=f"{exhibit_id}:quarantine:{tick}", reason=arguments[2],
                 )
-                self._exhibits[exhibit_id] = updated
-                return CommandResult(True, f"Exhibit {exhibit_id} quarantined.")
-            return CommandResult(False, "Unsupported evidence action.")
+            elif action == "recovery":
+                _, _, recovery_id, location_ref, method, collector_ref, condition, limitation = arguments
+                if not exhibit.scene_refs:
+                    raise EvidenceError("recovery context requires a linked BP22 scene")
+                self._bp42_require("read", f"location:{location_ref}", "bp23_evidence:recovery:location")
+                self._bp42_require("read", f"person:{collector_ref}", "bp23_evidence:recovery:collector")
+                updated = record_recovery_context(
+                    exhibit, recovery_id=recovery_id, source_ref=exhibit.source_refs[0],
+                    scene_ref=exhibit.scene_refs[0], location_ref=location_ref,
+                    method=method, collector_ref=collector_ref, tick=tick,
+                    condition=condition, limitation=limitation, actor_ref="player",
+                    package_ref=exhibit.package_ref,
+                )
+            elif action == "digital":
+                _, _, acquisition_id, source_ref, original_hash, acquired_hash, acquired_by, format_ref, byte_length, limitation = arguments
+                self._bp42_require("read", f"source:{source_ref}", "bp23_evidence:digital:source")
+                updated = record_digital_acquisition(
+                    exhibit, acquisition_id=acquisition_id, source_ref=source_ref,
+                    original_sha256=original_hash, acquired_sha256=acquired_hash,
+                    acquired_by=acquired_by, tick=tick, format_ref=format_ref,
+                    byte_length=int(byte_length), limitation=limitation, actor_ref="player",
+                )
+            elif action == "access":
+                _, _, access_id, access_action, authority_ref, purpose, before, after, limitation = arguments
+                self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:access:authority")
+                updated = record_exhibit_access(
+                    exhibit, access_id=access_id, action=access_action,
+                    authority_ref=authority_ref, purpose=purpose,
+                    condition_before=before, condition_after=after,
+                    limitation=limitation, actor_ref="player", tick=tick,
+                )
+            elif action == "disclose":
+                _, _, disclosure_id, recipient_ref, authority_ref, fields_csv, purpose, source_version_ref = arguments
+                self._bp42_require("read", f"recipient:{recipient_ref}", "bp23_evidence:disclose:recipient")
+                self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:disclose:authority")
+                fields = tuple(fields_csv.split(","))
+                for field in fields:
+                    self._bp42_require("read_field", f"exhibit:{exhibit_id}/field/{field}", "bp23_evidence:disclose")
+                updated = record_disclosure(
+                    exhibit, disclosure_id=disclosure_id, recipient_ref=recipient_ref,
+                    authority_ref=authority_ref, fields=fields, tick=tick,
+                    actor_ref="player", purpose=purpose, source_version_ref=source_version_ref,
+                )
+            elif action == "court":
+                _, _, production_id, court_ref, authority_ref, fields_csv, purpose, source_version_ref = arguments
+                self._bp42_require("read", f"court:{court_ref}", "bp23_evidence:court:court")
+                self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:court:authority")
+                fields = tuple(fields_csv.split(","))
+                for field in fields:
+                    self._bp42_require("read_field", f"exhibit:{exhibit_id}/field/{field}", "bp23_evidence:court")
+                updated = record_court_production(
+                    exhibit, production_id=production_id, court_ref=court_ref,
+                    authority_ref=authority_ref, fields=fields, tick=tick,
+                    actor_ref="player", purpose=purpose, source_version_ref=source_version_ref,
+                )
+            elif action == "retention":
+                _, _, schedule_ref, review_tick, hold_csv, authority_ref, decision_ref, reason = arguments
+                self._bp42_require("read", f"source:{schedule_ref}", "bp23_evidence:retention:schedule")
+                self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:retention:authority")
+                holds = () if hold_csv == "-" else tuple(hold_csv.split(","))
+                for hold_ref in holds:
+                    self._bp42_require("read", f"hold:{hold_ref}", "bp23_evidence:retention:hold")
+                updated = set_retention(
+                    exhibit, schedule_ref=schedule_ref, review_tick=int(review_tick),
+                    hold_refs=holds, authority_ref=authority_ref, decision_ref=decision_ref,
+                    actor_ref="player", tick=tick, reason=reason,
+                )
+            elif action == "dispose":
+                _, _, authority_ref, decision_ref, reason = arguments
+                self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:dispose:authority")
+                updated = dispose_exhibit(
+                    exhibit, authority_ref=authority_ref, decision_ref=decision_ref,
+                    actor_ref="player", tick=tick, event_id=f"{exhibit_id}:disposed:{tick}",
+                    reason=reason,
+                )
+            elif action == "exception":
+                _, _, exception_id, kind, source_ref, description, limitation = arguments
+                self._bp42_require("read", f"source:{source_ref}", "bp23_evidence:exception:source")
+                updated = record_exception(
+                    exhibit, exception_id=exception_id, kind=kind, description=description,
+                    source_ref=source_ref, actor_ref="player", tick=tick, limitation=limitation,
+                )
+            elif action == "resolve-exception":
+                _, _, exception_id, resolution_ref, reason = arguments
+                self._bp42_require("read", f"source:{resolution_ref}", "bp23_evidence:resolve-exception:source")
+                updated = resolve_exception(
+                    exhibit, exception_id=exception_id, resolution_ref=resolution_ref,
+                    actor_ref="player", tick=tick, reason=reason,
+                    event_id=f"{exhibit_id}:exception-resolution:{tick}",
+                )
+            elif action == "correct":
+                _, _, correction_id, field_name, corrected_value, source_ref, reason = arguments
+                self._bp42_require("read", f"source:{source_ref}", "bp23_evidence:correct:source")
+                self._bp42_require("read_field", f"exhibit:{exhibit_id}/field/{field_name}", "bp23_evidence:correct")
+                updated = correct_exhibit(
+                    exhibit, correction_id=correction_id, field_name=field_name,
+                    corrected_value=corrected_value, source_ref=source_ref,
+                    actor_ref="player", tick=tick, reason=reason,
+                )
+            else:
+                return CommandResult(False, "Unsupported evidence action.")
+
+            self._bp23_evidence_save(updated)
+            return CommandResult(True, f"Evidence {exhibit_id}: {action} recorded.")
         except (EvidenceError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
         except Exception:
