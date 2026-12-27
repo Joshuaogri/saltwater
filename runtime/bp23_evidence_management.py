@@ -824,7 +824,7 @@ def prepare_exhibit_output(policy, *, actor_ref: str, exhibit: Exhibit,
         for kind, reference in linked_records:
             policy.require(
                 actor, action="read", resource=f"{kind}:{reference}",
-                purpose=f"{purpose}:linked_record",
+                purpose="bp23_evidence:linked_record",
             )
         record = asdict(exhibit)
         if any(name not in record for name in fields):
