@@ -1672,7 +1672,7 @@ def collect_catalogue(
     return catalogue
 
 
-# BP02 operational geography has its own append-only domain migration ledger; only its exact owner objects stay outside the global core projection.
+# BP02 operational geography has its own append-only domain migration ledger; only the exact BP02 owner objects stay outside the global core projection.
 # (sw_geo.bp02_schema_migration). These objects were added after global migration
 # 0004 and must not be mistaken for drift in the global migration fingerprint.
 # The 0004-owned sw_geo foundation tables bp02_parcel and bp02_address remain included.
