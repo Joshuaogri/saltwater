@@ -1,0 +1,213 @@
+name: BP23 guarded production Neon installation
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/production-approvals/BP23-NEON-INSTALL-2026-12-27.md"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp23-neon-production-install
+  cancel-in-progress: false
+
+jobs:
+  install-bp23:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: \${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      GLOBAL_PLAN_SHA256: "214ca68e581c4be975ed743f52fac50dfa0b6c51c2e8581438ba5ecd9de2227b"
+      GLOBAL_APPROVAL: "APPROVED:214ca68e581c4be975ed743f52fac50dfa0b6c51c2e8581438ba5ecd9de2227b"
+      BP42_PLAN_SHA256: "6529449bed2737a5578c1a461fb6ef48c60e141b4f657f50fd9706c272735855"
+      BP42_APPROVAL: "APPROVED:6529449bed2737a5578c1a461fb6ef48c60e141b4f657f50fd9706c272735855"
+      INITIAL_DATABASE_BYTES: "157745152"
+    steps:
+      - name: Check out approved main source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL migration driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Select direct Neon endpoint
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from urllib.parse import urlsplit, urlunsplit
+          parsed=urlsplit(os.environ["DATABASE_URL"])
+          if not parsed.hostname:
+              raise SystemExit("DATABASE_URL has no valid host")
+          if "-pooler." in parsed.hostname:
+              host=parsed.hostname.replace("-pooler.",".",1)
+              netloc=parsed.netloc.replace(parsed.hostname,host,1)
+              direct=urlunsplit((parsed.scheme,netloc,parsed.path,parsed.query,parsed.fragment))
+              with open(os.environ["GITHUB_ENV"],"a") as f:
+                  f.write("DATABASE_URL="+direct+"\n")
+              print("Selected matching direct Neon endpoint.")
+          else:
+              print("DATABASE_URL already uses a direct endpoint.")
+          PY
+
+      - name: Verify committed user approval scope
+        run: |
+          set -euo pipefail
+          approval="docs/production-approvals/BP23-NEON-INSTALL-2026-12-27.md"
+          test -s "$approval"
+          grep -Fq "User authorization: yes" "$approval"
+          grep -Fq "project_id: misty-breeze-20463094" "$approval"
+          grep -Fq "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fq "global_plan_sha256: $GLOBAL_PLAN_SHA256" "$approval"
+          grep -Fq "bp42_plan_sha256: $BP42_PLAN_SHA256" "$approval"
+          grep -Fq "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
+
+      - name: Read-only global migration preflight
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 15 | tee /tmp/bp23-global-preflight.log
+          python - <<'PY'
+          import json, os, re
+          raw=open("/tmp/bp23-global-preflight.log",encoding="utf-8").read()
+          reports=[]
+          decoder=json.JSONDecoder()
+          for match in re.finditer(r"(?m)^\{",raw):
+              try:
+                  value,_=decoder.raw_decode(raw[match.start():])
+              except json.JSONDecodeError:
+                  continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS":
+                  reports.append(value)
+          if len(reports)!=1:
+              raise SystemExit(f"expected one global preflight report, found {len(reports)}")
+          report=reports[0]
+          target=report["target"]
+          expected={"project_id":"misty-breeze-20463094","branch_id":"br-still-cloud-bdvaw8u4","database":"neondb"}
+          if any(target.get(k)!=v for k,v in expected.items()):
+              raise SystemExit(f"wrong Neon target: {target}")
+          if report["pending_migrations"]!=["0015_bp23_evidence_record_contract.sql"]:
+              raise SystemExit(f"unexpected global migration plan: {report['pending_migrations']}")
+          if report["artifact_bytes"]!=2357:
+              raise SystemExit(f"global migration bytes changed: {report['artifact_bytes']}")
+          if report["database_bytes_before"]!=int(os.environ["INITIAL_DATABASE_BYTES"]):
+              raise SystemExit(f"production database baseline changed: {report['database_bytes_before']}")
+          if report["plan_sha256"]!=os.environ["GLOBAL_PLAN_SHA256"]:
+              raise SystemExit(f"global plan hash changed: {report['plan_sha256']}")
+          print("Exact production target, global migration identity, bytes and reviewed hash verified.")
+          PY
+
+      - name: Apply global BP23 contract through guarded migration runner
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --apply --through-version 15 \
+            --approval-reference "$GLOBAL_APPROVAL" \
+            --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
+            --expected-database-bytes "$INITIAL_DATABASE_BYTES"
+          python scripts/fresh_migrate.py
+
+      - name: Read-only BP42 permission migration preflight
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp42.py --preflight --expected-database neondb | tee /tmp/bp23-bp42-preflight.log
+          python - <<'PY'
+          import json, os, re
+          raw=open("/tmp/bp23-bp42-preflight.log",encoding="utf-8").read()
+          reports=[]
+          decoder=json.JSONDecoder()
+          for match in re.finditer(r"(?m)^\{",raw):
+              try:
+                  value,_=decoder.raw_decode(raw[match.start():])
+              except json.JSONDecodeError:
+                  continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS":
+                  reports.append(value)
+          if len(reports)!=1:
+              raise SystemExit(f"expected one BP42 preflight report, found {len(reports)}")
+          report=reports[0]
+          target=report["target"]
+          if (target.get("project_id"),target.get("branch_id"),target.get("database")) != (
+            "misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb"
+          ):
+              raise SystemExit(f"wrong Neon target: {target}")
+          if report["applied_version"]!=12 or report["pending"]!=["0013_bp42_bp23_evidence_player_grants.sql"]:
+              raise SystemExit(f"unexpected BP42 migration plan: {report}")
+          if report["artifact_bytes"]!=6759:
+              raise SystemExit(f"BP42 migration bytes changed: {report['artifact_bytes']}")
+          if report["plan_sha256"]!=os.environ["BP42_PLAN_SHA256"]:
+              raise SystemExit(f"BP42 plan hash changed: {report['plan_sha256']}")
+          before=report["database_bytes_before"]
+          initial=int(os.environ["INITIAL_DATABASE_BYTES"])
+          if not 0 <= before-initial <= 1048576:
+              raise SystemExit(f"global migration growth outside 1 MiB ceiling: {before-initial}")
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write(f"BP42_EXPECTED_DATABASE_BYTES={before}\n")
+          print(f"BP42 exact preflight passed; byte baseline after global migration: {before}.")
+          PY
+
+      - name: Apply BP23 BP42 permissions through guarded owner migration runner
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp42.py --apply --allow-production \
+            --expected-database neondb \
+            --approval-reference "$BP42_APPROVAL" \
+            --expected-plan-sha256 "$BP42_PLAN_SHA256" \
+            --expected-database-bytes "$BP42_EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes 1048576
+          python scripts/migrate_bp42.py --expected-database neondb
+
+      - name: Verify global, BP39 and BP42 migration owners
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py
+          python scripts/migrate_bp39.py --expected-database neondb
+          python scripts/migrate_bp42.py --expected-database neondb
+
+      - name: Capture post-install BP39 checkpoint and BP38 owner manifests
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import psycopg
+          from runtime.recovery import CheckpointSource, PostgresRecoveryStore
+          dsn=os.environ["DATABASE_URL"]
+          def connect():
+              return psycopg.connect(dsn,options="-c role=sw_runtime_owner")
+          source=CheckpointSource(
+              environment="production", project="saltwater", branch="main",
+              database="neondb", actor_ref="system:bp23-neon-acceptance",
+              approval_ref="APPROVED:BP23-NEON-END-TO-END-VALIDATION",
+          )
+          checkpoint_id=PostgresRecoveryStore(connect).capture_checkpoint(source)
+          print({"bp39_checkpoint_id":str(checkpoint_id),"bp38_domain_manifest":"captured"})
+          PY
+
+      - name: Verify production BP23, BP22, BP38, BP39 and BP42 acceptance
+        run: |
+          set -euo pipefail
+          python scripts/verify_bp23_neon_checkpoint.py
+
+      - name: Publish production installation evidence
+        if: always()
+        run: |
+          {
+            echo "## BP23 production Neon installation"
+            echo
+            if [ "\${{ job.status }}" = "success" ]; then
+              echo "- Result: PASS — global migration 0015 and BP42 migration 0013 applied through their guarded owner migration runners."
+              echo "- BP39 checkpoint and BP38 owner manifests captured after installation."
+              echo "- BP23/BP22 owner validation, BP42 grants and append-only ACL postflight passed."
+            else
+              echo "- Result: **FAILED OR BLOCKED** — inspect the failing guarded step. Each migration runner applies atomically and verifies its own ledger."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
