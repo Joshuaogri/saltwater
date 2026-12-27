@@ -47,10 +47,12 @@ class BP23EvidencePlayerAuthorizationTests(unittest.TestCase):
 
         self.interface.set_bp42_authorizer(
             lambda action, resource, purpose: (
-                action == "read" and resource in {
+                (action == "read" and resource in {
                     "exhibit:EX-SECURE", "source:SRC-1", "scene:SCENE-1",
                     "case:CASE-1", "custodian:CUSTODIAN-1", "location:LOCATION-1"
-                }
+                }) or (
+                    action == "read_field" and resource.startswith("exhibit:EX-SECURE/field/")
+                )
             )
         )
         shown = self.interface.execute("evidence show EX-SECURE")
