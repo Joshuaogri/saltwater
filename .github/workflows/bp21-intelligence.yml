@@ -178,27 +178,41 @@ jobs:
               if row != expected:
                   raise RuntimeError(f"BP property-owner membership mismatch: {row!r}")
           PY
-      - name: Complete the reviewed pre-0012 domain schema inventory in disposable PostgreSQL
+      - name: Complete the reviewed pre-0012 domain schema and ACL inventory in disposable PostgreSQL
         run: |
           python - <<'PY'
           import os
           import psycopg
           from scripts.fresh_schema_fingerprint import (
-              PRE_0012_DOMAIN_SCHEMAS, PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS,
+              PRE_0012_ACL_REMOVALS, PRE_0012_DOMAIN_SCHEMAS,
+              PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS,
           )
+
+          def as_role(conn, grantor, sql):
+              conn.execute(f'SET ROLE "{grantor}"')
+              conn.execute(sql)
+              conn.execute("RESET ROLE")
+
+          def acl_parts(entry):
+              grantee, spec = entry.split("=", 1)
+              privileges, grantor = spec.split("/", 1)
+              return grantee, privileges, grantor
 
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               conn.execute("CREATE EXTENSION IF NOT EXISTS pgcrypto")
+
+              # Build the exact reviewed domain schema inventory and all ACL
+              # entries which the production fingerprint normalizer expects.
               for schema, (owner, acl_entries) in sorted(PRE_0012_DOMAIN_SCHEMAS.items()):
                   exists = conn.execute(
                       "SELECT 1 FROM pg_namespace WHERE nspname=%s", (schema,)
                   ).fetchone()
                   if not exists:
                       conn.execute(f'CREATE SCHEMA "{schema}" AUTHORIZATION "{owner}"')
-                  for entry in sorted(acl_entries | PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get(schema, set())):
-                      grantee, grant = entry.split("=", 1)
-                      privileges, _grantor = grant.split("/", 1)
-                      if grantee == owner:
+                  entries = acl_entries | PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS.get(schema, set())
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      if grantee == grantor:
                           continue
                       names = []
                       if "U" in privileges:
@@ -206,10 +220,94 @@ jobs:
                       if "C" in privileges:
                           names.append("CREATE")
                       if names:
-                          conn.execute(
-                              f'GRANT {",".join(names)} ON SCHEMA "{schema}" TO "{grantee}"'
-                          )
-          print("Reviewed pre-0012 domain schema inventory is present in disposable PostgreSQL.")
+                          as_role(conn, grantor,
+                              f'GRANT {",".join(names)} ON SCHEMA "{schema}" TO "{grantee}"')
+
+              # Recreate the reviewed post-v12 ACL overlays on baseline schemas.
+              for schema, entries in PRE_0012_ACL_REMOVALS["schemas"].items():
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      names = []
+                      if "U" in privileges:
+                          names.append("USAGE")
+                      if "C" in privileges:
+                          names.append("CREATE")
+                      if names:
+                          as_role(conn, grantor,
+                              f'GRANT {",".join(names)} ON SCHEMA "{schema}" TO "{grantee}"')
+
+              # The database grant is deliberately made under its recorded owner.
+              for _database, entries in PRE_0012_ACL_REMOVALS["database"].items():
+                  database = conn.execute("SELECT current_database()").fetchone()[0]
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      names = []
+                      if "C" in privileges:
+                          names.append("CREATE")
+                      if "c" in privileges:
+                          names.append("CONNECT")
+                      if "T" in privileges:
+                          names.append("TEMPORARY")
+                      if names:
+                          as_role(conn, grantor,
+                              f'GRANT {",".join(names)} ON DATABASE "{database}" TO "{grantee}"')
+
+              # Recreate table/sequence grants with the exact owner as grantor.
+              table_privileges = {
+                  "r": "SELECT", "a": "INSERT", "w": "UPDATE", "d": "DELETE",
+                  "D": "TRUNCATE", "x": "REFERENCES", "t": "TRIGGER", "m": "MAINTAIN",
+              }
+              sequence_privileges = {"r": "SELECT", "w": "UPDATE", "U": "USAGE"}
+              for (schema, relation), entries in PRE_0012_ACL_REMOVALS["relations"].items():
+                  obj = conn.execute("""
+                      SELECT c.relkind FROM pg_class c
+                      JOIN pg_namespace n ON n.oid=c.relnamespace
+                      WHERE n.nspname=%s AND c.relname=%s
+                  """, (schema, relation)).fetchone()
+                  if not obj:
+                      continue
+                  privileges_map = sequence_privileges if obj[0] == "S" else table_privileges
+                  object_kind = "SEQUENCE" if obj[0] == "S" else "TABLE"
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      names = [name for code, name in privileges_map.items() if code in privileges]
+                      if names:
+                          as_role(conn, grantor,
+                              f'GRANT {",".join(names)} ON {object_kind} "{schema}"."{relation}" TO "{grantee}"')
+
+              # Recreate column-level grants on the exact referenced columns.
+              column_privileges = {"r": "SELECT", "a": "INSERT", "w": "UPDATE", "x": "REFERENCES"}
+              for (schema, relation, column), entries in PRE_0012_ACL_REMOVALS["columns"].items():
+                  exists = conn.execute("""
+                      SELECT 1 FROM information_schema.columns
+                      WHERE table_schema=%s AND table_name=%s AND column_name=%s
+                  """, (schema, relation, column)).fetchone()
+                  if not exists:
+                      continue
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      names = [name for code, name in column_privileges.items() if code in privileges]
+                      if names:
+                          as_role(conn, grantor,
+                              f'GRANT {",".join(names)} ("{column}") ON TABLE "{schema}"."{relation}" TO "{grantee}"')
+
+              # Recreate routine EXECUTE grants only when the exact signature exists.
+              for (schema, routine, identity_args), entries in PRE_0012_ACL_REMOVALS["routines"].items():
+                  signature = conn.execute("""
+                      SELECT p.oid::regprocedure::text
+                      FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                      WHERE n.nspname=%s AND p.proname=%s
+                        AND pg_get_function_identity_arguments(p.oid)=%s
+                  """, (schema, routine, identity_args)).fetchone()
+                  if not signature:
+                      continue
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      if "X" in privileges:
+                          as_role(conn, grantor,
+                              f'GRANT EXECUTE ON FUNCTION {signature[0]} TO "{grantee}"')
+
+          print("Reviewed pre-0012 schemas, roles, extensions and ACL overlays are present in disposable PostgreSQL.")
           PY
       - name: Install BP03 person and knowledge owner migrations in disposable PostgreSQL
         run: >-
