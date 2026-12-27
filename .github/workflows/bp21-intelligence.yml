@@ -6,14 +6,20 @@ on:
     paths:
       - "runtime/bp21_intelligence.py"
       - "runtime/bp21_intelligence_store.py"
+      - "runtime/bp22_crime_scenes.py"
+      - "runtime/bp22_crime_scene_store.py"
       - "runtime/bp38_record_store.py"
       - "runtime/player_interface.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp21_intelligence*.py"
+      - "tests/pkg001/test_bp22_*.py"
       - "tests/pkg001/test_bp38_postgres_integration.py"
       - "tests/pkg001/test_player_interface.py"
       - "tests/pkg001/test_player_commands.py"
       - "db/migrations/0013_bp21_intelligence_record_contract.sql"
+      - "db/migrations/0014_bp22_crime_scene_record_contract.sql"
+      - "db/schema-manifests/0014.json"
+      - "db/domain-migrations/bp42/0012_bp42_bp22_crime_scene_player_grants.sql"
       - "db/domain-migrations/bp42/0011_bp42_bp21_intelligence_player_grants.sql"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/fresh_migrate.py"
@@ -513,3 +519,22 @@ jobs:
             tests.pkg001.test_player_commands
       - name: BP21 and BP38 real PostgreSQL persistence acceptance
         run: python -m unittest tests.pkg001.test_bp38_postgres_integration
+      - name: Apply BP22 crime-scene contract to disposable BP38 catalogue
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import psycopg
+          sql = Path("db/migrations/0014_bp22_crime_scene_record_contract.sql").read_text()
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute(sql)
+          print("BP22 crime-scene contract installed in disposable PostgreSQL.")
+          PY
+      - name: BP22 crime-scene domain, durable store and player restart acceptance
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp22_crime_scenes \
+            tests.pkg001.test_bp22_crime_scene_store \
+            tests.pkg001.test_bp22_player_interface
+      - name: BP22 real PostgreSQL save, restore and correction acceptance
+        run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
