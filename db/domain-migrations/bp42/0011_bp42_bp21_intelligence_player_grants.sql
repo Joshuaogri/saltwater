@@ -9,6 +9,7 @@ WITH grants(action,resource_pattern,purpose) AS (
  ('bp21.intelligence.receive','intelligence:register','bp21_intelligence:receive'),
  ('read','intelligence:*','bp21_intelligence:show'),
  ('bp21.intelligence.evaluate','intelligence:*','bp21_intelligence:evaluate'),
+ ('bp21.intelligence.correct','intelligence:*','bp21_intelligence:correct'),
  ('bp21.intelligence.link','intelligence:*','bp21_intelligence:link'),
  ('bp21.intelligence.supersede','intelligence:*','bp21_intelligence:supersede'),
  ('bp21.intelligence.withdraw','intelligence:*','bp21_intelligence:withdraw'),
