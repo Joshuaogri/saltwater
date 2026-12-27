@@ -60,6 +60,8 @@ PRE_0012_EXTRA_MEMBERSHIPS = [{
 }]
 
 # Reproduce the immutable v12 ledger projection: API database grants added after v12 are excluded here.
+# Keep BP35 event-work and BP37 runtime additions in the observed production catalogue;
+# fresh_migrate.py accepts only their exact, separately ledger-verified v12 fingerprint.
 PRE_0012_ACL_REMOVALS = {
     "database": {
         "neondb": {
