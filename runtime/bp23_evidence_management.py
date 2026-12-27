@@ -464,6 +464,279 @@ def add_source_reference(exhibit: Exhibit, *, source_ref: str,
     return replace(exhibit, source_refs=exhibit.source_refs + (ref,), custody=events)
 
 
+def record_recovery_context(
+    exhibit: Exhibit, *, recovery_id: str, source_ref: str, scene_ref: str,
+    location_ref: str, method: str, collector_ref: str, tick: int,
+    condition: str, limitation: str, actor_ref: str,
+    package_ref: str | None = None,
+) -> Exhibit:
+    if source_ref not in exhibit.source_refs or scene_ref not in exhibit.scene_refs:
+        raise EvidenceError("recovery context must link an existing BP22 source and scene")
+    if any(x.recovery_id == recovery_id for x in exhibit.recovery_contexts):
+        raise EvidenceError("recovery context IDs must be unique")
+    item = RecoveryContext(
+        _required(recovery_id, "recovery_id"), _required(source_ref, "source_ref"),
+        _required(scene_ref, "scene_ref"), _required(location_ref, "location_ref"),
+        _required(method, "method"), _required(collector_ref, "collector_ref"),
+        _tick(tick), _required(condition, "condition"),
+        _required(package_ref, "package_ref") if package_ref else None,
+        _required(limitation, "limitation"),
+    )
+    events = _append(exhibit, event_id=f"{recovery_id}:context", kind="COLLECTED",
+        actor_ref=actor_ref, tick=tick, from_ref=scene_ref, to_ref=location_ref,
+        purpose=f"Recovery method: {method}; collector: {collector_ref}",
+        condition=condition, acknowledgement="RECORDED")
+    return replace(exhibit, recovery_contexts=exhibit.recovery_contexts + (item,),
+                   custody=events)
+
+
+def record_digital_acquisition(
+    exhibit: Exhibit, *, acquisition_id: str, source_ref: str,
+    original_sha256: str, acquired_sha256: str, acquired_by: str,
+    tick: int, format_ref: str, byte_length: int, limitation: str,
+    actor_ref: str, derivative_of_ref: str | None = None,
+    derivative_sha256: str | None = None,
+) -> Exhibit:
+    if source_ref not in exhibit.source_refs:
+        raise EvidenceError("digital acquisition must link an exact existing source")
+    if any(x.acquisition_id == acquisition_id for x in exhibit.digital_acquisitions):
+        raise EvidenceError("digital acquisition IDs must be unique")
+    for label, digest in (("original_sha256", original_sha256),
+                          ("acquired_sha256", acquired_sha256)):
+        if not isinstance(digest, str) or re.fullmatch(r"[0-9a-fA-F]{64}", digest) is None:
+            raise EvidenceError(f"{label} must be a 64-character SHA-256 digest")
+    if derivative_sha256 is not None and re.fullmatch(r"[0-9a-fA-F]{64}", derivative_sha256) is None:
+        raise EvidenceError("derivative_sha256 must be a 64-character SHA-256 digest")
+    if derivative_of_ref and not derivative_sha256:
+        raise EvidenceError("a derivative reference requires its own hash")
+    if not derivative_of_ref and derivative_sha256:
+        raise EvidenceError("a derivative hash requires derivative_of_ref")
+    if derivative_of_ref and derivative_of_ref not in exhibit.source_refs and not any(
+        item.acquisition_id == derivative_of_ref for item in exhibit.digital_acquisitions
+    ):
+        raise EvidenceError("derivative must point to a recorded original source or acquisition")
+    if type(byte_length) is not int or byte_length < 0:
+        raise EvidenceError("byte_length must be a non-negative integer")
+    item = DigitalAcquisition(
+        _required(acquisition_id, "acquisition_id"), _required(source_ref, "source_ref"),
+        original_sha256.lower(), acquired_sha256.lower(), "SHA-256",
+        _required(derivative_of_ref, "derivative_of_ref") if derivative_of_ref else None,
+        derivative_sha256.lower() if derivative_sha256 else None,
+        _required(acquired_by, "acquired_by"), _tick(tick),
+        _required(format_ref, "format_ref"), byte_length,
+        _required(limitation, "limitation"),
+        "HASHES_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED",
+    )
+    events = _append(exhibit, event_id=f"{acquisition_id}:digital", kind="DIGITAL_ACQUIRED",
+        actor_ref=actor_ref, tick=tick, from_ref=source_ref, to_ref=acquisition_id,
+        purpose="Digital acquisition metadata recorded",
+        condition="SHA-256 values recorded; no binary content retained or independently verified.")
+    return replace(exhibit,
+        digital_acquisitions=exhibit.digital_acquisitions + (item,), custody=events)
+
+
+def record_exhibit_access(
+    exhibit: Exhibit, *, access_id: str, action: str, authority_ref: str,
+    purpose: str, condition_before: str, condition_after: str,
+    limitation: str, actor_ref: str, tick: int,
+) -> Exhibit:
+    if action not in {"OPEN", "SAMPLE", "TEST", "VIEW", "RETURN"}:
+        raise EvidenceError("unsupported exhibit access action")
+    if exhibit.state in {"DISPOSED", "QUARANTINED"} and action != "VIEW":
+        raise EvidenceError("exhibit access is blocked by its current state")
+    if any(x.access_id == access_id for x in exhibit.access_log):
+        raise EvidenceError("exhibit access IDs must be unique")
+    item = ExhibitAccess(
+        _required(access_id, "access_id"), action, _actor(actor_ref), _tick(tick),
+        _required(authority_ref, "authority_ref"), _required(purpose, "purpose"),
+        _required(condition_before, "condition_before"),
+        _required(condition_after, "condition_after"),
+        _required(limitation, "limitation"),
+    )
+    events = _append(exhibit, event_id=f"{access_id}:access", kind="ACCESS_RECORDED",
+        actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
+        to_ref=exhibit.current_custodian_ref, purpose=f"{action}: {purpose}",
+        condition=f"{condition_before} -> {condition_after}")
+    packaging = exhibit.packaging_history
+    seal_ref = exhibit.seal_ref
+    if action == "OPEN" and seal_ref:
+        packaging = packaging + (PackagingRecord(
+            f"{access_id}:seal-opened", "OPENED", exhibit.package_ref or "package:unknown",
+            None, seal_ref, _actor(actor_ref), _tick(tick), purpose,
+            "Seal opened; original seal retained in packaging history.",
+        ),)
+        seal_ref = None
+    return replace(exhibit, access_log=exhibit.access_log + (item,),
+                   packaging_history=packaging, seal_ref=seal_ref, custody=events)
+
+
+def record_disclosure(
+    exhibit: Exhibit, *, disclosure_id: str, recipient_ref: str,
+    authority_ref: str, fields: tuple[str, ...], tick: int,
+    actor_ref: str, purpose: str, source_version_ref: str,
+) -> Exhibit:
+    if any(x.disclosure_id == disclosure_id for x in exhibit.disclosures):
+        raise EvidenceError("disclosure IDs must be unique")
+    selected = tuple(_required(x, "disclosure field") for x in fields)
+    if not selected or len(set(selected)) != len(selected):
+        raise EvidenceError("disclosure requires unique explicit fields")
+    item = DisclosureRecord(
+        _required(disclosure_id, "disclosure_id"), _required(recipient_ref, "recipient_ref"),
+        _required(authority_ref, "authority_ref"), selected, _tick(tick),
+        _actor(actor_ref), _required(purpose, "purpose"),
+        _required(source_version_ref, "source_version_ref"), "RECORDED",
+    )
+    events = _append(exhibit, event_id=f"{disclosure_id}:disclosed", kind="DISCLOSED",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=recipient_ref,
+        purpose=purpose, condition="Field-limited disclosure receipt")
+    return replace(exhibit, disclosures=exhibit.disclosures + (item,), custody=events)
+
+
+def record_court_production(
+    exhibit: Exhibit, *, production_id: str, court_ref: str,
+    authority_ref: str, fields: tuple[str, ...], tick: int,
+    actor_ref: str, purpose: str, source_version_ref: str,
+) -> Exhibit:
+    if any(x.production_id == production_id for x in exhibit.court_productions):
+        raise EvidenceError("court production IDs must be unique")
+    selected = tuple(_required(x, "production field") for x in fields)
+    if not selected or len(set(selected)) != len(selected):
+        raise EvidenceError("court production requires unique explicit fields")
+    item = CourtProductionRecord(
+        _required(production_id, "production_id"), _required(court_ref, "court_ref"),
+        _required(authority_ref, "authority_ref"), selected, _tick(tick),
+        _actor(actor_ref), _required(purpose, "purpose"),
+        _required(source_version_ref, "source_version_ref"), "RECORDED",
+    )
+    events = _append(exhibit, event_id=f"{production_id}:court-produced",
+        kind="COURT_PRODUCED", actor_ref=actor_ref, tick=tick,
+        from_ref=None, to_ref=court_ref, purpose=purpose,
+        condition="Field-limited court production receipt")
+    return replace(exhibit, court_productions=exhibit.court_productions + (item,),
+                   custody=events)
+
+
+def set_retention(
+    exhibit: Exhibit, *, schedule_ref: str, review_tick: int,
+    hold_refs: tuple[str, ...], authority_ref: str, decision_ref: str,
+    actor_ref: str, tick: int, reason: str,
+) -> Exhibit:
+    if type(review_tick) is not int or review_tick < _tick(tick):
+        raise EvidenceError("retention review tick cannot precede the decision")
+    holds = tuple(_required(x, "hold_ref") for x in hold_refs)
+    if len(holds) != len(set(holds)):
+        raise EvidenceError("duplicate retention holds are not allowed")
+    record = RetentionRecord(
+        _required(schedule_ref, "schedule_ref"), review_tick, holds,
+        _required(authority_ref, "authority_ref"), _required(decision_ref, "decision_ref"),
+        _actor(actor_ref), _tick(tick), _required(reason, "reason"),
+        "ON_HOLD" if holds else "REVIEW_PENDING",
+    )
+    events = _append(exhibit, event_id=f"{decision_ref}:retention", kind="RETENTION_SET",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None,
+        purpose=reason, condition=record.status)
+    return replace(exhibit, retention=record, custody=events)
+
+
+def dispose_exhibit(
+    exhibit: Exhibit, *, authority_ref: str, decision_ref: str,
+    actor_ref: str, tick: int, event_id: str, reason: str,
+) -> Exhibit:
+    record = exhibit.retention
+    if record is None:
+        raise EvidenceError("a BP27/BP28 retention decision is required before disposal")
+    if record.hold_refs:
+        raise EvidenceError("active legal or disclosure holds block disposal")
+    if _tick(tick) < record.review_tick:
+        raise EvidenceError("retention review date has not been reached")
+    if record.status not in {"REVIEW_PENDING", "DISPOSAL_APPROVED"}:
+        raise EvidenceError("retention state does not permit disposal")
+    if _required(authority_ref, "authority_ref") != record.authority_ref:
+        raise EvidenceError("disposal authority does not match the retention decision")
+    if _required(decision_ref, "decision_ref") != record.decision_ref:
+        raise EvidenceError("disposal decision does not match the retention decision")
+    events = _append(exhibit, event_id=event_id, kind="DISPOSED",
+        actor_ref=actor_ref, tick=tick, from_ref=exhibit.current_custodian_ref,
+        to_ref=None, purpose=reason, condition="Disposition recorded; history retained.")
+    return replace(exhibit, state="DISPOSED",
+                   retention=replace(record, status="DISPOSED"),
+                   custody=events)
+
+
+def record_exception(
+    exhibit: Exhibit, *, exception_id: str, kind: str, description: str,
+    source_ref: str, actor_ref: str, tick: int, limitation: str,
+) -> Exhibit:
+    allowed = {"MISLABEL", "CONTAMINATION", "LOSS", "DAMAGE",
+               "DUPLICATE", "DISPUTED_OWNERSHIP", "OTHER"}
+    if kind not in allowed:
+        raise EvidenceError("unsupported evidence exception kind")
+    if any(x.exception_id == exception_id for x in exhibit.exceptions):
+        raise EvidenceError("exception IDs must be unique")
+    if source_ref not in exhibit.source_refs:
+        raise EvidenceError("exception must link an existing source")
+    item = EvidenceException(
+        _required(exception_id, "exception_id"), kind,
+        _required(description, "description"), _required(source_ref, "source_ref"),
+        _actor(actor_ref), _tick(tick), _required(limitation, "limitation"),
+        "OPEN", None, None, None, None,
+    )
+    events = _append(exhibit, event_id=f"{exception_id}:exception",
+        kind="EXCEPTION_RECORDED", actor_ref=actor_ref, tick=tick,
+        from_ref=exhibit.current_custodian_ref, to_ref=exhibit.current_custodian_ref,
+        purpose=f"{kind}: {description}", condition=limitation)
+    return replace(exhibit, exceptions=exhibit.exceptions + (item,), custody=events)
+
+
+def resolve_exception(
+    exhibit: Exhibit, *, exception_id: str, resolution_ref: str,
+    actor_ref: str, tick: int, reason: str, event_id: str,
+) -> Exhibit:
+    items = list(exhibit.exceptions)
+    index = next((i for i in range(len(items)-1, -1, -1)
+                  if items[i].exception_id == exception_id and items[i].status == "OPEN"), None)
+    if index is None:
+        raise EvidenceError("open evidence exception not found")
+    items[index] = replace(
+        items[index], status="RESOLVED",
+        resolution_ref=_required(resolution_ref, "resolution_ref"),
+        resolved_by=_actor(actor_ref), resolved_tick=_tick(tick),
+        resolution=_required(reason, "resolution"),
+    )
+    events = _append(exhibit, event_id=event_id, kind="EXCEPTION_RESOLVED",
+        actor_ref=actor_ref, tick=tick, from_ref=None, to_ref=None,
+        purpose=reason, condition=f"Resolved:{exception_id}")
+    return replace(exhibit, exceptions=tuple(items), custody=events)
+
+
+def correct_exhibit(
+    exhibit: Exhibit, *, correction_id: str, field_name: str,
+    corrected_value: str, source_ref: str, actor_ref: str,
+    tick: int, reason: str,
+) -> Exhibit:
+    if field_name not in {"description", "category"}:
+        raise EvidenceError("only description and category use this correction action")
+    if any(x.correction_id == correction_id for x in exhibit.corrections):
+        raise EvidenceError("correction IDs must be unique")
+    if source_ref not in exhibit.source_refs:
+        raise EvidenceError("correction must link an existing source")
+    previous = getattr(exhibit, field_name)
+    value = _required(corrected_value, "corrected_value")
+    if previous == value:
+        raise EvidenceError("correction must change the recorded value")
+    correction = ExhibitCorrection(
+        _required(correction_id, "correction_id"), field_name, previous, value,
+        _required(reason, "reason"), _required(source_ref, "source_ref"),
+        _actor(actor_ref), _tick(tick),
+    )
+    events = _append(exhibit, event_id=f"{correction_id}:corrected",
+        kind="CORRECTED", actor_ref=actor_ref, tick=tick,
+        from_ref=None, to_ref=None, purpose=reason,
+        condition=f"{field_name} corrected; prior value retained in correction history.")
+    return replace(exhibit, **{field_name: value},
+                   corrections=exhibit.corrections + (correction,), custody=events)
+
+
 def quarantine_exhibit(exhibit: Exhibit, *, actor_ref: str, tick: int,
                        event_id: str, reason: str) -> Exhibit:
     if exhibit.state == "DISPOSED":
