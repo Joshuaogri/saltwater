@@ -185,6 +185,26 @@ def link_item(item: IntelligenceItem, *, source_ref: str, actor_ref: str,
     return replace(item, linked_refs=item.linked_refs + (source_ref,), events=events)
 
 
+def correct_item(item: IntelligenceItem, *, information: str,
+                 source_limitations: str, reason: str,
+                 actor_ref: str, tick: int, event_id: str) -> IntelligenceItem:
+    """Append a reasoned correction without erasing the prior BP38 version."""
+    if item.state != "CURRENT":
+        raise IntelligenceError("only current intelligence items can be corrected")
+    actor = _actor(actor_ref)
+    events = _append(
+        item.events, event_id=event_id, kind="ITEM_CORRECTED",
+        actor_ref=actor, tick=tick, detail=reason,
+        minimum_tick=item.received_tick,
+    )
+    return replace(
+        item,
+        information=_required(information, "information"),
+        source_limitations=_required(source_limitations, "source_limitations"),
+        events=events,
+    )
+
+
 def change_item_state(item: IntelligenceItem, *, state: str, actor_ref: str,
                       tick: int, event_id: str, reason: str) -> IntelligenceItem:
     if item.state != "CURRENT" or state not in {"SUPERSEDED", "WITHDRAWN"}:
