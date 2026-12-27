@@ -150,7 +150,7 @@ class PlayerCommandInterfaceTests(unittest.TestCase):
         )
         self.assertTrue(submitted.ok, submitted.message)
         returned = self.interface.execute(
-            'evidence forensic-return EX-PLAY LAB-1 OFFICER-2 STORE-2 "Examination complete"'
+            'evidence forensic-return EX-PLAY LAB-1 OFFICER-2 STORE-2 BP24:REPORT-PLAY "Examination complete"'
         )
         self.assertTrue(returned.ok, returned.message)
         quarantined = self.interface.execute(
