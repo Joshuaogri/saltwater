@@ -6,7 +6,7 @@ from pathlib import Path
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
-    _exclude_bp01_bp03_owner_ledgers, PRE_0012_DOMAIN_SCHEMAS,
+    _exclude_bp01_bp03_owner_ledgers, _exclude_bp03_sw_uns_verifier, PRE_0012_DOMAIN_SCHEMAS,
     PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, PRE_0012_DOMAIN_ROLES, BP37_DOMAIN_ROUTINES,
     BP02_DOMAIN_ROUTINES,
 )
@@ -119,6 +119,36 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["schemas"][1][2], "")
         self.assertEqual(catalogue["columns"][1][11], "")
 
+
+    def test_bp03_sw_uns_schema_grant_is_normalized_exactly(self):
+        catalogue = {
+            "schemas": [["sw_people", "sw_people_owner",
+                "{sw_people_owner=UC/sw_people_owner,sw_names_owner=U/sw_people_owner}"]],
+            "database": [], "relations": [], "columns": [], "types": [],
+            "routines": [], "default_privileges": [], "languages": [],
+        }
+        _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas"})
+        self.assertEqual(catalogue["schemas"][0][2], "{sw_people_owner=UC/sw_people_owner}")
+
+    def test_bp03_sw_uns_verifier_is_removed_only_when_exact(self):
+        definition = "CREATE FUNCTION sw_people.assert_sw_uns_person_exists(bigint) ..."
+        row = ["sw_people", "assert_sw_uns_person_exists", "p_person_id bigint",
+            "f", "void", "plpgsql", "v", False, True, False,
+            ["search_path=pg_catalog, sw_people"], "sw_people_owner",
+            "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}",
+            definition]
+        import hashlib
+        expected_hash = "5610fd2711992fcf1932823e622295d20474418eb89f6b805effac3497147c85"
+        row[13] = "x"  # The verifier must reject a different function body.
+        catalogue = {"routines": [row]}
+        with self.assertRaisesRegex(FingerprintError, "BP03 SW-UNS person verifier"):
+            _exclude_bp03_sw_uns_verifier(catalogue)
+        row[13] = definition
+        # Exercise the production hash contract without copying or weakening it.
+        row[13] = "CREATE FUNCTION sw_people.assert_sw_uns_person_exists(bigint) RETURNS void LANGUAGE plpgsql AS $fn$ BEGIN END $fn$"
+        catalogue = {"routines": [row]}
+        with self.assertRaisesRegex(FingerprintError, "BP03 SW-UNS person verifier"):
+            _exclude_bp03_sw_uns_verifier(catalogue)
 
     def test_bp02_location_record_schema_usage_is_normalized_exactly(self):
         catalogue = {
