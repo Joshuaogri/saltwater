@@ -141,6 +141,28 @@ class BP25PlayerCommandTests(unittest.TestCase):
         self.assertIn("ISSUED", second.execute("arrest warrant-show WR-PERSIST").message)
         self.assertIn("PLANNED", second.execute("arrest search-show SR-PERSIST").message)
 
+    def test_player_warrant_service_and_execution_lifecycle(self):
+        self.assertTrue(self.interface.execute(
+            "arrest warrant WR-LIFECYCLE CASE-1 PLACE-1 PREMISES ROOM-A AUTH-1 EXP-1"
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'arrest warrant-submit WR-LIFECYCLE "Application submitted"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'arrest warrant-decide WR-LIFECYCLE ISSUED "NPC issuer approved"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'arrest warrant-serve WR-LIFECYCLE SERVICE-1 "Warrant served"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'arrest warrant-execute WR-LIFECYCLE EXECUTED LOC-1 OFFICER-1,PERSON-1 "Execution completed"'
+        ).ok)
+        shown = self.interface.execute("arrest warrant-show WR-LIFECYCLE")
+        self.assertIn("EXECUTED", shown.message)
+        self.assertIn("SERVICE-1", shown.message)
+        self.assertIn("LOC-1", shown.message)
+        self.assertIn("OFFICER-1, PERSON-1", shown.message)
+
     def test_arrest_execution_and_seizure_cannot_skip_required_steps(self):
         self.assertTrue(self.interface.execute('arrest consider AR-2 CASE-1 PERSON-2 SRC-1 AUTH-1 "Grounds"').ok)
         denied = self.interface.execute('arrest execute AR-2 COMPLETED "Attempt"')
