@@ -91,9 +91,7 @@ PRE_0012_ACL_REMOVALS = {
     "routines": {
         ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner"},
     },
-    "default_privileges": {
-        ("neondb_owner", "public", "r"): {"saltwater_player_api=r/neondb_owner"},
-    },
+    "default_privileges": {},
 }
 
 
