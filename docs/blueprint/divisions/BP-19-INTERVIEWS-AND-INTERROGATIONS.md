@@ -4,7 +4,7 @@
 **Blueprint:** BP-19 of the fixed 44-blueprint structure  
 **Specification:** GAMEPLAY-SCOPE — simplified playable interview system  
 **Implementation:** COMPLETE — repository implementation committed to main  
-**Verification:** PASS — current BP19 focused workflow passed 41 interview and NPC knowledge tests, plus compile checks. See [BP19 NPC known-facts acceptance evidence](../../implementation/test-evidence/BP19-npc-known-facts-acceptance-0001.md).  
+**Verification:** PASS — current BP19 focused workflow passed 92 BP42, interview and NPC knowledge tests, plus compile checks. See [BP19 NPC known-facts acceptance evidence](../../implementation/test-evidence/BP19-npc-known-facts-acceptance-0001.md).  
 **Persistence:** Interview records use the existing BP38 canonical record store. The BP03 per-person knowledge boundary is now installed in production Neon as BP03 migration 0005; BP19 does not own or duplicate that schema.
 
 ## 1. Purpose
