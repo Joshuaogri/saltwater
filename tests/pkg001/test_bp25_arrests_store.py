@@ -2,7 +2,7 @@ import unittest
 
 from runtime.bp25_arrests_warrants import (
     consider_arrest, decide_arrest, create_warrant, decide_warrant,
-    create_search, update_search, record_seizure,
+    create_search, update_search, record_seizure, submit_warrant,\n    record_warrant_service, record_warrant_execution,
 )
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore, BP25StoreError
 from runtime.bp38_record_store import InMemoryRecordStore
@@ -42,14 +42,25 @@ class BP25CanonicalStoreTests(unittest.TestCase):
         )
         self.store.save_warrant(record, actor_ref=self.actor)
         restored = self.store.get_warrant("WR-1", actor_ref=self.actor)
-        updated = decide_warrant(
-            restored, decision="ISSUED", actor_ref="npc-director:issuer",
-            tick=2, event_id="WR-1:issued", reason="Approved",
+        submitted = submit_warrant(restored, actor_ref="player", tick=2,
+            event_id="WR-1:submitted", reason="Application submitted")
+        issued = decide_warrant(
+            submitted, decision="ISSUED", actor_ref="npc-director:issuer",
+            tick=3, event_id="WR-1:issued", reason="Approved",
         )
+        served = record_warrant_service(issued, service_ref="SERVICE-1",
+            actor_ref="npc-director:server", tick=4, event_id="WR-1:served",
+            reason="Service recorded")
+        updated = record_warrant_execution(served, outcome="EXECUTED",
+            location_ref="LOC-1", persons_present_refs=("OFFICER-1",),
+            actor_ref="npc-director:officer", tick=5, event_id="WR-1:executed",
+            reason="Execution completed")
         self.store.save_warrant(updated, actor_ref=self.actor)
         actual = self.store.get_warrant("WR-1", actor_ref=self.actor)
         self.assertEqual(actual, updated)
         self.assertEqual(actual.scope, ("ROOM-A", "ROOM-B"))
+        self.assertEqual(actual.service_ref, "SERVICE-1")
+        self.assertEqual(actual.execution_location_ref, "LOC-1")
 
     def test_search_round_trip_preserves_seized_bp23_exhibit_links(self):
         record = create_search(
