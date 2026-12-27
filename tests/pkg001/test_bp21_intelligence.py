@@ -91,6 +91,24 @@ class BP21IntelligenceTests(unittest.TestCase):
         self.assertEqual(record.scope, "Case 1; operational awareness")
         self.assertEqual(record.delivery_result, "DELIVERED")
 
+    def test_report_correction_appends_a_reasoned_event(self):
+        item = receive_item(
+            item_id="corrected-1", source_ref="source:corrected-1",
+            source_type="NPC_REPORT", information="Original wording",
+            source_limitations="One witness", actor_ref="player",
+            tick=1, event_id="corrected-1:received",
+        )
+        corrected = correct_item(
+            item, information="Corrected wording",
+            source_limitations="One witness; wording corrected",
+            reason="Clarified an inaccurate phrase",
+            actor_ref="player", tick=2, event_id="corrected-1:correction:2",
+        )
+        self.assertEqual(item.information, "Original wording")
+        self.assertEqual(corrected.information, "Corrected wording")
+        self.assertEqual(corrected.events[-1].kind, "ITEM_CORRECTED")
+        self.assertEqual(corrected.events[-1].detail, "Clarified an inaccurate phrase")
+
     def test_source_and_content_evaluations_are_separate(self):
         item = evaluate_item(self.item(), evaluation_id="ev1",
             dimension="SOURCE_RELIABILITY", grade="C", framework="GAME-1",
