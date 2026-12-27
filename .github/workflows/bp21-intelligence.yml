@@ -117,6 +117,36 @@ jobs:
           python scripts/migrate_bp42.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Complete the reviewed pre-0012 domain schema inventory in disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          from scripts.fresh_schema_fingerprint import PRE_0012_DOMAIN_SCHEMAS
+
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              for schema, (owner, acl_entries) in sorted(PRE_0012_DOMAIN_SCHEMAS.items()):
+                  exists = conn.execute(
+                      "SELECT 1 FROM pg_namespace WHERE nspname=%s", (schema,)
+                  ).fetchone()
+                  if not exists:
+                      conn.execute(f'CREATE SCHEMA "{schema}" AUTHORIZATION "{owner}"')
+                  for entry in sorted(acl_entries):
+                      grantee, grant = entry.split("=", 1)
+                      privileges, _grantor = grant.split("/", 1)
+                      if grantee == owner:
+                          continue
+                      names = []
+                      if "U" in privileges:
+                          names.append("USAGE")
+                      if "C" in privileges:
+                          names.append("CREATE")
+                      if names:
+                          conn.execute(
+                              f'GRANT {",".join(names)} ON SCHEMA "{schema}" TO "{grantee}"'
+                          )
+          print("Reviewed pre-0012 domain schema inventory is present in disposable PostgreSQL.")
+          PY
       - name: Install BP03 person and knowledge owner migrations in disposable PostgreSQL
         run: >-
           python scripts/migrate_bp03.py --apply
