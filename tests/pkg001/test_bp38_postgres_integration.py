@@ -373,6 +373,87 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
             (operation,),
         )
 
+    def test_bp20_surveillance_lifecycle_and_observation_history_survive_postgres_restore(self):
+        from runtime.bp20_surveillance import (
+            register_source, set_operation_state, record_observation,
+            record_derivative,
+        )
+        operation = create_operation(
+            operation_id=f"surv-full-{uuid4().hex[:12]}",
+            case_id="CASE-BP20-INTEGRATION",
+            investigation_id="INV-BP20-INTEGRATION",
+            authority_ref="authority:fictional-surveillance",
+            scope="defined fictional public location",
+            purpose="Verify a reported fictional timeline",
+            actor_ref="player", tick=300, event_id=f"create:{uuid4().hex}",
+        )
+        store = PostgresSurveillanceStore(self.store)
+        store.save(operation, actor_ref="player:integration")
+
+        operation = register_source(
+            operation, source_id="source-fixed-1", source_type="FIXED_SOURCE",
+            description="Fictional fixed source", location_ref="location:bp20-test",
+            limitations="Partial field of view; no identity recognition",
+            actor_ref="player", tick=301, event_id=f"source:{uuid4().hex}",
+            owner_ref="npc-director:source-owner",
+            effective_from_tick=301, effective_to_tick=310,
+        )
+        operation = set_operation_state(
+            operation, state="AUTHORIZED", actor_ref="player", tick=302,
+            event_id=f"authorise:{uuid4().hex}", reason="Fictional game authority recorded",
+        )
+        operation = set_operation_state(
+            operation, state="ACTIVE", actor_ref="player", tick=303,
+            event_id=f"activate:{uuid4().hex}", reason="Begin bounded game activity",
+        )
+        operation = record_observation(
+            operation, observation_id="observation-1", source_id="source-fixed-1",
+            observer_ref="npc-director:observer-1", tick=304,
+            description="A vehicle crossed the visible area",
+            certainty="uncertain", limitation="Partial view; registration unreadable",
+            context="North entrance", method="FIXED_SOURCE",
+            event_id=f"observation:{uuid4().hex}",
+        )
+        operation = record_derivative(
+            operation, derivative_id="summary-1",
+            content="One uncertain vehicle crossing was observed.",
+            source_observation_ids=("observation-1",),
+            actor_ref="player", tick=305,
+            event_id=f"summary:{uuid4().hex}", reason="Player-created source-linked summary",
+        )
+        store.save(operation, actor_ref="player:integration")
+
+        restored = PostgresSurveillanceStore(self.store).get(
+            operation.operation_id, actor_ref="player:integration"
+        )
+        self.assertEqual(restored, operation)
+        self.assertEqual(restored.sources[0].owner_ref, "npc-director:source-owner")
+        self.assertEqual(restored.observations[0].limitation,
+                         "Partial view; registration unreadable")
+        self.assertEqual(restored.derivatives[0].source_observation_ids,
+                         ("observation-1",))
+
+        reference = PostgresSurveillanceStore._reference(operation.operation_id)
+        matches = self.store.find_by_reference(reference, actor_ref="player:integration")
+        self.assertEqual(len(matches), 1)
+        self.assertEqual(matches[0].version, 2)
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            versions = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record "
+                "WHERE record_id=%s OR supersedes_record_id=%s",
+                (matches[0].record_id, matches[0].record_id),
+            ).fetchone()[0]
+        self.assertEqual(versions, 2)
+
+        denied_store = PostgresRecordStore(
+            lambda: psycopg.connect(os.environ["DATABASE_URL"]),
+            authorize=lambda actor, action, resource, purpose: False,
+        )
+        with self.assertRaises(RecordStoreError):
+            PostgresSurveillanceStore(denied_store).list(
+                actor_ref="player:integration"
+            )
+
     def test_bp19_interview_survives_a_new_command_store_instance(self):
         store = PostgresInterviewStore(self.store, actor_ref="player:integration")
         interview = create_interview(
