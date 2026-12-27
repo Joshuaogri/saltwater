@@ -2202,7 +2202,7 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"arrest:{arrest_id}", "bp26_custody:intake:arrest")
                 if custody_id in self._custody_records:
                     return CommandResult(False, "That custody ID already exists.")
-                arrest = self._arrests.get(arrest_id)
+                arrest = self._bp25_get("arrest", arrest_id)
                 if arrest is None or arrest.status != "COMPLETED":
                     return CommandResult(False, "A completed BP25 arrest is required for custody intake.")
                 self._bp42_require("read", f"case:{arrest.case_ref}", "bp26_custody:intake:case")
