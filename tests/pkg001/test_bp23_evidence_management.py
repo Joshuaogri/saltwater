@@ -4,7 +4,10 @@ from runtime.bp23_evidence_management import (
     EvidenceError, register_exhibit, accept_initial_custody, dispatch_transfer,
     resolve_transfer, record_condition, set_package_and_seal,
     submit_for_forensics, return_from_forensics, quarantine_exhibit,
-    make_source_version_reader, prepare_exhibit_output, BP23AccessError
+    make_source_version_reader, prepare_exhibit_output, BP23AccessError,
+    record_recovery_context, record_digital_acquisition, record_exhibit_access,
+    record_disclosure, record_court_production, set_retention, dispose_exhibit,
+    record_exception, resolve_exception, correct_exhibit,
 )
 
 
@@ -92,7 +95,7 @@ class BP23EvidenceTests(unittest.TestCase):
         self.assertEqual(e.state, "IN_FORENSICS")
         e = return_from_forensics(e, lab_ref="bp24:lab-1",
             custodian_ref="officer-2", location_ref="store-2",
-            actor_ref="npc-director:lab", tick=4, event_id="e4",
+            report_ref="BP24:REPORT-1", actor_ref="npc-director:lab", tick=4, event_id="e4",
             reason="Examination complete; item returned")
         self.assertEqual(e.current_location_ref, "store-2")
         self.assertEqual(e.state, "STORED")
@@ -165,6 +168,118 @@ class BP23EvidenceTests(unittest.TestCase):
             ),
             {},
         )
+
+
+    def test_recovery_context_and_digital_acquisition_are_source_pinned(self):
+        e = record_recovery_context(
+            self.exhibit(), recovery_id="REC-1", source_ref="bp22:recovery-1",
+            scene_ref="scene-1", location_ref="location-1", method="Photograph and bag",
+            collector_ref="person:1", tick=2, condition="Intact",
+            limitation="No laboratory assessment", actor_ref="player",
+            package_ref="package:1",
+        )
+        self.assertEqual(e.recovery_contexts[0].scene_ref, "scene-1")
+        e = record_digital_acquisition(
+            e, acquisition_id="DIG-1", source_ref="bp22:recovery-1",
+            original_sha256="a" * 64, acquired_sha256="a" * 64,
+            acquired_by="person:1", tick=3, format_ref="application/pdf",
+            byte_length=1024, limitation="Hash values supplied by acquiring operator",
+            actor_ref="player",
+        )
+        self.assertEqual(e.digital_acquisitions[0].algorithm, "SHA-256")
+        self.assertEqual(
+            e.digital_acquisitions[0].integrity_status,
+            "HASHES_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED",
+        )
+        with self.assertRaises(EvidenceError):
+            record_digital_acquisition(
+                e, acquisition_id="DIG-BAD", source_ref="bp22:recovery-1",
+                original_sha256="bad", acquired_sha256="a" * 64,
+                acquired_by="person:1", tick=4, format_ref="application/pdf",
+                byte_length=1, limitation="invalid", actor_ref="player",
+            )
+
+    def test_opening_seal_records_prior_packaging_and_access(self):
+        e = set_package_and_seal(
+            self.held(), package_ref="package:1", seal_ref="seal:1",
+            actor_ref="player", tick=3, event_id="package-1", purpose="Secure storage",
+        )
+        e = record_exhibit_access(
+            e, access_id="ACCESS-1", action="OPEN", authority_ref="BP27:AUTH-1",
+            purpose="Authorised examination", condition_before="Sealed",
+            condition_after="Opened; contents intact", limitation="Visual examination only",
+            actor_ref="player", tick=4,
+        )
+        self.assertIsNone(e.seal_ref)
+        self.assertEqual(e.packaging_history[0].seal_ref, "seal:1")
+        self.assertEqual(e.packaging_history[-1].action, "OPENED")
+        self.assertEqual(e.access_log[0].authority_ref, "BP27:AUTH-1")
+
+    def test_disclosure_court_production_and_retention_holds(self):
+        e = self.exhibit()
+        e = record_disclosure(
+            e, disclosure_id="DISC-1", recipient_ref="recipient:prosecutor",
+            authority_ref="BP27:AUTH-1", fields=("description", "category"),
+            tick=2, actor_ref="player", purpose="Authorised disclosure",
+            source_version_ref="BP23-SHA256:" + "b" * 64,
+        )
+        e = record_court_production(
+            e, production_id="COURT-1", court_ref="BP28:COURT-1",
+            authority_ref="BP28:ORDER-1", fields=("description",),
+            tick=3, actor_ref="player", purpose="Court production",
+            source_version_ref="BP23-SHA256:" + "b" * 64,
+        )
+        e = set_retention(
+            e, schedule_ref="BP27:RETENTION-1", review_tick=4,
+            hold_refs=("BP27:HOLD-1",), authority_ref="BP27:AUTH-1",
+            decision_ref="BP27:DECISION-1", actor_ref="player", tick=4,
+            reason="Active disclosure hold",
+        )
+        with self.assertRaises(EvidenceError):
+            dispose_exhibit(
+                e, authority_ref="BP27:AUTH-1", decision_ref="BP27:DECISION-1",
+                actor_ref="player", tick=5, event_id="dispose-blocked",
+                reason="Attempted disposal while held",
+            )
+        e = set_retention(
+            e, schedule_ref="BP27:RETENTION-1", review_tick=6,
+            hold_refs=(), authority_ref="BP27:AUTH-2",
+            decision_ref="BP28:DECISION-2", actor_ref="player", tick=5,
+            reason="Hold released; review period reached",
+        )
+        e = dispose_exhibit(
+            e, authority_ref="BP27:AUTH-2", decision_ref="BP28:DECISION-2",
+            actor_ref="player", tick=6, event_id="dispose-approved",
+            reason="Approved disposal; record history retained",
+        )
+        self.assertEqual(len(e.disclosures), 1)
+        self.assertEqual(len(e.court_productions), 1)
+        self.assertEqual(len(e.retention_history), 2)
+        self.assertEqual(e.retention.status, "DISPOSED")
+        self.assertEqual(e.state, "DISPOSED")
+
+    def test_exception_resolution_and_correction_preserve_prior_values(self):
+        e = record_exception(
+            self.exhibit(), exception_id="EXC-1", kind="MISLABEL",
+            description="Container label conflicts with recovery note",
+            source_ref="bp22:recovery-1", actor_ref="player", tick=2,
+            limitation="Label not independently verified",
+        )
+        e = resolve_exception(
+            e, exception_id="EXC-1", resolution_ref="BP27:REVIEW-1",
+            actor_ref="npc-director:supervisor", tick=3,
+            reason="Label reconciled to source record", event_id="EXC-1:resolved",
+        )
+        e = correct_exhibit(
+            e, correction_id="COR-1", field_name="description",
+            corrected_value="Metal fragment, corrected label",
+            source_ref="bp22:recovery-1", actor_ref="player", tick=4,
+            reason="Original label was inaccurate",
+        )
+        self.assertEqual(e.exceptions[0].status, "RESOLVED")
+        self.assertEqual(e.corrections[0].previous_value, "Metal fragment")
+        self.assertEqual(e.description, "Metal fragment, corrected label")
+        self.assertEqual(e.corrections[0].reason, "Original label was inaccurate")
 
     def test_immutable_exhibit(self):
         e = self.exhibit()
