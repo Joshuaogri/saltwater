@@ -103,7 +103,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "routines": [], "default_privileges": [], "languages": [],
         }
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"relations"})
-        self.assertTrue(all(row[5] == "" for row in catalogue["relations"]))
+        self.assertEqual([row[5] for row in catalogue["relations"]], ["", "", "{sw_people_owner=rx/sw_geo_owner}", "", ""])
 
     def test_v12_keeps_bp35_core_grants_inside_global_fingerprint_projection(self):
         catalogue = {
@@ -126,14 +126,14 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "types": [], "routines": [], "default_privileges": [], "languages": [],
         }
         _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"})
-        self.assertEqual(catalogue["schemas"][0][2], "{sw_police_owner=U/sw_core_owner}")
-        self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=r/sw_core_owner}")
-        self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=a/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
+        self.assertEqual(catalogue["schemas"][0][2], "{sw_police_owner=U/sw_core_owner,sw_people_owner=U/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_police_owner=r/sw_core_owner,sw_people_owner=r/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][1][5], "{sw_police_owner=a/sw_core_owner,sw_people_owner=arx/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
         self.assertEqual(catalogue["relations"][2][5], "{sw_police_owner=rU/sw_core_owner}")
-        self.assertEqual(catalogue["relations"][3][5], "{sw_police_owner=rU/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][3][5], "{sw_police_owner=rU/sw_core_owner,sw_people_owner=rU/sw_core_owner}")
         self.assertEqual(catalogue["columns"][0][11], "{sw_police_owner=rx/sw_core_owner}")
         self.assertEqual(catalogue["database"][0][7], "{saltwater_website_reader=c/neondb_owner,saltwater_player_api=c/neondb_owner}")
-        self.assertEqual(catalogue["schemas"][1][2], "")
+        self.assertEqual(catalogue["schemas"][1][2], "{sw_people_owner=U/sw_runtime_owner}")
         self.assertEqual(catalogue["columns"][1][11], "")
 
 
@@ -147,7 +147,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "default_privileges": [], "languages": [],
         }
         _normalise_pre_0012_acl_overlay(catalogue, set())
-        self.assertEqual(catalogue["relations"][0][5], "")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_people_owner=r/sw_core_owner}")
 
     def test_bp03_sw_uns_schema_grant_is_retained_in_global_baseline(self):
         acl = "{sw_people_owner=UC/sw_people_owner,sw_game_command=U/sw_people_owner,sw_game_readonly=U/sw_people_owner,sw_schema_verifier=U/sw_people_owner,sw_names_owner=U/sw_people_owner,sw_police_personnel_owner=U/sw_people_owner,sw_auth_owner=U/sw_people_owner,sw_hr_owner=U/sw_people_owner,sw_comms_owner=U/sw_people_owner,sw_incident_owner=U/sw_people_owner,sw_occurrence_owner=U/sw_people_owner,sw_professional_standards_owner=U/sw_people_owner}"
@@ -298,9 +298,9 @@ $function$
             ],
         }
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas", "relations"})
-        self.assertNotIn("sw_people_owner=U/sw_core_owner", catalogue["schemas"][0][2])
-        self.assertNotIn("sw_people_owner=U/sw_runtime_owner", catalogue["schemas"][1][2])
-        self.assertTrue(all("sw_people_owner=" not in row[5] for row in catalogue["relations"]))
+        self.assertIn("sw_people_owner=U/sw_core_owner", catalogue["schemas"][0][2])
+        self.assertIn("sw_people_owner=U/sw_runtime_owner", catalogue["schemas"][1][2])
+        self.assertTrue(all("sw_people_owner=" in row[5] for row in catalogue["relations"]))
 
     def test_player_api_default_select_grant_is_removed_from_pre_v12_baseline(self):
         catalogue = {"default_privileges": [
@@ -325,7 +325,7 @@ $function$
             ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=arx/sw_core_owner,sw_police_personnel_owner=a/sw_core_owner,sw_hr_owner=arx/sw_core_owner,sw_police_career_owner=arx/sw_core_owner,sw_incident_owner=arx/sw_core_owner,sw_professional_standards_owner=a/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"],
         ]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"relations"})
-        self.assertEqual(catalogue["relations"][0][5], "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=arx/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
 
     def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
         row = ["sw_geo", "resolve_bp02_location", "p_location_ref text"] + [""] * 9 + [
