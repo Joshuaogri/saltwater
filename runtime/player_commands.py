@@ -683,13 +683,20 @@ def parse_player_command(
             "access": (9, 'scene access <scene-id> <access-id> <person-ref> <role> <ENTER|EXIT|DISCOVERED_LATER> <purpose> <zone-ref> <uncertainty>'),
             "area": (5, 'scene area <scene-id> <area-id> "<description>" "<limitations>"'),
             "area-status": (6, 'scene area-status <scene-id> <area-id> <AREA_STATE> "<limitations>" "<reason>"'),
+            "boundary": (7, 'scene boundary <scene-id> <boundary-id> "<description>" <access-point-ref|-> <CONFIDENCE> "<limitation>"'),
+            "boundary-status": (7, 'scene boundary-status <scene-id> <boundary-id> <REVISED|RELEASED> <CONFIDENCE> "<limitation>" "<reason>"'),
+            "hazard": (9, 'scene hazard <scene-id> <hazard-id> <category> "<description>" <SEVERITY> "<controls>" <escalation-source|-> "<limitations>"'),
+            "hazard-status": (7, 'scene hazard-status <scene-id> <hazard-id> <CONTROLLED|ESCALATED|CLOSED> "<controls>" "<limitations>" "<reason>"'),
+            "search": (8, 'scene search <scene-id> <activity-id> <area-id> "<method>" <person-ref> "<observations>" "<limitations>"'),
+            "handover": (5, 'scene handover <scene-id> <npc-director-actor-ref> "<scope>" "<reason>"'),
             "note": (7, 'scene note <scene-id> <note-id> "<description>" <source-ref|-> <certainty> "<limitation>"'),
             "recovery": (4, 'scene recovery <scene-id> <BP23-recovery-ref> "<reason>"'),
+            "recovery-detail": (7, 'scene recovery-detail <scene-id> <BP23-recovery-ref> <source-ref|-> <collector-ref|-> "<context>" "<limitations>"'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use scene list|create|show|state|access|area|area-status|note|recovery.",
+                "Use scene list|create|show|state|access|area|area-status|boundary|boundary-status|hazard|hazard-status|search|handover|note|recovery|recovery-detail.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -716,6 +723,26 @@ def parse_player_command(
         if action == "area-status" and args[3] not in {"PLANNED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "INACCESSIBLE", "DEFERRED"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE, "Unknown search-area state.",
+                supplied_token=supplied,
+            ))
+        if action in {"boundary", "boundary-status"} and args[5 if action == "boundary" else 4] not in {"CONFIRMED", "ESTIMATED", "UNCERTAIN", "UNKNOWN"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown scene-boundary confidence.",
+                supplied_token=supplied,
+            ))
+        if action == "boundary-status" and args[3] not in {"REVISED", "RELEASED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown scene-boundary status.",
+                supplied_token=supplied,
+            ))
+        if action == "hazard" and args[5] not in {"LOW", "MODERATE", "HIGH", "CRITICAL", "UNKNOWN"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown scene-hazard severity.",
+                supplied_token=supplied,
+            ))
+        if action == "hazard-status" and args[3] not in {"CONTROLLED", "ESCALATED", "CLOSED"}:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_VALUE, "Unknown scene-hazard status.",
                 supplied_token=supplied,
             ))
     elif definition.token == "evidence":
