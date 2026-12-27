@@ -440,8 +440,8 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             versions = conn.execute(
                 "SELECT count(*) FROM sw_core.canonical_record "
-                "WHERE record_id=%s OR supersedes_record_id=%s",
-                (matches[0].record_id, matches[0].record_id),
+                "WHERE record_id IN (%s, %s)",
+                (matches[0].supersedes_record_id, matches[0].record_id),
             ).fetchone()[0]
         self.assertEqual(versions, 2)
 
