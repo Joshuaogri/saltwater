@@ -1,5 +1,23 @@
 # BP42 actor, session and permission foundation
 
+
+## Current production ledger — 2026-12-27
+
+Neon production is at BP42 migration **12/13**. Migrations 0001–0012 are installed; migration 0013 is pending explicit production-write approval.
+
+The current production permission catalogue has 98 active player allow grants, including 16 gameplay command grants. BP21 contributes 20 purpose-scoped grants and BP22 contributes 54 purpose-scoped grants.
+
+### 0013 BP23 evidence permissions
+
+Migration 0013 adds 60 rows in total:
+
+- 51 BP23-scoped action, linked-record and field-level grants.
+- 8 BP38 canonical-record create/correct/find/list/read/source/reference/field grants for the evidence.exhibit.record owner domain.
+- 1 player gameplay grant for the evidence command.
+
+The disposable BP21–BP23 canonical-record integration workflow applied all 13 BP42 migrations and passed. After production application, the expected inventory is 158 active player allow grants and 17 gameplay grants. No BP23 production permission grants have been written yet.
+
+
 ## Migrations
 
 - `0001_bp42_actor_session_authorization.sql` creates the provider-neutral
