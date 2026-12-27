@@ -15,6 +15,22 @@ from runtime.player_commands import (
 
 
 class PlayerCommandCatalogueTests(unittest.TestCase):
+    def test_bp21_extended_intelligence_commands_accept_complete_provenance_fields(self):
+        from runtime.player_commands import parse_player_command
+
+        receive = parse_player_command(
+            'intelligence receive report-1 source:report-1 NPC_REPORT claim:1 RESTRICTED "Report text" "Single witness; poor visibility"'
+        )
+        product = parse_player_command(
+            'intelligence product product-1 "Situation note" "Case scope" 4 report-1 LOW "Possible explanation" "Unverified" "No independent account" "Single source" "Two copies share one origin"'
+        )
+        dissemination = parse_player_command(
+            'intelligence disseminate product-1 delivery-1 unit:investigations "operational awareness" authority:bp21-1 "Case scope" "Restricted" DELIVERED'
+        )
+        self.assertTrue(receive.ok)
+        self.assertTrue(product.ok)
+        self.assertTrue(dissemination.ok)
+
     def test_all_existing_commands_are_registered_once_with_stable_metadata(self):
         expected = {
             "help", "status", "profile", "recruit", "career", "start",
