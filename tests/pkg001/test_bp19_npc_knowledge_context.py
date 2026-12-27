@@ -148,6 +148,10 @@ class BP19KnownKnowledgeContextTests(unittest.TestCase):
             def __init__(self, row):
                 self.row = row
                 self.sql = ""
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
             def execute(self, sql, params):
                 self.sql = sql
                 self.params = params
