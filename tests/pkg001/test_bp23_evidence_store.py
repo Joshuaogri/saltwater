@@ -128,6 +128,7 @@ class BP23EvidenceStoreTests(unittest.TestCase):
         self.assertEqual(restored, item)
         self.assertEqual(restored.recovery_contexts[0].collector_ref, "person:OFFICER-1")
         self.assertEqual(restored.digital_acquisitions[0].original_sha256, "a" * 64)
+        self.assertEqual(restored.digital_acquisitions[0].integrity_status, "HASH_MISMATCH_REQUIRES_REVIEW")
         self.assertEqual(restored.disclosures[0].fields, ("description",))
         self.assertEqual(restored.court_productions[0].court_ref, "bp28:court-1")
         self.assertEqual(restored.exceptions[0].status, "RESOLVED")
