@@ -1,0 +1,22 @@
+{
+  "blueprint": "BP21",
+  "status": "approved",
+  "authorization": "The user explicitly instructed completion of BP21 and authorized its production Neon installation in this chat on 2026-12-27.",
+  "target": {
+    "project_id": "misty-breeze-20463094",
+    "branch_id": "br-still-cloud-bdvaw8u4",
+    "branch_name": "production",
+    "database": "neondb"
+  },
+  "global_migration": "0013_bp21_intelligence_record_contract.sql",
+  "bp42_migration": "0011_bp42_bp21_intelligence_player_grants.sql",
+  "expected_plan_sha256": "981242694ef87103350f569b3df87180a83aa4a85b5c4936907821ab1a8b116f",
+  "expected_database_bytes": 157409280,
+  "approval_reference": "APPROVED:981242694ef87103350f569b3df87180a83aa4a85b5c4936907821ab1a8b116f",
+  "bp42_max_growth_bytes": 1048576,
+  "preflight_run_id": 52136075680,
+  "bp21_acceptance_run_id": 52136060911,
+  "bp38_disposable_verification_run_id": 52136061028,
+  "preflight_observed_at_utc": "2026-12-27T16:16:02Z",
+  "install_attempt": 3
+}
