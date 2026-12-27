@@ -3,6 +3,8 @@ import unittest
 from runtime.bp22_crime_scenes import (
     create_scene, set_scene_state, record_access, add_search_area,
     update_search_area, add_scene_note, link_recovery_request,
+    add_scene_boundary, record_scene_hazard, record_search_activity,
+    record_scene_handover,
 )
 from runtime.bp22_crime_scene_store import (
     BP22StoreError, PostgresBP22CrimeSceneStore,
@@ -77,6 +79,52 @@ class BP22CrimeSceneStoreTests(unittest.TestCase):
         self.assertEqual(restored.search_areas[0].status, "PARTIAL")
         self.assertEqual(restored.notes[0].source_ref, "bp20:observation-1")
         self.assertEqual(restored.recovery_refs, ("bp23:recovery-1",))
+
+    def test_extended_boundary_hazard_search_recovery_and_handover_round_trip(self):
+        scene = self.scene()
+        scene = add_scene_boundary(
+            scene, boundary_id="BND-1", description="North edge",
+            access_point_refs=("bp04:access-point-1",), confidence="UNCERTAIN",
+            limitation="Exact edge not surveyed", actor_ref="player", tick=14,
+            event_id="SC-STORE-1:boundary",
+        )
+        scene = record_scene_hazard(
+            scene, hazard_id="HZ-1", category="CONTAMINATION",
+            description="Potential cross-contamination risk", severity="HIGH",
+            controls="Restricted access and clean-zone procedure",
+            escalation_ref="bp30:decision-1", limitations="Source not confirmed",
+            actor_ref="player", tick=15, event_id="SC-STORE-1:hazard",
+        )
+        scene = add_search_area(
+            scene, area_id="AREA-1", description="North room",
+            actor_ref="player", tick=16, event_id="SC-STORE-1:area",
+            limitations="Furniture obstructs part of area",
+        )
+        scene = record_search_activity(
+            scene, activity_id="SEARCH-1", area_id="AREA-1",
+            method="Visual examination", person_refs=("person:PERSON-1",),
+            observations="No obvious damage observed", limitations="Low-light conditions",
+            actor_ref="player", tick=17, event_id="SC-STORE-1:search",
+        )
+        scene = link_recovery_request(
+            scene, recovery_ref="bp23:recovery-1", source_ref="bp20:observation-1",
+            collector_ref="person:PERSON-1", context="Located during search",
+            limitations="Condition not assessed", actor_ref="player",
+            tick=18, event_id="SC-STORE-1:recovery-detail", reason="BP23 handover",
+        )
+        scene = record_scene_handover(
+            scene, to_actor_ref="npc-director:scene-manager",
+            scope="Scene examination", reason="Shift handover",
+            actor_ref="player", tick=19, event_id="SC-STORE-1:handover",
+        )
+        self.store.save_scene(scene, actor_ref=self.actor)
+        restored = self.store.get_scene(scene.scene_id, actor_ref=self.actor)
+        self.assertEqual(restored, scene)
+        self.assertEqual(restored.boundaries[0].confidence, "UNCERTAIN")
+        self.assertEqual(restored.hazards[0].severity, "HIGH")
+        self.assertEqual(restored.search_activities[0].person_refs, ("person:PERSON-1",))
+        self.assertEqual(restored.recovery_links[0].collector_ref, "person:PERSON-1")
+        self.assertEqual(restored.events[-1].kind, "SCENE_HANDED_OVER")
 
     def test_updates_append_bp38_versions_without_overwriting_history(self):
         scene = self.scene()
