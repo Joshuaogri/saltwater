@@ -527,7 +527,13 @@ def record_digital_acquisition(
         _required(acquired_by, "acquired_by"), _tick(tick),
         _required(format_ref, "format_ref"), byte_length,
         _required(limitation, "limitation"),
-        "HASHES_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED",
+        (
+            "DERIVATIVE_HASH_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED"
+            if derivative_of_ref else
+            "HASHES_MATCH_RECORDED_CONTENT_NOT_STORED_OR_VERIFIED"
+            if original_sha256.lower() == acquired_sha256.lower() else
+            "HASH_MISMATCH_REQUIRES_REVIEW"
+        ),
     )
     events = _append(exhibit, event_id=f"{acquisition_id}:digital", kind="DIGITAL_ACQUIRED",
         actor_ref=actor_ref, tick=tick, from_ref=source_ref, to_ref=acquisition_id,
