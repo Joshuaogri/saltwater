@@ -29,7 +29,7 @@ class FakeCursor:
     def execute(self, sql):
         self.sql = sql
     def fetchone(self):
-        return self.database, self.ssl
+        return (self.database,)
 
 
 class FakeConnection:
