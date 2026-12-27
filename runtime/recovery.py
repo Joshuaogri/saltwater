@@ -259,6 +259,7 @@ class PostgresRecoveryStore:
         try:
             with conn:
                 with conn.cursor() as cur:
+                    cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                     cur.execute("SELECT sw_runtime.finish_event_claim_recovery(%s)", (checkpoint_id,))
                     return bool(cur.fetchone()[0])
         finally:
