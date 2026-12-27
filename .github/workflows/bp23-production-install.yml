@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      DATABASE_URL: \${{ secrets.DATABASE_URL }}
-      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       GLOBAL_PLAN_SHA256: "214ca68e581c4be975ed743f52fac50dfa0b6c51c2e8581438ba5ecd9de2227b"
       GLOBAL_APPROVAL: "APPROVED:214ca68e581c4be975ed743f52fac50dfa0b6c51c2e8581438ba5ecd9de2227b"
       BP42_PLAN_SHA256: "6529449bed2737a5578c1a461fb6ef48c60e141b4f657f50fd9706c272735855"
@@ -183,7 +183,7 @@ jobs:
           {
             echo "## BP23 production Neon installation"
             echo
-            if [ "\${{ job.status }}" = "success" ]; then
+            if [ "${{ job.status }}" = "success" ]; then
               echo "- Result: PASS — global migration 0015 and BP42 migration 0013 applied through their guarded owner migration runners."
               echo "- BP39 checkpoint and BP38 owner manifests captured after installation."
               echo "- BP23/BP22 owner validation, BP42 grants and append-only ACL postflight passed."
