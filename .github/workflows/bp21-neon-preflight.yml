@@ -107,6 +107,33 @@ jobs:
           PY
       - name: Verify BP42 permission migration read-only
         run: python scripts/migrate_bp42.py --preflight --expected-database neondb
+      - name: Verify installed BP42 permission owner ledger read-only
+        run: python scripts/migrate_bp42.py --expected-database neondb
+      - name: Verify BP22 production permission inventory read-only
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              row=conn.execute("""
+                SELECT count(*),
+                  count(*) FILTER(WHERE purpose='gameplay' AND principal_kind='player'
+                    AND effect='allow' AND policy_version='BP42-PLAYER-BASELINE-V1' AND revoked_at IS NULL),
+                  count(*) FILTER(WHERE (purpose LIKE 'bp22_scene:%' OR purpose LIKE 'canonical_record_%'
+                    OR (action='player.command.scene' AND purpose='gameplay'))
+                    AND policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player'
+                    AND effect='allow' AND revoked_at IS NULL)
+                FROM sw_auth.permission_grant
+              """).fetchone()
+              versions=conn.execute("""
+                SELECT (SELECT max(version) FROM sw_core.schema_migration),
+                       (SELECT max(version) FROM sw_runtime.bp39_schema_migration),
+                       (SELECT max(version) FROM sw_auth.bp42_schema_migration)
+              """).fetchone()
+          if row!=(98,16,63) or versions!=(14,1,12):
+              raise SystemExit(f"BP22/BP42 production verification failed: grants={row}, ledgers={versions}")
+          print({"grant_inventory":row,"ledgers":versions,"read_only":True})
+          PY
       - name: Measure BP39 recovery dependency installation read-only
         run: python scripts/migrate_bp39.py --preflight --expected-database neondb
       - name: Verify installed BP39 owner ledger read-only
