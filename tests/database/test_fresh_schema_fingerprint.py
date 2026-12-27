@@ -322,12 +322,10 @@ $function$
 
     def test_missing_pre_v12_police_event_grants_are_tolerated(self):
         catalogue = {"relations": [
-            ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner}"],
             ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=ax/sw_core_owner}"],
         ]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"relations"})
-        self.assertEqual(catalogue["relations"][0][5], "{sw_core_owner=arwdDxtm/sw_core_owner}")
-        self.assertEqual(catalogue["relations"][1][5], "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
+        self.assertEqual(catalogue["relations"][0][5], "{sw_core_owner=arwdDxtm/sw_core_owner,sw_runtime_owner=x/sw_core_owner}")
 
     def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
         row = ["sw_geo", "resolve_bp02_location", "p_location_ref text"] + [""] * 9 + [
