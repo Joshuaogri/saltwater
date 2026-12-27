@@ -63,7 +63,20 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin a17b110af0874a7d545eecf32f458ad00d7cacdb
           git show FETCH_HEAD:scripts/fresh_schema_fingerprint.py > scripts/_bp21_migration12_fingerprint_baseline.py
-          python scripts/_bp21_migration12_fingerprint_baseline.py --database-url "$DATABASE_URL" --manifest db/schema-manifests/0012.json
+          python - <<'PY'
+          import importlib.util, json, os
+          from pathlib import Path
+          import psycopg
+          spec = importlib.util.spec_from_file_location("bp21_migration12_baseline", "scripts/_bp21_migration12_fingerprint_baseline.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          manifest = module.load_manifest(Path("db/schema-manifests/0012.json"))
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("SET default_transaction_read_only=on")
+              digest, components = module.fingerprint(conn, manifest, normalize_pre_0012_domain_overlay=True)
+          print("INSTALL_TIME_FINGERPRINT", digest)
+          print(json.dumps(components, sort_keys=True))
+          PY
           rm scripts/_bp21_migration12_fingerprint_baseline.py
       - name: Verify core migration plan read-only
         run: python scripts/fresh_migrate.py --preflight --through-version 13
