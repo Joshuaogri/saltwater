@@ -79,6 +79,7 @@ def main():
     ap.add_argument("--expected-database",default="saltwater_test")
     ap.add_argument("--approval-reference",default="")
     ap.add_argument("--max-growth-bytes",type=int)
+    ap.add_argument("--through-version",type=int,help="apply only the contiguous BP37 migration prefix through this version")
     args=ap.parse_args()
     if args.apply and not args.approval_reference.strip():
         raise SystemExit("--apply requires an approval reference")
@@ -94,6 +95,12 @@ def main():
     if not dsn:
         raise SystemExit("DATABASE_URL is required")
     items=migration_files()
+    through=args.through_version or len(items)
+    if not 1<=through<=len(items):
+        raise SystemExit(f"--through-version must be between 1 and {len(items)}")
+    if args.through_version is not None and not args.apply:
+        raise SystemExit("--through-version requires --apply")
+    apply_items=items[:through]
     with psycopg.connect(dsn,autocommit=True) as conn:
         db=conn.execute("SELECT current_database()").fetchone()[0]
         if db!=args.expected_database:
@@ -130,7 +137,7 @@ def main():
                     if v>len(items) or items[v-1][0].stem[5:]!=n or items[v-1][1]!=h:
                         raise RuntimeError(f"BP37 checksum mismatch at {v:04d}")
                 applied={r[0] for r in rows}
-                for version,(path,digest) in enumerate(items,1):
+                for version,(path,digest) in enumerate(apply_items,1):
                     if version in applied: continue
                     conn.execute(body(path),prepare=False)
                     conn.execute(f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES(%s,%s,%s)",
