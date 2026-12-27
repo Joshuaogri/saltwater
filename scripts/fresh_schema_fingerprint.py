@@ -394,6 +394,262 @@ def _exclude_bp03_person_detail_overlay(catalogue: dict[str, Any]) -> dict[str, 
     return catalogue
 
 
+BP03_PERSON_KNOWLEDGE_MIGRATION_SHA256 = "e6d2e064d6e7f1245d88a42d687be9b56ec5919dce2201493a9ee9ba378fe087"
+
+
+def _verify_bp03_person_knowledge_migration(conn) -> None:
+    rows = _rows(conn, """
+        SELECT version,migration_name,checksum_sha256
+        FROM sw_people.bp03_schema_migration WHERE version=5
+    """)
+    expected = [[5, "bp03_person_knowledge_boundary", BP03_PERSON_KNOWLEDGE_MIGRATION_SHA256]]
+    if rows != expected:
+        raise FingerprintError(f"BP03 person-knowledge migration ledger mismatch: {rows!r}")
+
+
+def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[str, Any]:
+    """Exclude the checksum-verified BP03 person-knowledge objects added after global v12."""
+    relation_names = {
+        "person_knowledge_item",
+        "person_knowledge_summary",
+        "person_knowledge_item_knowledge_id_seq",
+    }
+    index_names = {
+        "person_knowledge_item_event_id_key",
+        "person_knowledge_item_pkey",
+        "person_knowledge_item_source_ref_key",
+        "person_knowledge_person_time_idx",
+    }
+    relations = [row for row in catalogue["relations"]
+                 if row[0] == "sw_people" and row[1] in relation_names]
+    expected_relations = {
+        "person_knowledge_item": ("r", "p", "sw_people_owner", "{sw_people_owner=arwdDxtm/sw_people_owner,sw_game_command=r/sw_people_owner,sw_game_readonly=r/sw_people_owner}", "d"),
+        "person_knowledge_summary": ("v", "p", "sw_people_owner", "{sw_people_owner=arwdDxtm/sw_people_owner,sw_game_command=r/sw_people_owner,sw_game_readonly=r/sw_people_owner}", "n"),
+        "person_knowledge_item_knowledge_id_seq": ("S", "p", "sw_people_owner", "", "n"),
+    }
+    actual_relations = {row[1]: (row[2], row[3], row[4], row[5], row[11]) for row in relations}
+    if actual_relations != expected_relations:
+        raise FingerprintError(f"BP03 person-knowledge relation owner/ACL contract mismatch: {actual_relations!r}")
+    for row in relations:
+        if (row[6], row[7], row[8], row[9], row[10], row[12], row[13]) != ("", False, False, False, True, "", ""):
+            raise FingerprintError(f"BP03 person-knowledge relation storage contract mismatch: {row[1]}")
+        if row[1] == "person_knowledge_summary":
+            expected_view = (
+                "SELECT person_id,\n"
+                "    count(*) AS knowledge_item_count,\n"
+                "    max(acquired_tick) AS latest_acquisition_tick\n"
+                "   FROM sw_people.person_knowledge_item\n"
+                "  GROUP BY person_id;"
+            )
+            if row[14].strip() != expected_view:
+                raise FingerprintError("BP03 person-knowledge summary view definition mismatch")
+        elif row[14] != "":
+            raise FingerprintError(f"Unexpected view definition on BP03 person-knowledge relation {row[1]}")
+
+    columns = [row for row in catalogue["columns"]
+               if row[0] == "sw_people" and (row[1] in relation_names or row[1] in index_names)]
+    def column_tuple(row):
+        return (row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8], row[9], row[10], row[11], row[12])
+    expected_columns = [
+        ("person_knowledge_item", 1, "knowledge_id", "bigint", True, "", "a", "", "p", "", "", ""),
+        ("person_knowledge_item", 2, "person_id", "integer", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item", 3, "knowledge_kind", "text", True, "", "", "", "x", "", "", "default"),
+        ("person_knowledge_item", 4, "information_ref", "text", True, "", "", "", "x", "", "", "default"),
+        ("person_knowledge_item", 5, "source_event_id", "bigint", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item", 6, "source_person_id", "integer", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item", 7, "acquired_tick", "bigint", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item", 8, "recorded_tick", "bigint", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item", 9, "confidence", "numeric(4,3)", True, "", "", "", "m", "", "", ""),
+        ("person_knowledge_item", 10, "source_ref", "text", True, "", "", "", "x", "", "", "default"),
+        ("person_knowledge_item", 11, "actor_ref", "text", True, "", "", "", "x", "", "", "default"),
+        ("person_knowledge_item", 12, "reason", "text", True, "", "", "", "x", "", "", "default"),
+        ("person_knowledge_item", 13, "event_id", "bigint", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item", 14, "recorded_at", "timestamp with time zone", True, "transaction_timestamp()", "", "", "p", "", "", ""),
+        ("person_knowledge_summary", 1, "person_id", "integer", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_summary", 2, "knowledge_item_count", "bigint", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_summary", 3, "latest_acquisition_tick", "bigint", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item_knowledge_id_seq", 1, "last_value", "bigint", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item_knowledge_id_seq", 2, "log_cnt", "bigint", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item_knowledge_id_seq", 3, "is_called", "boolean", True, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item_event_id_key", 1, "event_id", "bigint", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item_pkey", 1, "knowledge_id", "bigint", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_item_source_ref_key", 1, "source_ref", "text", False, "", "", "", "x", "", "", "default"),
+        ("person_knowledge_person_time_idx", 1, "person_id", "integer", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_person_time_idx", 2, "acquired_tick", "bigint", False, "", "", "", "p", "", "", ""),
+        ("person_knowledge_person_time_idx", 3, "knowledge_id", "bigint", False, "", "", "", "p", "", "", ""),
+    ]
+    expected_columns.sort(key=lambda row: (row[0], row[1]))
+    if [column_tuple(row) for row in columns] != expected_columns:
+        raise FingerprintError("BP03 person-knowledge column inventory/definition mismatch")
+
+    expected_constraints = {
+        ("person_knowledge_item_acquired_tick_check", "c", "CHECK (acquired_tick >= 0)"),
+        ("person_knowledge_item_acquired_tick_not_null", "n", "NOT NULL acquired_tick"),
+        ("person_knowledge_item_actor_ref_check", "c", "CHECK (actor_ref ~~ 'npc-director:%'::text AND length(actor_ref) >= 49 AND length(actor_ref) <= 60)"),
+        ("person_knowledge_item_actor_ref_not_null", "n", "NOT NULL actor_ref"),
+        ("person_knowledge_item_check", "c", "CHECK (recorded_tick >= acquired_tick)"),
+        ("person_knowledge_item_confidence_check", "c", "CHECK (confidence >= 0::numeric AND confidence <= 1::numeric)"),
+        ("person_knowledge_item_confidence_not_null", "n", "NOT NULL confidence"),
+        ("person_knowledge_item_event_id_fkey", "f", "FOREIGN KEY (event_id) REFERENCES sw_core.simulation_event(event_id) ON DELETE RESTRICT"),
+        ("person_knowledge_item_event_id_key", "u", "UNIQUE (event_id)"),
+        ("person_knowledge_item_event_id_not_null", "n", "NOT NULL event_id"),
+        ("person_knowledge_item_information_ref_check", "c", "CHECK (length(btrim(information_ref)) >= 1 AND length(btrim(information_ref)) <= 240)"),
+        ("person_knowledge_item_information_ref_not_null", "n", "NOT NULL information_ref"),
+        ("person_knowledge_item_knowledge_id_not_null", "n", "NOT NULL knowledge_id"),
+        ("person_knowledge_item_knowledge_kind_check", "c", "CHECK (knowledge_kind = ANY (ARRAY['observed'::text, 'received'::text, 'inferred'::text]))"),
+        ("person_knowledge_item_knowledge_kind_not_null", "n", "NOT NULL knowledge_kind"),
+        ("person_knowledge_item_person_id_fkey", "f", "FOREIGN KEY (person_id) REFERENCES sw_people.person(person_id) ON DELETE RESTRICT"),
+        ("person_knowledge_item_person_id_not_null", "n", "NOT NULL person_id"),
+        ("person_knowledge_item_pkey", "p", "PRIMARY KEY (knowledge_id)"),
+        ("person_knowledge_item_reason_check", "c", "CHECK (length(btrim(reason)) >= 1 AND length(btrim(reason)) <= 240)"),
+        ("person_knowledge_item_reason_not_null", "n", "NOT NULL reason"),
+        ("person_knowledge_item_recorded_at_not_null", "n", "NOT NULL recorded_at"),
+        ("person_knowledge_item_recorded_tick_not_null", "n", "NOT NULL recorded_tick"),
+        ("person_knowledge_item_source_event_id_fkey", "f", "FOREIGN KEY (source_event_id) REFERENCES sw_core.simulation_event(event_id) ON DELETE RESTRICT"),
+        ("person_knowledge_item_source_event_id_not_null", "n", "NOT NULL source_event_id"),
+        ("person_knowledge_item_source_person_id_fkey", "f", "FOREIGN KEY (source_person_id) REFERENCES sw_people.person(person_id) ON DELETE RESTRICT"),
+        ("person_knowledge_item_source_ref_check", "c", "CHECK (length(btrim(source_ref)) >= 1 AND length(btrim(source_ref)) <= 200)"),
+        ("person_knowledge_item_source_ref_key", "u", "UNIQUE (source_ref)"),
+        ("person_knowledge_item_source_ref_not_null", "n", "NOT NULL source_ref"),
+    }
+    constraints = [row for row in catalogue["constraints"]
+                   if row[0] == "sw_people" and row[1] == "person_knowledge_item"]
+    if {(row[2], row[3], row[16]) for row in constraints} != expected_constraints or len(constraints) != 28:
+        raise FingerprintError("BP03 person-knowledge constraint inventory mismatch")
+    if any(not row[4] or row[5] or row[6] or not row[7] or not row[8] or row[9] != 0
+           for row in constraints):
+        raise FingerprintError("BP03 person-knowledge constraint enforcement differs")
+
+    indexes = [row for row in catalogue["indexes"]
+               if row[0] == "sw_people" and row[1] == "person_knowledge_item"]
+    expected_indexes = {
+        ("person_knowledge_item_event_id_key", "CREATE UNIQUE INDEX person_knowledge_item_event_id_key ON sw_people.person_knowledge_item USING btree (event_id)"),
+        ("person_knowledge_item_pkey", "CREATE UNIQUE INDEX person_knowledge_item_pkey ON sw_people.person_knowledge_item USING btree (knowledge_id)"),
+        ("person_knowledge_item_source_ref_key", "CREATE UNIQUE INDEX person_knowledge_item_source_ref_key ON sw_people.person_knowledge_item USING btree (source_ref)"),
+        ("person_knowledge_person_time_idx", "CREATE INDEX person_knowledge_person_time_idx ON sw_people.person_knowledge_item USING btree (person_id, acquired_tick, knowledge_id)"),
+    }
+    if {(row[2], row[20]) for row in indexes} != expected_indexes or len(indexes) != 4:
+        raise FingerprintError("BP03 person-knowledge index inventory mismatch")
+    expected_index_flags = {
+        "person_knowledge_item_event_id_key": (True, False),
+        "person_knowledge_item_pkey": (True, True),
+        "person_knowledge_item_source_ref_key": (True, False),
+        "person_knowledge_person_time_idx": (False, False),
+    }
+    if {row[2]: (row[4], row[5]) for row in indexes} != expected_index_flags or any(
+        not row[6] or not row[7] or row[8] or row[9] or not row[10] for row in indexes
+    ):
+        raise FingerprintError("BP03 person-knowledge index enforcement differs")
+
+    triggers = [row for row in catalogue["triggers"]
+                if row[0] == "sw_people" and row[1] == "person_knowledge_item"]
+    expected_triggers = {
+        ("person_knowledge_no_truncate", "CREATE TRIGGER person_knowledge_no_truncate BEFORE TRUNCATE ON sw_people.person_knowledge_item FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_knowledge_mutation()"),
+        ("person_knowledge_no_update_delete", "CREATE TRIGGER person_knowledge_no_update_delete BEFORE DELETE OR UPDATE ON sw_people.person_knowledge_item FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_knowledge_mutation()"),
+    }
+    if {(row[2], row[4]) for row in triggers} != expected_triggers or len(triggers) != 2:
+        raise FingerprintError("BP03 person-knowledge trigger inventory mismatch")
+    if any(row[3] != "O" for row in triggers):
+        raise FingerprintError("BP03 person-knowledge trigger enablement differs")
+
+    routines = [row for row in catalogue["routines"]
+                if row[0] == "sw_people" and row[1] in {
+                    "record_person_knowledge", "reject_person_knowledge_mutation"
+                }]
+    expected_routines = {
+        ("record_person_knowledge",
+         "p_person_id integer, p_knowledge_kind text, p_information_ref text, p_source_event_id bigint, p_source_person_id integer, p_acquired_tick bigint, p_confidence numeric, p_source_ref text, p_actor_ref text, p_reason text",
+         "f", "bigint", "plpgsql", "v", False, True, False,
+         ["search_path=pg_catalog, sw_people, sw_runtime, sw_core"],
+         "sw_people_owner", "{sw_people_owner=X/sw_people_owner,sw_game_command=X/sw_people_owner}",
+         "d26316bce69925cacd9eff8d70b07b40d467f1a8ace1361d9a616291e815aa5f"),
+        ("reject_person_knowledge_mutation", "", "f", "trigger", "plpgsql", "v",
+         False, False, False, None, "sw_people_owner", "{sw_people_owner=X/sw_people_owner}",
+         "72e45678776e1055d4e61a4f6636f874971ccfd0fc40cdf17fddf709294ce439"),
+    }
+    actual_routines = {
+        (row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8],
+         row[9], row[10], row[11], row[12], hashlib.sha256(row[13].encode("utf-8")).hexdigest())
+        for row in routines
+    }
+    if actual_routines != expected_routines or len(routines) != 2:
+        raise FingerprintError("BP03 person-knowledge routine definition/owner/ACL mismatch")
+
+    sequences = [row for row in catalogue["sequences"]
+                 if row[0] == "sw_people" and row[1] == "person_knowledge_item_knowledge_id_seq"]
+    if len(sequences) != 1 or sequences[0][2:] != [
+        "bigint", 1, 1, 9223372036854775807, 1, 1, False,
+        "sw_people.person_knowledge_item", 1
+    ]:
+        raise FingerprintError("BP03 person-knowledge sequence ownership/configuration mismatch")
+
+    types = [row for row in catalogue["types"]
+             if row[0] == "sw_people" and row[1] in {
+                 "_person_knowledge_item", "_person_knowledge_summary",
+                 "person_knowledge_item", "person_knowledge_summary"
+             }]
+    expected_types = {
+        ("_person_knowledge_item", "b", "A", True, -1, False, False, "sw_people_owner", "", "-", "-", "sw_people.person_knowledge_item"),
+        ("_person_knowledge_summary", "b", "A", True, -1, False, False, "sw_people_owner", "", "-", "-", "sw_people.person_knowledge_summary"),
+        ("person_knowledge_item", "c", "C", True, -1, False, False, "sw_people_owner", "", "-", "-", "-", "sw_people.person_knowledge_item"),
+        ("person_knowledge_summary", "c", "C", True, -1, False, False, "sw_people_owner", "", "-", "-", "-", "sw_people.person_knowledge_summary"),
+    }
+    actual_types = {
+        (row[1], row[2], row[3], row[4], row[5], row[6], row[7],
+         row[10], row[11], row[12], row[13], row[15])
+        for row in types
+    }
+    if actual_types != expected_types or len(types) != 4:
+        raise FingerprintError("BP03 person-knowledge composite type inventory mismatch")
+
+    catalogue["relations"] = [
+        row for row in catalogue["relations"]
+        if not (row[0] == "sw_people" and row[1] in relation_names)
+    ]
+    catalogue["columns"] = [
+        row for row in catalogue["columns"]
+        if not (row[0] == "sw_people" and (row[1] in relation_names or row[1] in index_names))
+    ]
+    for group in ("constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables"):
+        excluded_names = relation_names if group == "rules" else {"person_knowledge_item"}
+        catalogue[group] = [
+            row for row in catalogue[group]
+            if not (row[0] == "sw_people" and row[1] in excluded_names)
+        ]
+    catalogue["routines"] = [
+        row for row in catalogue["routines"]
+        if not (row[0] == "sw_people" and row[1] in {
+            "record_person_knowledge", "reject_person_knowledge_mutation"
+        })
+    ]
+    catalogue["sequences"] = [
+        row for row in catalogue["sequences"]
+        if not (row[0] == "sw_people" and row[1] == "person_knowledge_item_knowledge_id_seq")
+    ]
+    excluded_types = {
+        "_person_knowledge_item", "_person_knowledge_summary",
+        "person_knowledge_item", "person_knowledge_summary"
+    }
+    catalogue["types"] = [
+        row for row in catalogue["types"]
+        if not (row[0] == "sw_people" and row[1] in excluded_types)
+    ]
+    catalogue["enum_labels"] = [
+        row for row in catalogue["enum_labels"]
+        if not (row[0] == "sw_people" and row[1] in excluded_types)
+    ]
+    catalogue["partitions"] = [
+        row for row in catalogue["partitions"]
+        if not (row[0] == "sw_people" and row[1] == "person_knowledge_item")
+        and not (row[2] == "sw_people" and row[3] == "person_knowledge_item")
+    ]
+    catalogue["publication_tables"] = [
+        row for row in catalogue["publication_tables"]
+        if not (row[0] == "sw_people" and row[1] == "person_knowledge_item")
+    ]
+    return catalogue
+
+
 def _exclude_bp35_owner_ledger(catalogue: dict[str, Any]) -> dict[str, Any]:
     """Exclude only the exact BP35 owner ledger created after global migration 0012."""
     table = ("sw_core", "bp35_schema_migration")
@@ -1518,6 +1774,8 @@ def fingerprint(
     if normalize_pre_0012_domain_overlay:
         catalogue = _exclude_bp01_bp03_owner_ledgers(catalogue)
         catalogue = _exclude_bp03_person_detail_overlay(catalogue)
+        _verify_bp03_person_knowledge_migration(conn)
+        catalogue = _exclude_bp03_person_knowledge_overlay(catalogue)
         catalogue = _exclude_bp35_owner_ledger(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
     legacy_grant_normalized = False
