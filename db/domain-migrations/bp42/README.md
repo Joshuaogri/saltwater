@@ -101,3 +101,12 @@ Migration 0006 grants only schema USAGE and EXECUTE on `sw_auth.is_player_person
 ## 0006/0007 player-binding consumer grants
 
 BP42 `0006` grants the canonical boolean player-binding reader to BP05 and BP33 owners. BP42 `0007` adds the BP07 career owner. Consumers receive only schema usage and function execution; they receive no direct access to BP42 identity-binding tables.
+
+
+## 0017 BP26 structured custody-control permission
+
+Migration 0017 grants the player the BP26-owned `bp26.custody.control`
+action on an existing custody episode. It enables validated structured
+control snapshots stored inside the BP38 `custody.episode` record; it adds
+no tables, does not grant BP23 exhibit ownership, and seeds no production
+custody records. Apply through the guarded BP42 migration runner only.

@@ -5,7 +5,7 @@ BP23 alone owns exhibit custody. All people are game NPCs or the player.
 No real-world identity checks, media, persistence, or Neon writes.
 """
 from __future__ import annotations
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 STATES = frozenset({"AWAITING_HANDOVER", "HELD", "TRANSFER_PENDING", "RELEASED", "TRANSFERRED"})
 CHECK_STATES = frozenset({"DUE", "COMPLETED", "DECLINED"})
@@ -60,6 +60,7 @@ class CustodyRecord:
     checks: tuple[WelfareCheck, ...]
     contact_refs: tuple[str, ...]
     events: tuple[CustodyEvent, ...]
+    control_records: tuple[dict, ...] = field(default_factory=tuple)
 
 
 def _append(record: CustodyRecord, *, event_id: str, kind: str,
@@ -198,3 +199,51 @@ def prepare_custody_output(policy, *, actor, record: CustodyRecord,
         )
     except GameAccessError as exc:
         raise BP26AccessError("BP42 denied custody disclosure") from exc
+
+
+def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
+                   actor_ref: str, tick: int, event_id: str) -> CustodyRecord:
+    """Append a validated BP26 control snapshot to the canonical custody episode."""
+    if record.status not in {"HELD", "TRANSFER_PENDING"}:
+        raise CustodyError("custody controls can only be updated for an active episode")
+    from runtime.bp26_custody_controls import CustodyControlError, validate_control_record
+    try:
+        control = validate_control_record(control_kind, payload)
+    except CustodyControlError as exc:
+        raise CustodyError(str(exc)) from exc
+    if len(record.control_records) >= 128:
+        raise CustodyError("custody control history has reached its safe record limit")
+    previous = next((item for item in reversed(record.control_records)
+                     if item.get("kind") == control["kind"]
+                     and item.get("reference") == control["reference"]), None)
+    if previous is not None:
+        old, new = previous["value"], control["value"]
+        kind = control["kind"]
+        if kind == "HANDOVER":
+            allowed = {"OFFERED": {"ARRIVED"}, "ARRIVED": {"ACCEPTED", "REJECTED", "REDIRECTED"}}
+            if new["status"] not in allowed.get(old["status"], set()):
+                raise CustodyError("handover control must progress OFFERED -> ARRIVED -> a final decision")
+            for name in ("offer_ref", "arrest_ref", "offered_tick"):
+                if old[name] != new[name]:
+                    raise CustodyError("handover identity and offer chronology are immutable")
+        elif kind == "BOOKING":
+            if any(old[name] != new[name] for name in
+                   ("booking_ref", "booking_officer_ref", "booked_tick", "source_ref", "original_belief")):
+                raise CustodyError("booking identity correction must preserve its original source and belief")
+            if len(new["corrections"]) <= len(old["corrections"]):
+                raise CustodyError("booking update must append a correction record")
+        elif kind == "AUTHORITY":
+            if any(old[name] != new[name] for name in
+                   ("authority_ref", "decision_maker_ref", "scope", "start_tick", "expiry_tick")):
+                raise CustodyError("detention authority identity, scope and term are immutable")
+            if new["review_due_tick"] <= old["review_due_tick"] and new["status"] != "ENDED":
+                raise CustodyError("detention authority review must advance its review deadline")
+        elif kind == "PLACEMENT":
+            if old["facility_ref"] != new["facility_ref"] or old["cell_ref"] != new["cell_ref"]:
+                raise CustodyError("placement snapshots cannot silently change facility or cell")
+        else:
+            raise CustodyError(f"duplicate {kind.lower()} control reference")
+    events = _append(record, event_id=event_id, kind=f"CONTROL_{control['kind']}",
+                     actor_ref=actor_ref, tick=tick,
+                     reason=f"{control['kind']} control {control['reference']} recorded")
+    return replace(record, control_records=record.control_records + (control,), events=events)

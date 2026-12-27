@@ -38,6 +38,7 @@ class PostgresBP26CustodyStore:
             value["checks"] = tuple(WelfareCheck(**item) for item in value.get("checks", ()))
             value["contact_refs"] = tuple(value.get("contact_refs", ()))
             value["events"] = tuple(CustodyEvent(**item) for item in value.get("events", ()))
+            value["control_records"] = tuple(dict(item) for item in value.get("control_records", ()))
             return CustodyRecord(**value)
         except (KeyError, TypeError, ValueError) as exc:
             raise BP26StoreError("stored BP26 custody record is invalid") from exc

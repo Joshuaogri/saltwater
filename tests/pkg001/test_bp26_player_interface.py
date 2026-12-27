@@ -85,6 +85,27 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("CU-2", listing.message)
 
 
+    def test_structured_custody_controls_are_validated_and_persisted(self):
+        self._completed_arrest("AR-CONTROL")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-CONTROL AR-CONTROL FAC-1 CELL-1"
+        ).ok)
+        offered = """custody control CU-CONTROL HANDOVER '{"offer_ref":"OFFER-1","arrest_ref":"AR-CONTROL","status":"OFFERED","offered_tick":2}'"""
+        first = self.interface.execute(offered)
+        self.assertTrue(first.ok, first.message)
+        arrived = """custody control CU-CONTROL HANDOVER '{"offer_ref":"OFFER-1","arrest_ref":"AR-CONTROL","status":"ARRIVED","offered_tick":2,"arrived_tick":3}'"""
+        second = self.interface.execute(arrived)
+        self.assertTrue(second.ok, second.message)
+        accepted = """custody control CU-CONTROL HANDOVER '{"offer_ref":"OFFER-1","arrest_ref":"AR-CONTROL","status":"ACCEPTED","offered_tick":2,"arrived_tick":3,"resolved_tick":4,"receiving_officer_ref":"npc-director:receiving","reason":"Accepted"}'"""
+        third = self.interface.execute(accepted)
+        self.assertTrue(third.ok, third.message)
+        invalid = """custody control CU-CONTROL HANDOVER '{"offer_ref":"OFFER-1","arrest_ref":"AR-CONTROL","status":"REJECTED","offered_tick":2,"arrived_tick":3,"resolved_tick":5,"receiving_officer_ref":"npc-director:receiving","reason":"Late duplicate"}'"""
+        rejected = self.interface.execute(invalid)
+        self.assertFalse(rejected.ok)
+        shown = self.interface.execute("custody show CU-CONTROL")
+        self.assertIn("Structured control records: 3", shown.message)
+        self.assertIn("CONTROL HANDOVER | OFFER-1", shown.message)
+
     def test_custody_intake_reads_bp25_arrest_restored_from_canonical_store(self):
         from runtime.bp25_arrests_store import PostgresBP25ArrestStore
         from runtime.bp38_record_store import InMemoryRecordStore

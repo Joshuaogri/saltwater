@@ -49,3 +49,10 @@ A follow-up source audit compared the formal criteria with the live command path
 - BP42 production grants and BP38 episode persistence remain installed and verified as stated above. BP39 recovery and BP43 criterion-level evidence are still not demonstrated for the expanded lifecycle.
 
 **Reconciliation decision:** retain the original compact gameplay implementation and the new control models; do not create a second custody engine or repeat the already-installed migrations. The formal criteria remain **12/12 partial** until the missing controls are connected to the existing command/domain/store path and tested end to end. The separate fast-feedback workflow also had a failure in its BP16 investigation job; its BP26 custody job passed, and this does not change the BP26 disposable result.
+
+
+## Structured lifecycle-control expansion — 2026-12-28
+
+The former standalone control models are now connected to the existing custody domain and player command path through `custody control`. Validated control snapshots are appended to the existing BP38 custody episode and restored from the canonical record payload. The new command is BP42-gated by the dedicated BP42 migration 0017. Handover state progression, booking-belief preservation, detention-authority identity and review progression, and placement identity are checked at the domain boundary.
+
+Disposable and production evidence for this expansion will be recorded after the guarded workflow completes. Until then, this code change is not counted as passed or installed. The formal 12-criterion assessment remains partial; the new path does not fabricate BP03, BP37, facility-capacity or BP39 records.

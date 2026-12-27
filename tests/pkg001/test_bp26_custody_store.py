@@ -70,6 +70,26 @@ class BP26CanonicalStoreTests(unittest.TestCase):
         self.store.save(released, actor_ref=self.actor)
         self.assertEqual(self.store.get("CU-RELEASE", actor_ref=self.actor).status, "RELEASED")
 
+    def test_structured_controls_round_trip_through_bp38(self):
+        from runtime.bp26_custody_detention import record_control
+        record = self.store.save(held("CU-CONTROL-STORE"), actor_ref=self.actor)
+        record = record_control(
+            record, control_kind="SAFEGUARDING",
+            payload={"event_ref":"RISK-1","kind":"OBSERVATION",
+                     "actor_ref":"npc-director:staff","tick":2,
+                     "basis_ref":"basis-1","action_ref":"measure-1",
+                     "review_due_tick":5},
+            actor_ref="npc-director:custody-controller", tick=2,
+            event_id="CU-CONTROL-STORE:control:2",
+        )
+        self.store.save(record, actor_ref=self.actor)
+        restored = PostgresBP26CustodyStore(self.records).get(
+            "CU-CONTROL-STORE", actor_ref=self.actor
+        )
+        self.assertEqual(restored, record)
+        self.assertEqual(restored.control_records[0]["kind"], "SAFEGUARDING")
+        self.assertEqual(restored.control_records[0]["reference"], "RISK-1")
+
     def test_missing_and_wrong_type(self):
         self.assertIsNone(self.store.get("MISSING", actor_ref=self.actor))
         with self.assertRaises(BP26StoreError):

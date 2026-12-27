@@ -945,11 +945,12 @@ def parse_player_command(
             "release": (4, 'custody release <custody-id> <authority-ref> "<reason>"'),
             "transfer": (5, 'custody transfer <custody-id> <destination-ref> <authority-ref> "<reason>"'),
             "resolve": (7, 'custody resolve <custody-id> <ACCEPTED|REJECTED> <facility-ref|-> <cell-ref|-> <authority-ref> "<reason>"'),
+            "control": (4, 'custody control <custody-id> <HANDOVER|BOOKING|AUTHORITY|PLACEMENT|SAFEGUARDING|HEALTHCARE|ACCESS|PROPERTY|MOVEMENT|CLOCK> "<JSON object>'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use custody list|intake|show|check|contact|release|transfer|resolve.",
+                "Use custody list|intake|show|check|contact|release|transfer|resolve|control.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
@@ -965,6 +966,15 @@ def parse_player_command(
             ))
         if action == "check" and args[3] not in {"COMPLETED", "DECLINED"}:
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Welfare check must be COMPLETED or DECLINED.", supplied_token=supplied))
+        if action == "control":
+            if args[2] not in {"HANDOVER", "BOOKING", "AUTHORITY", "PLACEMENT", "SAFEGUARDING", "HEALTHCARE", "ACCESS", "PROPERTY", "MOVEMENT", "CLOCK"}:
+                return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown custody control kind.", supplied_token=supplied))
+            try:
+                control_payload = json.loads(args[3])
+            except (TypeError, ValueError):
+                return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Custody control requires one valid JSON object.", supplied_token=supplied))
+            if not isinstance(control_payload, dict):
+                return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Custody control payload must be a JSON object.", supplied_token=supplied))
         if action == "resolve" and args[2] not in {"ACCEPTED", "REJECTED"}:
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Transfer outcome must be ACCEPTED or REJECTED.", supplied_token=supplied))
     elif definition.token == "legal":

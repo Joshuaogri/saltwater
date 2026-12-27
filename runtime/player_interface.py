@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar, Token
 from dataclasses import asdict, dataclass
+import json
 from typing import Any, Callable
 from uuid import UUID
 
@@ -35,7 +36,7 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control)
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
@@ -2227,7 +2228,7 @@ class PlayerCommandInterface:
             custody_id = arguments[1]
             if action == "show":
                 self._bp42_require("read", f"custody:{custody_id}", "bp26_custody:show")
-            elif action in {"check", "contact", "release", "transfer", "resolve"}:
+            elif action in {"check", "contact", "release", "transfer", "resolve", "control"}:
                 self._bp42_require(
                     f"bp26.custody.{action}", f"custody:{custody_id}",
                     f"bp26_custody:{action}",
@@ -2247,9 +2248,28 @@ class PlayerCommandInterface:
                     f"Facility / cell / receiving NPC: {record.facility_ref} / {record.cell_ref} / {record.receiving_npc_ref}",
                     f"Welfare checks: " + (", ".join(f"{x.check_id}:{x.status}" for x in record.checks) or "None"),
                     f"Contact references: " + (", ".join(record.contact_refs) or "None"),
+                    f"Structured control records: {len(record.control_records)}",
                 ]
+                lines.extend(
+                    f"CONTROL {item['kind']} | {item['reference']}"
+                    for item in record.control_records
+                )
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
                 return CommandResult(True, "\n".join(lines))
+            if action == "control":
+                _, _, control_kind, payload_text = arguments
+                try:
+                    payload = json.loads(payload_text)
+                except (TypeError, ValueError) as exc:
+                    raise CustodyError("custody control payload must be valid JSON") from exc
+                tick = self._advance_interview_tick()
+                updated = record_control(
+                    record, control_kind=control_kind, payload=payload,
+                    actor_ref="npc-director:custody-controller", tick=tick,
+                    event_id=f"{custody_id}:control:{tick}",
+                )
+                self._bp26_save(updated)
+                return CommandResult(True, f"{control_kind} control recorded for custody {custody_id}.")
             tick = self._advance_interview_tick()
             if action == "check":
                 _, _, check_id, status, note = arguments

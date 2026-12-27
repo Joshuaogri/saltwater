@@ -6,7 +6,8 @@ lookups are injected ports; this module never creates BP03/BP25/BP37 records.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
+import json
 from typing import Callable
 
 
@@ -312,3 +313,46 @@ def validate_owner_links(*, person_ref: str, arrest_ref: str, case_ref: str,
     if (getattr(arrest, "person_ref", None) != person_ref
             or getattr(arrest, "case_ref", None) != case_ref):
         raise CustodyControlError("BP25 arrest person/case relationship does not match custody episode")
+
+
+CONTROL_RECORD_TYPES = {
+    "HANDOVER": HandoverDecision, "BOOKING": BookingIdentity,
+    "AUTHORITY": DetentionAuthority, "PLACEMENT": Placement,
+    "SAFEGUARDING": SafeguardingEvent, "HEALTHCARE": HealthcareEvent,
+    "ACCESS": AccessArrangement, "PROPERTY": PropertyEntry,
+    "MOVEMENT": CustodyMovement, "CLOCK": CustodyClock,
+}
+
+
+def validate_control_record(kind: str, payload: dict) -> dict:
+    """Validate and normalize one BP26-owned structured lifecycle snapshot."""
+    if not isinstance(kind, str) or kind.upper() not in CONTROL_RECORD_TYPES:
+        raise CustodyControlError("unsupported custody control kind")
+    if not isinstance(payload, dict):
+        raise CustodyControlError("custody control payload must be a JSON object")
+    kind = kind.upper()
+    values = dict(payload)
+    for field in ("conditions", "discrepancy_refs"):
+        if field in values:
+            values[field] = tuple(values[field])
+    if "corrections" in values:
+        values["corrections"] = tuple(tuple(item) for item in values["corrections"])
+    try:
+        record = CONTROL_RECORD_TYPES[kind](**values)
+    except (TypeError, ValueError) as exc:
+        raise CustodyControlError(f"invalid {kind.lower()} control record: {exc}") from exc
+    reference_fields = {
+        "HANDOVER": "offer_ref", "BOOKING": "booking_ref",
+        "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref",
+        "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
+        "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
+    }
+    if kind == "PLACEMENT":
+        reference = f"{record.facility_ref}/{record.cell_ref}"
+    elif kind == "CLOCK":
+        reference = "custody-clock"
+    else:
+        reference = getattr(record, reference_fields[kind])
+    return json.loads(json.dumps({
+        "kind": kind, "reference": reference, "value": asdict(record),
+    }, ensure_ascii=False))

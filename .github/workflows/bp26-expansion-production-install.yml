@@ -1,0 +1,187 @@
+name: BP26 structured custody expansion — guarded Neon install
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp26-expansion-production-install.yml"
+      - "docs/production-approvals/BP26-EXPANSION-NEON-INSTALL-2026-12-28.md"
+      - "runtime/bp26_custody_controls.py"
+      - "runtime/bp26_custody_detention.py"
+      - "runtime/bp26_custody_store.py"
+      - "runtime/player_commands.py"
+      - "runtime/player_interface.py"
+      - "tests/pkg001/test_bp26_player_interface.py"
+      - "tests/pkg001/test_bp26_custody_store.py"
+      - "db/domain-migrations/bp42/0017_bp42_bp26_custody_expansion_grant.sql"
+      - "scripts/migrate_bp42.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp26-expansion-neon-production-install
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply BP38 canonical schema through global migration 0006
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 6 --approval-reference BP26-EXPANSION-DISPOSABLE
+      - name: Create minimal BP03 and BP42 prerequisite fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_postgres_fixture.sql
+      - name: Apply BP24, BP25 and BP26 canonical contracts
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0018_bp26_custody_record_contracts.sql
+      - name: Apply BP42 migrations through BP26 expansion grant on disposable PostgreSQL
+        run: python scripts/migrate_bp42.py --expected-database saltwater_test --apply --allow-disposable --approval-reference BP26-EXPANSION-DISPOSABLE
+      - name: Run BP25/BP26 domain, store, player-interface and PostgreSQL restart tests
+        env:
+          BP25_POSTGRES_INTEGRATION: "1"
+          BP26_POSTGRES_INTEGRATION: "1"
+        run: |
+          python -m unittest tests.pkg001.test_bp25_arrests_warrants tests.pkg001.test_bp25_arrests_store tests.pkg001.test_bp25_player_interface tests.pkg001.test_bp25_arrests_postgres tests.pkg001.test_bp26_custody_detention tests.pkg001.test_bp26_custody_store tests.pkg001.test_bp26_custody_postgres tests.pkg001.test_bp26_player_interface tests.pkg001.test_bp26_custody_controls -v
+      - name: Verify BP26 expansion grant on disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              count=conn.execute("""
+                SELECT count(*) FROM sw_auth.permission_grant
+                WHERE action='bp26.custody.control' AND resource_pattern='custody:*'
+                  AND purpose='bp26_custody:control' AND effect='allow'
+                  AND principal_kind='player' AND policy_version='BP42-PLAYER-BASELINE-V1'
+                  AND revoked_at IS NULL
+              """).fetchone()[0]
+              assert count == 1, count
+          print("BP26 structured custody-control grant verified in disposable PostgreSQL.")
+          PY
+
+  install:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      INITIAL_DATABASE_BYTES: "157810688"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify explicit approval scope and production target
+        run: |
+          set -euo pipefail
+          approval="docs/production-approvals/BP26-EXPANSION-NEON-INSTALL-2026-12-28.md"
+          test -s "$approval"
+          grep -Fqx "User authorization: yes" "$approval"
+          grep -Fqx "approval_scope: apply BP42 migration 0017 for BP26 structured custody-control permission only" "$approval"
+          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
+          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
+          grep -Fqx "database: neondb" "$approval"
+          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
+          grep -Fqx "expected_global_migration_version: 18" "$approval"
+          grep -Fqx "expected_bp42_migration_version: 16" "$approval"
+          grep -Fqx "production_record_seeding: prohibited" "$approval"
+      - name: Read-only preflight and bind exact pending plan to approval
+        id: preflight
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp42.py --expected-database neondb --preflight > /tmp/bp26-expansion-preflight.log
+          python - <<'PY'
+          import json, os, psycopg
+          lines=open("/tmp/bp26-expansion-preflight.log",encoding="utf-8").read().splitlines()
+          report=json.loads(next(line for line in reversed(lines) if line.startswith("{")))
+          expected_target={
+            "project_id":"misty-breeze-20463094",
+            "branch_id":"br-still-cloud-bdvaw8u4",
+            "endpoint_id":"ep-rough-shadow-bdexbsy3",
+            "database":"neondb",
+          }
+          assert report["status"]=="PREFLIGHT_PASS", report
+          assert report["applied_version"]==16, report
+          assert report["pending"]==["0017_bp42_bp26_custody_expansion_grant.sql"], report
+          assert report["database_bytes_before"]==int(os.environ["INITIAL_DATABASE_BYTES"]), report
+          for key,value in expected_target.items():
+              assert report["target"].get(key)==value, report["target"]
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+          assert global_version==18, global_version
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              out.write("plan_sha256="+report["plan_sha256"]+"\n")
+              out.write("database_bytes="+str(report["database_bytes_before"])+"\n")
+          print({"status":report["status"],"target":report["target"],
+                 "global_version":global_version,"pending":report["pending"],
+                 "plan_sha256":report["plan_sha256"],
+                 "database_bytes_before":report["database_bytes_before"],
+                 "no_database_writes":True})
+          PY
+      - name: Apply only the approved BP42 expansion migration
+        run: |
+          python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
+            --approval-reference "APPROVED:${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-plan-sha256 "${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-database-bytes "${{ steps.preflight.outputs.database_bytes }}" \
+            --max-growth-bytes 1048576
+      - name: Verify BP42 ledger, BP26 grant, no seeded custody records and unchanged global schema
+        run: |
+          python scripts/migrate_bp42.py --expected-database neondb
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+              row=conn.execute("""
+                SELECT version,migration_name,checksum_sha256
+                FROM sw_auth.bp42_schema_migration WHERE version=17
+              """).fetchone()
+              grant=conn.execute("""
+                SELECT count(*) FROM sw_auth.permission_grant
+                WHERE action='bp26.custody.control' AND resource_pattern='custody:*'
+                  AND purpose='bp26_custody:control' AND effect='allow'
+                  AND principal_kind='player' AND policy_version='BP42-PLAYER-BASELINE-V1'
+                  AND revoked_at IS NULL
+              """).fetchone()[0]
+              records=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              assert global_version==18, global_version
+              assert row and row[0]==17 and row[1]=="bp42_bp26_custody_expansion_grant", row
+              assert grant==1, grant
+              assert records==0, records
+              print({"global_version":global_version,"bp42_version":row[0],
+                     "migration":row[1],"grant_count":grant,
+                     "production_custody_records":records,"database_bytes":size})
+          PY

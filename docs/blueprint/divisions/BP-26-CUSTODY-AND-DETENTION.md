@@ -56,3 +56,13 @@ The formal sign-off catalogue for BP26 is the consolidated [BP17–BP44 Streamli
 ## Completion record
 
 **Status: COMPLETE — compact single-player gameplay scope.** The player can list and inspect custody episodes, accept a completed BP25 arrest into detention through an NPC custodian, record welfare checks and contact outcomes, release with an authority reference, and transfer custody only after receiving NPC acknowledgement. Rejected transfers leave the person held at the original facility. The focused GitHub Actions job passed **12/12 tests** in run [48549382571](https://github.com/Joshuaogri/saltwater/actions/runs/48549382571). This completion does not claim full facility-capacity simulation or full formal acceptance. Durable BP38 restart persistence is implemented and disposable-PostgreSQL verified; production migrations 0018 and BP42 0016 are installed and verified. The 12-criterion formal acceptance remains partial.
+
+
+## Structured lifecycle-control expansion — 2026-12-28
+
+- Connected the existing BP26 control value objects to the custody domain as validated, append-only control snapshots.
+- Added the `custody control` player command for handover, booking identity, detention authority, placement, safeguarding, healthcare, access, personal property / BP23 exhibit references, movement and custody-clock records.
+- Control snapshots are serialized inside the existing BP38 `custody.episode` payload and restored with the episode; no second custody store or global schema migration is introduced.
+- Handover snapshots enforce OFFERED → ARRIVED → ACCEPTED/REJECTED/REDIRECTED progression. Booking corrections preserve the original belief; authority reviews preserve the authority identity/scope/term; duplicate one-off control references are rejected.
+- BP42 migration 0017 adds the specific control action grant. Production installation is performed only by the guarded BP26 expansion workflow after disposable validation and a read-only exact-target preflight.
+- This expansion provides a structured persistence/command boundary, not proof that every external owner interface is fully connected. BP03 canonical person existence, BP37 live clock/pause source, facility/cell occupancy data, BP39 recovery evidence and BP43 formal sign-off remain separate acceptance checks.
