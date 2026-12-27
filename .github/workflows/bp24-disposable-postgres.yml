@@ -11,6 +11,7 @@ on:
       - "runtime/bp24_forensic_store.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp24_forensic_postgres.py"
+      - "tests/database/bp24_bp02_release_fixture.sql"
       - ".github/workflows/bp24-disposable-postgres.yml"
 
 permissions:
@@ -50,7 +51,11 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply complete global schema through BP24 v16 to disposable PostgreSQL
+      - name: Apply global schema through BP02 geography on disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 4 --approval-reference BP24-DISPOSABLE-VALIDATION
+      - name: Provision minimal upstream BP02 release contract in disposable PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_bp02_release_fixture.sql
+      - name: Apply remaining global schema through BP24 v16 to disposable PostgreSQL
         run: python scripts/fresh_migrate.py --apply --disposable --through-version 16 --approval-reference BP24-DISPOSABLE-VALIDATION
       - name: Apply BP39 checkpoint and recovery owner to disposable PostgreSQL
         run: python scripts/migrate_bp39.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP24-DISPOSABLE-VALIDATION
