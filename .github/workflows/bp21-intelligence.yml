@@ -552,7 +552,7 @@ jobs:
           --expected-database saltwater_test
           --approval-reference BP39_DISPOSABLE_CI
       - name: Verify global schema fingerprint with BP39 owner overlay installed
-        run: python scripts/fresh_migrate.py --allow-pending
+        run: python scripts/fresh_migrate.py --allow-pending --disposable
       - name: BP22 real PostgreSQL save, restore and BP39 owner-validation acceptance
         run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
       - name: Run BP39 real PostgreSQL checkpoint and abandoned-claim recovery acceptance
