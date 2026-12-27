@@ -68,6 +68,22 @@ jobs:
         run: >-
           python scripts/migrate_bp02.py --apply
           --expected-database saltwater_test --through-version 4
+      - name: Add the non-login Neon owner placeholder required by the production grant migration
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute("""
+                  DO $
+                  BEGIN
+                    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
+                      CREATE ROLE neondb_owner NOLOGIN;
+                    END IF;
+                  END
+                  $;
+              """)
+          PY
       - name: Resume disposable core migrations through BP21 migration 0013
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
