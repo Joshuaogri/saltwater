@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation status:** IN PROGRESS — durable BP38 integration and expanded scene evidence implemented; acceptance pending  
-**Verification status:** Existing baseline passed; new BP22 persistence, authorization and PostgreSQL acceptance is running
+**Verification status:** BP22 domain, BP38 PostgreSQL persistence, player-interface and BP42 focused acceptance passed; production read-only preflight passed; BP39 checkpoint capture/restore remains outstanding
 
 ## Simple game model
 
