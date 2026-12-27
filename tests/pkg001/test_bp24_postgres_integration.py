@@ -103,7 +103,8 @@ class BP24PostgresForensicPersistenceTests(unittest.TestCase):
             actor_ref="player", tick=108,
             event_id=f"{self.examination_id}:report",
         )
-        return correct_report(
+        issued = exam
+        corrected = correct_report(
             exam, report_id=f"{self.examination_id}:R1",
             correction_id=f"{self.examination_id}:RC1",
             corrected_text="Clarified the report limitation.",
@@ -111,9 +112,11 @@ class BP24PostgresForensicPersistenceTests(unittest.TestCase):
             source_ref="bp24:source-note-1", actor_ref="player",
             tick=109, event_id=f"{self.examination_id}:correction",
         )
+        return issued, corrected
 
     def test_postgres_round_trip_and_restart_preserve_examination_history(self):
-        exam = self.build_examination()
+        issued, exam = self.build_examination()
+        self.store.save_examination(issued, actor_ref=self.actor)
         self.store.save_examination(exam, actor_ref=self.actor)
         restarted = PostgresBP24ForensicStore(self.records)
         restored = restarted.get_examination(self.examination_id, actor_ref=self.actor)
@@ -137,12 +140,14 @@ class BP24PostgresForensicPersistenceTests(unittest.TestCase):
                 JOIN sw_core.canonical_record r ON r.record_id=e.record_id
                 WHERE r.references_json @> %s::jsonb
             """, (psycopg.types.json.Jsonb([reference]),)).fetchone()[0]
-        self.assertEqual([row[0] for row in rows], [1])
+        self.assertEqual([row[0] for row in rows], [1, 2])
         self.assertIsNone(rows[0][1])
-        self.assertEqual(event_count, 1)
+        self.assertEqual(rows[1][1], rows[0][0])
+        self.assertEqual(event_count, 2)
 
     def test_bp39_checkpoint_captures_bp24_owner_manifest(self):
-        exam = self.build_examination()
+        issued, exam = self.build_examination()
+        self.store.save_examination(issued, actor_ref=self.actor)
         self.store.save_examination(exam, actor_ref=self.actor)
         recovery = PostgresRecoveryStore(
             lambda: psycopg.connect(os.environ["DATABASE_URL"])
