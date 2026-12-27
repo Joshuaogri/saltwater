@@ -4313,6 +4313,8 @@ class PlayerCommandInterface:
                     if not pending:
                         return CommandResult(False, f"BP23 exhibit {ref} has no pending forensic submission.")
                     link = pending[-1]
+                    lab_resource = link.lab_ref if link.lab_ref.startswith("lab:") else f"lab:{link.lab_ref}"
+                    self._bp42_require("read", lab_resource, "bp24_forensics:linked_record")
                     if link.authority_ref != authority_ref:
                         return CommandResult(False, f"BP23 submission authority does not match for exhibit {ref}.")
                     if not exhibit.conditions:
