@@ -4199,19 +4199,24 @@ class PlayerCommandInterface:
                     )
                     if not isinstance(response, dict):
                         return CommandResult(False, "NPC Director returned no usable interview response.")
+                    response_kind = response.get("kind", kind)
                     source_ref = response.get("source_ref")
-                    known_source_refs = response.get("known_source_refs")
-                    if (not isinstance(source_ref, str) or not source_ref.strip()
-                            or not isinstance(known_source_refs, (tuple, list, set, frozenset))
-                            or not known_source_refs):
-                        return CommandResult(False, "NPC response source knowledge could not be verified.")
-                    for known_source_ref in known_source_refs:
-                        if (not isinstance(known_source_ref, str) or not known_source_ref.strip()
-                                or self.npc_source_authorizer(npc_ref, known_source_ref, tick) is not True):
+                    known_source_refs = response.get("known_source_refs", ())
+                    if response_kind == "NON_ANSWER":
+                        if source_ref is not None or known_source_refs not in ((), [], set(), frozenset()):
+                            return CommandResult(False, "NPC non-answer must not claim a supporting source.")
+                    else:
+                        if (not isinstance(source_ref, str) or not source_ref.strip()
+                                or not isinstance(known_source_refs, (tuple, list, set, frozenset))
+                                or not known_source_refs):
                             return CommandResult(False, "NPC response source knowledge could not be verified.")
+                        for known_source_ref in known_source_refs:
+                            if (not isinstance(known_source_ref, str) or not known_source_ref.strip()
+                                    or self.npc_source_authorizer(npc_ref, known_source_ref, tick) is not True):
+                                return CommandResult(False, "NPC response source knowledge could not be verified.")
                     updated = add_npc_turn(
                         record, turn_id=f"{interview_id}:turn:{len(record.turns) + 1}",
-                        speaker_ref=npc_ref, kind=kind,
+                        speaker_ref=npc_ref, kind=response_kind,
                         content=response.get("content"),
                         tick=tick,
                         source_ref=source_ref,
