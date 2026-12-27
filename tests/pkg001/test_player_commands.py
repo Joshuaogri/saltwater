@@ -260,14 +260,15 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
     def test_intelligence_commands_parse_and_validate(self):
         commands = (
             "intelligence list",
-            'intelligence receive ITEM-1 SOURCE-1 NPC_REPORT - RESTRICTED "A fictional report"',
+            'intelligence receive ITEM-1 SOURCE-1 NPC_REPORT - RESTRICTED "A fictional report" "Single source; not independently verified"',
             "intelligence show ITEM-1",
             'intelligence evaluate ITEM-1 EV-1 SOURCE_RELIABILITY C GAME-1 "Limited source history"',
+            'intelligence correct ITEM-1 "Corrected report" "Single source; not independently verified" "Clarified source wording"',
             'intelligence link ITEM-1 BP20:OBS-1 "Related observation"',
             'intelligence supersede ITEM-1 "Newer report received"',
             'intelligence withdraw ITEM-1 "Report withdrawn"',
-            'intelligence product PROD-1 "Situation summary" "Case area" 3 ITEM-1 MODERATE "May be accurate" "No independent confirmation" "No second account" "Single source"',
-            'intelligence disseminate PROD-1 DIST-1 UNIT-1 "Operational awareness" "Do not treat as fact"',
+            'intelligence product PROD-1 "Situation summary" "Case area" 3 ITEM-1 MODERATE "May be accurate" "No independent confirmation" "No second account" "Single source" "No contradictory account supplied"',
+            'intelligence disseminate PROD-1 DIST-1 UNIT-1 "Operational awareness" AUTH-1 "Case area" "Do not treat as fact" DELIVERED',
         )
         for command in commands:
             with self.subTest(command=command):
