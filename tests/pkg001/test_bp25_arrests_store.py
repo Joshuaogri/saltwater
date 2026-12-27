@@ -40,6 +40,7 @@ class BP25CanonicalStoreTests(unittest.TestCase):
             target_kind="PREMISES", scope=("ROOM-A", "ROOM-B"),
             authority_ref="AUTH-1", expiry_ref="EXP-1",
             actor_ref="player", tick=1, event_id="WR-1:drafted",
+            conditions=("Only listed premises and rooms",),
         )
         self.store.save_warrant(record, actor_ref=self.actor)
         restored = self.store.get_warrant("WR-1", actor_ref=self.actor)
@@ -60,6 +61,7 @@ class BP25CanonicalStoreTests(unittest.TestCase):
         actual = self.store.get_warrant("WR-1", actor_ref=self.actor)
         self.assertEqual(actual, updated)
         self.assertEqual(actual.scope, ("ROOM-A", "ROOM-B"))
+        self.assertEqual(actual.conditions, ("Only listed premises and rooms",))
         self.assertEqual(actual.service_ref, "SERVICE-1")
         self.assertEqual(actual.execution_location_ref, "LOC-1")
 
