@@ -70,3 +70,5 @@ jobs:
         run: python scripts/migrate_bp42.py --preflight --expected-database neondb
       - name: Measure BP39 recovery dependency installation read-only
         run: python scripts/migrate_bp39.py --preflight --expected-database neondb
+      - name: Verify installed BP39 owner ledger read-only
+        run: python scripts/migrate_bp39.py --expected-database neondb
