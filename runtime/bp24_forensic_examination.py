@@ -305,6 +305,24 @@ def record_sample(exam: Examination, *, sample_id: str, exhibit_ref: str,
     return replace(exam, samples=exam.samples + (sample,), events=events)
 
 
+def link_exhibit_version(exam: Examination, *, exhibit_ref: str,
+                         version_ref: str, actor_ref: str,
+                         tick: int, event_id: str) -> Examination:
+    if exhibit_ref not in exam.exhibit_refs:
+        raise ForensicError("exact source version must belong to an exhibit in this examination")
+    if len(exam.exhibit_version_refs) != len(exam.exhibit_refs):
+        raise ForensicError("examination does not have a complete BP23 source-version map")
+    index = exam.exhibit_refs.index(exhibit_ref)
+    versions = list(exam.exhibit_version_refs)
+    versions[index] = _required(version_ref, "exhibit_version_ref")
+    events = _append(
+        exam, event_id=event_id, kind="BP23_SOURCE_VERSION_LINKED",
+        actor_ref=actor_ref, tick=tick,
+        reason=f"Exact BP23 exhibit version refreshed for {exhibit_ref}",
+    )
+    return replace(exam, exhibit_version_refs=tuple(versions), events=events)
+
+
 def record_quality_review(exam: Examination, *, review_id: str,
                           reviewer_ref: str, checklist_ref: str, result: str,
                           validation_refs: tuple[str, ...], deviations: str,
