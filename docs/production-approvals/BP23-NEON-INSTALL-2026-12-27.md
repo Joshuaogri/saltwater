@@ -36,3 +36,5 @@ Branch: main
 The installation workflow must re-run read-only preflight against the provider-attested Neon target, require the exact pending migration names, hashes, artifact sizes and reviewed plan hashes, verify the initial database byte baseline, and pass those exact values to the existing guarded migration runners. Any drift or unexpected pending migration must stop the workflow before the relevant apply. Each migration remains atomic and must pass its owner-ledger and schema postflight.
 
 Workflow execution note: the first guarded attempt stopped before preflight or writes because DATABASE_URL is a libpq connection string rather than a URL; the workflow now passes it unchanged to the existing provider target guard and migration runners. Production was read-only rechecked at global v14, BP42 v12, BP39 v1, BP23 contract absent, 157745152 bytes. User authorization remains limited to the scope above.
+
+Workflow execution note 2: corrected GitHub Actions expression escaping so the repository DATABASE_URL secret is passed unchanged to the provider guard. Both earlier attempts stopped before the first read-only preflight and made no production writes.
