@@ -216,6 +216,25 @@ def _verify_current_fingerprint(
                 f"Recognized v12 production overlay requires BP35 v9 and BP37 v22; "
                 f"observed BP35={bp35_version}, BP37={bp37_version}"
             )
+        bp39_ledger_present = conn.execute(
+            "SELECT to_regclass('sw_runtime.bp39_schema_migration') IS NOT NULL"
+        ).fetchone()[0]
+        if bp39_ledger_present:
+            from scripts.migrate_bp39 import migration_files as bp39_migration_files, verify as verify_bp39
+            conn.execute("SET ROLE sw_runtime_owner")
+            try:
+                bp39_items = bp39_migration_files()
+                verify_bp39(conn, bp39_items)
+                bp39_version = conn.execute(
+                    "SELECT max(version) FROM sw_runtime.bp39_schema_migration"
+                ).fetchone()[0]
+                if bp39_version != len(bp39_items):
+                    raise RuntimeError(
+                        f"Recognized v12 overlay requires BP39 v{len(bp39_items)}; observed BP39={bp39_version}"
+                    )
+            finally:
+                conn.execute("RESET ROLE")
+            print(f"BP39 v{bp39_version} owner ledger and source hashes verified.")
         print("Recognized exact production v12 catalogue fingerprint; BP35 v9 and BP37 v22 ledgers verified.")
     return actual
 
