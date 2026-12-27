@@ -2,11 +2,15 @@
 
 **Date:** 2026-12-27  
 **Branch:** main  
-**Implementation state:** 10/10 criteria pass in disposable PostgreSQL and focused CI.  
-**Production state:** BP23 migrations are preflighted but not installed. Production-write approval is still required.
+**Implementation state:** 10/10 criteria pass in disposable PostgreSQL, focused CI and production Neon acceptance.  
+**Production state:** Installed and verified in production Neon on 2026-12-27.
 
 ## Verification evidence
 
+- [BP23 guarded production Neon installation — run 52163023322](https://github.com/Joshuaogri/saltwater/actions/runs/52163023322): passed. Applied global migration 0015 and BP42 migration 0013 through their guarded migration runners; captured post-install BP39 checkpoint `9289538e-e8f6-4fca-b8c2-a3b9279e425a`; BP23, BP22, BP38, BP39 required-gate and BP42 postflight all passed.
+- [BP21–BP23 canonical record integration acceptance — run 52162406454](https://github.com/Joshuaogri/saltwater/actions/runs/52162406454): passed on commit `e8353d9622fe37586eca4aad7244bb682d304744`, including real disposable PostgreSQL BP23 save/restore, BP39 checkpoint/domain-owner validation and the current/historical retention payload contract.
+- [BP42 focused verification — run 52162406359](https://github.com/Joshuaogri/saltwater/actions/runs/52162406359): passed on the same commit.
+- [Saltwater Neon migration preflight and parity — run 52162406368](https://github.com/Joshuaogri/saltwater/actions/runs/52162406368): passed read-only immediately before the production installation.
 - [BP21–BP23 canonical record integration acceptance — run 52161778661](https://github.com/Joshuaogri/saltwater/actions/runs/52161778661): passed on commit `1f8888afc691c91aeb7f3a7fd9c40e4f5205e3df`. This run applies the BP23 BP38 contract to disposable PostgreSQL, applies BP42 migration 0013, runs the BP23 domain/store/player tests, and runs real PostgreSQL BP23 save/restore plus BP39 checkpoint/domain-owner validation. The canonical player help was also updated to expose the full accepted BP23 command set.
 - [BP42 focused verification — run 52161778710](https://github.com/Joshuaogri/saltwater/actions/runs/52161778710): passed on the same commit. Includes BP23 field-level disclosure/court output, durable player-interface restart, source/scene/case access and transfer authorization tests.
 - [BP21 production Neon migration preflight — run 52161464075](https://github.com/Joshuaogri/saltwater/actions/runs/52161464075): passed read-only. Global v14 is verified with only BP23 migration 0015 pending; BP42 v12/13 is verified with only BP23 migration 0013 pending; BP39 v1 is installed and verified.
@@ -38,11 +42,17 @@ Production target: Neon project misty-breeze-20463094, branch br-still-cloud-bdv
 
 Preflight database size: **157,745,152 bytes (157.745 MB)**. Both plans reported PASS and no database writes. BP39 v1 is already installed. BP23-specific production checks confirmed: global v14, BP42 v12, BP39 v1; BP23 contract absent, BP42 migration 0013 absent, BP23 production checkpoint absent, and zero BP23 permission grants. The current permission catalogue has 98 active player allow grants and 16 gameplay grants. BP42 0013 will add 51 BP23-scoped grants, 8 shared BP38 canonical-record grants and 1 gameplay grant (60 rows total), for an expected post-install inventory of 158 active player allow grants and 17 gameplay grants. This is the expected pending state; no BP23 production changes have been made.
 
-## Production completion gate
+## Production completion evidence
 
-After explicit production-write approval, apply global migration 0015 and BP42 migration 0013 using the exact plan hashes above, verify the ledgers and 51 BP23-scoped plus 8 BP38 canonical-record plus 1 gameplay permission grants, capture a BP39 production checkpoint, and run:
+<badge>Installed and verified</badge>
 
-- scripts/verify_bp22_neon_checkpoint.py
-- scripts/verify_bp23_neon_checkpoint.py
+Production checkpoint: `9289538e-e8f6-4fca-b8c2-a3b9279e425a` (schema watermark 15; world tick 0). The post-install read-only verification passed:
+- Global migration ledger v15, BP42 v13, BP39 v1; BP23 contract present.
+- 51 BP23-scoped grants, 8 BP38 evidence canonical-record grants, and 1 gameplay grant.
+- 158 active player allow grants and 17 gameplay grants overall.
+- BP23 owner manifest: pass; 0 current BP23 exhibit records, 0 broken version links, 0 missing/duplicate canonical events, 0 incomplete payloads.
+- BP22 owner manifest and BP38 domain-record manifest: pass.
+- All 12 BP39 technical gates required by the BP23 checkpoint verifier: pass.
+- Canonical-record and event append-only ACL: preserved; the player command role cannot UPDATE or DELETE canonical records/events.
 
-The BP39 business_minimum gate is a separate BP04 business-registry issue (the current production business registry is empty). It must remain visible and must not be counted as a BP23 evidence-management failure.
+The BP39 `business_minimum` gate remains failed because the wider BP04 business registry is empty. It is reported separately by the BP23 verifier and is not a BP23 evidence-management failure.
