@@ -50,7 +50,7 @@ def ensure_dependencies(conn):
         raise RuntimeError("sw_runtime schema owner mismatch")
     for table in ("sw_core.schema_migration","sw_core.simulation_event",
                   "sw_core.canonical_record","sw_core.canonical_record_event",
-                  "sw_people.population_counter","sw_property.business"):
+                  "sw_people.population_counter"):
         if not conn.execute("SELECT to_regclass(%s) IS NOT NULL",(table,)).fetchone()[0]:
             raise RuntimeError(f"BP39 dependency missing: {table}")
     for table in ("sw_runtime.state","sw_runtime.event_work","sw_runtime.event_work_attempt",
