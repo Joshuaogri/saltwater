@@ -418,6 +418,14 @@ jobs:
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
           --through-version 4
+      - name: Reproduce verified production BP05 temporal-reader grant in disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              conn.execute("GRANT EXECUTE ON FUNCTION sw_runtime.get_active_temporal_configuration() TO sw_police_owner")
+          PY
       - name: Install BP07 BP05 chief-appointment reader grant through version 0005
         run: >-
           python scripts/migrate_bp07.py --apply --allow-disposable
