@@ -14,6 +14,7 @@ on:
       - "scripts/fresh_migrate.py"
       - "db/domain-migrations/bp39/**"
       - "scripts/migrate_bp39.py"
+      - "scripts/verify_bp22_neon_checkpoint.py"
       - "tests/database/test_fresh_schema_fingerprint.py"
       - "tests/database/test_fresh_migrate.py"
       - ".github/workflows/bp21-neon-preflight.yml"
@@ -138,3 +139,5 @@ jobs:
         run: python scripts/migrate_bp39.py --preflight --expected-database neondb
       - name: Verify installed BP39 owner ledger read-only
         run: python scripts/migrate_bp39.py --expected-database neondb
+      - name: Verify BP22 against production BP39 checkpoint
+        run: python scripts/verify_bp22_neon_checkpoint.py
