@@ -12,6 +12,7 @@ from typing import Any
 
 from runtime.bp22_crime_scenes import (
     Scene, SceneEvent, SceneAccess, SearchArea, SceneNote,
+    SceneBoundary, SceneHazard, SearchActivity, SceneRecoveryLink,
 )
 
 
@@ -53,6 +54,16 @@ class PostgresBP22CrimeSceneStore:
                 access_log=tuple(SceneAccess(**value) for value in payload.get("access_log", ())),
                 search_areas=tuple(SearchArea(**value) for value in payload.get("search_areas", ())),
                 notes=tuple(SceneNote(**value) for value in payload.get("notes", ())),
+                boundaries=tuple(
+                    SceneBoundary(**{**value, "access_point_refs": tuple(value.get("access_point_refs", ()))})
+                    for value in payload.get("boundaries", ())
+                ),
+                hazards=tuple(SceneHazard(**value) for value in payload.get("hazards", ())),
+                search_activities=tuple(
+                    SearchActivity(**{**value, "person_refs": tuple(value.get("person_refs", ()))})
+                    for value in payload.get("search_activities", ())
+                ),
+                recovery_links=tuple(SceneRecoveryLink(**value) for value in payload.get("recovery_links", ())),
                 recovery_refs=tuple(payload.get("recovery_refs", ())),
                 events=tuple(SceneEvent(**value) for value in payload.get("events", ())),
             )
