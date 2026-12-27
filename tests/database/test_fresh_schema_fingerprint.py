@@ -7,7 +7,7 @@ from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
     _exclude_bp01_bp03_owner_ledgers, PRE_0012_DOMAIN_SCHEMAS,
-    PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, BP37_DOMAIN_ROUTINES,
+    PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, PRE_0012_DOMAIN_ROLES, BP37_DOMAIN_ROUTINES,
     BP02_DOMAIN_ROUTINES,
 )
 
@@ -124,7 +124,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         catalogue = {
             "schemas": [[
                 "sw_geo", "sw_geo_owner",
-                "{sw_geo_owner=UC/sw_geo_owner,sw_game_command=U/sw_geo_owner,sw_game_readonly=U/sw_geo_owner,sw_schema_verifier=U/sw_geo_owner,sw_names_owner=U/sw_geo_owner,sw_people_owner=U/sw_geo_owner,sw_police_owner=U/sw_geo_owner}",
+                "{sw_geo_owner=UC/sw_geo_owner,sw_game_command=U/sw_geo_owner,sw_game_readonly=U/sw_geo_owner,sw_schema_verifier=U/sw_geo_owner,sw_names_owner=U/sw_geo_owner,sw_people_owner=U/sw_geo_owner,sw_police_owner=U/sw_geo_owner,sw_incident_owner=U/sw_geo_owner,sw_occurrence_owner=U/sw_geo_owner}",
             ]],
             "database": [], "relations": [], "columns": [], "types": [],
             "routines": [], "default_privileges": [], "languages": [],
