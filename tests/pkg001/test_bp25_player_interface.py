@@ -141,6 +141,35 @@ class BP25PlayerCommandTests(unittest.TestCase):
         self.assertIn("ISSUED", second.execute("arrest warrant-show WR-PERSIST").message)
         self.assertIn("PLANNED", second.execute("arrest search-show SR-PERSIST").message)
 
+    def test_player_records_arrest_safeguards_execution_detail_and_personal_property(self):
+        self.assertTrue(self.interface.execute(
+            'arrest consider AR-SAFEGUARD CASE-1 PERSON-1 GROUND-1 AUTH-1 "Grounds recorded"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'arrest decide AR-SAFEGUARD AUTHORISED DEC-1 "Decision rationale recorded"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'arrest execute AR-SAFEGUARD COMPLETED "Arrest completed"'
+        ).ok)
+        safeguards = self.interface.execute(
+            'arrest safeguards AR-SAFEGUARD NOTICE-1,SERVICE-NOTICE-2 SUPPORT-1 INTERPRETER-1 WELFARE-1 "Safeguards delivered"'
+        )
+        self.assertTrue(safeguards.ok, safeguards.message)
+        details = self.interface.execute(
+            'arrest execution-detail AR-SAFEGUARD LOC-1 OFFICER-1,PERSON-1 DEVIATION-1 "Execution details recorded"'
+        )
+        self.assertTrue(details.ok, details.message)
+        property_result = self.interface.execute(
+            'arrest property AR-SAFEGUARD PROPERTY-1 "Personal property inventoried"'
+        )
+        self.assertTrue(property_result.ok, property_result.message)
+        shown = self.interface.execute("arrest show AR-SAFEGUARD")
+        self.assertIn("NOTICE-1, SERVICE-NOTICE-2", shown.message)
+        self.assertIn("INTERPRETER-1 / WELFARE-1", shown.message)
+        self.assertIn("LOC-1 / OFFICER-1, PERSON-1", shown.message)
+        self.assertIn("PROPERTY-1", shown.message)
+        self.assertNotIn("PROPERTY-1", self.interface._bp25_get("arrest", "AR-SAFEGUARD").grounds_refs)
+
     def test_player_warrant_service_and_execution_lifecycle(self):
         self.assertTrue(self.interface.execute(
             "arrest warrant WR-LIFECYCLE CASE-1 PLACE-1 PREMISES ROOM-A AUTH-1 EXP-1"
