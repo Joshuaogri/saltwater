@@ -53,6 +53,7 @@ from runtime.bp19_npc_knowledge_context import (
 from runtime.bp20_surveillance import PostgresSurveillanceStore
 from runtime.bp21_intelligence_store import PostgresBP21IntelligenceStore
 from runtime.bp22_crime_scene_store import PostgresBP22CrimeSceneStore
+from runtime.bp23_evidence_store import PostgresBP23EvidenceStore
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.postgres_investigation_port import (
@@ -974,6 +975,7 @@ def create_postgres_player_application(
         "surveillance_store": PostgresSurveillanceStore(bp38_records),
         "intelligence_store": PostgresBP21IntelligenceStore(bp38_records),
         "scene_store": PostgresBP22CrimeSceneStore(bp38_records),
+        "evidence_store": PostgresBP23EvidenceStore(bp38_records),
     }
     # BP33 roster inspection uses the separately supplied restricted read role.
     # The player command never receives the roster writer or command connection.
