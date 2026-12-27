@@ -50,7 +50,7 @@ WITH grants(action,resource_pattern,purpose) AS (
  ('read','record:investigations:crime_scene.record:*','canonical_record_read'),
  ('read','source:bp22:scene:*','canonical_record_source'),
  ('read','reference:bp22:scene:*','canonical_record_reference'),
- ('read_field','record:investigations:crime_scene.record:*/field/*','canonical_record_field')
+ ('read_field','record:investigations:crime_scene.record:*','canonical_record_field')
 )
 INSERT INTO sw_auth.permission_grant(
  action,resource_pattern,purpose,effect,principal_kind,policy_version,valid_from
