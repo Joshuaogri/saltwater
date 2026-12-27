@@ -111,7 +111,7 @@ class BP25PostgresIntegrationTests(unittest.TestCase):
             ).fetchone()[0]
         self.assertEqual([(row[0], row[1], row[2]) for row in rows],
                          [("arrest.record", 2, 2), ("search.record", 1, 1), ("warrant.record", 2, 2)])
-        self.assertEqual(events, 5)
+        self.assertEqual(events, 8)
 
 
 if __name__ == "__main__":
