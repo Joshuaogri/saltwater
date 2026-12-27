@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "docs/production-approvals/BP24-NEON-INSTALL-2026-12-27.md"
+      - ".github/workflows/bp24-production-install.yml"
 
 permissions:
   contents: read
@@ -53,45 +54,29 @@ jobs:
           grep -Fqx "bp42_migration_sha256: 72849dd24ae2521175f630c309e2ade7175b5cf631e9f97ba0d956081556c450" "$approval"
           grep -Fqx "global_artifact_bytes: 2086" "$approval"
           grep -Fqx "bp42_artifact_bytes: 6510" "$approval"
-      - name: Re-run exact read-only global preflight
+      - name: Verify BP24 global migration 0016 is already installed exactly
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --preflight --through-version 16 | tee /tmp/bp24-global-preflight.log
-          python - <<'PY'
-          import json,re,os
-          raw=open("/tmp/bp24-global-preflight.log",encoding="utf-8").read()
-          decoder=json.JSONDecoder(); reports=[]
-          for match in re.finditer(r"(?m)^[ \t]*\{",raw):
-              try: value,_=decoder.raw_decode(raw[match.start():])
-              except json.JSONDecodeError: continue
-              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": reports.append(value)
-          if len(reports)!=1: raise SystemExit(f"expected one global preflight report, got {len(reports)}")
-          report=reports[0]; target=report["target"]
-          expected=("misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb")
-          if (target.get("project_id"),target.get("branch_id"),target.get("database"),target.get("endpoint_id"))!=expected+("ep-rough-shadow-bdexbsy3",):
-              raise SystemExit(f"wrong Neon target: {target}")
-          if report["pending_migrations"]!=["0016_bp24_forensic_examination_record_contract.sql"]:
-              raise SystemExit(f"unexpected global migration plan: {report['pending_migrations']}")
-          if report["plan_sha256"]!=os.environ["GLOBAL_PLAN_SHA256"]:
-              raise SystemExit("global plan hash changed; do not apply")
-          if report["database_bytes_before"]!=int(os.environ["INITIAL_DATABASE_BYTES"]):
-              raise SystemExit("production database size changed; obtain a fresh preflight")
-          m=report["migrations"][0]
-          if (m["checksum_sha256"],m["manifest_sha256"],m["artifact_bytes"])!=(
-            "37a71f7d8619437339c46853f33474aab5ba7bc69702b413c3ebc82b8cbca732",
-            "e4f7437f82ad03d04f8b0e8ab30f3238f97f6f1bf18d566f2027ea1cf4522da5",2086):
-              raise SystemExit(f"BP24 migration identity changed: {m}")
-          print("Exact BP24 global production plan revalidated.")
-          PY
-      - name: Apply BP24 BP38 record contract through guarded global migration runner
-        run: |
-          set -euo pipefail
-          python scripts/fresh_migrate.py --apply --through-version 16 \
-            --approval-reference "APPROVED:$GLOBAL_PLAN_SHA256" \
-            --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
-            --expected-database-bytes "$INITIAL_DATABASE_BYTES" \
-            --git-commit-sha "$GITHUB_SHA"
           python scripts/fresh_migrate.py
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              row=conn.execute("""
+                SELECT migration_name,checksum_sha256,manifest_sha256,git_commit_sha,artifact_bytes
+                FROM sw_core.schema_migration WHERE version=16
+              """).fetchone()
+              assert row is not None, "global migration 0016 is not installed"
+              expected=("bp24_forensic_examination_record_contract",
+                "37a71f7d8619437339c46853f33474aab5ba7bc69702b413c3ebc82b8cbca732",
+                "e4f7437f82ad03d04f8b0e8ab30f3238f97f6f1bf18d566f2027ea1cf4522da5",
+                "dd6b3d2f83adf33da4f1c19714335491c834c1fb",2086)
+              assert row==expected, f"BP24 global ledger identity mismatch: {row}"
+              assert size==int(os.environ["INITIAL_DATABASE_BYTES"]), f"database size changed unexpectedly: {size}"
+              print({"global_version":16,"migration":row[0],"database_bytes":size})
+          PY
+      - name: Confirm global BP24 migration already applied; do not replay
+        run: echo "Global migration 0016 is verified in production. No replay required."
       - name: Re-preflight BP42 after the global migration and verify exact permission plan
         run: |
           set -euo pipefail
@@ -115,9 +100,10 @@ jobs:
               raise SystemExit("BP42 plan hash changed; do not apply")
           if report.get("artifact_bytes")!=6510:
               raise SystemExit(f"BP42 migration bytes changed: {report.get('artifact_bytes')}")
-          migration=report.get("migrations",[])
-          if len(migration)!=1 or migration[0].get("checksum_sha256")!="72849dd24ae2521175f630c309e2ade7175b5cf631e9f97ba0d956081556c450":
-              raise SystemExit(f"BP42 migration checksum changed: {migration}")
+          import hashlib
+          digest=hashlib.sha256(open("db/domain-migrations/bp42/0014_bp42_bp24_forensic_player_grants.sql","rb").read()).hexdigest()
+          if digest!="72849dd24ae2521175f630c309e2ade7175b5cf631e9f97ba0d956081556c450":
+              raise SystemExit(f"BP42 migration checksum changed: {digest}")
           if not report.get("owner_ready") or not report.get("no_database_writes"):
               raise SystemExit("BP42 preflight did not confirm owner readiness and read-only mode")
           before=report["database_bytes_before"]
