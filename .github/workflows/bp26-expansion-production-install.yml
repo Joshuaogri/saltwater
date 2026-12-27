@@ -4,17 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/bp26-expansion-production-install.yml"
       - "docs/production-approvals/BP26-EXPANSION-NEON-INSTALL-2026-12-28.md"
-      - "runtime/bp26_custody_controls.py"
-      - "runtime/bp26_custody_detention.py"
-      - "runtime/bp26_custody_store.py"
-      - "runtime/player_commands.py"
-      - "runtime/player_interface.py"
-      - "tests/pkg001/test_bp26_player_interface.py"
-      - "tests/pkg001/test_bp26_custody_store.py"
       - "db/domain-migrations/bp42/0017_bp42_bp26_custody_expansion_grant.sql"
-      - "scripts/migrate_bp42.py"
 
 permissions:
   contents: read
