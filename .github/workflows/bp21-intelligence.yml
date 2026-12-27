@@ -103,6 +103,8 @@ jobs:
           from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
           manifest = load_manifest(Path("db/schema-manifests/0012.json"))
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              if not conn.execute("SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner'").fetchone():
+                  conn.execute('CREATE ROLE "sw_police_owner" NOLOGIN NOINHERIT')
               digest, components = fingerprint(conn, manifest)
           print("PRISTINE_V11_FINGERPRINT", digest)
           print(json.dumps(components, sort_keys=True))
