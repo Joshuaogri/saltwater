@@ -2038,7 +2038,13 @@ class PlayerCommandInterface:
                     limitation=limitation, actor_ref="player", tick=tick,
                 )
             elif action == "disclose":
-                _, _, disclosure_id, recipient_ref, authority_ref, fields_csv, purpose, source_version_ref = arguments
+                _, _, disclosure_id, recipient_ref, authority_ref, fields_csv, purpose = arguments
+                source_version_ref = source_version_for_ref(
+                    f"BP23:EXHIBIT-{exhibit_id}",
+                    exhibit_lookup=lambda candidate: exhibit if candidate == exhibit_id else None,
+                )
+                if source_version_ref is None:
+                    raise EvidenceError("could not resolve the exact BP23 exhibit version")
                 self._bp42_require("read", f"recipient:{recipient_ref}", "bp23_evidence:linked_record")
                 self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:linked_record")
                 fields = tuple(fields_csv.split(","))
@@ -2050,7 +2056,13 @@ class PlayerCommandInterface:
                     actor_ref="player", purpose=purpose, source_version_ref=source_version_ref,
                 )
             elif action == "court":
-                _, _, production_id, court_ref, authority_ref, fields_csv, purpose, source_version_ref = arguments
+                _, _, production_id, court_ref, authority_ref, fields_csv, purpose = arguments
+                source_version_ref = source_version_for_ref(
+                    f"BP23:EXHIBIT-{exhibit_id}",
+                    exhibit_lookup=lambda candidate: exhibit if candidate == exhibit_id else None,
+                )
+                if source_version_ref is None:
+                    raise EvidenceError("could not resolve the exact BP23 exhibit version")
                 self._bp42_require("read", f"court:{court_ref}", "bp23_evidence:linked_record")
                 self._bp42_require("read", f"authority:{authority_ref}", "bp23_evidence:linked_record")
                 fields = tuple(fields_csv.split(","))
