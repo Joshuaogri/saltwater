@@ -1,0 +1,189 @@
+name: BP21 production Neon installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/approvals/bp21-production-install.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-neon-production-migrations
+  cancel-in-progress: false
+
+jobs:
+  install:
+    name: Install BP21 core contracts and BP42 permissions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      EXPECTED_PLAN_SHA256: "981242694ef87103350f569b3df87180a83aa4a85b5c4936907821ab1a8b116f"
+      EXPECTED_DATABASE_BYTES: "157409280"
+      APPROVAL_REFERENCE: "APPROVED:981242694ef87103350f569b3df87180a83aa4a85b5c4936907821ab1a8b116f"
+    steps:
+      - name: Checkout approved source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Validate exact BP21 production approval
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          approval = json.loads(Path(".github/approvals/bp21-production-install.json").read_text())
+          expected = {
+              "blueprint": "BP21",
+              "status": "approved",
+              "global_migration": "0013_bp21_intelligence_record_contract.sql",
+              "bp42_migration": "0011_bp42_bp21_intelligence_player_grants.sql",
+              "expected_plan_sha256": "981242694ef87103350f569b3df87180a83aa4a85b5c4936907821ab1a8b116f",
+              "expected_database_bytes": 157409280,
+              "approval_reference": "APPROVED:981242694ef87103350f569b3df87180a83aa4a85b5c4936907821ab1a8b116f",
+              "target": {
+                  "project_id": "misty-breeze-20463094",
+                  "branch_id": "br-still-cloud-bdvaw8u4",
+                  "branch_name": "production",
+                  "database": "neondb"
+              }
+          }
+          for key, value in expected.items():
+              if approval.get(key) != value:
+                  raise SystemExit(f"BP21 approval mismatch for {key}: {approval.get(key)!r}")
+          print("BP21 production approval record matches the exact reviewed plan and Neon target.")
+          PY
+
+      - name: Attest exact production Neon target read-only
+        run: python scripts/neon_target_guard.py --read-only
+
+      - name: Repeat exact migration preflight and verify BP42 readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 13 | tee /tmp/bp21-preflight.txt
+          grep -F "\"plan_sha256\": \"$EXPECTED_PLAN_SHA256\"" /tmp/bp21-preflight.txt
+          grep -F "\"database_bytes_before\": $EXPECTED_DATABASE_BYTES" /tmp/bp21-preflight.txt
+          python scripts/migrate_bp42.py --expected-database neondb
+
+      - name: Apply BP21 global migration 0013
+        run: >
+          python scripts/fresh_migrate.py
+          --apply
+          --through-version 13
+          --approval-reference "$APPROVAL_REFERENCE"
+          --expected-plan-sha256 "$EXPECTED_PLAN_SHA256"
+          --expected-database-bytes "$EXPECTED_DATABASE_BYTES"
+          --git-commit-sha "$GITHUB_SHA"
+
+      - name: Apply BP42 permission migration 0011
+        run: >
+          python scripts/migrate_bp42.py
+          --apply
+          --allow-production
+          --expected-database neondb
+          --approval-reference "$APPROVAL_REFERENCE"
+          --max-growth-bytes 1048576
+
+      - name: Verify BP21 contracts, BP38 store and BP42 permissions
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/neon_target_guard.py --read-only
+          python scripts/fresh_migrate.py --preflight --through-version 13
+          python scripts/migrate_bp42.py --expected-database neondb
+          python - <<'PY'
+          import json
+          import os
+          import psycopg
+
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              core_version = conn.execute(
+                  "SELECT max(version) FROM sw_core.schema_migration"
+              ).fetchone()[0]
+              bp42_version = conn.execute(
+                  "SELECT max(version) FROM sw_auth.bp42_schema_migration"
+              ).fetchone()[0]
+              contracts = conn.execute("""
+                  SELECT record_type, schema_version, owner_domain, owning_blueprint,
+                         max_payload_bytes, sensitivity, source_required
+                  FROM sw_core.record_schema_contract
+                  WHERE owning_blueprint='BP-21'
+                  ORDER BY record_type
+              """).fetchall()
+              namespace_count = conn.execute("""
+                  SELECT count(*) FROM sw_core.record_reference_namespace_contract
+                  WHERE namespace='bp21' AND owning_blueprint='BP-21'
+              """).fetchone()[0]
+              bp21_purpose_grants = conn.execute("""
+                  SELECT count(*) FROM sw_auth.permission_grant
+                  WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                    AND principal_kind='player' AND effect='allow'
+                    AND revoked_at IS NULL AND purpose LIKE 'bp21_intelligence:%'
+              """).fetchone()[0]
+              command_grant = conn.execute("""
+                  SELECT count(*) FROM sw_auth.permission_grant
+                  WHERE action='player.command.intelligence'
+                    AND resource_pattern='player:*' AND purpose='gameplay'
+                    AND policy_version='BP42-PLAYER-BASELINE-V1'
+                    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+              """).fetchone()[0]
+              policy_active = conn.execute("""
+                  SELECT count(*) FROM sw_auth.policy_version
+                  WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND active
+              """).fetchone()[0]
+              bp38_store = conn.execute("""
+                  SELECT to_regclass('sw_core.canonical_record') IS NOT NULL
+                     AND to_regclass('sw_core.canonical_record_current') IS NOT NULL
+                     AND to_regclass('sw_core.canonical_record_event') IS NOT NULL
+                     AND to_regclass('sw_core.canonical_record_outbox') IS NOT NULL
+              """).fetchone()[0]
+
+          expected_types = {
+              "intelligence.report",
+              "intelligence.product",
+              "intelligence.dissemination"
+          }
+          if core_version != 13:
+              raise SystemExit(f"Global migration version is {core_version}, expected 13")
+          if bp42_version != 11:
+              raise SystemExit(f"BP42 migration version is {bp42_version}, expected 11")
+          if len(contracts) != 3 or {row[0] for row in contracts} != expected_types:
+              raise SystemExit(f"BP21 record contract inventory mismatch: {contracts!r}")
+          if not all(
+              row[1] == 1 and row[2] == "investigations" and row[3] == "BP-21"
+              and row[4] == 65536 and row[5] == "restricted" and row[6]
+              for row in contracts
+          ):
+              raise SystemExit(f"BP21 record contract attributes mismatch: {contracts!r}")
+          if namespace_count != 1:
+              raise SystemExit(f"BP21 reference namespace count is {namespace_count}")
+          if bp21_purpose_grants != 20 or command_grant != 1 or policy_active != 1:
+              raise SystemExit(
+                  f"BP21 BP42 permission inventory mismatch: purposes={bp21_purpose_grants}, "
+                  f"command={command_grant}, active_policy={policy_active}"
+              )
+          if not bp38_store:
+              raise SystemExit("BP38 canonical append-only record store is incomplete")
+          print(json.dumps({
+              "status": "PASS",
+              "global_migration": core_version,
+              "bp42_migration": bp42_version,
+              "bp21_record_contracts": len(contracts),
+              "bp21_purpose_grants": bp21_purpose_grants,
+              "bp21_command_grant": command_grant,
+              "bp38_store_present": bp38_store
+          }, sort_keys=True))
+          PY
