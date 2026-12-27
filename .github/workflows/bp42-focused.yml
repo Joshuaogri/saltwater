@@ -22,6 +22,7 @@ on:
       - "runtime/bp23_evidence_management.py"
       - "runtime/bp21_intelligence.py"
       - "runtime/bp22_crime_scenes.py"
+      - "runtime/bp22_crime_scene_store.py"
       - "runtime/bp15_case_management.py"
       - "runtime/bp17_victims_witnesses.py"
       - "runtime/bp18_suspects_offenders.py"
@@ -104,6 +105,8 @@ on:
       - "tests/pkg001/test_bp23_player_interface.py"
       - "tests/pkg001/test_bp21_intelligence.py"
       - "tests/pkg001/test_bp22_crime_scenes.py"
+      - "tests/pkg001/test_bp22_crime_scene_store.py"
+      - "tests/pkg001/test_bp22_postgres_integration.py"
       - "tests/pkg001/test_bp22_player_interface.py"
       - "tests/pkg001/test_bp15_case_management.py"
       - "tests/pkg001/test_bp15_player_case_commands.py"
@@ -181,7 +184,7 @@ jobs:
       - name: Install focused API/runtime dependencies
         run: python -m pip install -r requirements.txt
       - name: Compile BP42 game access boundary
-        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp08_roster_scheduler.py runtime/simulation_director.py runtime/bp10_npc_patrol_postgres.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp16_player_service.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp36_postgres.py runtime/bp36_social_context.py runtime/bp14_occurrence_expansion.py runtime/crime_occurrence.py runtime/bp14_crime_generation.py runtime/bp32_training.py runtime/player_command_runtime.py
+        run: python -m compileall -q runtime/bp42_game_access.py runtime/bp41_mailbox.py runtime/application.py runtime/bp08_roster_scheduler.py runtime/simulation_director.py runtime/bp10_npc_patrol_postgres.py runtime/player_interface.py runtime/bp41_notifications_reporting.py runtime/redaction.py runtime/security.py runtime/postgres_security.py runtime/postgres_sessions.py runtime/player_host_adapter.py runtime/bp23_evidence_management.py runtime/bp21_intelligence.py runtime/bp22_crime_scenes.py runtime/bp22_crime_scene_store.py runtime/bp15_case_management.py runtime/bp17_victims_witnesses.py runtime/bp18_suspects_offenders.py runtime/bp16_access.py runtime/bp16_player_service.py runtime/bp34_finance.py runtime/bp33_human_resources.py runtime/bp31_professional_standards.py runtime/bp36_postgres_authorization.py runtime/bp36_postgres.py runtime/bp36_social_context.py runtime/bp14_occurrence_expansion.py runtime/crime_occurrence.py runtime/bp14_crime_generation.py runtime/bp32_training.py runtime/player_command_runtime.py
       - name: Run BP42 game actor and permission tests
         run: python -m unittest tests.pkg001.test_bp42_game_access -v
       - name: Run BP42 durable NPC Director audit sink regression
@@ -365,8 +368,12 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp15_player_case_commands -v
       - name: Run BP22 crime-scene output authorization tests
         run: python -m unittest tests.pkg001.test_bp22_crime_scenes -v
+      - name: Run BP22 BP38 durable store tests
+        run: python -m unittest tests.pkg001.test_bp22_crime_scene_store -v
       - name: Run BP22 crime-scene player authorization tests
         run: python -m unittest tests.pkg001.test_bp22_player_interface -v
+      - name: Run BP22 disposable PostgreSQL integration tests
+        run: python -m unittest tests.pkg001.test_bp22_postgres_integration -v
       - name: Run BP21 intelligence dissemination authorization tests
         run: python -m unittest tests.pkg001.test_bp21_intelligence -v
       - name: Run BP23 evidence output authorization tests
