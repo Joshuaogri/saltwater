@@ -999,8 +999,13 @@ def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_rol
         raise FingerprintError(f"Pre-0012 role-membership overlay mismatch: {extra_memberships!r}")
 
     extension_names = [row[0] for row in extensions]
-    if set(extension_names) != set(manifest["extensions"]) | {"pgcrypto"}:
-        raise FingerprintError("Pre-0012 extension overlay differs from the reviewed pgcrypto addition")
+    expected_extension_names = set(manifest["extensions"]) | {"pgcrypto"}
+    if set(extension_names) != expected_extension_names:
+        raise FingerprintError(
+            "Pre-0012 extension overlay differs from the reviewed pgcrypto addition: "
+            f"expected={sorted(expected_extension_names)!r}; "
+            f"actual={sorted(extension_names)!r}; rows={extensions!r}"
+        )
     pgcrypto = next((row for row in extensions if row[0] == "pgcrypto"), None)
     database_owner = _rows(conn, "SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname=current_database()")[0][0]
     if pgcrypto is None or (pgcrypto[1], pgcrypto[2], pgcrypto[3]) != ("1.4", "public", database_owner):
