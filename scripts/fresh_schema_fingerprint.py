@@ -91,6 +91,9 @@ PRE_0012_ACL_REMOVALS = {
     "routines": {
         ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner"},
     },
+    "default_privileges": {
+        ("neondb_owner", "public", "r"): {"saltwater_player_api=r/neondb_owner"},
+    },
 }
 
 
@@ -612,6 +615,11 @@ def _normalise_pre_0012_acl_overlay(
             removals = PRE_0012_ACL_REMOVALS["routines"].get((row[0], row[1], row[2]))
             if removals:
                 row[12] = _strip_acl_entries(row[12], removals, f"routine {row[0]}.{row[1]}({row[2]})")
+    if "default_privileges" in selected:
+        for row in catalogue["default_privileges"]:
+            removals = PRE_0012_ACL_REMOVALS["default_privileges"].get((row[0], row[1], row[2]))
+            if removals:
+                row[3] = _strip_acl_entries(row[3], removals, f"default privileges {row[0]}.{row[1]}.{row[2]}")
 
     if only_groups is not None:
         return
