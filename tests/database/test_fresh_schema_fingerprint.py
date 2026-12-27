@@ -207,6 +207,24 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
         )
 
+    def test_bp03_knowledge_writer_grants_on_shared_objects_are_normalized(self):
+        catalogue = {
+            "schemas": [
+                ["sw_core", "sw_core_owner", "{sw_core_owner=UC/sw_core_owner,sw_people_owner=U/sw_core_owner}"],
+                ["sw_runtime", "sw_runtime_owner", "{sw_runtime_owner=UC/sw_runtime_owner,sw_people_owner=U/sw_runtime_owner}"],
+            ],
+            "relations": [
+                ["sw_core", "event_type", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=r/sw_core_owner}"],
+                ["sw_core", "simulation_event", "r", "p", "sw_core_owner", "{sw_core_owner=arwdDxtm/sw_core_owner,sw_people_owner=arx/sw_core_owner}"],
+                ["sw_core", "simulation_event_event_id_seq", "S", "p", "sw_core_owner", "{sw_core_owner=rwU/sw_core_owner,sw_people_owner=rU/sw_core_owner}"],
+                ["sw_runtime", "state", "r", "p", "sw_runtime_owner", "{sw_runtime_owner=arwdDxtm/sw_runtime_owner,sw_people_owner=r/sw_runtime_owner}"],
+            ],
+        }
+        _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"schemas", "relations"})
+        self.assertNotIn("sw_people_owner=U/sw_core_owner", catalogue["schemas"][0][2])
+        self.assertNotIn("sw_people_owner=U/sw_runtime_owner", catalogue["schemas"][1][2])
+        self.assertTrue(all("sw_people_owner=" not in row[5] for row in catalogue["relations"]))
+
     def test_player_api_default_select_grant_is_normalized_exactly(self):
         catalogue = {"default_privileges": [
             ["neondb_owner", "public", "r", "{saltwater_player_api=r/neondb_owner}"]
