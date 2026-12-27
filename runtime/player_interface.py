@@ -33,7 +33,7 @@ from runtime.bp23_evidence_management import (
     resolve_exception, correct_exhibit, source_version_for_ref,
 )
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
-from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
+from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
@@ -4198,15 +4198,14 @@ class PlayerCommandInterface:
                     event_id=f"{warrant_id}:drafted")
                 self._bp25_save("warrant", record)
                 return CommandResult(True, f"Warrant {warrant_id} drafted; it is not yet issued.")
-            if action in {"warrant-show", "warrant-decide", "warrant-update"}:
+            if action in {"warrant-show", "warrant-submit", "warrant-decide", "warrant-update", "warrant-serve", "warrant-execute"}:
                 warrant_id = arguments[1]
                 if action == "warrant-show":
                     self._bp42_require("read", f"warrant:{warrant_id}", "bp25_warrant:show")
+                elif action == "warrant-decide":
+                    self._bp42_require("bp25.warrant.decide", f"warrant:{warrant_id}", "bp25_warrant:warrant-decide")
                 else:
-                    self._bp42_require(
-                        f"bp25.warrant.{action.split('-')[1]}", f"warrant:{warrant_id}",
-                        f"bp25_warrant:{action}",
-                    )
+                    self._bp42_require("bp25.warrant.update", f"warrant:{warrant_id}", "bp25_warrant:update")
                 record = self._bp25_get("warrant", warrant_id)
                 if record is None:
                     return CommandResult(False, "Warrant not found.")
@@ -4218,15 +4217,38 @@ class PlayerCommandInterface:
                     lines = [f"Warrant: {record.warrant_id} | {record.status} | v{record.version}",
                         f"Case / target: {record.case_ref} / {record.target_kind} {record.target_ref}",
                         f"Scope: {', '.join(record.scope)}",
-                        f"Authority / expiry: {record.authority_ref} / {record.expiry_ref}"]
+                        f"Authority / expiry: {record.authority_ref} / {record.expiry_ref}",
+                        f"Conditions: {', '.join(record.conditions) or 'None'}",
+                        f"Service / execution location: {record.service_ref or 'Not served'} / {record.execution_location_ref or 'Not executed'}",
+                        f"Persons present: {', '.join(record.execution_person_refs) or 'Not recorded'}",
+                        f"Deviations: {', '.join(record.execution_deviations) or 'None'}"]
                     lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
                     return CommandResult(True, "\n".join(lines))
                 tick = self._advance_interview_tick()
-                if action == "warrant-decide":
+                if action == "warrant-submit":
+                    _, _, reason = arguments
+                    updated = submit_warrant(record, actor_ref="player", tick=tick,
+                        event_id=f"{warrant_id}:submitted:{tick}", reason=reason)
+                elif action == "warrant-decide":
                     _, _, decision, reason = arguments
                     updated = decide_warrant(record, decision=decision,
                         actor_ref="npc-director:warrant-issuer", tick=tick,
                         event_id=f"{warrant_id}:decision:{tick}", reason=reason)
+                elif action == "warrant-serve":
+                    _, _, service_ref, reason = arguments
+                    updated = record_warrant_service(record, service_ref=service_ref,
+                        actor_ref="npc-director:warrant-server", tick=tick,
+                        event_id=f"{warrant_id}:served:{tick}", reason=reason)
+                elif action == "warrant-execute":
+                    _, _, outcome, location_ref, people, reason = arguments
+                    person_refs = tuple(people.split(","))
+                    for person_ref in person_refs:
+                        self._bp42_require("read", f"target:person:{person_ref}", "bp25_warrant:warrant-show:target")
+                    self._bp42_require("read", f"target:location:{location_ref}", "bp25_warrant:warrant-show:target")
+                    updated = record_warrant_execution(record, outcome=outcome,
+                        location_ref=location_ref, persons_present_refs=person_refs,
+                        actor_ref="npc-director:warrant-officer", tick=tick,
+                        event_id=f"{warrant_id}:executed:{tick}", reason=reason)
                 else:
                     _, _, new_status, expiry, reason = arguments
                     updated = update_warrant(record, new_status=new_status,
