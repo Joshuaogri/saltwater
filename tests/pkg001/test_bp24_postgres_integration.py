@@ -129,7 +129,7 @@ class BP24PostgresForensicPersistenceTests(unittest.TestCase):
         reference = self.store._reference(self.examination_id)
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             rows = conn.execute("""
-                SELECT version,supersedes_record_id
+                SELECT record_id,version,supersedes_record_id
                 FROM sw_core.canonical_record
                 WHERE references_json @> %s::jsonb
                 ORDER BY version
@@ -140,9 +140,9 @@ class BP24PostgresForensicPersistenceTests(unittest.TestCase):
                 JOIN sw_core.canonical_record r ON r.record_id=e.record_id
                 WHERE r.references_json @> %s::jsonb
             """, (psycopg.types.json.Jsonb([reference]),)).fetchone()[0]
-        self.assertEqual([row[0] for row in rows], [1, 2])
-        self.assertIsNone(rows[0][1])
-        self.assertEqual(rows[1][1], rows[0][0])
+        self.assertEqual([row[1] for row in rows], [1, 2])
+        self.assertIsNone(rows[0][2])
+        self.assertEqual(rows[1][2], rows[0][0])
         self.assertEqual(event_count, 2)
 
     def test_bp39_checkpoint_captures_bp24_owner_manifest(self):
