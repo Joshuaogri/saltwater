@@ -207,6 +207,17 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             {"sw_hr_owner=U/sw_police_owner", "sw_game_readonly=U/sw_police_owner", "sw_comms_owner=U/sw_police_owner", "sw_incident_owner=U/sw_police_owner", "sw_occurrence_owner=U/sw_police_owner", "sw_professional_standards_owner=U/sw_police_owner", "sw_police_investigation_owner=UC/sw_police_owner"},
         )
 
+    def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
+        row = ["sw_geo", "resolve_bp02_location", "p_location_ref text"] + [""] * 9 + [
+            "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_occurrence_owner=X/sw_geo_owner}"
+        ]
+        catalogue = {"routines": [row]}
+        _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"routines"})
+        self.assertEqual(
+            catalogue["routines"][0][12],
+            "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner}",
+        )
+
     def test_domain_overlay_includes_new_investigation_and_professional_standards_owners(self):
         self.assertEqual(
             set(PRE_0012_DOMAIN_SCHEMAS),
