@@ -144,7 +144,7 @@ def main():
         if args.allow_disposable and db not in ("saltwater_test","postgres"):
             raise SystemExit("refusing non-disposable BP39 target")
         if args.allow_production:
-            from scripts.neon_target_guard import verify_provider_target
+            from neon_target_guard import verify_provider_target
             target=verify_provider_target(dsn,os.environ.get("NEON_API_KEY",""))
             if target.get("database")!="neondb": raise SystemExit("provider-attested target is not neondb")
         else:
