@@ -1,6 +1,6 @@
 """Disposable PostgreSQL integration for BP24 over the real BP38 canonical store.
 
-Validates durable canonical versions and restart retrieval against PostgreSQL, not an in-memory substitute. This test is only enabled against a disposable PostgreSQL service.
+Validates durable canonical versions and restart retrieval against PostgreSQL, not an in-memory substitute; this verifies the live PostgreSQL adapter in a disposable database. This test is only enabled against a disposable PostgreSQL service.
 """
 import os
 import unittest
