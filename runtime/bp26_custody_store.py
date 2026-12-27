@@ -92,3 +92,53 @@ class PostgresBP26CustodyStore:
         if len(identities) != len(set(identities)):
             raise BP26StoreError("duplicate BP26 custody identities are present")
         return tuple(sorted(records, key=lambda item: (self._tick(item), item.custody_id)))
+
+
+
+def validate_bp26_checkpoint_records(record_store, report: dict, *,
+                                     actor_ref: str = "npc-director:bp26-recovery-validator") -> dict:
+    """BP26 owner gate for a BP39 checkpoint after physical restore.
+
+    BP39 proves the canonical-record manifest digest. BP26 separately decodes
+    each custody episode and checks its domain identity, event chronology and
+    structured control snapshots without mutating records.
+    """
+    gates = report.get("gates") if isinstance(report, dict) else None
+    manifest = gates.get("domain_record_manifest") if isinstance(gates, dict) else None
+    if not isinstance(manifest, dict) or manifest.get("status") != "pass":
+        return {"status": "fail", "reason": "bp38_domain_record_manifest_not_validated"}
+    try:
+        records = PostgresBP26CustodyStore(record_store).list(actor_ref=actor_ref)
+        from runtime.bp26_custody_controls import validate_control_record, CustodyControlError
+        checked_controls = 0
+        for record in records:
+            if record.status not in {"HELD", "TRANSFER_PENDING", "RELEASED", "TRANSFERRED"}:
+                raise BP26StoreError("custody episode has an unsupported lifecycle state")
+            if not record.events or record.events[0].kind != "CUSTODY_RECEIVED":
+                raise BP26StoreError("custody episode is missing its originating handover event")
+            event_ids = [event.event_id for event in record.events]
+            ticks = [event.tick for event in record.events]
+            if len(event_ids) != len(set(event_ids)) or ticks != sorted(ticks):
+                raise BP26StoreError("custody event identity or chronology is invalid")
+            if any(not event.actor_ref or not event.kind for event in record.events):
+                raise BP26StoreError("custody event attribution is incomplete")
+            for item in record.control_records:
+                normalized = validate_control_record(item.get("kind"), item.get("value"))
+                if normalized["reference"] != item.get("reference"):
+                    raise BP26StoreError("custody control reference does not match its payload")
+                if normalized["kind"] == "CLOCK":
+                    if normalized["value"]["start_tick"] > max(ticks):
+                        raise BP26StoreError("custody clock begins after the recorded episode history")
+                checked_controls += 1
+        return {
+            "status": "pass",
+            "custody_episode_count": len(records),
+            "control_snapshot_count": checked_controls,
+            "owner": "BP-26",
+        }
+    except Exception as exc:
+        return {
+            "status": "fail",
+            "reason": "bp26_custody_record_validation_failed",
+            "detail": type(exc).__name__,
+        }
