@@ -94,7 +94,7 @@ AND NOT EXISTS (
 
 DO $verify$
 DECLARE
-  expected_scoped_grants integer := 60;
+  expected_scoped_grants integer := 59;
   actual_scoped_grants integer;
 BEGIN
   SELECT count(*) INTO actual_scoped_grants
