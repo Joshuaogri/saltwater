@@ -1277,10 +1277,7 @@ class PlayerCommandInterface:
             if action == "receive":
                 self._bp42_require("bp21.intelligence.receive", "intelligence:register", "bp21_intelligence:receive")
                 receive_args = arguments[1:]
-                if len(receive_args) == 6:
-                    item_id, source_ref, source_type, origin_ref, handling, information = receive_args
-                    source_limitations = "Not provided"
-                elif len(receive_args) == 7:
+                if len(receive_args) == 7:
                     item_id, source_ref, source_type, origin_ref, handling, information, source_limitations = receive_args
                 else:
                     return CommandResult(False, "Receive requires report ID, source, type, origin, handling, information and source limitations.")
@@ -1398,8 +1395,8 @@ class PlayerCommandInterface:
 
             if action == "product":
                 product_args = arguments[1:]
-                if len(product_args) not in {10, 11}:
-                    return CommandResult(False, "Product requires ID, title, scope, cutoff, source IDs, confidence, explanation, caveat, gaps, limitations and optional contradictions.")
+                if len(product_args) != 11:
+                    return CommandResult(False, "Product requires ID, title, scope, cutoff, source IDs, confidence, explanation, caveat, gaps, limitations and contradictions.")
                 (product_id, title, scope, cutoff, item_ids, confidence,
                  explanation, caveat, gaps, limitations) = product_args[:10]
                 self._bp42_require("bp21.intelligence.product", "intelligence:products", "bp21_intelligence:product")
@@ -1442,10 +1439,7 @@ class PlayerCommandInterface:
 
             if action == "disseminate":
                 delivery_args = arguments[1:]
-                if len(delivery_args) == 5:
-                    product_id, dissemination_id, recipient_ref, purpose, restrictions = delivery_args
-                    authority_ref, scope, delivery_result = "UNSPECIFIED", "UNSPECIFIED", "RECORDED"
-                elif len(delivery_args) == 8:
+                if len(delivery_args) == 8:
                     product_id, dissemination_id, recipient_ref, purpose, authority_ref, scope, restrictions, delivery_result = delivery_args
                 else:
                     return CommandResult(False, "Disseminate requires product, delivery ID, recipient, purpose, authority, scope, restrictions and delivery result.")
