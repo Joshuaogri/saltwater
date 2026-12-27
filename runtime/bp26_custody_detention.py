@@ -207,8 +207,28 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
     if record.status not in {"HELD", "TRANSFER_PENDING"}:
         raise CustodyError("custody controls can only be updated for an active episode")
     from runtime.bp26_custody_controls import CustodyControlError, validate_control_record
+    values = dict(payload) if isinstance(payload, dict) else payload
+    if isinstance(control_kind, str) and control_kind.upper() == "SAFEGUARDING_REVIEW":
+        if not isinstance(values, dict):
+            raise CustodyError("safeguarding review payload must be a JSON object")
+        supplied_tick = values.get("reviewed_tick", tick)
+        if supplied_tick != tick:
+            raise CustodyError("safeguarding review tick must come from the canonical runtime")
+        values["reviewed_tick"] = tick
+        if values.get("actor_ref") != actor_ref:
+            raise CustodyError("safeguarding review actor must match the attributed control actor")
+        safeguarding = next(
+            (item for item in reversed(record.control_records)
+             if item.get("kind") == "SAFEGUARDING"
+             and item.get("reference") == values.get("event_ref")),
+            None,
+        )
+        if safeguarding is None:
+            raise CustodyError("safeguarding review must reference an existing safeguarding event")
+        if tick < safeguarding["value"]["tick"]:
+            raise CustodyError("safeguarding review cannot precede the safeguarding event")
     try:
-        control = validate_control_record(control_kind, payload)
+        control = validate_control_record(control_kind, values)
     except CustodyControlError as exc:
         raise CustodyError(str(exc)) from exc
     if len(record.control_records) >= 128:
