@@ -89,3 +89,11 @@ A read-only production Neon audit checked the existing BP04 and BP09 owners befo
 - BP09 facility-use records describe personnel/unit use of police facilities; they are not a detention-cell occupancy ledger. The BP04 facility register has no cell-level custody inventory. No detention-cell table or canonical cell registry was found in the production schema.
 - Therefore BP26 must not infer cell capacity, occupancy, accessibility, separation, or staffing from generic police-facility capacity or unseeded property data. The current placement value-object validation remains helper-level evidence only. The next implementation step is a BP26-owned, BP38-persisted facility/cell profile and occupancy interface (or a formally approved upstream source contract), with disposable tests before any production install.
 - This is a verified data-owner/inventory gap, not permission to seed invented production facilities or to repurpose BP09 personnel-use records.
+
+
+## BP39 custody restore-owner validation — 2026-12-28
+
+- Added `validate_bp26_checkpoint_records` in `runtime/bp26_custody_store.py`. It is a read-only BP26 owner gate for a BP39 checkpoint after the BP38 domain-record manifest has passed. It checks BP26 schema version, canonical typed custody reference, custody lifecycle, originating handover event, event-ID uniqueness, monotonic event chronology, actor attribution, and each persisted structured control snapshot (including custody-clock boundaries).
+- Added a regression covering a persisted custody episode with its BP37 clock snapshot and a fail-closed result when the BP38 manifest gate is not passing.
+- GitHub Actions run [52189622396](https://github.com/Joshuaogri/saltwater/actions/runs/52189622396), job `fast-custody-detention`, passed **24/24 tests**; compile passed. The overall fast-feedback run failed in a separate non-BP26 job; the BP26 focused job itself passed.
+- This provides the BP26 domain-owner validation hook needed by BP39's `validate_checkpoint_with_domains` coordinator. A physical PostgreSQL backup/restore run with the BP26 owner gate is still required before BP26-AT-12 can be marked passed.
