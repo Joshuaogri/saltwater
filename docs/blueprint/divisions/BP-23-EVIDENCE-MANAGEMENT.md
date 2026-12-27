@@ -73,6 +73,9 @@ Forensic submission requires a BP27/BP28 authority reference and a BP24 laborato
 - Global BP38 contract: db/migrations/0015_bp23_evidence_record_contract.sql, db/schema-manifests/0015.json.
 - BP42 permission overlay: db/domain-migrations/bp42/0013_bp42_bp23_evidence_player_grants.sql.
 - Disposable PostgreSQL integration: tests/pkg001/test_bp23_postgres_integration.py.
-- Read-only production owner verifier, for use after authorised installation and checkpoint capture: scripts/verify_bp23_neon_checkpoint.py.
+- Read-only production owner verifier: scripts/verify_bp23_neon_checkpoint.py.
+- Guarded production installation workflow: .github/workflows/bp23-production-install.yml.
+- Explicitly scoped production approval record: docs/production-approvals/BP23-NEON-INSTALL-2026-12-27.md.
+- Criterion evidence register: docs/implementation/BP23-criterion-evidence-register-2026-12-27.md.
 
-The BP23 domain, durable-store, player, BP42 and disposable PostgreSQL checkpoint/owner-validation suites have passed in GitHub Actions. Production Neon remains at global migration v14 and BP42 migration v12; BP23 migrations 0015 and 0013 are pending explicit production-write approval. No BP23 production migration or checkpoint write has been performed.
+**Production installation: complete and verified on 2026-12-27.** Global migration 0015 and BP42 migration 0013 are installed in Neon production; global ledger v15, BP42 v13, BP39 v1. The post-install BP39/BP38 checkpoint is `9289538e-e8f6-4fca-b8c2-a3b9279e425a`. BP23 and BP22 owner checks, BP38 domain-record manifest, all BP39 technical gates required by BP23, and BP42 grant/append-only ACL checks passed in GitHub Actions run 52163023322. Production has 51 BP23-scoped grants, 8 BP38 canonical-record grants, and 1 evidence gameplay grant; zero BP23 exhibit records were imported. The separate BP39 business_minimum gate remains a BP04 business-registry issue and is not a BP23 acceptance failure.
