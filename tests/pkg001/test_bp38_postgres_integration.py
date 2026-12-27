@@ -378,6 +378,12 @@ class BP38PostgresRecordStoreIntegrationTests(unittest.TestCase):
         )
 
     def test_bp21_reports_products_and_delivery_receipts_survive_postgres_restore(self):
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            installed = conn.execute(
+                "SELECT count(*) FROM sw_core.record_schema_contract WHERE record_type='intelligence.report'"
+            ).fetchone()[0]
+        if not installed:
+            self.skipTest("BP21 contract migration is installed by the BP21 acceptance workflow")
         actor = "player:bp21-integration"
         bp21 = PostgresBP21IntelligenceStore(self.store)
         item = receive_item(
