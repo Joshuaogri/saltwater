@@ -145,6 +145,11 @@ class BP22PostgresScenePersistenceTests(unittest.TestCase):
     def test_bp39_checkpoint_captures_and_bp22_owner_validates_real_records(self):
         scene = self.build_scene()
         self.store.save_scene(scene, actor_ref=self.actor)
+        scene = set_scene_state(
+            scene, state="EXAMINATION", actor_ref="player", tick=113,
+            event_id=f"{self.scene_id}:EXAMINATION", reason="Version-chain checkpoint acceptance",
+        )
+        self.store.save_scene(scene, actor_ref=self.actor)
         recovery = PostgresRecoveryStore(
             lambda: psycopg.connect(os.environ["DATABASE_URL"])
         )
