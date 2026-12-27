@@ -170,6 +170,18 @@ class BP23PostgresEvidencePersistenceTests(unittest.TestCase):
         self.assertEqual(owner_report["broken_version_links"], 0)
         self.assertEqual(owner_report["records_with_incomplete_bp23_payload"], 0)
 
+        restore_report = recovery.validate_checkpoint_with_domains(
+            checkpoint_id,
+            domain_validators={
+                "BP23": lambda report: validate_bp23_checkpoint_records(
+                    lambda: psycopg.connect(os.environ["DATABASE_URL"]), report
+                )
+            },
+            validate_domain_record_manifest=True,
+        )
+        self.assertEqual(restore_report["domain_owner_gates"]["BP23"]["status"], "pass")
+        self.assertEqual(restore_report["gates"]["domain_record_manifest"]["status"], "pass")
+
 
 if __name__ == "__main__":
     unittest.main()
