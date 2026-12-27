@@ -43,6 +43,7 @@ jobs:
           grep -Fqx "User authorization: yes" "$approval"
           grep -Fqx "project_id: misty-breeze-20463094" "$approval"
           grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
           grep -Fqx "database: neondb" "$approval"
           grep -Fqx "global_plan_sha256: $GLOBAL_PLAN_SHA256" "$approval"
           grep -Fqx "bp42_plan_sha256: $BP42_PLAN_SHA256" "$approval"
@@ -50,6 +51,8 @@ jobs:
           grep -Fqx "bp24_migration_sha256: 37a71f7d8619437339c46853f33474aab5ba7bc69702b413c3ebc82b8cbca732" "$approval"
           grep -Fqx "bp24_manifest_sha256: e4f7437f82ad03d04f8b0e8ab30f3238f97f6f1bf18d566f2027ea1cf4522da5" "$approval"
           grep -Fqx "bp42_migration_sha256: 72849dd24ae2521175f630c309e2ade7175b5cf631e9f97ba0d956081556c450" "$approval"
+          grep -Fqx "global_artifact_bytes: 2086" "$approval"
+          grep -Fqx "bp42_artifact_bytes: 6510" "$approval"
       - name: Re-run exact read-only global preflight
         run: |
           set -euo pipefail
@@ -65,7 +68,7 @@ jobs:
           if len(reports)!=1: raise SystemExit(f"expected one global preflight report, got {len(reports)}")
           report=reports[0]; target=report["target"]
           expected=("misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb")
-          if (target.get("project_id"),target.get("branch_id"),target.get("database"))!=expected:
+          if (target.get("project_id"),target.get("branch_id"),target.get("database"),target.get("endpoint_id"))!=expected+("ep-rough-shadow-bdexbsy3",):
               raise SystemExit(f"wrong Neon target: {target}")
           if report["pending_migrations"]!=["0016_bp24_forensic_examination_record_contract.sql"]:
               raise SystemExit(f"unexpected global migration plan: {report['pending_migrations']}")
@@ -110,8 +113,17 @@ jobs:
               raise SystemExit(f"unexpected BP42 permission plan: {report}")
           if report.get("plan_sha256")!=os.environ["BP42_PLAN_SHA256"]:
               raise SystemExit("BP42 plan hash changed; do not apply")
+          if report.get("artifact_bytes")!=6510:
+              raise SystemExit(f"BP42 migration bytes changed: {report.get('artifact_bytes')}")
+          migration=report.get("migrations",[])
+          if len(migration)!=1 or migration[0].get("checksum_sha256")!="72849dd24ae2521175f630c309e2ade7175b5cf631e9f97ba0d956081556c450":
+              raise SystemExit(f"BP42 migration checksum changed: {migration}")
           if not report.get("owner_ready") or not report.get("no_database_writes"):
               raise SystemExit("BP42 preflight did not confirm owner readiness and read-only mode")
+          before=report["database_bytes_before"]
+          initial=int(os.environ["INITIAL_DATABASE_BYTES"])
+          if not 0 <= before-initial <= 1048576:
+              raise SystemExit(f"global migration growth outside 1 MiB ceiling: {before-initial}")
           with open(os.environ["GITHUB_ENV"],"a") as f:
               f.write("BP42_EXPECTED_DATABASE_BYTES=%s\n" % report["database_bytes_before"])
           print("Exact BP42 permission plan revalidated after global migration.")
@@ -199,6 +211,8 @@ jobs:
           print({"bp24_contract":"verified","bp42_scoped_grants":grants,
                  "bp39_checkpoint_id":str(checkpoint_id),"bp24_owner_manifest":report})
           PY
+      - name: Run complete BP22 BP23 BP24 BP38 BP39 production owner verification
+        run: python scripts/verify_bp24_neon_checkpoint.py
       - name: Run final BP24 acceptance tests
         run: |
           python -m unittest tests.pkg001.test_bp24_forensic_examination tests.pkg001.test_bp24_forensic_store tests.pkg001.test_bp24_player_interface -v
