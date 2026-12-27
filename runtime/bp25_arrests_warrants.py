@@ -129,8 +129,11 @@ def record_arrest_execution(record: ArrestRecord, *, outcome: str,
 def create_warrant(*, warrant_id: str, case_ref: str, target_ref: str,
                    target_kind: str, scope: tuple[str, ...], authority_ref: str,
                    expiry_ref: str, actor_ref: str, tick: int,
-                   event_id: str) -> WarrantRecord:
+                   event_id: str, conditions: tuple[str, ...] = ()) -> WarrantRecord:
     scopes = tuple(_required(x, "scope") for x in scope)
+    conditions = tuple(_required(x, "warrant_condition") for x in conditions)
+    if len(set(conditions)) != len(conditions):
+        raise ActionError("warrant conditions must be unique")
     if not scopes or len(set(scopes)) != len(scopes):
         raise ActionError("one or more unique, explicit warrant scope entries are required")
     if target_kind not in {"PERSON", "PREMISES", "VEHICLE", "PROPERTY"}:
@@ -138,7 +141,7 @@ def create_warrant(*, warrant_id: str, case_ref: str, target_ref: str,
     record = WarrantRecord(_required(warrant_id, "warrant_id"),
         _required(case_ref, "case_ref"), _required(target_ref, "target_ref"),
         target_kind, scopes, _required(authority_ref, "authority_ref"),
-        "DRAFT", 1, _required(expiry_ref, "expiry_ref"), ())
+        "DRAFT", 1, _required(expiry_ref, "expiry_ref"), (), conditions=conditions)
     events = _event((), event_id=event_id, kind="WARRANT_DRAFTED",
         actor_ref=actor_ref, tick=tick, reason="Warrant application drafted")
     return replace(record, events=events)
