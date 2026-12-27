@@ -99,6 +99,13 @@ def main() -> int:
                   AND policy_version='BP42-PLAYER-BASELINE-V1' AND revoked_at IS NULL
               ),
               has_table_privilege('sw_game_command','sw_core.canonical_record','SELECT'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record','INSERT'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record','UPDATE'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record','DELETE'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record_event','SELECT'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record_event','INSERT'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record_event','UPDATE'),
+              has_table_privilege('sw_game_command','sw_core.canonical_record_event','DELETE'),
               has_table_privilege('sw_game_command','sw_auth.permission_grant','SELECT')
             FROM sw_auth.permission_grant
             """
@@ -107,8 +114,8 @@ def main() -> int:
         raise SystemExit("No tagged production BP23 acceptance checkpoint exists")
     if ledgers != (15, 13, 1, True):
         raise SystemExit(f"BP23 production migration ledgers/contracts are incomplete: {ledgers}")
-    if permissions != (51, 8, 1, False, False):
-        raise SystemExit(f"BP23 production permission inventory is incomplete or overexposed: {permissions}")
+    if permissions != (51, 8, 1, True, True, False, False, True, True, False, False, False):
+        raise SystemExit(f"BP23 production permission inventory or append-only ACL is invalid: {permissions}")
 
     checkpoint_id = UUID(row[0])
     store = PostgresRecoveryStore(connect)
@@ -147,8 +154,15 @@ def main() -> int:
             "bp23_scoped_grants": permissions[0],
             "bp38_canonical_record_grants": permissions[1],
             "evidence_gameplay_grants": permissions[2],
-            "game_command_direct_canonical_record_select": permissions[3],
-            "game_command_direct_permission_catalogue_select": permissions[4],
+            "canonical_record_select": permissions[3],
+            "canonical_record_insert": permissions[4],
+            "canonical_record_update": permissions[5],
+            "canonical_record_delete": permissions[6],
+            "canonical_event_select": permissions[7],
+            "canonical_event_insert": permissions[8],
+            "canonical_event_update": permissions[9],
+            "canonical_event_delete": permissions[10],
+            "game_command_permission_catalogue_select": permissions[11],
         },
         "bp39_required_gates": {name: gates[name]["status"] for name in REQUIRED_BP39_GATES},
         "bp39_business_minimum_gate": gates.get("business_minimum", {}).get("status"),
