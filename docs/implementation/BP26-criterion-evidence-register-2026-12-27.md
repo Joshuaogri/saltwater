@@ -1,0 +1,37 @@
+# BP26 criterion evidence register — 2026-12-27
+
+**Blueprint:** BP-26 — Custody and Detention  
+**Repository:** `Joshuaogri/saltwater`, branch `main`  
+**Formal denominator:** 12 criteria from the BP17–BP44 Streamlined Acceptance Catalogue.  
+**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. Production Neon installation is pending explicit BP26 authorization. Full formal acceptance is not claimed.
+
+## Reproducible evidence
+
+- Compact gameplay baseline: GitHub Actions run [48549382571](https://github.com/Joshuaogri/saltwater/actions/runs/48549382571), 12/12 focused tests.
+- Durable persistence and BP25 integration: GitHub Actions run [52182761671](https://github.com/Joshuaogri/saltwater/actions/runs/52182761671), **45/45 tests passed**.
+- Global migration: `db/migrations/0018_bp26_custody_record_contracts.sql`; manifest `db/schema-manifests/0018.json`.
+- BP42 migration: `db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql`.
+- Runtime: `runtime/bp26_custody_detention.py`, `runtime/bp26_custody_store.py`, `runtime/player_interface.py`, `runtime/application.py`.
+- Disposable PostgreSQL confirms custody episode contract, existing BP26 typed namespace, BP42 canonical grants, append-only version progression and restart restore.
+- Production Neon read-only baseline: `neondb`, 157,802,496 bytes; global migration 17; BP42 migration 15; BP26 contracts 0; BP26 records 0; BP26-specific grants 0. No production BP26 write has occurred.
+
+## Formal acceptance assessment
+
+| Criterion | Current evidence | Assessment / remaining work |
+|---|---|---|
+| BP26-AT-01 — Custody episode | Stable custody ID links case, person and originating BP25 arrest; BP38 canonical record store and typed namespace are tested. | Partial. Add owner-backed BP03/BP25 existence and relationship checks at the domain boundary. |
+| BP26-AT-02 — Handover decision | Intake requires a completed BP25 arrest and records NPC custodian and event. | Partial. Offer, arrival, acceptance, rejection and redirection are not yet distinct; current compact intake records acceptance directly. |
+| BP26-AT-03 — Booking and identity | Facility, cell, person, case, arrest, receiving custodian, received tick and chronology persist. | Partial. Booking officers, identity confidence, discrepancies and correction of original belief are not yet represented. |
+| BP26-AT-04 — Detention authority | Release and transfer require explicit authority references. | Partial. Detention scope, conditions, start/expiry/review and decision-maker authority validation are incomplete. |
+| BP26-AT-05 — Custody clock and reviews | Events use monotonic simulation ticks. | Partial. BP37 custody clock, review deadlines, extensions and pause-aware enforcement are not implemented. |
+| BP26-AT-06 — Capacity and placement | Intake and transfer carry facility/cell references. | Partial. Capacity, staffing, accessibility, separation and unavailable-space checks are not implemented. |
+| BP26-AT-07 — Risk and safeguarding | Welfare checks record COMPLETED/DECLINED with actor, tick and note. | Partial. Structured risk, protective measures, review and escalation are incomplete. |
+| BP26-AT-08 — Healthcare and welfare | Welfare-check events are persisted without creating medical records. | Partial. Medical concerns, referrals, emergency response and outcomes are not implemented. |
+| BP26-AT-09 — Communication and access | Contact references and outcomes are stored without copying correspondence. | Partial. Visit, legal access, interpreter, support arrangements and restrictions need explicit lifecycle fields and validation. |
+| BP26-AT-10 — Property, incidents and movement | Facility/cell changes on acknowledged transfer; custody event history is append-only. | Partial. Personal property, incidents, complaints, injuries, force and detailed movements need owner-separated records and chronology. |
+| BP26-AT-11 — Release and transfer | Release requires authority; transfer completes only after receiving NPC acknowledgement; rejection returns to original facility/cell. | Partial. Bail, hospital, court-attendance and corrections transfer interfaces and their authority/conditions are incomplete. |
+| BP26-AT-12 — Handover, security and recovery | BP42 workflow and canonical-record grants validated in disposable PostgreSQL; BP38 restart restore passes. | Partial. Shift handover, production BP42 install, BP39 recovery proof and BP43 formal evidence remain. |
+
+## Production installation boundary
+
+BP26 migrations 0018 and BP42 0016 are validated only in disposable PostgreSQL. Production Neon still has global migration 17 and BP42 migration 15; BP26 contract and grant counts remain zero. A separate, explicit BP26 production approval is required before production migration writes. No custody records are to be seeded.
