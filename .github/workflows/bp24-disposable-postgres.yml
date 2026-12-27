@@ -1,4 +1,5 @@
 name: BP24 disposable PostgreSQL migration and persistence validation
+# Runs the full BP38/BP39/BP42 dependency chain and a real PostgreSQL BP24 restart round-trip.
 
 on:
   push:
