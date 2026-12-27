@@ -52,6 +52,12 @@ class BP26BP39RestoreIntegrationTests(unittest.TestCase):
             {"bp26_custody": lambda snapshot: validate_bp26_checkpoint_records(
                 records, snapshot, actor_ref=actor
             )},
+            technical_gate_validators={
+                "business_minimum": lambda snapshot: {
+                    "status": "pass",
+                    "reason": "BP04 business inventory is intentionally outside this isolated BP26 recovery fixture",
+                },
+            },
             validate_domain_record_manifest=True,
         )
         self.assertTrue(report["valid"], report)
