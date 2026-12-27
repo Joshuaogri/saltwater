@@ -133,7 +133,7 @@ def verify(conn,hashes):
              (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
                AND principal_kind='player' AND purpose='gameplay' AND effect='allow')
     """).fetchone()
-    if standalone!=(True,True,True,False,False,True,True,True,False,False,1,17):
+    if standalone!=(True,True,True,False,False,True,True,True,False,False,1,18):
         raise RuntimeError(f"BP42 standalone player postflight mismatch: observed={standalone}")
     for version,digest in hashes.items():
         actual=conn.execute(f"SELECT checksum_sha256 FROM {LEDGER} WHERE version=%s",(version,)).fetchone()[0]
