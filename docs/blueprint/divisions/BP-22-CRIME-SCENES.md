@@ -1,8 +1,8 @@
 # BP-22 — Crime Scenes
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation status:** IN PROGRESS — durable BP38 integration and expanded scene evidence implemented; acceptance pending  
-**Verification status:** BP22 domain, BP38 PostgreSQL persistence, player-interface and BP42 focused acceptance passed; production read-only preflight passed; BP39 checkpoint capture/restore remains outstanding
+**Implementation status:** COMPLETE — durable BP38 integration, BP39 checkpoint/recovery integration, BP42 permissions and production Neon installation verified  
+**Verification status:** 9/9 formal criteria PASS. Disposable PostgreSQL acceptance, BP39 checkpoint capture/validation/recovery, BP22 owner validation, BP42 permission acceptance and production Neon postflight all passed
 
 ## Simple game model
 
@@ -26,7 +26,7 @@ BP22 manages fictional examination locations. The user is the only human player;
 - Fictional authority references are game mechanics, not real-world legal advice or process.
 - No technical real-world search or covert-entry instructions; this is a lightweight simulation record system.
 - BP38 owns append-only durable record storage; BP39 owns checkpoint/recovery and restore governance. BP22 uses BP38 snapshots and never writes its own tables.
-- BP22 production installation is separate from code implementation. No production Neon write is made until the exact migration plan is reviewed and explicitly authorized.
+- Production Neon installation is complete: global migration v14 registers the BP22 record contract, BP39 owner migration v1 provides checkpoint/recovery manifests, and BP42 owner migration v12 installs 63 BP22 player/record permissions. The production postflight verified all three ledgers and the BP22 contract.
 
 ## Implementation
 
@@ -39,7 +39,7 @@ BP22 manages fictional examination locations. The user is the only human player;
 - The BP38 adapter stores complete versioned scene snapshots, restores them after interface restart, and preserves corrections as append-only record versions. The domain rules remain database-free.
 - BP42 gates scene commands and the narrow BP38 record create/find/list/read/correct operations. Source, person, access-point and authority references remain owner-controlled.
 
-The implementation now covers the compact scene lifecycle, versioned uncertain boundaries, access log, hazard/contamination controls, search-area progress and search activity, source-linked notes, BP23 recovery context and scene handover events. The BP43 criterion evidence register records 8/9 formal criteria as PASS; BP22-AT-09 remains PARTIAL until a real BP39 checkpoint capture/validation/restore run includes the BP22 owner validator. See [BP22 criterion evidence register](../../implementation/BP22-criterion-evidence-register-2026-12-27.md).
+The implementation now covers the compact scene lifecycle, versioned uncertain boundaries, access log, hazard/contamination controls, search-area progress and search activity, source-linked notes, BP23 recovery context and scene handover events. All 9 formal BP22 criteria are PASS, including BP22-AT-09. The BP22 owner validator was exercised against a real PostgreSQL checkpoint manifest and append-only canonical record/version chain; BP39 checkpoint/recovery and BP42 permissions are installed in production Neon. See the [BP22 criterion evidence register](../../implementation/BP22-criterion-evidence-register-2026-12-27.md).
 
 
 ---
