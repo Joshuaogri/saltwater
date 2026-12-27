@@ -21,13 +21,6 @@ RESET ROLE;
 SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_runtime_owner;
 
-CREATE TABLE sw_runtime.bp39_schema_migration (
-  version integer PRIMARY KEY CHECK(version>0),
-  migration_name text NOT NULL UNIQUE,
-  checksum_sha256 char(64) NOT NULL CHECK(checksum_sha256 ~ '^[0-9a-f]{64}$'),
-  applied_at timestamptz NOT NULL DEFAULT transaction_timestamp()
-);
-
 CREATE TABLE sw_runtime.checkpoint_manifest (
   checkpoint_id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   format_version smallint NOT NULL DEFAULT 2 CHECK(format_version=2),
