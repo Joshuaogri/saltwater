@@ -44,7 +44,7 @@ Preflight database size: **157,745,152 bytes (157.745 MB)**. Both plans reported
 
 ## Production completion evidence
 
-<badge>Installed and verified</badge>
+**Production acceptance: PASS — installed and verified.**
 
 Production checkpoint: `9289538e-e8f6-4fca-b8c2-a3b9279e425a` (schema watermark 15; world tick 0). The post-install read-only verification passed:
 - Global migration ledger v15, BP42 v13, BP39 v1; BP23 contract present.
