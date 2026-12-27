@@ -131,21 +131,36 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         self.assertEqual(catalogue["schemas"][0][2], "{sw_people_owner=UC/sw_people_owner}")
 
     def test_bp03_sw_uns_verifier_is_removed_only_when_exact(self):
-        definition = "CREATE FUNCTION sw_people.assert_sw_uns_person_exists(bigint) ..."
+        definition = """CREATE OR REPLACE FUNCTION sw_people.assert_sw_uns_person_exists(p_person_id bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'sw_people'
+AS $function$
+BEGIN
+  IF p_person_id IS NULL THEN
+    RAISE EXCEPTION 'BP03 SW-UNS person identity must be a numeric person ID'
+      USING ERRCODE='22023';
+  END IF;
+
+  PERFORM 1 FROM sw_people.person WHERE person_id=p_person_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'BP03 person does not exist: person ID %',p_person_id
+      USING ERRCODE='23503';
+  END IF;
+END
+$function$
+"""
         row = ["sw_people", "assert_sw_uns_person_exists", "p_person_id bigint",
             "f", "void", "plpgsql", "v", False, True, False,
             ["search_path=pg_catalog, sw_people"], "sw_people_owner",
             "{sw_people_owner=X/sw_people_owner,sw_names_owner=X/sw_people_owner}",
             definition]
-        import hashlib
-        expected_hash = "5610fd2711992fcf1932823e622295d20474418eb89f6b805effac3497147c85"
-        row[13] = "x"  # The verifier must reject a different function body.
         catalogue = {"routines": [row]}
-        with self.assertRaisesRegex(FingerprintError, "BP03 SW-UNS person verifier"):
-            _exclude_bp03_sw_uns_verifier(catalogue)
-        row[13] = definition
-        # Exercise the production hash contract without copying or weakening it.
-        row[13] = "CREATE FUNCTION sw_people.assert_sw_uns_person_exists(bigint) RETURNS void LANGUAGE plpgsql AS $fn$ BEGIN END $fn$"
+        _exclude_bp03_sw_uns_verifier(catalogue)
+        self.assertEqual(catalogue["routines"], [])
+
+        row[13] = definition + "\\n-- unexpected change"
         catalogue = {"routines": [row]}
         with self.assertRaisesRegex(FingerprintError, "BP03 SW-UNS person verifier"):
             _exclude_bp03_sw_uns_verifier(catalogue)
