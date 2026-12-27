@@ -95,9 +95,6 @@ PRE_0012_ACL_REMOVALS = {
     },
     "routines": {
         ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner"},
-        ("sw_geo", "resolve_bp02_location_record", "p_location_ref text"): {"sw_police_owner=X/sw_geo_owner"},
-        ("sw_runtime", "lock_committed_world_tick", "p_expected_tick bigint"): {"sw_police_owner=X/sw_runtime_owner"},
-        ("sw_runtime", "submit_event_work", "p_event_code text, p_owner_domain text, p_handler_key text, p_handler_version integer, p_schema_version integer, p_due_tick bigint, p_priority integer, p_idempotency_key text, p_actor_ref text, p_source_division text, p_source_ref text, p_causation_event_id bigint, p_correlation_id uuid, p_visibility_class text, p_max_attempts integer"): {"sw_police_owner=X/sw_runtime_owner"},
     },
 }
 
