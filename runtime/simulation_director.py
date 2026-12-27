@@ -361,9 +361,72 @@ class SimulationDirector:
                     "notifications:*",
                     "event_notification",
                 ),
+                # BP19 may project only the NPC's existing BP03 knowledge and
+                # exact BP20 observation records. These grants do not permit
+                # the Director to write knowledge or read other BP38 domains.
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "social_context.person_knowledge.read",
+                    "person:*",
+                    "npc_knowledge_projection",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "BP20:*",
+                    "npc_knowledge_projection:information",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "source:*",
+                    "npc_knowledge_projection:source",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "event:*",
+                    "npc_knowledge_projection:source",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "person:*",
+                    "npc_knowledge_projection:source_person",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "find",
+                    "reference:bp20:surveillance:*",
+                    "canonical_record_lookup",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:investigations:surveillance.operation:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "source:*",
+                    "canonical_record_source",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read_field",
+                    "record:investigations:surveillance.operation:*/field/*",
+                    "canonical_record_field",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "reference:*",
+                    "canonical_record_reference",
+                ),
             ),
             self.game_access_audit,
-            policy_version="bp42-director-baseline-5",
+            policy_version="bp42-director-baseline-6",
         )
 
     def deliver_player_message(self, sender_person_ref: str, subject: str, body: str):
