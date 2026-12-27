@@ -560,7 +560,7 @@ def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[st
         ("record_person_knowledge",
          "p_person_id integer, p_knowledge_kind text, p_information_ref text, p_source_event_id bigint, p_source_person_id integer, p_acquired_tick bigint, p_confidence numeric, p_source_ref text, p_actor_ref text, p_reason text",
          "f", "bigint", "plpgsql", "v", False, True, False,
-         ["search_path=pg_catalog, sw_people, sw_runtime, sw_core"],
+         ("search_path=pg_catalog, sw_people, sw_runtime, sw_core",),
          "sw_people_owner", "{sw_people_owner=X/sw_people_owner,sw_game_command=X/sw_people_owner}",
          "d26316bce69925cacd9eff8d70b07b40d467f1a8ace1361d9a616291e815aa5f"),
         ("reject_person_knowledge_mutation", "", "f", "trigger", "plpgsql", "v",
@@ -569,7 +569,7 @@ def _exclude_bp03_person_knowledge_overlay(catalogue: dict[str, Any]) -> dict[st
     }
     actual_routines = {
         (row[1], row[2], row[3], row[4], row[5], row[6], row[7], row[8],
-         row[9], row[10], row[11], row[12], hashlib.sha256(row[13].encode("utf-8")).hexdigest())
+         row[9], tuple(row[10]) if row[10] is not None else None, row[11], row[12], hashlib.sha256(row[13].encode("utf-8")).hexdigest())
         for row in routines
     }
     if actual_routines != expected_routines or len(routines) != 2:
