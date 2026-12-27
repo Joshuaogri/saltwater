@@ -68,6 +68,10 @@ jobs:
         run: >-
           python scripts/migrate_bp02.py --apply
           --expected-database saltwater_test --through-version 4
+      - name: Resume disposable core migrations through global migration 0011
+        run: >-
+          python scripts/fresh_migrate.py --apply --disposable
+          --through-version 11 --approval-reference BP21_DISPOSABLE_CI
       - name: Add the BP08 police owner placeholder required by BP02 consumer migrations
         run: |
           python - <<'PY'
@@ -80,10 +84,6 @@ jobs:
               if not exists:
                   conn.execute("CREATE ROLE sw_police_owner NOLOGIN")
           PY
-      - name: Resume disposable core migrations through global migration 0011
-        run: >-
-          python scripts/fresh_migrate.py --apply --disposable
-          --through-version 11 --approval-reference BP21_DISPOSABLE_CI
       - name: Complete BP02 canonical resolver and consumer grants
         run: >-
           python scripts/migrate_bp02.py --apply
