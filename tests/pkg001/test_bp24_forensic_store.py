@@ -123,12 +123,19 @@ class BP24ForensicStoreTests(unittest.TestCase):
         self.store.save_examination(exam, actor_ref=self.actor)
         reference = self.store._reference(exam.examination_id)
         root = self.records.find_by_reference(reference, actor_ref=self.actor)[0]
-        updated = self.store.get_examination(exam.examination_id, actor_ref=self.actor)
+        updated = correct_report(
+            exam, report_id="R-1", correction_id="RC-2",
+            corrected_text="A further provenance clarification.",
+            reason="Second reviewed correction.", source_ref="bp24:source-note-2",
+            actor_ref="player", tick=10, event_id="EV-10",
+        )
         self.store.save_examination(updated, actor_ref=self.actor)
         history = self.records.get_history(root.record_id)
-        self.assertEqual(len(history), 1)
+        self.assertEqual(len(history), 2)
+        self.assertEqual(history[0].payload()["report_corrections"][-1]["correction_id"], "RC-1")
+        self.assertEqual(history[1].payload()["report_corrections"][-1]["correction_id"], "RC-2")
         restarted = PostgresBP24ForensicStore(self.records)
-        self.assertEqual(restarted.list_examinations(actor_ref=self.actor), (exam,))
+        self.assertEqual(restarted.list_examinations(actor_ref=self.actor), (updated,))
 
     def test_identical_save_is_idempotent_and_invalid_record_rejected(self):
         exam = full_examination()
