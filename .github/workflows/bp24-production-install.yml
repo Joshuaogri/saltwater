@@ -58,7 +58,7 @@ jobs:
           import json,re,os
           raw=open("/tmp/bp24-global-preflight.log",encoding="utf-8").read()
           decoder=json.JSONDecoder(); reports=[]
-          for match in re.finditer(r"(?m)^[ \\t]*\\{",raw):
+          for match in re.finditer(r"(?m)^[ \t]*\{",raw):
               try: value,_=decoder.raw_decode(raw[match.start():])
               except json.JSONDecodeError: continue
               if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": reports.append(value)
@@ -97,7 +97,7 @@ jobs:
           import json,re,os
           raw=open("/tmp/bp24-bp42-preflight.log",encoding="utf-8").read()
           decoder=json.JSONDecoder(); reports=[]
-          for match in re.finditer(r"(?m)^[ \\t]*\\{",raw):
+          for match in re.finditer(r"(?m)^[ \t]*\{",raw):
               try: value,_=decoder.raw_decode(raw[match.start():])
               except json.JSONDecodeError: continue
               if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": reports.append(value)
@@ -113,7 +113,7 @@ jobs:
           if not report.get("owner_ready") or not report.get("no_database_writes"):
               raise SystemExit("BP42 preflight did not confirm owner readiness and read-only mode")
           with open(os.environ["GITHUB_ENV"],"a") as f:
-              f.write(f"BP42_EXPECTED_DATABASE_BYTES={report['database_bytes_before']}\\n")
+              f.write("BP42_EXPECTED_DATABASE_BYTES=%s\n" % report["database_bytes_before"])
           print("Exact BP42 permission plan revalidated after global migration.")
           PY
       - name: Apply BP24 least-privilege BP42 grants through guarded owner migration runner
