@@ -2,17 +2,17 @@
 
 **Blueprint:** BP-25 — Arrests and Warrants  
 **Repository:** `Joshuaogri/saltwater`, `main`  
-**Status:** Implementation extension and disposable PostgreSQL persistence validation passed. Production Neon installation and full 10-criterion sign-off are pending.
+**Status:** BP25 global and BP42 migrations are installed and verified in production Neon. Disposable PostgreSQL restart/restore validation passed. Full 10-criterion sign-off remains partial and is not claimed.
 
 ## Evidence baseline
 
-- BP25 disposable PostgreSQL workflow: [run 52180025489](https://github.com/Joshuaogri/saltwater/actions/runs/52178667311) — PASS.
-- 29 tests passed, including BP25 domain rules, BP25 player interface, BP38 store adapter, actual PostgreSQL save/restart/restore, and BP26 custody intake from a persisted BP25 arrest.
+- BP25 disposable PostgreSQL workflow: [run 52180025489](https://github.com/Joshuaogri/saltwater/actions/runs/52180025489) — PASS.
+- 29/29 tests passed in the disposable PostgreSQL validation, including actual PostgreSQL save/restart/restore and BP26 custody intake from a persisted BP25 arrest. The post-install workflow also ran 29 tests successfully; its one PostgreSQL-only integration test was intentionally skipped there because it runs in the separate disposable workflow.
 - Global BP25 contract migration: `db/migrations/0017_bp25_arrests_warrants_record_contracts.sql`.
 - BP38 schema manifest: `db/schema-manifests/0017.json`.
 - BP42 player grants migration: `db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql`.
 - Runtime adapter: `runtime/bp25_arrests_store.py`; production assembly: `runtime/application.py`; player commands: `runtime/player_interface.py`.
-- Read-only production Neon check: database `neondb`, 157,786,112 bytes; global migration 16; BP42 migration 14; BP25 contracts 0; BP25 records 0; BP25 grants 0. No production write has occurred.
+- Production Neon post-install read-only verification: database `neondb`, 157,802,496 bytes; global migration 17; BP42 migration 15; three BP25 restricted contracts; one BP25 typed reference namespace; 36 BP25 domain grants, 24 BP25 canonical-record grants and one arrest-command grant; zero BP25 canonical records.
 
 ## Formal acceptance criteria
 
@@ -27,8 +27,17 @@
 | BP25-AT-07 — Property and exhibits | BP25 seizure links exact BP23 exhibit references; BP25 now separately records personal-property references; BP23 retains exhibit identity and custody. | Partial. Add explicit inventory/disposition lifecycle for personal property; keep it separate from exhibits. |
 | BP25-AT-08 — Custody handover | BP26 accepts only a completed arrest; cross-interface test restores the BP25 arrest through the canonical store before intake. | Partial/pass for current handover path. Rejection and redirection responsibility semantics remain BP26-owned. |
 | BP25-AT-09 — Corrections and audit | BP38 corrections append versions; events preserve actor/tick/reason; invalid transitions are rejected. | Partial. Add explicit mistaken/withdrawn authority review linkage and tests. |
-| BP25-AT-10 — Security, time and evidence | BP42 action/source/field grants; monotonic ticks; BP38/BP39 canonical record adapter; disposable PostgreSQL integration. | Partial. Need production BP39 owner-manifest verification and final BP43 evidence after production installation. |
+| BP25-AT-10 — Security, time and evidence | BP42 action/source/field grants installed; monotonic ticks; BP38/BP39 canonical record adapter; disposable PostgreSQL integration; BP39 owner migration ledger verified in production. | Partial. BP25-specific BP39 checkpoint/owner-manifest acceptance and final BP43 evidence remain. |
 
-## Installation boundary
+## Production installation — 2026-12-27
 
-The BP25 schema and BP42 migration are validated in disposable PostgreSQL only. Production Neon still has global migration 16 and BP42 migration 14; BP25 production migrations 0017 and 0015 have not been applied. A separate, explicit BP25 production approval is required before those writes.
+- Explicit BP25 production authorization was recorded in `docs/production-approvals/BP25-NEON-INSTALL-2026-12-27.md` for project `misty-breeze-20463094`, branch `br-still-cloud-bdvaw8u4`, database `neondb`.
+- Global migration `0017_bp25_arrests_warrants_record_contracts.sql` is installed at version 17. SHA-256: `ea50d58c6a2efecc314947ab09b0bd35bf693e2bc301435424636bb5a9676cde`; manifest SHA-256: `939be9893f57400cad0f5c2d6a57deb6ea016ccad66b8a804c5fd3bd84475ac0`.
+- BP42 migration `0015_bp42_bp25_arrest_player_grants.sql` is installed at version 15. SHA-256: `607a61c0b055dab8ea2dcf5065e472d53d0a6af5dd1287d2176526d0d7140abb`.
+- Guarded production installation and postflight: [GitHub Actions run 52181521908](https://github.com/Joshuaogri/saltwater/actions/runs/52181521908) — PASS. BP38/BP42 contracts and grants, global/BP42/BP39 owner ledgers, BP25 empty-record boundary, and BP25/BP26 acceptance tests were checked.
+- Independent read-only Neon verification: global 17; BP42 15; three BP25 contracts; one BP25 namespace; 36 domain grants + 24 canonical-record grants + one arrest command grant; zero BP25 records; database size 157,802,496 bytes.
+- No fictional arrest, warrant, search, person or case records were seeded.
+
+## Formal sign-off boundary
+
+Production installation is complete, but installation does not complete the 10 formal BP25 acceptance criteria. The partial items in the table above remain open; BP25 must not be marked fully accepted until those criterion-specific gaps and BP25-specific BP39/BP43 evidence are closed.
