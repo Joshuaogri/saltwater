@@ -8,6 +8,7 @@ The user explicitly directed: "dont stop until neon". This authorizes completion
 
 project_id: misty-breeze-20463094
 branch_id: br-still-cloud-bdvaw8u4
+endpoint_id: ep-rough-shadow-bdexbsy3
 database: neondb
 branch_name: production
 region: aws-us-east-2
@@ -25,6 +26,8 @@ bp42_migration: 0014_bp42_bp24_forensic_player_grants.sql
 bp42_plan_sha256: 477a70c55bef38fc81f9da5694bf8e9fc012390ba6aad4b5a2b71275bc35c5d1
 bp42_migration_sha256: 72849dd24ae2521175f630c309e2ade7175b5cf631e9f97ba0d956081556c450
 bp42_migration_artifact_bytes: 6510
+global_artifact_bytes: 2086
+bp42_artifact_bytes: 6510
 
 ## Installation boundaries
 
