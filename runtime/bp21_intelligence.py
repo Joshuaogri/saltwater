@@ -6,6 +6,7 @@ persistence. The NPC Director controls all NPC actors.
 """
 from __future__ import annotations
 from dataclasses import dataclass, replace
+from runtime.bp42_game_access import is_hidden_truth_resource
 
 ITEM_STATES = frozenset({"CURRENT", "SUPERSEDED", "WITHDRAWN"})
 GRADES = frozenset({"A", "B", "C", "D", "E", "F", "UNKNOWN"})
@@ -138,6 +139,8 @@ def receive_item(*, item_id: str, source_ref: str, source_type: str,
     item_id = _required(item_id, "item_id")
     source_ref = _required(source_ref, "source_ref")
     source_type = _required(source_type, "source_type")
+    if is_hidden_truth_resource(source_ref) or (origin_ref is not None and is_hidden_truth_resource(origin_ref)):
+        raise IntelligenceError("hidden-truth references cannot enter intelligence reports")
     if source_type.upper() == "ANONYMOUS" and not source_ref.upper().startswith("BP21:ANON-"):
         raise IntelligenceError("anonymous BP21 source references must use the BP21:ANON- owner namespace")
     item = IntelligenceItem(item_id, source_ref, source_type,
@@ -173,6 +176,8 @@ def link_item(item: IntelligenceItem, *, source_ref: str, actor_ref: str,
               tick: int, event_id: str, reason: str) -> IntelligenceItem:
     """Link related records without copying them or implying corroboration."""
     source_ref = _required(source_ref, "source_ref")
+    if is_hidden_truth_resource(source_ref):
+        raise IntelligenceError("hidden-truth references cannot be linked to intelligence")
     if source_ref in item.linked_refs:
         raise IntelligenceError("reference already linked")
     events = _append(item.events, event_id=event_id, kind="REFERENCE_LINKED",
