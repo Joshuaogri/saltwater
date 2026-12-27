@@ -906,6 +906,16 @@ def _strip_acl_privilege(value: str, grantee: str, grantor: str, privilege: str,
     return "{" + ",".join(entries) + "}" if entries else ""
 
 
+def _strip_acl_privilege_if_present(value: str, grantee: str, grantor: str, privilege: str, context: str) -> str:
+    entries = _acl_entries(value, context)
+    prefix = grantee + "="
+    suffix = "/" + grantor
+    matches = [entry for entry in entries if entry.startswith(prefix) and entry.endswith(suffix)]
+    if not matches:
+        return value
+    return _strip_acl_privilege(value, grantee, grantor, privilege, context)
+
+
 def _normalise_pre_0012_acl_overlay(
     catalogue: dict[str, Any], baseline_roles: set[str], *, only_groups: set[str] | None = None
 ) -> None:
@@ -930,7 +940,7 @@ def _normalise_pre_0012_acl_overlay(
             if removals:
                 row[5] = _strip_acl_entries(row[5], removals, f"relation {row[0]}.{row[1]}")
             if (row[0], row[1]) == ("sw_core", "event_type"):
-                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.event_type")
+                row[5] = _strip_acl_privilege_if_present(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.event_type")
                 if "sw_police_owner" not in baseline_roles:
                     entries = _acl_entries(row[5], "relation sw_core.event_type") if row[5] else []
                     if any(
@@ -944,11 +954,11 @@ def _normalise_pre_0012_acl_overlay(
                             "relation sw_core.event_type",
                         )
             if (row[0], row[1]) == ("sw_core", "simulation_event"):
-                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "r", "relation sw_core.simulation_event")
-                row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "x", "relation sw_core.simulation_event")
+                row[5] = _strip_acl_privilege_if_present(row[5], "sw_police_owner", "sw_core_owner", "r", "relation sw_core.simulation_event")
+                row[5] = _strip_acl_privilege_if_present(row[5], "sw_police_owner", "sw_core_owner", "x", "relation sw_core.simulation_event")
                 if "sw_police_owner" not in baseline_roles:
-                    row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
-                row[5] = _strip_acl_privilege(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+                    row[5] = _strip_acl_privilege_if_present(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
+                row[5] = _strip_acl_privilege_if_present(row[5], "sw_runtime_owner", "sw_core_owner", "a", "relation sw_core.simulation_event")
     if "columns" in selected:
         for row in catalogue["columns"]:
             removals = PRE_0012_ACL_REMOVALS["columns"].get((row[0], row[1], row[3]))
