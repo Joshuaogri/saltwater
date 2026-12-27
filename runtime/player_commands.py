@@ -390,7 +390,7 @@ def parse_player_command(
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
-        if len(args) != count:
+        if len(args) not in (count if isinstance(count, set) else {count}):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, f"Use {grammar}.",
                 supplied_token=supplied,
@@ -616,14 +616,14 @@ def parse_player_command(
         action = args[0] if args else ""
         expected = {
             "list": (1, "intelligence list"),
-            "receive": (7, 'intelligence receive <item-id> <source-ref> <source-type> <origin-ref|-> <INTERNAL|RESTRICTED|COMPARTMENTED> "<report text>"'),
+            "receive": ({7, 8}, 'intelligence receive <item-id> <source-ref> <source-type> <origin-ref|-> <handling> "<report text>" "<source limitations>"'),
             "show": (2, "intelligence show <item-id>"),
             "evaluate": (7, 'intelligence evaluate <item-id> <evaluation-id> <SOURCE_RELIABILITY|INFORMATION_CREDIBILITY> <grade> <framework> "<caveat>"'),
             "link": (4, 'intelligence link <item-id> <record-ref> "<reason>"'),
             "supersede": (3, 'intelligence supersede <item-id> "<reason>"'),
             "withdraw": (3, 'intelligence withdraw <item-id> "<reason>"'),
-            "product": (11, 'intelligence product <product-id> <title> <scope> <cutoff-tick> <item-id[,item-id]> <LOW|MODERATE|HIGH|UNKNOWN> "<explanation>" "<caveat>" "<gaps>" "<limitations>"'),
-            "disseminate": (6, 'intelligence disseminate <product-id> <dissemination-id> <recipient-ref> "<purpose>" "<restrictions>"'),
+            "product": ({11, 12}, 'intelligence product <product-id> <title> <scope> <cutoff-tick> <item-id[,item-id]> <LOW|MODERATE|HIGH|UNKNOWN> "<explanation>" "<caveat>" "<gaps>" "<limitations>" "<contradictions>"'),
+            "disseminate": ({6, 9}, 'intelligence disseminate <product-id> <dissemination-id> <recipient-ref> "<purpose>" <authority-ref> "<scope>" "<restrictions>" <delivery-result>'),
         }
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
