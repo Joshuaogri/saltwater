@@ -1,7 +1,7 @@
 import unittest
 
 from runtime.bp25_arrests_warrants import (
-    consider_arrest, decide_arrest, create_warrant, decide_warrant,
+    consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant,
     create_search, update_search, record_seizure, submit_warrant,
     record_warrant_service, record_warrant_execution,
     record_arrest_safeguards, record_arrest_execution_detail, record_personal_property,
