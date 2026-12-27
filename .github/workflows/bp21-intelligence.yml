@@ -100,12 +100,18 @@ jobs:
           import json, os
           from pathlib import Path
           import psycopg
-          from scripts.fresh_schema_fingerprint import fingerprint, load_manifest
+          from scripts.fresh_schema_fingerprint import collect_catalogue, fingerprint, load_manifest
           manifest = load_manifest(Path("db/schema-manifests/0011.json"))
           with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
               digest, components = fingerprint(conn, manifest)
+              catalogue = collect_catalogue(conn, manifest)
           print("PRISTINE_V11_FINGERPRINT", digest)
           print(json.dumps(components, sort_keys=True))
+          print("PRISTINE_V11_ROWS", json.dumps({
+              "database": catalogue["database"],
+              "schemas": catalogue["schemas"],
+              "relations": [row[:6] for row in catalogue["relations"] if row[0] in {"sw_core","sw_geo","sw_people","sw_runtime"}],
+          }, sort_keys=True))
           PY
       - name: Create missing domain owner roles for the disposable BP02 and BP42 chain
         run: |
@@ -381,6 +387,22 @@ jobs:
                       conn.execute(f'SET ROLE "{grantor}"')
                       conn.execute(f'GRANT {",".join(names)} ON SCHEMA "sw_auth" TO "{grantee}"')
                       conn.execute("RESET ROLE")
+          PY
+      - name: Capture normalized v11 catalogue ACL rows after reviewed domain overlays
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import psycopg
+          from scripts.fresh_schema_fingerprint import collect_catalogue, load_manifest
+          manifest = load_manifest(Path("db/schema-manifests/0011.json"))
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              catalogue = collect_catalogue(conn, manifest, allow_pre_0012_domain_overlay=True)
+          print("NORMALIZED_V11_ROWS", json.dumps({
+              "database": catalogue["database"],
+              "schemas": catalogue["schemas"],
+              "relations": [row[:6] for row in catalogue["relations"] if row[0] in {"sw_core","sw_geo","sw_people","sw_runtime"}],
+          }, sort_keys=True))
           PY
       - name: Apply global migration 0012 against the complete disposable domain baseline
         run: >-
