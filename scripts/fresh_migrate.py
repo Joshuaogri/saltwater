@@ -506,6 +506,11 @@ def preflight(conn, migrations: list[Migration], through_version: int, target: d
         "target": target,
         "through_version": through_version,
         "pending_migrations": [m.filename for m in pending],
+        "migrations": [
+            {"version":m.version,"filename":m.filename,"checksum_sha256":m.checksum,
+             "manifest_sha256":m.manifest_checksum,"artifact_bytes":m.artifact_bytes}
+            for m in pending
+        ],
         "artifact_bytes": artifact_bytes,
         "artifact_mb_decimal": round(artifact_bytes / 1_000_000, 6),
         "database_bytes_before": database_bytes,
