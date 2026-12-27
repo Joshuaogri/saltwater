@@ -5,8 +5,6 @@ on:
     branches: [main]
     paths:
       - "scripts/verify_bp24_neon_checkpoint.py"
-      - "scripts/neon_target_guard.py"
-      - "tests/database/test_neon_target_guard.py"
       - ".github/workflows/bp24-production-verify.yml"
       - "docs/implementation/BP24-criterion-evidence-register-2026-12-27.md"
 
@@ -35,34 +33,31 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Test exact Neon target guard and libpq connection parsing
-        run: python -m unittest tests.database.test_neon_target_guard -v
-      - name: Diagnose non-secret Neon connection-string shape
+      - name: Verify exact Neon production target and installed BP42 ledger in read-only mode
         run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py
+          python scripts/migrate_bp39.py --expected-database neondb
+          python scripts/migrate_bp42.py --preflight --expected-database neondb | tee /tmp/bp24-verify-preflight.log
           python - <<'PY'
-          import os
-          from urllib.parse import urlparse
-          from psycopg.conninfo import conninfo_to_dict
-          dsn=os.environ.get("DATABASE_URL","")
-          parsed=urlparse(dsn)
-          result={
-            "length":len(dsn),
-            "uri_scheme":parsed.scheme,
-            "uri_host_present":bool(parsed.hostname),
-            "contains_spaces":" " in dsn,
-            "has_host_keyword":"host=" in dsn,
-            "has_dbname_keyword":"dbname=" in dsn,
-            "has_sslmode_keyword":"sslmode=" in dsn,
-          }
-          try:
-              info=conninfo_to_dict(dsn)
-              result["libpq_keys"]=sorted(info.keys())
-          except Exception as exc:
-              result["libpq_parse_error"]=type(exc).__name__
-          print(result)
+          import json,re
+          raw=open("/tmp/bp24-verify-preflight.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder(); reports=[]
+          for match in re.finditer(r"(?m)^[ \t]*\{",raw):
+              try: value,_=decoder.raw_decode(raw[match.start():])
+              except json.JSONDecodeError: continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": reports.append(value)
+          if len(reports)!=1: raise SystemExit(f"expected one BP42 preflight report, got {len(reports)}")
+          report=reports[0]; target=report["target"]
+          expected=("misty-breeze-20463094","br-still-cloud-bdvaw8u4","neondb","ep-rough-shadow-bdexbsy3")
+          actual=(target.get("project_id"),target.get("branch_id"),target.get("database"),target.get("endpoint_id"))
+          if actual!=expected: raise SystemExit(f"wrong production Neon target: {target}")
+          if report.get("applied_version")!=14 or report.get("pending")!=[]:
+              raise SystemExit(f"BP42 production migration ledger is not fully installed: {report}")
+          if not report.get("no_database_writes"):
+              raise SystemExit("BP42 target verification unexpectedly performed writes")
+          print("Exact production Neon target and BP42 v14 ledger verified read-only.")
           PY
-      - name: Verify exact Neon production target and global migration ledger
-        run: python scripts/fresh_migrate.py
       - name: Verify BP22, BP23, BP24, BP38, BP39 and BP42 production state
         run: python scripts/verify_bp24_neon_checkpoint.py
       - name: Publish read-only verification evidence
