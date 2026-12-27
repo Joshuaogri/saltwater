@@ -45,7 +45,6 @@ jobs:
       - name: Verify BP39 and BP38 owner ledgers without writes
         run: |
           python scripts/migrate_bp39.py --expected-database neondb
-          python scripts/fresh_migrate.py
           python scripts/migrate_bp42.py --expected-database neondb
       - name: Confirm BP25 install boundary and empty record set
         run: |
