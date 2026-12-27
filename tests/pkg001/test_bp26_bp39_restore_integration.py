@@ -8,7 +8,6 @@ try:
 except ImportError:
     psycopg = None
 
-from runtime.bp26_custody_controls import CustodyClock
 from runtime.bp26_custody_detention import receive_handover, record_control
 from runtime.bp26_custody_store import (
     PostgresBP26CustodyStore, validate_bp26_checkpoint_records,
