@@ -3,8 +3,6 @@ name: BP21 production Neon installation
 on:
   push:
     branches: [main]
-    paths:
-      - "db/approvals/bp21-production-install.json"
 
 permissions:
   contents: read
@@ -15,6 +13,7 @@ concurrency:
 
 jobs:
   install:
+    if: contains(github.event.head_commit.message, 'Trigger BP21 production Neon installation')
     name: Install BP21 core contracts and BP42 permissions
     runs-on: ubuntu-latest
     timeout-minutes: 20
