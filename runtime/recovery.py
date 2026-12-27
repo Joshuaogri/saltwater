@@ -1,7 +1,7 @@
 """BP39-01 checkpoint and explicit event-claim recovery adapter.
 
-This module never creates schema or connects to a production database. It calls
-proposal 0008 functions through an injected psycopg-compatible connection.
+This module never creates schema or infers a connection target. It calls the
+installed BP39 owner functions through an injected psycopg-compatible connection.
 """
 from __future__ import annotations
 
@@ -102,6 +102,7 @@ class PostgresRecoveryStore:
         try:
             with conn:
                 with conn.cursor() as cur:
+                    cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                     cur.execute("SELECT sw_runtime.validate_checkpoint_manifest(%s)", (checkpoint_id,))
                     result = cur.fetchone()[0]
                     if isinstance(result, str):
@@ -119,6 +120,7 @@ class PostgresRecoveryStore:
         try:
             with conn:
                 with conn.cursor() as cur:
+                    cur.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
                     cur.execute(
                         "SELECT sw_runtime.validate_domain_record_manifest(%s)",
                         (checkpoint_id,),
