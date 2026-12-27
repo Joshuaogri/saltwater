@@ -90,7 +90,7 @@ class BP23EvidenceTests(unittest.TestCase):
 
     def test_forensic_submission_and_return_are_separate(self):
         e = submit_for_forensics(self.held(), submission_ref="BP24-S1",
-            lab_ref="bp24:lab-1", actor_ref="player", tick=3,
+            lab_ref="bp24:lab-1", authority_ref="BP27:AUTH-1", actor_ref="player", tick=3,
             event_id="e3", purpose="Specialist examination")
         self.assertEqual(e.state, "IN_FORENSICS")
         e = return_from_forensics(e, lab_ref="bp24:lab-1",
@@ -272,7 +272,7 @@ class BP23EvidenceTests(unittest.TestCase):
         )
         e = submit_for_forensics(
             e, submission_ref="BP23:SUB-1", lab_ref="BP24:LAB-1",
-            actor_ref="player", tick=3, event_id="forensic-pending",
+            authority_ref="BP27:AUTH-1", actor_ref="player", tick=3, event_id="forensic-pending",
             purpose="Pending analysis",
         )
         with self.assertRaises(EvidenceError):
