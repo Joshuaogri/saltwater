@@ -902,7 +902,7 @@ def _normalise_pre_0012_acl_overlay(
             if (row[0], row[1]) == ("sw_core", "event_type"):
                 row[5] = _strip_acl_privilege(row[5], "sw_police_owner", "sw_core_owner", "a", "relation sw_core.event_type")
                 if "sw_police_owner" not in baseline_roles:
-                    entries = _acl_entries(row[5], "relation sw_core.event_type")
+                    entries = _acl_entries(row[5], "relation sw_core.event_type") if row[5] else []
                     if any(
                         entry.startswith("sw_police_owner=")
                         and entry.endswith("/sw_core_owner")
