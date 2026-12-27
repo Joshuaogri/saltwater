@@ -212,6 +212,9 @@ jobs:
               # Build the exact reviewed domain schema inventory and all ACL
               # entries which the production fingerprint normalizer expects.
               for schema, (owner, acl_entries) in sorted(PRE_0012_DOMAIN_SCHEMAS.items()):
+                  # BP42's guarded migration runner owns creation of sw_auth and its ledger.
+                  if schema == "sw_auth":
+                      continue
                   exists = conn.execute(
                       "SELECT 1 FROM pg_namespace WHERE nspname=%s", (schema,)
                   ).fetchone()
