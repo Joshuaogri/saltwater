@@ -260,6 +260,16 @@ jobs:
                           as_role(conn, grantor,
                               f'GRANT {",".join(names)} ON DATABASE "{database}" TO "{grantee}"')
 
+              # Recreate the reviewed external player API default table grant.
+              for (owner, schema, object_type), entries in PRE_0012_ACL_REMOVALS["default_privileges"].items():
+                  for entry in sorted(entries):
+                      grantee, privileges, grantor = acl_parts(entry)
+                      if owner != grantor:
+                          raise RuntimeError("Default privilege owner/grantor mismatch in reviewed fixture")
+                      if object_type == "r" and privileges == "r":
+                          as_role(conn, owner,
+                              f'ALTER DEFAULT PRIVILEGES IN SCHEMA "{schema}" GRANT SELECT ON TABLES TO "{grantee}"')
+
               # Recreate table/sequence grants with the exact owner as grantor.
               table_privileges = {
                   "r": "SELECT", "a": "INSERT", "w": "UPDATE", "d": "DELETE",
@@ -343,15 +353,15 @@ jobs:
                   ORDER BY e.extname
               """).fetchall())
           PY
-      - name: Apply global migration 0012 against the complete disposable domain baseline
-        run: >-
-          python scripts/fresh_migrate.py --apply --disposable
-          --through-version 12 --approval-reference BP21_DISPOSABLE_CI
       - name: Install disposable BP42 permission history
         run: >-
           python scripts/migrate_bp42.py --apply --allow-disposable
           --expected-database saltwater_test
           --approval-reference BP21_DISPOSABLE_CI
+      - name: Apply global migration 0012 against the complete disposable domain baseline
+        run: >-
+          python scripts/fresh_migrate.py --apply --disposable
+          --through-version 12 --approval-reference BP21_DISPOSABLE_CI
       - name: Capture disposable migration 0012 catalogue fingerprint components
         run: |
           python - <<'PY'
