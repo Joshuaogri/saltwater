@@ -938,7 +938,10 @@ def _normalise_pre_0012_acl_overlay(
             for index in indexes:
                 acl = row[index] if index < len(row) else ""
                 if isinstance(acl, str) and any(role in acl for role in extra_domain_roles):
-                    raise FingerprintError(f"Unreviewed pre-0012 domain-role ACL remains in {group}: {row[:3]!r}")
+                    raise FingerprintError(
+                        f"Unreviewed pre-0012 domain-role ACL remains in {group}: "
+                        f"row={row[:3]!r} acl={acl!r} extra_roles={sorted(extra_domain_roles)!r}"
+                    )
 
 
 def _validate_pre_0012_domain_overlay(conn, manifest, actual_schemas, actual_roles, memberships, extensions):
