@@ -8,12 +8,16 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, replace
 import hashlib
 import json
+import re
 from typing import Callable
 
 EXHIBIT_STATES = frozenset({"PROVISIONAL", "REGISTERED", "QUARANTINED", "IN_FORENSICS", "STORED", "DISPOSED"})
 CUSTODY_KINDS = frozenset({"RECEIVED", "COLLECTED", "STORED", "ACCESSED", "TRANSFER_DISPATCHED",
                            "TRANSFER_ACCEPTED", "TRANSFER_REJECTED", "RETURNED", "QUARANTINED",
-                           "CONDITION_CHANGED", "FORENSIC_SUBMITTED", "FORENSIC_RETURNED", "DISPOSED"})
+                           "CONDITION_CHANGED", "FORENSIC_SUBMITTED", "FORENSIC_RETURNED", "DISPOSED",
+                           "CORRECTED", "DIGITAL_ACQUIRED", "ACCESS_RECORDED", "DISCLOSED",
+                           "COURT_PRODUCED", "RETENTION_SET", "EXCEPTION_RECORDED",
+                           "EXCEPTION_RESOLVED"})
 
 
 class EvidenceError(ValueError):
@@ -61,6 +65,145 @@ class ConditionRecord:
     limitation: str
 
 
+
+@dataclass(frozen=True, slots=True)
+class RecoveryContext:
+    recovery_id: str
+    source_ref: str
+    scene_ref: str
+    location_ref: str
+    method: str
+    collector_ref: str
+    tick: int
+    condition: str
+    package_ref: str | None
+    limitation: str
+
+
+@dataclass(frozen=True, slots=True)
+class DigitalAcquisition:
+    acquisition_id: str
+    source_ref: str
+    original_sha256: str
+    acquired_sha256: str
+    algorithm: str
+    derivative_of_ref: str | None
+    derivative_sha256: str | None
+    acquired_by: str
+    tick: int
+    format_ref: str
+    byte_length: int
+    limitation: str
+    integrity_status: str
+
+
+@dataclass(frozen=True, slots=True)
+class ExhibitAccess:
+    access_id: str
+    action: str
+    actor_ref: str
+    tick: int
+    authority_ref: str
+    purpose: str
+    condition_before: str
+    condition_after: str
+    limitation: str
+
+
+@dataclass(frozen=True, slots=True)
+class PackagingRecord:
+    package_event_id: str
+    action: str
+    package_ref: str
+    seal_ref: str | None
+    previous_seal_ref: str | None
+    actor_ref: str
+    tick: int
+    reason: str
+    condition: str
+
+
+@dataclass(frozen=True, slots=True)
+class ForensicLink:
+    submission_ref: str
+    lab_ref: str
+    report_ref: str | None
+    status: str
+    submitted_by: str
+    submitted_tick: int
+    returned_by: str | None
+    returned_tick: int | None
+    purpose: str
+    limitation: str
+
+
+@dataclass(frozen=True, slots=True)
+class DisclosureRecord:
+    disclosure_id: str
+    recipient_ref: str
+    authority_ref: str
+    fields: tuple[str, ...]
+    tick: int
+    actor_ref: str
+    purpose: str
+    source_version_ref: str
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class CourtProductionRecord:
+    production_id: str
+    court_ref: str
+    authority_ref: str
+    fields: tuple[str, ...]
+    tick: int
+    actor_ref: str
+    purpose: str
+    source_version_ref: str
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class RetentionRecord:
+    schedule_ref: str
+    review_tick: int
+    hold_refs: tuple[str, ...]
+    authority_ref: str
+    decision_ref: str
+    actor_ref: str
+    tick: int
+    reason: str
+    status: str
+
+
+@dataclass(frozen=True, slots=True)
+class EvidenceException:
+    exception_id: str
+    kind: str
+    description: str
+    source_ref: str
+    actor_ref: str
+    tick: int
+    limitation: str
+    status: str
+    resolution_ref: str | None
+    resolved_by: str | None
+    resolved_tick: int | None
+    resolution: str | None
+
+
+@dataclass(frozen=True, slots=True)
+class ExhibitCorrection:
+    correction_id: str
+    field_name: str
+    previous_value: str
+    corrected_value: str
+    reason: str
+    source_ref: str
+    actor_ref: str
+    tick: int
+
+
 @dataclass(frozen=True, slots=True)
 class Exhibit:
     exhibit_id: str
@@ -78,6 +221,16 @@ class Exhibit:
     custody: tuple[CustodyEvent, ...]
     forensic_refs: tuple[str, ...]
     unresolved_gaps: tuple[str, ...]
+    recovery_contexts: tuple[RecoveryContext, ...] = ()
+    digital_acquisitions: tuple[DigitalAcquisition, ...] = ()
+    access_log: tuple[ExhibitAccess, ...] = ()
+    packaging_history: tuple[PackagingRecord, ...] = ()
+    forensic_links: tuple[ForensicLink, ...] = ()
+    disclosures: tuple[DisclosureRecord, ...] = ()
+    court_productions: tuple[CourtProductionRecord, ...] = ()
+    retention: RetentionRecord | None = None
+    exceptions: tuple[EvidenceException, ...] = ()
+    corrections: tuple[ExhibitCorrection, ...] = ()
 
 
 def register_exhibit(*, exhibit_id: str, description: str, category: str,
