@@ -4109,18 +4109,18 @@ class PlayerCommandInterface:
                         rows.append(f"Arrest {item.arrest_id} | {item.status} | person {item.person_ref}")
                 for item in self._bp25_values("warrant"): 
                     if (
-                        self._bp42_allowed("read", f"warrant:{item.warrant_id}", "bp25_arrest:list:warrant")
+                        self._bp42_allowed("read", f"warrant:{item.warrant_id}", "bp25_warrant:show")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
                         and self._bp42_allowed("read", (f"person:{item.target_ref}" if item.target_kind.upper() == "PERSON" else f"target:{item.target_kind.lower()}:{item.target_ref}"), "bp25_arrest:list:target")
-                        and all(self._bp42_allowed("read", f"scope:{s}", "bp25_arrest:list:scope") for s in item.scope)
+                        and all(self._bp42_allowed("read", f"scope:{s}", "bp25_warrant:warrant-show:scope") for s in item.scope)
                     ):
                         rows.append(f"Warrant {item.warrant_id} | {item.status} | target {item.target_ref}")
                 for item in self._bp25_values("search"): 
                     if (
-                        self._bp42_allowed("read", f"search:{item.search_id}", "bp25_arrest:list:search")
+                        self._bp42_allowed("read", f"search:{item.search_id}", "bp25_search:search-show")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp25_arrest:list:case")
                         and self._bp42_allowed("read", f"target:{item.target_kind.lower()}:{item.target_ref}", "bp25_arrest:list:target")
-                        and all(self._bp42_allowed("read", f"scope:{s}", "bp25_arrest:list:scope") for s in item.scope)
+                        and all(self._bp42_allowed("read", f"scope:{s}", "bp25_search:search-show:scope") for s in item.scope)
                     ):
                         rows.append(f"Search {item.search_id} | {item.status} | target {item.target_ref}")
                 return CommandResult(True, "\n".join(rows) if rows else "No accessible arrest, warrant or search records.")
@@ -4203,7 +4203,7 @@ class PlayerCommandInterface:
                 if action == "warrant-show":
                     self._bp42_require("read", f"warrant:{warrant_id}", "bp25_warrant:show")
                 elif action == "warrant-decide":
-                    self._bp42_require("bp25.warrant.decide", f"warrant:{warrant_id}", "bp25_warrant:warrant-decide")
+                    self._bp42_require("bp25.warrant.decide", f"warrant:{warrant_id}", "bp25_warrant:decide")
                 else:
                     self._bp42_require("bp25.warrant.update", f"warrant:{warrant_id}", "bp25_warrant:update")
                 record = self._bp25_get("warrant", warrant_id)
