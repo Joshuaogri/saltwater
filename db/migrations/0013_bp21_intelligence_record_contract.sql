@@ -10,15 +10,15 @@ INSERT INTO sw_core.record_schema_contract(
   source_required,contract_note
 ) VALUES
  ('investigations','intelligence.report',1,'BP-21',
-  '["item_id","source_ref","source_type","received_tick","information","handling","state","evaluations","linked_refs","events"]'::jsonb,
+  '["item_id","source_ref","source_type","received_tick","information","handling","state","evaluations","linked_refs","events","source_limitations"]'::jsonb,
   '[]'::jsonb,'restricted',65536,true,
   'BP21 intelligence report; source lineage and assessments remain BP21-owned.'),
  ('investigations','intelligence.product',1,'BP-21',
-  '["product_id","title","scope","cutoff_tick","item_refs","hypotheses","gaps","limitations","actor_ref","created_tick","events"]'::jsonb,
+  '["product_id","title","scope","cutoff_tick","item_refs","hypotheses","gaps","limitations","actor_ref","created_tick","events","source_versions","contradictions"]'::jsonb,
   '[]'::jsonb,'restricted',65536,true,
   'BP21 analytical product; source reports remain BP21-owned and version-pinned.'),
  ('investigations','intelligence.dissemination',1,'BP-21',
-  '["dissemination_id","product_id","recipient_ref","purpose","restrictions","actor_ref","tick"]'::jsonb,
+  '["dissemination_id","product_id","recipient_ref","purpose","restrictions","actor_ref","tick","authority_ref","scope","delivery_result"]'::jsonb,
   '[]'::jsonb,'restricted',65536,true,
   'BP21 dissemination receipt; release history remains BP21-owned.')
 ON CONFLICT (owner_domain,record_type,schema_version) DO NOTHING;
