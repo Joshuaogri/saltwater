@@ -88,8 +88,14 @@ jobs:
               contracts=conn.execute("SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-25' AND owner_domain='arrests' AND schema_version=1").fetchone()[0]
               namespace=conn.execute("SELECT count(*) FROM sw_core.record_reference_namespace_contract WHERE namespace='bp25' AND owning_blueprint='BP-25'").fetchone()[0]
               grants=conn.execute("SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL AND purpose LIKE 'canonical_record_%' AND (resource_pattern LIKE 'record-set:arrests:%' OR resource_pattern LIKE 'record:arrests:%' OR resource_pattern LIKE 'source:bp25:%' OR resource_pattern LIKE 'reference:bp25:%')").fetchone()[0]
+              bp26_contracts=conn.execute("SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-26' AND owner_domain='custody' AND record_type='custody.episode' AND schema_version=1").fetchone()[0]
+              bp26_namespace=conn.execute("SELECT count(*) FROM sw_core.record_reference_namespace_contract WHERE namespace='bp26' AND owning_blueprint='BP-26'").fetchone()[0]
+              bp26_grants=conn.execute("SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL AND purpose LIKE 'canonical_record_%' AND (resource_pattern LIKE 'record-set:custody:%' OR resource_pattern LIKE 'record:custody:%' OR resource_pattern LIKE 'source:bp26:%' OR resource_pattern LIKE 'reference:bp26:%')").fetchone()[0]
               assert contracts == 3, f"expected 3 BP25 contracts, found {contracts}"
               assert namespace == 1, f"expected one BP25 namespace, found {namespace}"
               assert grants >= 24, f"expected BP25 canonical record grants, found {grants}"
-          print("BP25 contracts, BP25 reference namespace and BP42 canonical grants verified.")
+              assert bp26_contracts == 1, f"expected one BP26 custody contract, found {bp26_contracts}"
+              assert bp26_namespace == 1, f"expected one BP26 namespace, found {bp26_namespace}"
+              assert bp26_grants == 8, f"expected eight BP26 canonical record grants, found {bp26_grants}"
+          print("BP25 and BP26 contracts, namespaces and BP42 canonical grants verified.")
           PY
