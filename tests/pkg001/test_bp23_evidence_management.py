@@ -257,7 +257,8 @@ class BP23EvidenceTests(unittest.TestCase):
         )
         self.assertEqual(len(e.disclosures), 1)
         self.assertEqual(len(e.court_productions), 1)
-        self.assertEqual(len(e.retention_history), 2)
+        self.assertEqual(len(e.retention_history), 3)
+        self.assertEqual([x.status for x in e.retention_history], ["ON_HOLD", "REVIEW_PENDING", "DISPOSED"])
         self.assertEqual(e.retention.status, "DISPOSED")
         self.assertEqual(e.state, "DISPOSED")
 
