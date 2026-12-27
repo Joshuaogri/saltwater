@@ -32,7 +32,7 @@ from runtime.bp23_evidence_management import (
     record_court_production, set_retention, dispose_exhibit, record_exception,
     resolve_exception, correct_exhibit, source_version_for_ref,
 )
-from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, record_quality_review, issue_report, add_report_addendum, correct_report)
+from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, create_warrant, decide_warrant, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer)
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
@@ -4487,6 +4487,15 @@ class PlayerCommandInterface:
                         limitation=limitation, actor_ref=exam.examiner_ref or "", tick=tick,
                     )
                     self._bp23_evidence_save(bp23_updated)
+                    latest_version_ref = self.evidence_store.exhibit_version_ref(
+                        exhibit_ref, actor_ref=self.evidence_actor_ref
+                    )
+                    updated = link_exhibit_version(
+                        updated, exhibit_ref=exhibit_ref,
+                        version_ref=latest_version_ref,
+                        actor_ref=exam.examiner_ref or "", tick=tick,
+                        event_id=f"{examination_id}:source-version:{tick}",
+                    )
                 self._bp24_forensic_save(updated)
                 return CommandResult(True, f"Sample {sample_id} recorded; BP23 continuity updated where physical sampling occurred.")
 
