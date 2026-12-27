@@ -42,10 +42,10 @@ def main() -> int:
         raise SystemExit("DATABASE_URL is required")
 
     def connect():
-        return psycopg.connect(dsn, options="-c role=sw_runtime_owner")
+        return psycopg.connect(dsn, options="-c role=sw_runtime_owner -c default_transaction_read_only=on")
 
     def connect_admin():
-        return psycopg.connect(dsn)
+        return psycopg.connect(dsn, options="-c default_transaction_read_only=on")
 
     with connect_admin() as conn:
         conn.execute("SET TRANSACTION READ ONLY")
