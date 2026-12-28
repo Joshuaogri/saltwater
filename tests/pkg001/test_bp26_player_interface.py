@@ -458,6 +458,46 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("BP30 authority registry is not connected", result.message)
 
+    def test_bp42_custody_shift_handover_requires_incoming_acknowledgement(self):
+        self._completed_arrest("AR-SHIFT-HANDOVER")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-SHIFT-HANDOVER AR-SHIFT-HANDOVER FAC-1 CELL-1"
+        ).ok)
+        before = self.interface._bp26_get("CU-SHIFT-HANDOVER").receiving_npc_ref
+        offered = self.interface.execute(
+            "custody handover CU-SHIFT-HANDOVER SHIFT-1 npc-director:incoming-custody-officer"
+        )
+        self.assertTrue(offered.ok, offered.message)
+        accepted = self.interface.execute(
+            "custody handover-ack CU-SHIFT-HANDOVER SHIFT-1 ACCEPTED -"
+        )
+        self.assertTrue(accepted.ok, accepted.message)
+        record = self.interface._bp26_get("CU-SHIFT-HANDOVER")
+        self.assertNotEqual(record.receiving_npc_ref, before)
+        self.assertEqual(record.receiving_npc_ref, "npc-director:incoming-custody-officer")
+        self.assertTrue(any(x.get("kind") == "SHIFT_HANDOVER_ACK" for x in record.control_records))
+
+    def test_bp42_rejected_shift_handover_keeps_outgoing_custodian(self):
+        self._completed_arrest("AR-SHIFT-REJECT")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-SHIFT-REJECT AR-SHIFT-REJECT FAC-1 CELL-1"
+        ).ok)
+        before = self.interface._bp26_get("CU-SHIFT-REJECT").receiving_npc_ref
+        self.assertTrue(self.interface.execute(
+            "custody handover CU-SHIFT-REJECT SHIFT-REJECT npc-director:incoming-custody-officer"
+        ).ok)
+        rejected = self.interface.execute(
+            "custody handover-ack CU-SHIFT-REJECT SHIFT-REJECT REJECTED EXCEPTION-1"
+        )
+        self.assertTrue(rejected.ok, rejected.message)
+        record = self.interface._bp26_get("CU-SHIFT-REJECT")
+        self.assertEqual(record.receiving_npc_ref, before)
+        self.assertTrue(any(
+            x.get("kind") == "SHIFT_HANDOVER_ACK"
+            and x["value"]["accepted"] is False
+            for x in record.control_records
+        ))
+
     def test_corrections_transfer_command_uses_trusted_bp29_admission(self):
         from runtime.bp29_corrections import receive_sentence, admit_custodial_sentence
         execution = receive_sentence(
