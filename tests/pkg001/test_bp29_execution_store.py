@@ -21,8 +21,8 @@ class BP29ExecutionResolverTests(unittest.TestCase):
         )
         reference = PostgresBP29ExecutionResolver.reference(execution.execution_id)
         refs = (
-            reference, "person:PERSON-1", "proceeding:PROCEEDING-1",
-            "court-sentence:SENTENCE-1", "institution:FACILITY-1",
+            reference, "bp03:person:PERSON-1", "bp28:proceeding:PROCEEDING-1",
+            "bp28:court-sentence:SENTENCE-1", "bp09:facility:FACILITY-1",
         )
         source = "bp28:court-sentence:SENTENCE-1"
         records.create_record(
