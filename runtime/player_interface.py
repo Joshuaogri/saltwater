@@ -4857,6 +4857,7 @@ class PlayerCommandInterface:
                 referral_id, case_ref, person_ref, offence_ref, source_text, reason = arguments[1:]
                 self._bp42_require("read", f"case:{case_ref}", "bp27_legal:create:case")
                 self._bp42_require("read", f"person:{person_ref}", "bp27_legal:create:person")
+                self._bp42_require("read", f"offence:{offence_ref}", "bp27_legal:create:offence")
                 self._bp42_sources(tuple(source_text.split(",")), "bp27_legal:create")
                 if referral_id in self._legal_processes:
                     return CommandResult(False, "That legal referral ID already exists.")
@@ -4884,6 +4885,8 @@ class PlayerCommandInterface:
                 return CommandResult(False, "Legal referral not found.")
             self._bp42_require("read", f"case:{record.case_ref}", f"bp27_legal:{action}:case")
             self._bp42_require("read", f"person:{record.person_ref}", f"bp27_legal:{action}:person")
+            if action == "show" and record.court_ref:
+                self._bp42_require("read", f"court:{record.court_ref}", "bp27_legal:show:court")
             self._bp42_sources(record.source_refs, f"bp27_legal:{action}")
             if action == "show":
                 lines = [
@@ -4892,7 +4895,7 @@ class PlayerCommandInterface:
                     f"Sources: {', '.join(record.source_refs)}",
                     f"Decision / charge: {record.decision_ref or 'None'} / {record.charge_ref or 'None'}",
                     f"Disclosure references: {', '.join(record.disclosure_refs) or 'None'}",
-                    f"Court: {record.court_ref or 'Not filed'}",
+                    f"Court / filing: {record.court_ref or 'Not filed'} / {record.filing_ref or 'Not filed'}",
                 ]
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
                 return CommandResult(True, "\n".join(lines))
@@ -4912,6 +4915,7 @@ class PlayerCommandInterface:
                     actor_ref="npc-director:disclosure-clerk", tick=tick,
                     event_id=f"{referral_id}:disclosure:{tick}", reason=arguments[3])
             elif action == "file":
+                self._bp42_require("read", f"court:{arguments[2]}", "bp27_legal:file:court")
                 updated = file_with_court(record, court_ref=arguments[2], filing_ref=arguments[3],
                     actor_ref="npc-director:prosecutor", tick=tick,
                     event_id=f"{referral_id}:filed:{tick}", reason=arguments[4])
