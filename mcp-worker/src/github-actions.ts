@@ -24,6 +24,7 @@ const READABLE_WORKFLOWS = new Set([
   "bp34-bp36-production-install.yml",
   "bp34-postgres-focused.yml",
   "bp35-focused.yml",
+  "bp35-production-read-only-verify.yml",
   "bp37-production-verification.yml",
   "bp38-02-neon-read-only-verification.yml",
   "bp39-registered-record-types-neon-install.yml",
@@ -46,6 +47,7 @@ export type ReadableWorkflowId = WorkflowId
   | "bp34-bp36-production-install.yml"
   | "bp34-postgres-focused.yml"
   | "bp35-focused.yml"
+  | "bp35-production-read-only-verify.yml"
   | "bp37-production-verification.yml"
   | "bp38-02-neon-read-only-verification.yml"
   | "bp39-registered-record-types-neon-install.yml"
