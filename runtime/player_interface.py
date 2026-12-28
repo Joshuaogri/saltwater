@@ -2596,6 +2596,7 @@ class PlayerCommandInterface:
                 record = self._bp26_get(custody_id)
                 if record is None:
                     raise CustodyError("custody record disappeared during tick processing")
+                control_actor_ref = "npc-director:custody-controller"
                 if control_kind.upper() in {"BP12_ACK", "BP12_OUTCOME"}:
                     if self.bp12_incident_service is None or self.bp12_credential_provider is None:
                         raise CustodyError("BP12 incident service and authenticated credential provider are required")
