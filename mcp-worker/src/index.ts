@@ -7,7 +7,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "agents/mcp/server";
 import { z } from "zod";
 import { safeErrorDetails } from "./diagnostics.js";
-import { dispatchWorkflow, getWorkflowRun, getWorkflowRuns, type WorkflowId } from "./github-actions.js";
+import { dispatchWorkflow, getWorkflowRun, getWorkflowRuns, type ReadableWorkflowId, type WorkflowId } from "./github-actions.js";
 
 interface Env {
   MCP_RESOURCE: string;
@@ -423,8 +423,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
-          "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
-          "DISPATCH_BP27_PRODUCTION_INSTALL"
+          "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT"
         ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
@@ -446,12 +445,12 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     {
       description: "List the five most recent runs on main for an allowlisted production workflow across BP domains. Read-only.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp27-production-install.yml"])
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp27-production-install.yml", "bp05-production-neon-install.yml"])
       }
     },
     async ({ workflow }) => {
       try {
-        const result = await getWorkflowRuns(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId);
+        const result = await getWorkflowRuns(env.GITHUB_ACTIONS_TOKEN, workflow as ReadableWorkflowId);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return { content: [{ type: "text", text: error instanceof Error ? error.message : "Workflow lookup failed." }], isError: true };
