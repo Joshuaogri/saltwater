@@ -1,3 +1,4 @@
+# Read-only BP40 interface regression; no Render, Vercel or Neon operations.
 name: BP40 focused verification
 
 on:
