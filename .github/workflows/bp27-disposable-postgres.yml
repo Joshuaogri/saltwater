@@ -90,7 +90,7 @@ jobs:
               """).fetchone()[0]
               assert bp42_version==18, bp42_version
               assert contract==("BP-27","restricted",65536,True), contract
-              assert grants==12, grants
+              assert grants==31, grants
               print({"bp38_schema_version":6,"bp42_version":bp42_version,
                      "bp27_contract":contract,"bp27_scoped_grants":grants})
           PY
