@@ -122,7 +122,8 @@ jobs:
           assert can_read is True
           assert size <= int(os.environ["INITIAL_DATABASE_BYTES"])+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
           print({"bp39_version":bp39,"global_version":global_version,"bp42_version":bp42,
-                 "runtime_owner_can_read_record_contracts":can_read,\n                 "opening_world_zero_business_gate":True,"game_roles_cannot_execute_validator":True,
+                 "runtime_owner_can_read_record_contracts":can_read,
+                 "opening_world_zero_business_gate":True,"game_roles_cannot_execute_validator":True,
                  "existing_checkpoints":checkpoint_count,"domain_manifests_before_new_checkpoint":domain_count,
                  "database_bytes_after":size,"production_checkpoint_created":False})
           PY
