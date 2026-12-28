@@ -768,6 +768,7 @@ def parse_player_command(
             "show": (2, "evidence show <exhibit-id>"),
             "custody": (4, "evidence custody <exhibit-id> <custodian-ref> <location-ref>"),
             "corrections-transfer": (3, "custody corrections-transfer <custody-id> <bp29-execution-id>"),
+            "corrections-transfer": (3, "custody corrections-transfer <custody-id> <bp29-execution-id>"),
             "transfer": (5, 'evidence transfer <exhibit-id> <transfer-id> <receiving-custodian-ref> "<purpose>"'),
             "accept": (5, 'evidence accept <exhibit-id> <transfer-id> <receiving-location-ref> "<reason>"'),
             "reject": (4, 'evidence reject <exhibit-id> <transfer-id> "<reason>"'),
