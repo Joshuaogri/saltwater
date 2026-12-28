@@ -61,7 +61,7 @@ class PlacementKnowledgeConnection:
     def __exit__(self, *_):
         return False
 
-    def execute(self, sql, _params):
+    def execute(self, sql, _params=None):
         if "SELECT world_tick" in sql:
             self.current = (12,)
         else:
