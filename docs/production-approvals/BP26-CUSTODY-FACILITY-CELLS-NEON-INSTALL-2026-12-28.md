@@ -6,7 +6,7 @@ project_id: misty-breeze-20463094
 branch_id: br-still-cloud-bdvaw8u4
 endpoint_id: ep-rough-shadow-bdexbsy3
 database: neondb
-initial_database_bytes: 157810688
+initial_database_bytes: 157827072
 expected_global_migration_version: 18
 expected_bp42_migration_version: 17
 expected_bp26_facility_count_before: 0
