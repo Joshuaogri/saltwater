@@ -53,17 +53,20 @@ jobs:
           python scripts/fresh_migrate.py --preflight --through-version 25 | tee /tmp/bp34-preflight.log
           python - <<'PY'
           import json, os, psycopg
-          lines=open("/tmp/bp34-preflight.log",encoding="utf-8").read().splitlines()
-          reports=[]
-          for line in lines:
+          raw=open("/tmp/bp34-preflight.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder()
+          report=None
+          for index,char in enumerate(raw):
+              if char!="{":
+                  continue
               try:
-                  value=json.loads(line)
+                  value,end=decoder.raw_decode(raw[index:])
               except json.JSONDecodeError:
                   continue
               if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS":
-                  reports.append(value)
-          assert reports, "No successful preflight report found"
-          report=reports[-1]
+                  report=value
+                  break
+          assert report is not None, "No successful preflight report found"
           target=report.get("target",{})
           expected={
               "project_id":"misty-breeze-20463094",
