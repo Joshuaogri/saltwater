@@ -78,6 +78,7 @@ jobs:
             'SWP-000F036946B17757','ACTIVE_IN_GAME',
             '{"canonical":true,"identity_status":"CANONICAL"}'::jsonb
           );
+          GRANT USAGE ON SCHEMA sw_geo TO sw_police_owner;
           GRANT SELECT,REFERENCES ON sw_geo.bp02_parcel TO sw_police_owner;
           CREATE TABLE sw_runtime.state(
             singleton smallint PRIMARY KEY CHECK(singleton=1),
