@@ -39,7 +39,7 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify exact production target and global migration plan through 0018
+      - name: Verify exact production target and global migration plan through 0020
         run: python scripts/fresh_migrate.py --preflight --through-version 20
       - name: Verify BP42 migration plan through 0017
         run: python scripts/migrate_bp42.py --expected-database neondb --preflight
