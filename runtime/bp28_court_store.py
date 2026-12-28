@@ -164,8 +164,7 @@ class PostgresBP28CourtStore:
         ]
         if not matches:
             return None
-        roots = {item.root_record_id for item in matches}
-        if len(roots) != 1:
+        if len(matches) != 1:
             raise BP28CourtStoreError("court order reference resolves to multiple BP28 proceedings")
         latest_version = max(item.version for item in matches)
         latest_candidates = [item for item in matches if item.version == latest_version]
