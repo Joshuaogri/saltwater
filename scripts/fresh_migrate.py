@@ -301,6 +301,17 @@ def _verify_current_fingerprint(
             )
             return actual
         known_v12_overlay = _is_known_production_v12_overlay(migration, expected, actual, target)
+        if migration.version == 20:
+            print({
+                "bp26_overlay_candidate": {
+                    "target": target,
+                    "migration_version": migration.version,
+                    "migration_name": migration.name,
+                    "expected": expected,
+                    "actual": actual,
+                    "ledger_name": row[1],
+                }
+            })
         known_bp26_v20_overlay = _is_known_bp26_v20_bp39_overlay(
             migration, row, expected, actual, target,
         )
