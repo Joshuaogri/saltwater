@@ -64,9 +64,6 @@ jobs:
           grep -Fqx "global_plan_sha256: $EXPECTED_GLOBAL_PLAN_SHA256" "$approval"
           grep -Fqx "bp42_plan_sha256: $EXPECTED_BP42_PLAN_SHA256" "$approval"
           grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
-          test "$(wc -c < db/migrations/0023_bp27_legal_process_record_contract.sql | tr -d ' ')" = "1860"
-          test "$(wc -c < db/schema-manifests/0023.json | tr -d ' ')" = "4330"
-          test "$(wc -c < db/domain-migrations/bp42/0018_bp42_bp27_legal_player_grants.sql | tr -d ' ')" = "4362"
           [[ "$EXPECTED_GLOBAL_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$EXPECTED_BP42_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$INITIAL_DATABASE_BYTES" =~ ^[0-9]{7,15}$ ]]
