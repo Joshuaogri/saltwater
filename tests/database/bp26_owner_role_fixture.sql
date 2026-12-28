@@ -20,4 +20,6 @@ BEGIN
 END
 $roles$;
 GRANT sw_people_owner,sw_property_owner,sw_police_owner,sw_hr_owner,sw_police_career_owner TO CURRENT_USER;
+CREATE SCHEMA IF NOT EXISTS sw_property AUTHORIZATION sw_property_owner;
+GRANT USAGE ON SCHEMA sw_property TO sw_runtime_owner;
 COMMIT;
