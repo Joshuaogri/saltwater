@@ -59,6 +59,7 @@ CREATE TABLE sw_property.business(
   business_id text PRIMARY KEY,
   display_name text,
   sector text,
+  primary_activity text,
   status text,
   source_dataset text
 );
