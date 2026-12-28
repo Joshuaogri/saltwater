@@ -18,6 +18,7 @@
 | Item | Neon result |
 |---|---:|
 | Global migration | 21 |
+| BP30 migration | 8 |
 | BP42 migration | 17 |
 | BP39 migration | 2 |
 | BP26 record-schema contracts | 2 |
@@ -33,7 +34,8 @@
 | BP39 domain-record manifests | 14 |
 | BP39 custody domain groups | 2 |
 | BP30 migration / custody authority grants / decisions | 8 / 2 / 2 |
-| BP29 sentence-execution contracts | 1 |\n| Database size at latest read-only check | 158,097,408 bytes (158.097 MB) |
+| BP29 sentence-execution contracts / execution records | 1 / 0 |
+| Database size at latest read-only check | 158,097,408 bytes (158.097 MB) |
 
 **Facility:** Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), linked to canonical BP02 parcel `SWP-000F036946B17757` and unit `SWPS-UNIT-CUSTODY`.
 
@@ -49,6 +51,7 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 
 - Latest BP26/BP29 disposable validation: **31/31 passed** across BP26 player-interface and BP29 resolver tests; BP29 migration and PostgreSQL create/read/version-progression validation passed, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769). Earlier full BP26 custody/cell/placement suite: **74/74 passed**, workflow [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153).
 - BP30 governance focused suite: **27/27 passed**, workflow [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953). Guarded production authority verification: PASS, workflow [52305411612](https://github.com/Joshuaogri/saltwater/actions/runs/52305411612); migration 0008 was already installed and the idempotent postflight passed.
+- BP29 production contract installation: PASS, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769); database operation 24 records global migration 0021 success with zero measured database-size growth.
 - BP39 registered-record-type manifest validation: PASS in disposable PostgreSQL, workflow [52298059478](https://github.com/Joshuaogri/saltwater/actions/runs/52298059478).
 - BP39 guarded production migration 0002: PASS, workflow [52298474800](https://github.com/Joshuaogri/saltwater/actions/runs/52298474800).
 - BP26 production checkpoint and BP39 domain-manifest verification: PASS, workflow [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006).
