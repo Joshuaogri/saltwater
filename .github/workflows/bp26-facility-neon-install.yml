@@ -288,7 +288,7 @@ jobs:
           if global_version==19:
             assert report["pending_migrations"]==["0020_bp26_custody_handover_offer_records.sql"], report
             install_needed="true"
-          elif global_version in (20,21):
+          elif global_version in (20,21,22):
             assert report["pending_migrations"]==[], report
             install_needed="false"
           else:
@@ -344,7 +344,7 @@ jobs:
             """).fetchone()[0]
             custody=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
             size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-            assert global_version in (20,21), global_version
+            assert global_version in (20,21,22), global_version
             assert bp42_version==17, bp42_version
             assert len(facility)==1 and facility[0][1:4]==(8,1,"SWPS-UNIT-CUSTODY"), facility
             assert cells[0]==4 and cells[1]==8 and cells[2]==1, cells
