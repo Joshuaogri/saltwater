@@ -59,7 +59,7 @@ class PostgresBP26CustodyStore:
             self._records.create_record(
                 owner_domain=self.OWNER_DOMAIN, record_type=self.RECORD_TYPE,
                 schema_version=1, payload=payload, references=(reference,),
-                source_ref=reference, actor_ref="player",
+                source_ref=reference, actor_ref=actor_ref,
                 authorization_actor_ref=actor_ref, recorded_tick=self._tick(record),
                 idempotency_key=f"bp26:create:{sha256(record.custody_id.encode()).hexdigest()[:24]}",
             )
@@ -69,7 +69,7 @@ class PostgresBP26CustodyStore:
             return record
         self._records.correct_record(
             latest.record_id, payload=payload, references=(reference,),
-            source_ref=reference, actor_ref="player",
+            source_ref=reference, actor_ref=actor_ref,
             authorization_actor_ref=actor_ref, recorded_tick=self._tick(record),
             reason=f"BP26 custody episode {record.custody_id} progression",
             idempotency_key=f"bp26:save:{sha256(record.custody_id.encode()).hexdigest()[:18]}:{latest.version + 1}",
@@ -135,7 +135,7 @@ class PostgresBP26CustodyStore:
             payload=payload,
             references=(reference,),
             source_ref=reference,
-            actor_ref="player",
+            actor_ref=actor_ref,
             authorization_actor_ref=actor_ref,
             recorded_tick=decision.resolved_tick,
             idempotency_key=f"bp26:handover:{digest[:24]}",
