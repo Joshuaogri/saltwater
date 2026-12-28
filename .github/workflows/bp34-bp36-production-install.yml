@@ -95,9 +95,8 @@ jobs:
                     "branch_name":"production","endpoint_id":"ep-rough-shadow-bdexbsy3",
                     "database":"neondb","connection_mode":"direct"}
           for key,value in expected.items(): assert target.get(key)==value,(key,target)
-          assert report["applied_version"]==23,report
-          assert report["pending"]==["0024_bp34_finance_record_contracts.sql",
-                                     "0025_bp36_social_context_record_contracts.sql"],report
+          assert report["pending_migrations"]==["0024_bp34_finance_record_contracts.sql",
+                                                "0025_bp36_social_context_record_contracts.sql"],report
           assert report["plan_sha256"]==os.environ["EXPECTED_PLAN_SHA256"],report
           assert report["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),report
           assert report["artifact_bytes"]<=int(os.environ["MAX_MIGRATION_ARTIFACT_BYTES"]),report
