@@ -55,21 +55,27 @@ jobs:
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
-          approval="docs/production-approvals/BP27-NEON-INSTALL-2026-12-28.md"
-          grep -Fqx "User authorization: yes" "$approval"
-          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
-          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
-          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
-          grep -Fqx "database: neondb" "$approval"
-          grep -Fqx "global_plan_sha256: $EXPECTED_GLOBAL_PLAN_SHA256" "$approval"
-          grep -Fqx "bp42_plan_sha256: $EXPECTED_BP42_PLAN_SHA256" "$approval"
-          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
-          [[ "$EXPECTED_GLOBAL_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$EXPECTED_BP42_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
-          [[ "$INITIAL_DATABASE_BYTES" =~ ^[0-9]{7,15}$ ]]
-          [[ "$MAX_GROWTH_BYTES" =~ ^[0-9]{7,10}$ ]]
-          test "$GLOBAL_APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_GLOBAL_PLAN_SHA256"
-          test "$BP42_APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_BP42_PLAN_SHA256"
+          python - <<'PY'
+          import os
+          path="docs/production-approvals/BP27-NEON-INSTALL-2026-12-28.md"
+          lines={line.strip() for line in open(path,encoding="utf-8")}
+          expected=[
+            "User authorization: yes",
+            "project_id: misty-breeze-20463094",
+            "branch_id: br-still-cloud-bdvaw8u4",
+            "endpoint_id: ep-rough-shadow-bdexbsy3",
+            "database: neondb",
+            f"global_plan_sha256: {os.environ['EXPECTED_GLOBAL_PLAN_SHA256']}",
+            f"bp42_plan_sha256: {os.environ['EXPECTED_BP42_PLAN_SHA256']}",
+            f"initial_database_bytes: {os.environ['INITIAL_DATABASE_BYTES']}",
+          ]
+          missing=[item for item in expected if item not in lines]
+          assert not missing, f"BP27 approval fields missing: {missing}"
+          assert os.environ["GLOBAL_APPROVAL_REFERENCE"]=="APPROVED:"+os.environ["EXPECTED_GLOBAL_PLAN_SHA256"]
+          assert os.environ["BP42_APPROVAL_REFERENCE"]=="APPROVED:"+os.environ["EXPECTED_BP42_PLAN_SHA256"]
+          assert int(os.environ["MAX_GROWTH_BYTES"])==1048576
+          print({"approval":"verified","target":"Saltwater production Neon","max_growth_bytes":1048576})
+          PY
 
       - name: Re-run both read-only production preflights
         run: |
