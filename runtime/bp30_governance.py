@@ -492,10 +492,23 @@ def revoke_authority(register: AuthorityRegister, *, authority_ref: str,
 def require_governance_authority(register: AuthorityRegister, *,
                                  authority_ref: str, holder_ref: str,
                                  action: str, scope_ref: str, tick: int) -> AuthorityGrant:
-    if not isinstance(register, AuthorityRegister):
-        raise PermissionError("a BP30 authority register is required")
     if type(tick) is not int or tick < 0:
         raise GovernanceError("authority check tick must be non-negative")
+    durable_check = getattr(register, "require_authority", None)
+    if callable(durable_check):
+        scope_kind = scope_ref.split(":", 1)[0] if ":" in scope_ref else "generic"
+        durable_check(
+            authority_ref=authority_ref, actor_ref=holder_ref,
+            action=action, scope_ref=scope_ref, tick=tick,
+            scope_kind=scope_kind,
+        )
+        # The durable resolver has already checked decision, holder, action,
+        # scope, effective dates and revocation against BP30's source tables.
+        return AuthorityGrant(
+            authority_ref, holder_ref, action, scope_ref, 0, None, "ACTIVE", (),
+        )
+    if not isinstance(register, AuthorityRegister):
+        raise PermissionError("a BP30 authority register or trusted durable resolver is required")
     grant = next((x for x in register.grants
         if x.authority_ref == authority_ref and x.holder_ref == holder_ref
         and x.action == action and x.scope_ref in {scope_ref, "*"}), None)
