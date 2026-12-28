@@ -158,6 +158,69 @@ class BP26PlayerCommandTests(unittest.TestCase):
             updated.message,
         )
 
+    def test_custody_incident_control_creates_bp12_incident(self):
+        import json
+        class IncidentService:
+            def __init__(self):
+                self.call = None
+            def create(self, credential, **kwargs):
+                self.call = (credential, kwargs)
+                return 913
+        service = IncidentService()
+        self.interface.bp12_incident_service = service
+        self.interface.bp12_credential_provider = lambda actor: f"credential:{actor}"
+        self._completed_arrest("AR-INCIDENT")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-INCIDENT AR-INCIDENT FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        payload = json.dumps({
+            "event_ref": "INCIDENT-1", "kind": "INJURY",
+            "actor_ref": "npc-director:custody-controller", "tick": tick,
+            "source_ref": "source-incident-1", "basis_ref": "basis-incident-1",
+        })
+        result = self.interface.execute(
+            f"custody control CU-INCIDENT CUSTODY_INCIDENT '{payload}'"
+        )
+        self.assertTrue(result.ok, result.message)
+        credential, args = service.call
+        self.assertEqual(credential, "credential:npc-director:custody-controller")
+        self.assertEqual(args["source_record_id"], "bp26:CU-INCIDENT:INCIDENT-1")
+        self.assertEqual(args["severity_code"], "high")
+        self.assertIn("BP12 incident 913", result.message)
+
+    def test_emergency_healthcare_control_creates_bp12_incident(self):
+        import json
+        class IncidentService:
+            def __init__(self):
+                self.call = None
+            def create(self, credential, **kwargs):
+                self.call = (credential, kwargs)
+                return 914
+        service = IncidentService()
+        self.interface.bp12_incident_service = service
+        self.interface.bp12_credential_provider = lambda actor: f"credential:{actor}"
+        self._completed_arrest("AR-HEALTH")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-HEALTH AR-HEALTH FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        payload = json.dumps({
+            "event_ref": "HEALTH-EMERGENCY", "concern_ref": "CONCERN-1",
+            "actor_ref": "npc-director:custody-controller", "tick": tick,
+            "response": "urgent assessment required", "referral_ref": "REF-1",
+            "emergency": True,
+        })
+        result = self.interface.execute(
+            f"custody control CU-HEALTH HEALTHCARE '{payload}'"
+        )
+        self.assertTrue(result.ok, result.message)
+        _, args = service.call
+        self.assertEqual(args["source_record_id"], "bp26:CU-HEALTH:HEALTH-EMERGENCY")
+        self.assertNotIn("urgent assessment required", args["narrative"])
+        self.assertIn("BP12 incident 914", result.message)
+
+
     def test_access_arrangement_notifies_bp41_recipient(self):
         from types import SimpleNamespace
         from uuid import uuid4
