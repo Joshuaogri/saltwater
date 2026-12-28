@@ -456,6 +456,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "bp34-bp36-production-install.yml",
           "bp33-production-neon-install.yml",
           "bp33-owner-disposable.yml",
+          "bp33-production-read-only-verify.yml",
           "bp34-postgres-focused.yml",
           "bp35-focused.yml",
           "bp37-production-verification.yml",
