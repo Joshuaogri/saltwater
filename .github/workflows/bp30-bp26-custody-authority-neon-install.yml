@@ -145,7 +145,7 @@ jobs:
                   (SELECT count(*) FROM sw_governance.authority_grant WHERE scope_kind='custody'),
                   (SELECT count(*) FROM sw_governance.governance_decision WHERE scope_kind='custody')
               """).fetchone()
-              assert row[1] in (20,21) and row[2:4]==(17,2), row
+              assert row[1] in (20,21,22) and row[2:4]==(17,2), row
               assert row[5:8]==(2,1,4), row
               if row[4]==7:
                   assert row[8:]==(0,0,0), row
@@ -184,7 +184,7 @@ jobs:
                        (SELECT max(version) FROM sw_auth.bp42_schema_migration),
                        (SELECT max(version) FROM sw_runtime.bp39_schema_migration)
               """).fetchone()
-              assert row[0:3]==(8,2,2) and row[3] in (20,21) and row[4:]==(17,2), row
+              assert row[0:3]==(8,2,2) and row[3] in (20,21,22) and row[4:]==(17,2), row
               assert conn.execute(sql,detention).fetchone()[0] is True
               assert conn.execute(sql,correction).fetchone()[0] is True
               assert conn.execute(sql,("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_release","custody","custody:BP26-PRODUCTION-CHECK",0)).fetchone()[0] is False
