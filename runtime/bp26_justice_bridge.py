@@ -164,3 +164,48 @@ def notify_custody_access_arrangement(mailbox, arrangement, *, actor_ref: str) -
     if message_id is None:
         raise BP26JusticeBridgeError("BP41 returned no durable message identity")
     return str(message_id)
+
+
+
+def create_custody_incident_report(
+    incident_service,
+    credential: str,
+    custody_id: str,
+    incident,
+) -> int:
+    """Send a reference-only complaint, injury or force report to BP12."""
+    from runtime.bp26_custody_controls import CustodyIncident
+    if not isinstance(incident, CustodyIncident):
+        raise BP26JusticeBridgeError("a structured BP26 custody incident is required")
+    if not isinstance(custody_id, str) or not custody_id.strip():
+        raise BP26JusticeBridgeError("custody ID is required")
+    create = getattr(incident_service, "create", None)
+    if not callable(create):
+        raise BP26JusticeBridgeError("a trusted BP12 incident service is required")
+    priority, severity = {
+        "COMPLAINT": (3, "moderate"),
+        "INJURY": (2, "high"),
+        "FORCE": (1, "critical"),
+    }[incident.kind]
+    source_ref = f"bp26:{custody_id}:{incident.event_ref}"
+    idempotency_key = f"bp26-custody-incident:{custody_id}:{incident.event_ref}"
+    if len(idempotency_key) > 128:
+        raise BP26JusticeBridgeError("BP26 incident idempotency key is too long")
+    try:
+        incident_id = create(
+            credential, source_type="system", source_record_id=source_ref,
+            narrative=(
+                f"BP26 custody {incident.kind.lower()} report; custody_ref={custody_id}; "
+                f"event_ref={incident.event_ref}; source_ref={incident.source_ref}; "
+                f"basis_ref={incident.basis_ref}."
+            ),
+            idempotency_key=idempotency_key,
+            caller_identity_state="not_applicable",
+            category_code="unclassified", priority=priority,
+            severity_code=severity,
+        )
+    except Exception as exc:
+        raise BP26JusticeBridgeError("BP12 rejected the BP26 custody incident report") from exc
+    if type(incident_id) is not int or incident_id < 1:
+        raise BP26JusticeBridgeError("BP12 returned an invalid incident identity")
+    return incident_id
