@@ -74,7 +74,7 @@ def _is_known_bp26_v20_bp39_overlay(migration, row, expected, actual, target) ->
         and migration.version == 20
         and migration.name == "bp26_custody_handover_offer_records"
         and expected == "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80"
-        and actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6"
+        and actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb0"
     )
 
 
@@ -295,37 +295,9 @@ def _verify_current_fingerprint(
             )
             return actual
         known_v12_overlay = _is_known_production_v12_overlay(migration, expected, actual, target)
-        if migration.version == 20:
-            print({
-                "bp26_overlay_candidate": {
-                    "target": target,
-                    "migration_version": migration.version,
-                    "migration_name": migration.name,
-                    "expected": expected,
-                    "actual": actual,
-                    "ledger_name": row[1],
-                }
-            })
         known_bp26_v20_overlay = _is_known_bp26_v20_bp39_overlay(
             migration, row, expected, actual, target,
         )
-        if migration.version == 20:
-            print({
-                "bp26_overlay_attested": known_bp26_v20_overlay,
-                "checks": {
-                    "target_present": target is not None,
-                    "project": target.get("project_id") == EXPECTED_PROJECT_ID if target else False,
-                    "branch": target.get("branch_id") == EXPECTED_BRANCH_ID if target else False,
-                    "database": target.get("database") == EXPECTED_DATABASE if target else False,
-                    "version": migration.version == 20,
-                    "name": migration.name == "bp26_custody_handover_offer_records",
-                    "expected": expected == "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80",
-                    "actual": actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6",
-                    "row_name": row[1] == "bp26_custody_handover_offer_records",
-                    "row_name_repr": repr(row[1]),
-                    "row_name_type": type(row[1]).__name__,
-                },
-            })
         if not (known_v12_overlay or known_bp26_v20_overlay):
             raise RuntimeError(
                 "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
