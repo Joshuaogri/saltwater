@@ -246,7 +246,7 @@ class PostgresFinanceStore:
         self._records.create_record(
             owner_domain="finance", record_type="journal", schema_version=1,
             payload=payload, references=(f"bp34:journal:{journal_ref}",),
-            source_ref=source_ref, actor_ref=actor_ref,
+            source_ref=self._source_ref(source_ref), actor_ref=actor_ref,
             authorization_actor_ref=self._authorization_actor_ref,
             recorded_tick=tick, idempotency_key=f"bp34:journal:{journal_ref}",
         )
