@@ -417,7 +417,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     "saltwater_dispatch_workflow",
     {
       description:
-        "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import is a consequential production Neon write and requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured disposable-import growth ceiling. The workflow performs independent preflight, package-integrity, rollback, and postflight checks.",
+        "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import and BP33 owner migrations are consequential production Neon writes and require explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured growth ceiling. BP34/BP36 contract installation additionally requires the exact read-only preflight plan SHA-256. The workflow performs independent target, checksum, rollback, and postflight checks.",
       inputSchema: {
         workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp34-bp36-production-install.yml", "bp33-production-neon-install.yml"]),
         confirmation: z.enum([
@@ -446,7 +446,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
   server.registerTool(
     "saltwater_workflow_runs",
     {
-      description: "List the five most recent runs on main for an allowlisted production workflow across BP domains. Read-only.",
+      description: "List the five most recent runs on main for an allowlisted BP workflow, including disposable validation and production installation. Read-only.",
       inputSchema: {
         workflow: z.enum([
           "bp08-production-install.yml",
