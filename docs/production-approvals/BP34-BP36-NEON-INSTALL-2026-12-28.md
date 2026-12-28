@@ -1,6 +1,7 @@
 # BP34/BP36 production Neon installation approval
 
 User authorization: yes
+preflight_refresh: 2026-12-28
 project_id: misty-breeze-20463094
 branch_id: br-still-cloud-bdvaw8u4
 branch_name: production
