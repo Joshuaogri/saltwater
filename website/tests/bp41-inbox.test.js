@@ -58,3 +58,9 @@ test("BP41 Reports folder loads the durable report list and opens a report snaps
   assert.match(app, /mail report /);
   assert.match(app, /Issued reports available to your role will appear here/);
 });
+
+test("BP41 report reading pane exposes provenance and integrity metadata", () => {
+  for (const label of ["REPORT DETAILS", "Source versions", "Output SHA-256", "Reconciliation", "Limitations"]) {
+    assert.ok(app.includes(label), "missing report provenance field " + label);
+  }
+});
