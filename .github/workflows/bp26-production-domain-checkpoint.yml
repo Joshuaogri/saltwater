@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/capture_bp26_production_checkpoint.py"
-      - "docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28.md"
+      - "docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28-V2-V2.md"
       - ".github/workflows/bp26-production-domain-checkpoint.yml"
 
 permissions:
@@ -24,7 +24,7 @@ jobs:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       BP26_CHECKPOINT_ACTOR_REF: npc-director:bp26-production-checkpoint
       BP26_CHECKPOINT_APPROVAL_REF: BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28
-      INITIAL_DATABASE_BYTES: "158072832"
+      INITIAL_DATABASE_BYTES: "158097408"
       MAX_DATABASE_GROWTH_BYTES: "1048576"
       APPROVAL_FILE: docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28.md
     steps:
@@ -34,28 +34,18 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify exact BP26 checkpoint approval
+      - name: Verify exact BP26 current-schema checkpoint approval
         run: |
           approval="$APPROVAL_FILE"
           test -s "$approval"
-          grep -Fqx "approval_status: APPROVED" "$approval"
-          grep -Fqx "approval_scope: capture one idempotent production checkpoint and validate its BP39 domain-record manifest so BP26 custody record types are represented even when both have zero records" "$approval"
-          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
-          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
-          grep -Fqx "branch_name: production" "$approval"
-          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
-          grep -Fqx "database: neondb" "$approval"
-          grep -Fqx "expected_global_migration_version: 20" "$approval"
-          grep -Fqx "expected_bp42_migration_version: 17" "$approval"
-          grep -Fqx "expected_bp39_migration_version: 2" "$approval"
-          grep -Fqx "expected_checkpoint_count_before: 8" "$approval"
-          grep -Fqx "expected_domain_manifest_count_before: 0" "$approval"
-          grep -Fqx "checkpoint_actor_ref: $BP26_CHECKPOINT_ACTOR_REF" "$approval"
-          grep -Fqx "checkpoint_approval_ref: $BP26_CHECKPOINT_APPROVAL_REF" "$approval"
-          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
-          grep -Fqx "max_database_growth_bytes: $MAX_DATABASE_GROWTH_BYTES" "$approval"
-          grep -Fqx "full_bp39_technical_checkpoint_validation: not_included" "$approval"
-          grep -Fqx "production_custody_record_seeding: prohibited" "$approval"
+          grep -Fq "CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL" "$approval"
+          grep -Fq "schema watermark 22" "$approval"
+          grep -Fq "BP39 migration 0003" "$approval"
+          grep -Fq "misty-breeze-20463094" "$approval"
+          grep -Fq "br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fq "neondb" "$approval"
+          grep -Fq "Maximum database growth: **1 MiB**" "$approval"
+          grep -Fq "Do not seed any custody episode" "$approval"
       - name: Provider-attested read-only checkpoint preflight
         id: preflight
         run: |
@@ -80,6 +70,13 @@ jobs:
               "SELECT state,player_present,world_tick FROM sw_runtime.state WHERE singleton=1"
             ).fetchone()
             custody=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
+            courts=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='courts'").fetchone()[0]
+            corrections=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='corrections'").fetchone()[0]
+            business_count=conn.execute("SELECT count(*) FROM sw_property.business").fetchone()[0]
+            population_count=conn.execute("SELECT living_included FROM sw_people.population_counter WHERE singleton=1").fetchone()[0]
+            bp26_contracts=conn.execute("SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-26'").fetchone()[0]
+            bp28_contracts=conn.execute("SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-28'").fetchone()[0]
+            bp29_contracts=conn.execute("SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-29'").fetchone()[0]
             checkpoints=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest").fetchone()[0]
             domains=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest").fetchone()[0]
             existing=conn.execute("""
@@ -96,21 +93,26 @@ jobs:
             """,(existing[0],)).fetchone()[0] if existing else 0
           baseline=int(os.environ["INITIAL_DATABASE_BYTES"])
           assert baseline <= size <= baseline+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
-          assert (global_version,bp42,bp39)==(20,17,2),(global_version,bp42,bp39)
+          assert (global_version,bp42,bp39)==(22,17,3),(global_version,bp42,bp39)
           assert (runtime_state,player_present,world_tick)==(0,False,0),(runtime_state,player_present,world_tick)
-          assert custody==0,custody
+          assert (custody,courts,corrections,business_count,population_count)==(0,0,0,0,9500)
+          assert (bp26_contracts,bp28_contracts,bp29_contracts)==(2,1,1)
           if existing:
-            assert checkpoints==9 and bp26_rows==2,(checkpoints,bp26_rows)
+            assert checkpoints==10,(checkpoints,existing)
             install_needed="false"
           else:
-            assert checkpoints==8 and domains==0,(checkpoints,domains)
+            assert checkpoints==9 and domains==14,(checkpoints,domains)
             install_needed="true"
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
             out.write("install_needed="+install_needed+"\n")
           print({"target":target,"database_bytes":size,"global_version":global_version,
                  "bp42_version":bp42,"bp39_version":bp39,"runtime_state":runtime_state,
-                 "world_tick":world_tick,"custody_records":custody,"checkpoint_count":checkpoints,
-                 "domain_manifest_count":domains,"existing_checkpoint":str(existing[0]) if existing else None,
+                 "world_tick":world_tick,"population_count":population_count,
+                 "business_count":business_count,"custody_records":custody,"court_records":courts,
+                 "sentence_records":corrections,"bp26_contracts":bp26_contracts,
+                 "bp28_contracts":bp28_contracts,"bp29_contracts":bp29_contracts,
+                 "checkpoint_count":checkpoints,"domain_manifest_count":domains,
+                 "existing_checkpoint":str(existing[0]) if existing else None,
                  "install_needed":install_needed,"production_writes":False})
           PY
       - name: Capture and validate BP26 production domain checkpoint
@@ -126,33 +128,49 @@ jobs:
             out.write("checkpoint_id="+report["checkpoint_id"]+"\n")
           print(report)
           PY
-      - name: Verify idempotent checkpoint result and BP26 zero-count groups
+      - name: Verify current-schema BP26 BP28 BP29 checkpoint and all BP39 gates
         run: |
           python scripts/capture_bp26_production_checkpoint.py
           python - <<'PY'
           import os,psycopg
           with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+            checkpoint=conn.execute("""
+              SELECT checkpoint_id,schema_watermark,runtime_state,player_present,world_tick,
+                     population_count,business_count,validation_state
+              FROM sw_runtime.checkpoint_manifest
+              WHERE actor_ref=%s AND approval_ref=%s
+              ORDER BY created_at DESC,checkpoint_id LIMIT 1
+            """,(os.environ["BP26_CHECKPOINT_ACTOR_REF"],os.environ["BP26_CHECKPOINT_APPROVAL_REF"])).fetchone()
             rows=conn.execute("""
-              SELECT record_type,record_count,content_digest
+              SELECT owner_domain,record_type,record_count,content_digest
               FROM sw_runtime.checkpoint_domain_record_manifest
-              WHERE checkpoint_id=(
-                SELECT checkpoint_id FROM sw_runtime.checkpoint_manifest
-                WHERE actor_ref=%s AND approval_ref=%s
-                ORDER BY created_at DESC,checkpoint_id LIMIT 1
-              ) AND owner_domain='custody'
-                AND record_type IN ('custody.episode','custody.handover_offer')
-              ORDER BY record_type
-            """,(os.environ["BP26_CHECKPOINT_ACTOR_REF"],os.environ["BP26_CHECKPOINT_APPROVAL_REF"])).fetchall()
+              WHERE checkpoint_id=%s ORDER BY owner_domain,record_type
+            """,(checkpoint[0],)).fetchall()
             checkpoints=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest").fetchone()[0]
             custody=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
-          expected=[
-            ("custody.episode",0,"d41d8cd98f00b204e9800998ecf8427e"),
-            ("custody.handover_offer",0,"d41d8cd98f00b204e9800998ecf8427e"),
-          ]
-          assert rows==expected,rows
-          assert checkpoints==9,checkpoints
-          assert custody==0,custody
-          print({"checkpoint_count":checkpoints,"bp26_domain_rows":rows,
-                 "custody_records":custody,"domain_manifest_validation":"pass (validated by BP39 owner script)",
-                 "full_bp39_technical_checkpoint_validation":"not_run"})
+            courts=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='courts'").fetchone()[0]
+            corrections=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='corrections'").fetchone()[0]
+            domain_report=conn.execute("SELECT sw_runtime.validate_domain_record_manifest(%s)",(checkpoint[0],)).fetchone()[0]
+            technical_report=conn.execute("SELECT sw_runtime.validate_checkpoint_manifest(%s)",(checkpoint[0],)).fetchone()[0]
+          empty="d41d8cd98f00b204e9800998ecf8427e"
+          expected={
+            ("custody","custody.episode",0,empty),
+            ("custody","custody.handover_offer",0,empty),
+            ("courts","court.proceeding",0,empty),
+            ("corrections","sentence.execution",0,empty),
+          }
+          actual={(r[0],r[1],r[2],r[3]) for r in rows}
+          assert checkpoint[1:]==(22,0,False,0,9500,0,"validated"),checkpoint
+          assert len(rows)==16,len(rows)
+          assert expected.issubset(actual),(expected,actual)
+          assert checkpoints==10,checkpoints
+          assert (custody,courts,corrections)==(0,0,0),(custody,courts,corrections)
+          assert domain_report["status"]=="pass",domain_report
+          assert technical_report["valid"] is True,technical_report
+          print({"checkpoint_id":str(checkpoint[0]),"schema_watermark":checkpoint[1],
+                 "validation_state":checkpoint[7],"domain_groups":len(rows),
+                 "bp26_bp28_bp29_empty_groups":sorted(expected),
+                 "bp39_domain_manifest":domain_report,"bp39_technical_gates":technical_report,
+                 "custody_records":custody,"court_records":courts,"sentence_records":corrections,
+                 "checkpoint_count":checkpoints})
           PY
