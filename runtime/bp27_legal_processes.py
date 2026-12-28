@@ -2,7 +2,7 @@
 
 BP27 records legal referrals, charge decisions and disclosure references.
 BP28 alone owns courts, hearings, verdicts and judicial orders.
-All NPC legal actors are controlled by the NPC Director. No I/O or persistence.
+All NPC legal actors are controlled by the NPC Director. This module is pure domain logic; BP38 persistence is supplied by runtime.bp27_legal_store.
 """
 from __future__ import annotations
 from dataclasses import dataclass, replace
