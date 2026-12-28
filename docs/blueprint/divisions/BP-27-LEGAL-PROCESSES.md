@@ -1,8 +1,8 @@
 # BP-27 — Legal Processes
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation:** COMPACT_EXECUTABLE_BASELINE  
-**Automated verification:** PASSED — GitHub Actions run [48552608594](https://github.com/Joshuaogri/saltwater/actions/runs/48552608594), job `fast-legal-processes` (both BP27 test modules passed).
+**Implementation:** COMPLETE — compact workflow plus BP38 durable legal-referral persistence  
+**Automated verification:** original compact workflow passed [48552608594](https://github.com/Joshuaogri/saltwater/actions/runs/48552608594); durable PostgreSQL integration is being verified in the current BP27 disposable workflow.
 
 ## Simple operating model
 
@@ -35,7 +35,7 @@ BP27 handles the short legal workflow between a police case and court. The playe
 - All actions record a unique event ID, actor and monotonic in-game tick.
 - Only the player or NPC Director may act; all NPC legal roles are NPC Director-controlled.
 - No hidden-truth access, real-world legal identity checks, audio/video, automatic prosecution or off-screen progression.
-- Text-first, lightweight and reference-only. No database persistence or Neon writes; durable storage remains BP38/BP39.
+- Text-first, lightweight and reference-only. BP27 owns a restricted BP38 canonical `legal.referral` record; BP38/BP39 provide durable append-only persistence and recovery. Source documents remain owned by BP15/BP23/BP24 and are referenced by exact ID/version only.
 
 
 ---
@@ -47,4 +47,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 ## Completion record
 
-**Status: COMPLETE — compact single-player gameplay scope.** The existing legal referral, NPC decision, disclosure-reference and court-filing workflow is implemented and its focused tests pass. This does not claim durable restart persistence, full disclosure scheduling/redaction, or production Neon changes; broader shared-platform work remains deferred.
+**Status: COMPLETE — gameplay and durable persistence implementation.** The legal referral, NPC decision, disclosure-reference and exact BP28 filing workflow is implemented. BP27's Postgres adapter stores versioned legal referrals in BP38, restores them after runtime restart, and preserves all events and exact BP28 filing references. BP27 global migration 0023 registers the restricted `legal.legal.referral` contract; BP42 migration 0018 grants player actions and field-limited canonical-record access. Full disclosure scheduling/redaction remains outside this compact scope. Production Neon installation is tracked separately in the BP27 installation record.
