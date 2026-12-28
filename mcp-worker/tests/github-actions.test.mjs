@@ -36,6 +36,7 @@ test("BP33 production Neon installation is explicitly allowlisted", () => {
 test("BP33 disposable validation and BP35-BP40 verification remain read-only in plugin history", () => {
   for (const workflow of [
     "bp33-owner-disposable.yml",
+    "bp33-production-read-only-verify.yml",
     "bp34-postgres-focused.yml",
     "bp35-focused.yml",
     "bp37-production-verification.yml",
