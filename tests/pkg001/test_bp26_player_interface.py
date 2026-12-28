@@ -197,6 +197,51 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("BP23-owned exhibit", result.message)
 
+    def test_custody_exhibit_property_persists_exact_bp23_source_version(self):
+        from runtime.bp23_evidence_management import register_exhibit, source_version_for_ref
+
+        self._completed_arrest("AR-EXHIBIT-VALID")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-EXHIBIT-VALID AR-EXHIBIT-VALID FAC-1 CELL-1"
+        ).ok)
+        exhibit = register_exhibit(
+            exhibit_id="EXHIBIT-VALID-1",
+            description="Fictional exhibit reference",
+            category="DOCUMENT",
+            source_refs=("BP25:ARREST:AR-EXHIBIT-VALID",),
+            actor_ref="npc-director:scene-technician",
+            tick=self.kernel.status().world_tick,
+            event_id="EXHIBIT-VALID-1:received",
+            case_refs=("CASE-1",),
+        )
+        class FakeEvidenceStore:
+            def get_exhibit(self, exhibit_id, *, actor_ref):
+                return exhibit if exhibit_id == exhibit.exhibit_id else None
+
+        self.interface.evidence_store = FakeEvidenceStore()
+        self.interface._bp42_authorize_context.set(
+            lambda action, resource, purpose: True
+        )
+        description_ref = "BP23:EXHIBIT-EXHIBIT-VALID-1"
+        exact_version = source_version_for_ref(
+            description_ref,
+            exhibit_lookup=lambda candidate: exhibit if candidate == exhibit.exhibit_id else None,
+        )
+        received_tick = self.kernel.status().world_tick + 1
+        result = self.interface.execute(
+            "custody control CU-EXHIBIT-VALID PROPERTY "
+            + json.dumps(json.dumps({
+                "property_ref": "BP23-EXHIBIT-VALID-1",
+                "kind": "EXHIBIT_REFERENCE",
+                "description_ref": description_ref,
+                "received_tick": received_tick,
+                "sealed_or_exhibit_ref": exact_version,
+            }))
+        )
+        self.assertTrue(result.ok, result.message)
+        shown = self.interface.execute("custody show CU-EXHIBIT-VALID")
+        self.assertIn(exact_version, shown.message)
+
     def test_custody_movement_requires_active_authority_and_authoritative_destination(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
         class FakeAuthorityRegister:
