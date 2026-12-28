@@ -243,7 +243,10 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
         if not isinstance(values, dict):
             raise CustodyError("custody incident, healthcare or safeguarding payload must be a JSON object")
         supplied_tick = values.get("tick", tick)
-        if supplied_tick != tick or values.get("actor_ref") != actor_ref:
+        actor_field = "outgoing_actor_ref" if control_kind.upper() == "SHIFT_HANDOVER" else (
+            "incoming_actor_ref" if control_kind.upper() == "SHIFT_HANDOVER_ACK" else "actor_ref"
+        )
+        if supplied_tick != tick or values.get(actor_field) != actor_ref:
             raise CustodyError("custody event tick and actor must be runtime-attributed")
         values["tick"] = tick
     if isinstance(control_kind, str) and control_kind.upper() == "SAFEGUARDING_ESCALATION":
