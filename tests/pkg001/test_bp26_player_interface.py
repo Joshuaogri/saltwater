@@ -147,6 +147,112 @@ class BP26PlayerCommandTests(unittest.TestCase):
         ).message)
 
 
+    def test_custody_personal_property_must_resolve_to_originating_bp25_arrest(self):
+        from runtime.bp25_arrests_warrants import record_personal_property
+
+        self._completed_arrest("AR-PROPERTY")
+        arrest = self.interface._bp25_get("arrest", "AR-PROPERTY")
+        arrest = record_personal_property(
+            arrest, property_ref="BP25-PROPERTY-1",
+            actor_ref="npc-director:arrest-officer",
+            tick=self.kernel.status().world_tick,
+            event_id="AR-PROPERTY:property-1",
+            reason="Property inventoried at arrest",
+        )
+        self.interface._bp25_save("arrest", arrest)
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-PROPERTY AR-PROPERTY FAC-1 CELL-1"
+        ).ok)
+        received_tick = self.kernel.status().world_tick + 1
+        result = self.interface.execute(
+            "custody control CU-PROPERTY PROPERTY "
+            + json.dumps({
+                "property_ref": "BP25-PROPERTY-1",
+                "kind": "PERSONAL",
+                "description_ref": "BP25-PROPERTY-1",
+                "received_tick": received_tick,
+            })
+        )
+        self.assertTrue(result.ok, result.message)
+        shown = self.interface.execute("custody show CU-PROPERTY")
+        self.assertIn("CONTROL PROPERTY | BP25-PROPERTY-1", shown.message)
+
+    def test_custody_exhibit_property_fails_closed_without_bp23_owner(self):
+        self._completed_arrest("AR-EXHIBIT")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-EXHIBIT AR-EXHIBIT FAC-1 CELL-1"
+        ).ok)
+        received_tick = self.kernel.status().world_tick + 1
+        result = self.interface.execute(
+            "custody control CU-EXHIBIT PROPERTY "
+            + json.dumps({
+                "property_ref": "BP23-EXHIBIT-1",
+                "kind": "EXHIBIT_REFERENCE",
+                "description_ref": "BP23:EXHIBIT-EXHIBIT-1",
+                "received_tick": received_tick,
+                "sealed_or_exhibit_ref": "BP23-SHA256:unverified",
+            })
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("BP23-owned exhibit", result.message)
+
+    def test_custody_movement_requires_active_authority_and_authoritative_destination(self):
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        class FakeAuthorityRegister:
+            def require_authority(self, **kwargs):
+                return True
+
+        self._completed_arrest("AR-MOVEMENT")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-MOVEMENT AR-MOVEMENT FAC-1 CELL-1"
+        ).ok)
+        self.interface.bp30_authority_register_resolver = lambda: FakeAuthorityRegister()
+        authority_tick = self.kernel.status().world_tick + 1
+        authority_payload = {
+            "authority_ref": "AUTH-MOVEMENT",
+            "decision_maker_ref": "npc-director:main",
+            "scope": "custody:CU-MOVEMENT",
+            "conditions": [],
+            "start_tick": 0,
+            "review_due_tick": authority_tick + 100,
+            "expiry_tick": None,
+            "status": "ACTIVE",
+        }
+        authority = self.interface.execute(
+            "custody control CU-MOVEMENT AUTHORITY " + json.dumps(authority_payload)
+        )
+        self.assertTrue(authority.ok, authority.message)
+        movement_tick = self.kernel.status().world_tick + 1
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility_ref=facility, cell_ref=cell, capacity=2, occupied=0,
+            staffing_count=1, accessible=True, separation_groups=(),
+            unavailable=False, source_ref="BP04:CELL:" + cell,
+            verified_tick=movement_tick,
+        )
+        self.interface.bp26_placement_requirements_resolver = lambda person: {
+            "required_accessibility": False,
+            "prohibited_separation_groups": (),
+            "source_refs": ("BP03:PERSON:PERSON-1",),
+            "verified_tick": movement_tick,
+        }
+        movement = {
+            "movement_ref": "MOVE-1",
+            "from_facility_ref": "FAC-1",
+            "from_cell_ref": "CELL-1",
+            "to_facility_ref": "FAC-1",
+            "to_cell_ref": "CELL-2",
+            "authority_ref": "AUTH-MOVEMENT",
+            "actor_ref": "npc-director:custody-controller",
+            "tick": movement_tick,
+        }
+        moved = self.interface.execute(
+            "custody control CU-MOVEMENT MOVEMENT " + json.dumps(movement)
+        )
+        self.assertTrue(moved.ok, moved.message)
+        shown = self.interface.execute("custody show CU-MOVEMENT")
+        self.assertIn("FAC-1 / CELL-2", shown.message)
+        self.assertIn("CONTROL MOVEMENT | MOVE-1", shown.message)
+
     def test_structured_custody_controls_are_validated_and_persisted(self):
         self._completed_arrest("AR-CONTROL")
         self.assertTrue(self.interface.execute(
