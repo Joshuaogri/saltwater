@@ -304,7 +304,19 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
             if any(old[name] != new[name] for name in
                    ("authority_ref", "decision_maker_ref", "scope", "start_tick", "expiry_tick")):
                 raise CustodyError("detention authority identity, scope and term are immutable")
-            if new["review_due_tick"] <= old["review_due_tick"] and new["status"] != "ENDED":
+            if new["status"] == "REVIEW_DUE":
+                if (old["status"] != "ACTIVE" or tick < old["review_due_tick"]
+                        or new["review_due_tick"] != old["review_due_tick"]):
+                    raise CustodyError("detention review-due transition must occur at its canonical deadline")
+            elif new["status"] == "EXPIRED":
+                if (old["status"] not in {"ACTIVE", "REVIEW_DUE"}
+                        or old["expiry_tick"] is None or tick < old["expiry_tick"]
+                        or new["review_due_tick"] != old["review_due_tick"]):
+                    raise CustodyError("detention expiry transition must occur at its canonical expiry tick")
+            elif new["status"] == "ENDED":
+                if new["review_due_tick"] < old["review_due_tick"]:
+                    raise CustodyError("ended detention authority cannot move its review deadline backwards")
+            elif new["review_due_tick"] <= old["review_due_tick"]:
                 raise CustodyError("detention authority review must advance its review deadline")
         elif kind == "PLACEMENT":
             if old["facility_ref"] != new["facility_ref"] or old["cell_ref"] != new["cell_ref"]:
