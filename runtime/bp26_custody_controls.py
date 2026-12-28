@@ -425,7 +425,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
     reference_fields = {
         "HANDOVER": "offer_ref", "BOOKING": "booking_ref",
         "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
-        "SAFEGUARDING_ESCALATION": "escalation_ref",
+        "SAFEGUARDING_ESCALATION": "escalation_ref", "CUSTODY_INCIDENT": "event_ref",
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
         "CORRECTIONS_ADMISSION": "execution_ref",
