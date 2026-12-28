@@ -151,7 +151,6 @@ class PostgresFinanceStore:
                     and existing.amount_minor == amount_minor
                     and existing.source_ref == source_ref
                     and existing.authority_ref == authority_ref
-                    and existing.status == "OPEN"
                 ):
                     return existing
                 raise FinanceError("Commitment reference conflicts with an existing canonical record.")
