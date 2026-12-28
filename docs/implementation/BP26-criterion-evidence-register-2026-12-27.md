@@ -9,6 +9,7 @@
 
 - Compact gameplay baseline: GitHub Actions run [48549382571](https://github.com/Joshuaogri/saltwater/actions/runs/48549382571), 12/12 focused tests.
 - BP03/BP25 owner-link intake regression: focused custody job in GitHub Actions run [52189622396](https://github.com/Joshuaogri/saltwater/actions/runs/52189622396), 24/24 tests passed.
+- Safeguarding review command, closure and chronology regressions: focused custody job in run [52275638972](https://github.com/Joshuaogri/saltwater/actions/runs/52275638972), 39/39 tests passed.
 - Safeguarding review command/parser and pause-aware custody regression: focused `fast-custody-detention` job in run [52274834266](https://github.com/Joshuaogri/saltwater/actions/runs/52274834266), 38/38 tests passed; the run's separate investigation job has an unrelated BP24 method-version failure.
 - Durable persistence and BP25 integration: GitHub Actions run [52182761671](https://github.com/Joshuaogri/saltwater/actions/runs/52182761671), **45/45 tests passed**.
 - Global migration: `db/migrations/0018_bp26_custody_record_contracts.sql`; manifest `db/schema-manifests/0018.json`.
@@ -31,7 +32,7 @@
 | BP26-AT-08 — Healthcare and welfare | Welfare-check events are persisted without creating medical records. | Partial. Healthcare concerns, referrals, emergency-response flags and outcome references now persist; downstream service execution remains. |
 | BP26-AT-09 — Communication and access | Contact references and outcomes are stored without copying correspondence. | Partial. Visit/legal/interpreter/support arrangements and time-bounded authority references now persist; access execution and restriction lifecycle remain. |
 | BP26-AT-10 — Property, incidents and movement | Facility/cell changes on acknowledged transfer; custody event history is append-only. | Partial. Personal-property and movement snapshots now persist; BP23 exhibits remain reference-only and incident/complaint/injury/force owner interfaces remain. |
-| BP26-AT-11 — Release and transfer | Release requires authority; transfer completes only after receiving NPC acknowledgement; rejection returns to original facility/cell. | Partial. Bail, hospital, court-attendance and corrections transfer interfaces and their authority/conditions are incomplete. |
+| BP26-AT-11 — Release and transfer | Release requires authority; transfer completes only after receiving NPC acknowledgement; rejection returns to original facility/cell. A new BP26 justice adapter consumes only a BP28-recorded BAIL/RELEASE order matching the custody case and person; it rejects unrecorded, mismatched, wrong-type and future-dated orders. Five focused bridge tests were added and wired into fast feedback; their run is pending. | Partial. BP28 bail/release order consumption is implemented at the domain adapter boundary; player command/runtime composition, hospital and court-attendance transfers, and BP29 corrections admission integration remain. |
 | BP26-AT-12 — Handover, security and recovery | BP42 workflow and canonical-record grants validated in disposable PostgreSQL; BP38 restart restore passes. | Partial. BP42 migration 0017 is now installed and 59/59 disposable tests pass; shift handover, BP39 recovery proof and BP43 formal evidence remain. |
 
 ## Production installation boundary
