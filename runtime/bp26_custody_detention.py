@@ -720,6 +720,8 @@ def record_booking_identity_correction(
         raise CustodyError("canonical BP03 person could not be verified")
     if corrected_person_ref != record.person_ref:
         raise CustodyError("booking correction cannot change the canonical BP25/BP03 person")
+    if reason_ref != f"BP03:PERSON:{record.person_ref}":
+        raise CustodyError("booking correction requires the exact BP03 canonical-person source reference")
     if not any(
         item.get("kind") == "BOOKING" and item.get("reference") == booking_ref
         for item in record.control_records
