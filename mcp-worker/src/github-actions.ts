@@ -96,10 +96,10 @@ export async function dispatchWorkflow(
   }
 
   if (workflow === "bp34-bp36-production-install.yml") {
-    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) {
+    if (!expectedDatabaseBytes || !/^\d{7,15}$/.test(expectedDatabaseBytes)) {
       throw new Error("BP34/BP36 production installation requires the exact Neon database byte baseline.");
     }
-    if (!maxGrowthBytes || !/^\\d{1,10}$/.test(maxGrowthBytes)) {
+    if (!maxGrowthBytes || !/^\d{1,10}$/.test(maxGrowthBytes)) {
       throw new Error("BP34/BP36 production installation requires an explicit maximum database growth limit.");
     }
     const growth = Number(maxGrowthBytes);
