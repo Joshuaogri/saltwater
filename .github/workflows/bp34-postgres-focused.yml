@@ -7,8 +7,6 @@ on:
       - "db/migrations/0024_bp34_finance_record_contracts.sql"
       - "db/migrations/0025_bp36_social_context_record_contracts.sql"
       - "db/schema-manifests/0024.json"
-      - "db/migrations/0025_bp36_social_context_record_contracts.sql"
-      - "db/schema-manifests/0025.json"
       - "db/schema-manifests/0025.json"
       - "scripts/fresh_migrate.py"
       - "runtime/bp34_finance.py"
@@ -17,8 +15,6 @@ on:
       - "runtime/application.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp34_finance_postgres.py"
-      - "runtime/bp36_canonical_records.py"
-      - "tests/pkg001/test_bp36_canonical_records.py"
       - "tests/pkg001/test_bp36_canonical_records.py"
       - ".github/workflows/bp34-postgres-focused.yml"
   pull_request:
