@@ -4,7 +4,7 @@
 **Owning division:** BP26 — Custody and Detention  
 **Evidence owner:** BP43 — Testing and Quality Assurance  
 **Repository:** `Joshuaogri/saltwater`, branch `main`  
-**Evidence disposition:** BP26 migrations 0019/0020 and core custody/handover/cell runtime are installed and verified. BP26 overall acceptance remains PARTIAL because cross-blueprint production workflows and BP43 formal review remain open.
+**Evidence disposition:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021 and BP28 global migration 0022 are installed and verified. BP26 overall acceptance remains PARTIAL because downstream BP12/BP23/BP41 workflows, hospital/court attendance transfers and BP43 formal review remain open.
 
 ## 1. Evidence scope and method
 
@@ -28,7 +28,9 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract, PostgreSQL persistence/resolver, BP26 corrections transfer regressions and guarded production install | PASS — BP29 global migration 0021 installed; 31/31 BP26/BP29 tests; production postflight passed |
 | [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006) | BP26 production checkpoint and BP39 domain manifest capture/validation | PASS — checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78`; both BP26 record types captured at count 0 |
 | [52305411612](https://github.com/Joshuaogri/saltwater/actions/runs/52305411612) | BP30 custody authority production postflight | PASS — BP30 version 8, two custody grants and two decisions verified; migration was already installed and no duplicate write occurred |
-| [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract and durable resolver installation | PASS — global migration 0021 installed; operation 24 recorded success; no sentence execution was seeded |
+| [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract and durable resolver installation | PASS — global migration 0021 installed; BP26/BP29 31/31 tests; no sentence execution was seeded |
+| [52311156655](https://github.com/Joshuaogri/saltwater/actions/runs/52311156655) | BP28 court-proceeding contract, PostgreSQL persistence/order resolver, BP26 court-order release and guarded Neon install | PASS — global migration 0022 installed; disposable PostgreSQL persistence and release regressions passed |
+| [52311239923](https://github.com/Joshuaogri/saltwater/actions/runs/52311239923) | BP26/BP28 focused custody, placement, safeguarding and durable court-release suite plus production postflight | PASS — focused tests passed; migration 0022 already installed; read-only production verification passed |
 | [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963) | BP26 custody, safeguarding, handover and justice bridge regressions | PASS — 70/70 |
 | [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953) | BP30 governance durable resolver and authority policy regressions | PASS — 27/27 |
 | [52288802989](https://github.com/Joshuaogri/saltwater/actions/runs/52288802989) | BP42-protected custody shift handover and incoming acceptance/rejection | PASS — 68/68 |
@@ -49,7 +51,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | AT-08 — Healthcare and welfare | BP12 reference-only incident/referral route is composed with the current authenticated player session; no medical data is copied into custody records. | **PARTIAL** — responder dispatch acknowledgement and downstream healthcare outcome closure remain. |
 | AT-09 — Communication and access | BP41 mailbox service and production personnel directory are composed; the current authenticated player credential is passed into mailbox authorization. | **PARTIAL** — visit execution, restrictions and acknowledgement lifecycle remain. |
 | AT-10 — Property, incidents and movement | Property/movement snapshots, BP12 incident references and BP23 exhibit references. | **PARTIAL** — durable BP23 exhibit linkage and production incident acknowledgement/closure remain. |
-| AT-11 — Release and transfer | Authority-gated release; BP28 bail/release and BP29 durable sentence-execution contract/resolver. | **PARTIAL** — migration 0021 and PostgreSQL resolver validation pass; hospital/court attendance transfer workflows and downstream receiving acknowledgements remain. |
+| AT-11 — Release and transfer | BP26 release requires a unique matching BP28-issued bail/release order. BP28 proceedings and orders persist through BP38 under migration 0022; BP29 durable sentence-execution contract/resolver is installed under migration 0021. | **PARTIAL** — court-order release and corrections admission are validated; hospital/court attendance transfers and downstream receiving acknowledgements remain. |
 | AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migrations 0001/0002, disposable physical restore tests and production domain-manifest capture. | **PARTIAL** — production has 9 technical checkpoint manifests and 14 domain groups, including 2 BP26 custody groups. Full BP39 technical validation and BP43 formal review remain. |
 
 ## 4. Production Neon evidence
@@ -76,6 +78,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | BP26 custody domain groups | 2 |
 | BP30 migration / custody authority grants / decisions | 8 / 2 / 2 |
 | BP29 sentence.execution contract / execution records | 1 / 0 |
+| BP28 court.proceeding contract / court records | 1 / 0 |
 | Database size at latest read-only inspection | 158,097,408 bytes (158.097 MB) |
 
 Facility: Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), canonical BP02 parcel `SWP-000F036946B17757`, staffing unit `SWPS-UNIT-CUSTODY`.
@@ -86,17 +89,15 @@ Cells:
 - `CELL-B01`: two places, SEPARATION-A.
 - `CELL-B02`: two places, SEPARATION-B.
 
-Production operation 24 records global migration 0021 success; database size remained 158,097,408 bytes before and after (0 bytes measured growth). The global core fingerprint remains core-owned. BP26 police-owned tables are verified through the separate BP26 domain overlay in `scripts/fresh_migrate.py`, including owner, columns, BP02 parcel grants, facility/cell contents and staffing.
+Production guarded workflows installed global migrations 0021 and 0022. Database size remained 158,097,408 bytes after both installs; no BP26 custody episodes, BP28 court proceedings or BP29 sentence-execution records were seeded. The global core fingerprint remains core-owned. BP26 police-owned tables are verified through the separate BP26 domain overlay in `scripts/fresh_migrate.py`, including owner, columns, BP02 parcel grants, facility/cell contents and staffing.
 
 ## 5. Remaining blockers
 
-1. Exercise the two approved BP30 decisions end-to-end through BP26's live custody command path, using a legitimate gameplay custody episode only.
-2. The BP03-backed person-specific placement resolver is now composed; a live source-attributed custody-specific knowledge sample remains absent, so no production person facts are fabricated.
 3. BP41 notification creation and session-scoped mailbox authorization are integrated; explicit acknowledgement/follow-up and visit workflows remain.
 4. BP12 responder dispatch acknowledgement and healthcare outcome closure remain.
 5. BP23 durable exhibit linkage and production incident acknowledgement remain.
-6. BP29 durable sentence-execution contract and resolver are installed; hospital/court attendance transfer workflows and receiving acknowledgements remain.
+6. BP28 durable court-order persistence and BP29 durable sentence-execution contract/resolver are installed; hospital/court attendance transfer workflows and receiving acknowledgements remain.
 7. BP39 migration 0002 and production domain manifest are installed; full BP39 technical checkpoint validation remains blocked by the separate zero-business inventory gate.
 8. BP43 formal evidence review and approval remain outstanding.
 
-**Conclusion:** BP26 migrations 0018–0020, BP30 migration 0008 and BP29 global migration 0021 are installed. AT-01, AT-02, AT-04, AT-05 and AT-06 pass; AT-03 and AT-07 through AT-12 remain partial for the specific owner-integration, downstream acknowledgement and live-evidence gaps above. BP26 is not yet fully accepted.
+**Conclusion:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021 and BP28 global migration 0022 are installed. AT-01, AT-02, AT-04, AT-05 and AT-06 pass; AT-03 and AT-07 through AT-12 remain partial for the specific owner-integration, downstream acknowledgement and live-evidence gaps above. BP26 is not yet fully accepted.
