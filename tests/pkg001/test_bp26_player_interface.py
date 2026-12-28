@@ -148,6 +148,78 @@ class BP26PlayerCommandTests(unittest.TestCase):
         ).message)
 
 
+    def test_bp12_dispatch_acknowledgement_and_healthcare_outcome_are_source_resolved(self):
+        class FakeBP12IncidentService:
+            status = "RECEIVED"
+            resolution_code = None
+            closure_reason = None
+
+            def create(self, credential, **kwargs):
+                self.asserted_credential = credential
+                return 42
+
+            def inspect(self, credential, incident_id):
+                if credential != "bp12-test-credential" or incident_id != 42:
+                    raise PermissionError("BP12 test access denied")
+                return {
+                    "incident_id": incident_id,
+                    "status": self.status,
+                    "resolution_code": self.resolution_code,
+                    "closure_reason": self.closure_reason,
+                }
+
+        self._completed_arrest("AR-BP12")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-BP12 AR-BP12 FAC-1 CELL-1"
+        ).ok)
+        service = FakeBP12IncidentService()
+        self.interface.bp12_incident_service = service
+        self.interface.bp12_credential_provider = lambda actor: "bp12-test-credential"
+        incident_tick = self.kernel.status().world_tick + 1
+        incident = {
+            "event_ref": "BP12-EVENT-1",
+            "kind": "INJURY",
+            "actor_ref": "npc-director:custody-controller",
+            "tick": incident_tick,
+            "source_ref": "BP25:ARREST:AR-BP12",
+            "basis_ref": "BP26:WELFARE:BP12-EVENT-1",
+        }
+        created = self.interface.execute(
+            "custody control CU-BP12 CUSTODY_INCIDENT " + json.dumps(json.dumps(incident))
+        )
+        self.assertTrue(created.ok, created.message)
+        linked = self.interface._bp26_get("CU-BP12")
+        self.assertTrue(any(
+            item.get("kind") == "BP12_INCIDENT_LINK"
+            and item.get("value", {}).get("incident_id") == 42
+            for item in linked.control_records
+        ))
+
+        service.status = "ALLOCATED"
+        early_ack = self.interface.execute(
+            'custody control CU-BP12 BP12_ACK "{\\"event_ref\\":\\"BP12-EVENT-1\\"}"'
+        )
+        self.assertFalse(early_ack.ok)
+        self.assertIn("dispatch acknowledgement", early_ack.message.lower())
+
+        service.status = "DISPATCHED"
+        ack = self.interface.execute(
+            'custody control CU-BP12 BP12_ACK "{\\"event_ref\\":\\"BP12-EVENT-1\\"}"'
+        )
+        self.assertTrue(ack.ok, ack.message)
+        service.status = "RESOLVED"
+        service.resolution_code = "MEDICAL_COMPLETE"
+        service.closure_reason = "Responder completed healthcare referral"
+        outcome = self.interface.execute(
+            'custody control CU-BP12 BP12_OUTCOME "{\\"event_ref\\":\\"BP12-EVENT-1\\"}"'
+        )
+        self.assertTrue(outcome.ok, outcome.message)
+        final = self.interface._bp26_get("CU-BP12")
+        kinds = [item.get("kind") for item in final.control_records]
+        self.assertIn("BP12_INCIDENT_ACK", kinds)
+        self.assertIn("BP12_INCIDENT_OUTCOME", kinds)
+
+
     def test_access_visit_lifecycle_respects_approved_arrangement_and_restriction(self):
         self._completed_arrest("AR-VISIT")
         self.assertTrue(self.interface.execute(
