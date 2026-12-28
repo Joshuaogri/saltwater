@@ -2376,6 +2376,26 @@ class PlayerCommandInterface:
                 )
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
                 return CommandResult(True, "\n".join(lines))
+            if action == "corrections-transfer":
+                execution_ref = arguments[2]
+                if self.bp29_execution_resolver is None:
+                    raise CustodyError("BP29 corrections execution resolver is not connected")
+                execution = self.bp29_execution_resolver(execution_ref)
+                if execution is None:
+                    raise CustodyError("BP29 custodial execution was not found or is not visible")
+                tick = self._advance_interview_tick()
+                record = self._bp26_get(custody_id)
+                if record is None:
+                    raise CustodyError("custody record disappeared during tick processing")
+                updated = record_corrections_admission(
+                    record, execution, actor_ref="npc-director:detention-supervisor",
+                    tick=tick, event_id=f"{custody_id}:corrections-admission:{tick}",
+                )
+                self._bp26_save(updated)
+                return CommandResult(
+                    True,
+                    f"Custody {custody_id} transferred to corrections at {updated.external_destination_ref}.",
+                )
             if action == "control":
                 _, _, control_kind, payload_text = arguments
                 try:
