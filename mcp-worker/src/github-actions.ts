@@ -8,8 +8,7 @@ const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
   "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
   "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
-  "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT",
-  "bp34-bp36-production-install.yml": "DISPATCH_BP34_BP36_PRODUCTION_INSTALL"
+  "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -22,6 +21,7 @@ const READABLE_WORKFLOWS = new Set([
   "bp33-owner-disposable.yml",
   "bp33-production-neon-install.yml",
   "bp33-production-read-only-verify.yml",
+  "bp34-bp36-production-install.yml",
   "bp34-postgres-focused.yml",
   "bp35-focused.yml",
   "bp37-production-verification.yml",
@@ -33,8 +33,7 @@ const READABLE_WORKFLOWS = new Set([
 export type WorkflowId = "bp08-production-install.yml"
   | "bp08-production-materialise.yml"
   | "bp04-production-typed-import.yml"
-  | "bp34-production-preflight.yml"
-  | "bp34-bp36-production-install.yml";
+  | "bp34-production-preflight.yml";
 export type ReadableWorkflowId = WorkflowId
   | "bp27-production-install.yml"
   | "bp05-production-neon-install.yml"
@@ -44,6 +43,7 @@ export type ReadableWorkflowId = WorkflowId
   | "bp33-owner-disposable.yml"
   | "bp33-production-neon-install.yml"
   | "bp33-production-read-only-verify.yml"
+  | "bp34-bp36-production-install.yml"
   | "bp34-postgres-focused.yml"
   | "bp35-focused.yml"
   | "bp37-production-verification.yml"
@@ -116,24 +116,6 @@ export async function dispatchWorkflow(
     inputs.apply = "true";
     inputs.expected_database_bytes = expectedDatabaseBytes;
     inputs.max_growth_bytes = growth;
-  }
-
-  if (workflow === "bp34-bp36-production-install.yml") {
-    if (!expectedDatabaseBytes || !/^\d{7,15}$/.test(expectedDatabaseBytes)) {
-      throw new Error("BP34/BP36 production installation requires the exact Neon database byte baseline.");
-    }
-    if (!maxGrowthBytes || !/^\d{1,10}$/.test(maxGrowthBytes)) {
-      throw new Error("BP34/BP36 production installation requires an explicit maximum database growth limit.");
-    }
-    const growth = Number(maxGrowthBytes);
-    if (!Number.isSafeInteger(growth) || growth <= 0 || growth > 1_048_576) {
-      throw new Error("BP34/BP36 maximum growth must be positive and no greater than 1 MiB.");
-    }
-    const match = /^APPROVED:([0-9a-f]{64})$/.exec(approvalReference.trim());
-    if (!match) throw new Error("BP34/BP36 approval reference must contain the exact preflight plan SHA-256.");
-    inputs.expected_plan_sha256 = match[1];
-    inputs.expected_database_bytes = expectedDatabaseBytes;
-    inputs.max_growth_bytes = maxGrowthBytes;
   }
 
   if (workflow === "bp04-production-typed-import.yml") {
