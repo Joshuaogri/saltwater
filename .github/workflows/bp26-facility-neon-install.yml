@@ -142,6 +142,16 @@ jobs:
           END
           $verify$;
           SQL
+      - name: Verify BP26 police-owned overlay and BP02 reference grants
+        run: |
+          python - <<'PY'
+          import os
+          import psycopg
+          from scripts.fresh_migrate import _verify_bp26_custody_overlay
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            _verify_bp26_custody_overlay(conn,19)
+          print({"bp26_domain_overlay":"pass","production_writes":False})
+          PY
       - name: Run BP26 domain, persistence and cell-profile resolver tests
         run: |
           python -m unittest \
