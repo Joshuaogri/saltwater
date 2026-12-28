@@ -7,6 +7,7 @@ on:
     paths:
       - "runtime/bp26_custody_store.py"
       - "tests/pkg001/test_bp26_custody_postgres.py"
+      - "scripts/verify_bp26_restored_database.py"
       - ".github/workflows/bp26-postgres-focused.yml"
   workflow_dispatch:
 
@@ -58,3 +59,16 @@ jobs:
         run: python scripts/migrate_bp42.py --expected-database saltwater_test --apply --allow-disposable --approval-reference BP26-POSTGRES-DISPOSABLE
       - name: Run BP26 PostgreSQL restart and owner recovery gate
         run: python -m unittest tests.pkg001.test_bp26_custody_postgres -v
+      - name: Create a physical backup and restore it into a fresh disposable database
+        env:
+          PGPASSWORD: test-only
+          RESTORE_DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_bp26_restore
+        run: |
+          set -euo pipefail
+          pg_dump --format=custom --file=/tmp/saltwater-bp26.dump "$DATABASE_URL"
+          createdb -h localhost -U postgres saltwater_bp26_restore
+          pg_restore --exit-on-error --no-owner --dbname="$RESTORE_DATABASE_URL" /tmp/saltwater-bp26.dump
+      - name: Validate restored BP26 records with the BP26 owner gate
+        env:
+          DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_bp26_restore
+        run: python scripts/verify_bp26_restored_database.py
