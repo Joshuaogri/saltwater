@@ -5109,7 +5109,10 @@ class PlayerCommandInterface:
             return CommandResult(False, "Interview storage is unavailable. Check the interview record before retrying.")
 
     def _process_bp26_safeguarding_escalations(self, tick: int) -> None:
-        """Persist one NPC-supervisor escalation when an open safeguarding review becomes overdue."""
+        """Persist one NPC-supervisor escalation when an open safeguarding review becomes overdue.
+
+        The canonical custody episode is updated before the next command reads it.
+        """
         for record in self._bp26_values():
             if record.status not in {"HELD", "TRANSFER_PENDING"}:
                 continue
