@@ -30,6 +30,18 @@ class BP34FinancePostgresTests(unittest.TestCase):
             self.connect, records, authorize, "npc-director:main",
         )
 
+    def test_bp34_and_bp36_contracts_are_registered_with_exact_owners(self):
+        with self.connect() as conn:
+            rows = conn.execute(
+                "SELECT owning_blueprint,owner_domain,count(*) FROM sw_core.record_schema_contract "
+                "WHERE owning_blueprint IN ('BP-34','BP-36') "
+                "GROUP BY owning_blueprint,owner_domain ORDER BY owning_blueprint,owner_domain"
+            ).fetchall()
+        self.assertEqual(rows, [
+            ("BP-34", "finance", 3),
+            ("BP-36", "social_context", 3),
+        ])
+
     def test_budget_commitment_and_journal_are_durable_and_fail_closed(self):
         suffix = uuid4().hex
         store = self.store()
