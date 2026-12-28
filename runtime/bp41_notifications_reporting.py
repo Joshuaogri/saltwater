@@ -173,7 +173,7 @@ class NotificationReportService:
     @staticmethod
     def _report_from_payload(payload: dict) -> ReportSnapshot:
         try:
-            return ReportSnapshot(
+            item = ReportSnapshot(
                 UUID(payload["report_id"]), payload["report_type"], payload["scope"],
                 payload["period_label"], tuple(payload["source_refs"]), payload["content"],
                 ReportState(payload["state"]), tuple(payload["limitations"]),
@@ -184,6 +184,16 @@ class NotificationReportService:
                 payload.get("query_definition", ""), payload["output_sha256"],
                 payload.get("reconciliation_state", "unverified"),
             )
+            digest_payload = json.dumps(
+                [item.report_type, item.scope, item.period_label, item.source_refs,
+                 item.source_versions, item.content, item.template_version,
+                 item.limitations, item.query_definition, item.reconciliation_state],
+                ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+            )
+            expected_digest = hashlib.sha256(digest_payload.encode("utf-8")).hexdigest()
+            if expected_digest != item.output_sha256:
+                raise BP41Error("stored report snapshot digest mismatch")
+            return item
         except (KeyError, TypeError, ValueError) as exc:
             raise BP41Error("stored report snapshot is malformed") from exc
 
