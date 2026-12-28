@@ -36,8 +36,16 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP41 mail_message schema contract mismatch';
   END IF;
-  IF (SELECT count(*) FROM sw_core.record_reference_namespace_contract
-      WHERE namespace IN ('player','npc-director','event')) <> 3 THEN
+  IF EXISTS (
+    SELECT 1 FROM (VALUES
+      ('player','BP-03','Active Saltwater player identity reference'),
+      ('npc-director','BP-35','Authorised Simulation Director actor reference'),
+      ('event','BP-35','Completed simulation event reference')
+    ) expected(namespace,owning_blueprint,reference_kind)
+    LEFT JOIN sw_core.record_reference_namespace_contract actual
+      USING(namespace,owning_blueprint,reference_kind)
+    WHERE actual.namespace IS NULL OR actual.unresolved_allowed IS DISTINCT FROM true
+  ) THEN
     RAISE EXCEPTION 'BP41 typed reference namespace registration mismatch';
   END IF;
 END
