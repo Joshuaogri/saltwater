@@ -53,23 +53,50 @@ AND NOT EXISTS (
 );
 
 DO $verify$
+DECLARE missing_count integer;
 BEGIN
-  IF (SELECT count(*) FROM sw_auth.permission_grant
-      WHERE policy_version='BP42-PLAYER-BASELINE-V1'
-        AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
-        AND (purpose IN ('gameplay','mailbox_recipient_lookup','mailbox_send',
-                         'mailbox_access','mailbox_interaction')
-             OR purpose='canonical_record_create'
-             OR purpose='canonical_record_correct'
-             OR purpose='canonical_record_list'
-             OR purpose='canonical_record_read'
-             OR purpose='canonical_record_source'
-             OR purpose='canonical_record_reference'
-             OR purpose='mailbox_source_read')
-        AND (action='player.command.mail' OR action LIKE 'mailbox.%'
-             OR resource_pattern LIKE '%bp41:mail_message%'
-             OR resource_pattern LIKE 'source:%' OR resource_pattern LIKE 'reference:%')) < 26
-  THEN RAISE EXCEPTION 'BP41 player permission inventory is incomplete'; END IF;
+  WITH expected(action,resource_pattern,purpose) AS (
+    VALUES
+      ('player.command.mail','player:*','gameplay'),
+      ('mailbox.directory.read','personnel:directory','mailbox_recipient_lookup'),
+      ('mailbox.recipient.read','person:*','mailbox_recipient_lookup'),
+      ('mailbox.recipient.read','person:*','mailbox_send'),
+      ('mailbox.send','mailbox:outbound','mailbox_send'),
+      ('mailbox.read','message:*','mailbox_access'),
+      ('mailbox.mark_read','message:*','mailbox_interaction'),
+      ('mailbox.archive','message:*','mailbox_interaction'),
+      ('create','record-set:bp41:mail_message','canonical_record_create'),
+      ('correct','record:bp41:mail_message:*','canonical_record_correct'),
+      ('list','record-set:bp41:mail_message','canonical_record_list'),
+      ('read','record:bp41:mail_message:*','canonical_record_read'),
+      ('read','source:message:*','canonical_record_source'),
+      ('read','source:notification:*','canonical_record_source'),
+      ('read','reference:player:*','canonical_record_reference'),
+      ('read','reference:person:*','canonical_record_reference'),
+      ('read','reference:npc-director:*','canonical_record_reference'),
+      ('read','reference:event:*','canonical_record_reference'),
+      ('read','source:incident:*','mailbox_source_read'),
+      ('read','source:case:*','mailbox_source_read'),
+      ('read','source:chief-term:*','mailbox_source_read'),
+      ('read','source:bp16-task-overdue:*','mailbox_source_read'),
+      ('read','source:deployment:*','mailbox_source_read'),
+      ('read','source:field-activity:*','mailbox_source_read'),
+      ('read','source:command-handover:*','mailbox_source_read'),
+      ('read','source:custody:*','mailbox_source_read')
+  )
+  SELECT count(*) INTO missing_count
+  FROM expected e
+  WHERE NOT EXISTS (
+    SELECT 1 FROM sw_auth.permission_grant g
+    WHERE g.action=e.action AND g.resource_pattern=e.resource_pattern
+      AND g.purpose=e.purpose AND g.effect='allow'
+      AND g.principal_kind='player'
+      AND g.policy_version='BP42-PLAYER-BASELINE-V1'
+      AND g.revoked_at IS NULL
+  );
+  IF missing_count <> 0 THEN
+    RAISE EXCEPTION 'BP41 player permission inventory is incomplete: % missing',missing_count;
+  END IF;
 
   IF EXISTS (
     SELECT 1 FROM sw_auth.permission_grant
