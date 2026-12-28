@@ -413,6 +413,65 @@ class AccessArrangement:
 
 
 @dataclass(frozen=True, slots=True)
+class BP12IncidentLink:
+    event_ref: str
+    incident_id: int
+    source_kind: str
+    tick: int
+    actor_ref: str
+
+    def __post_init__(self):
+        for field in ("event_ref", "source_kind", "actor_ref"):
+            _required(getattr(self, field), field)
+        if type(self.incident_id) is not int or self.incident_id < 1:
+            raise CustodyControlError("BP12 incident identity must be a positive integer")
+        if self.source_kind not in {"CUSTODY_INCIDENT", "HEALTHCARE"}:
+            raise CustodyControlError("unsupported BP12 incident source kind")
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
+class BP12IncidentAcknowledgement:
+    event_ref: str
+    incident_id: int
+    acknowledged_status: str
+    tick: int
+    actor_ref: str
+
+    def __post_init__(self):
+        for field in ("event_ref", "acknowledged_status", "actor_ref"):
+            _required(getattr(self, field), field)
+        if type(self.incident_id) is not int or self.incident_id < 1:
+            raise CustodyControlError("BP12 incident identity must be a positive integer")
+        if self.acknowledged_status not in {
+            "DISPATCHED", "RESPONDING", "ATTENDED", "ACTIVE_MANAGEMENT",
+            "MONITORING", "RESOLVED", "CLOSED",
+        }:
+            raise CustodyControlError("BP12 incident has not reached a dispatch acknowledgement state")
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
+class BP12IncidentOutcome:
+    event_ref: str
+    incident_id: int
+    final_status: str
+    resolution_code: str
+    closure_reason: str
+    tick: int
+    actor_ref: str
+
+    def __post_init__(self):
+        for field in ("event_ref", "resolution_code", "closure_reason", "actor_ref"):
+            _required(getattr(self, field), field)
+        if type(self.incident_id) is not int or self.incident_id < 1:
+            raise CustodyControlError("BP12 incident identity must be a positive integer")
+        if self.final_status not in {"RESOLVED", "CLOSED"}:
+            raise CustodyControlError("BP12 healthcare outcome must be resolved or closed")
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
 class AccessVisit:
     visit_ref: str
     arrangement_ref: str
@@ -532,6 +591,9 @@ CONTROL_RECORD_TYPES = {
     "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "CUSTODY_INCIDENT": CustodyIncident,
     "HEALTHCARE": HealthcareEvent,
     "ACCESS": AccessArrangement, "VISIT": AccessVisit, "PROPERTY": PropertyEntry,
+    "BP12_INCIDENT_LINK": BP12IncidentLink,
+    "BP12_INCIDENT_ACK": BP12IncidentAcknowledgement,
+    "BP12_INCIDENT_OUTCOME": BP12IncidentOutcome,
     "MOVEMENT": CustodyMovement, "CORRECTIONS_ADMISSION": CorrectionsAdmission, "CLOCK": CustodyClock,
 }
 
@@ -560,6 +622,8 @@ def validate_control_record(kind: str, payload: dict) -> dict:
         "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
         "SAFEGUARDING_ESCALATION": "escalation_ref", "CUSTODY_INCIDENT": "event_ref",
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref", "VISIT": "visit_ref",
+        "BP12_INCIDENT_LINK": "event_ref", "BP12_INCIDENT_ACK": "event_ref",
+        "BP12_INCIDENT_OUTCOME": "event_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
         "CORRECTIONS_ADMISSION": "execution_ref",
     }
