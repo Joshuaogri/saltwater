@@ -11,6 +11,8 @@ on:
       - "runtime/bp27_legal_store.py"
       - "runtime/player_interface.py"
       - "runtime/bp38_record_store.py"
+      - "scripts/migrate_bp42.py"
+      - "scripts/fresh_migrate.py"
       - "tests/pkg001/test_bp27_legal_processes.py"
       - "tests/pkg001/test_bp27_legal_store.py"
       - "tests/pkg001/test_bp27_legal_postgres.py"
