@@ -38,9 +38,9 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction, record_custody_movement,
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction, record_custody_movement, record_access_visit,
     record_custody_shift_handover, acknowledge_custody_shift_handover)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, AccessVisit, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -2683,6 +2683,22 @@ class PlayerCommandInterface:
                         for item in record.control_records
                     ):
                         control_actor_ref = "npc-director:safeguarding-supervisor"
+                if control_kind.upper() == "VISIT":
+                    visit = AccessVisit(**payload)
+                    if visit.actor_ref != control_actor_ref or visit.tick != tick:
+                        raise CustodyError("visit actor and tick must match the runtime")
+                    self._bp42_require(
+                        "read", f"person:{visit.visitor_ref}", "bp26_custody:visit",
+                    )
+                    updated = record_access_visit(
+                        record, visit, actor_ref=control_actor_ref, tick=tick,
+                        event_id=f"{custody_id}:visit:{visit.visit_ref}:{tick}",
+                    )
+                    self._bp26_save(updated)
+                    return CommandResult(
+                        True,
+                        f"Visit {visit.visit_ref} recorded with outcome {visit.status}.",
+                    )
                 updated = record_control(
                     record, control_kind=control_kind, payload=payload,
                     actor_ref=control_actor_ref, tick=tick,
