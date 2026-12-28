@@ -1,24 +1,24 @@
 # BP27 production Neon installation approval
 
 **Blueprint:** BP27 — Legal Processes  
-**User authorization:** yes  
+User authorization: yes  
 **Authorization instruction:** “i completed 27 didn't i so install in neon”  
 **Approval date:** 2026-12-28
 
 ## Exact production target
 
-- project_id: misty-breeze-20463094
-- branch_id: br-still-cloud-bdvaw8u4
-- endpoint_id: ep-rough-shadow-bdexbsy3
-- database: neondb
+project_id: misty-breeze-20463094
+branch_id: br-still-cloud-bdvaw8u4
+endpoint_id: ep-rough-shadow-bdexbsy3
+database: neondb
 - branch: production
 - region: AWS US East 2 (Ohio)
 
 ## Read-only preflight approval
 
-- global_plan_sha256: 202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080
-- bp42_plan_sha256: 486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de
-- initial_database_bytes: 158097408
+global_plan_sha256: 202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080
+bp42_plan_sha256: 486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de
+initial_database_bytes: 158097408
 - max_database_growth_bytes: 1048576
 - global_migration_artifact_bytes: 1860
 - global_schema_manifest_bytes: 4330
