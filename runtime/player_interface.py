@@ -37,7 +37,7 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -2272,12 +2272,10 @@ class PlayerCommandInterface:
                             required_accessibility=required_accessibility,
                             prohibited_separation_groups=tuple(prohibited_groups),
                         )
+                    except CustodyControlError as exc:
+                        raise CustodyError(str(exc)) from exc
                     except (TypeError, ValueError) as exc:
                         raise CustodyError("authoritative cell profile or placement requirements are invalid") from exc
-                    except Exception as exc:
-                        if isinstance(exc, CustodyError):
-                            raise
-                        raise CustodyError(str(exc)) from exc
                 record = receive_handover(
                     custody_id=custody_id, case_ref=arrest.case_ref,
                     arrest_ref=arrest.arrest_id, person_ref=arrest.person_ref,
