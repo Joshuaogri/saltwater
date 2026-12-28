@@ -1,3 +1,4 @@
+# BP29 sentence-execution records are included in the BP39 domain checkpoint inventory at the current global schema watermark.
 """Durable BP29 sentence-execution lookup for BP26 custody transfers."""
 
 from __future__ import annotations
