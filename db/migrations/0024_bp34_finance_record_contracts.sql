@@ -1,5 +1,6 @@
 -- BP34 finance domain contracts for the BP38 canonical record store.
 BEGIN;
+SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_core_owner;
 
 INSERT INTO sw_core.record_schema_contract(
