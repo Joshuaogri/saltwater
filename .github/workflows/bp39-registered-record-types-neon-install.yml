@@ -21,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      DATABASE_URL: \${{ secrets.NEON_DATABASE_URL }}
-      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       APPROVAL_FILE: docs/production-approvals/BP39-REGISTERED-RECORD-TYPES-NEON-INSTALL-2026-12-28.md
       INITIAL_DATABASE_BYTES: "158072832"
       MAX_DATABASE_GROWTH_BYTES: "1048576"
@@ -103,9 +103,9 @@ jobs:
         if: steps.preflight.outputs.install_needed == 'true'
         run: |
           python scripts/migrate_bp39.py --apply --allow-production --expected-database neondb \
-            --approval-reference "APPROVED:\${{ steps.preflight.outputs.plan_sha256 }}" \
-            --expected-plan-sha256 "\${{ steps.preflight.outputs.plan_sha256 }}" \
-            --expected-database-bytes "\${{ steps.preflight.outputs.database_bytes }}" \
+            --approval-reference "APPROVED:${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-plan-sha256 "${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-database-bytes "${{ steps.preflight.outputs.database_bytes }}" \
             --max-growth-bytes "$MAX_DATABASE_GROWTH_BYTES"
       - name: Verify BP39 ledger, grant and BP26 checkpoint readiness
         run: |
