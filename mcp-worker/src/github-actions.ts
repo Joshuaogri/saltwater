@@ -13,13 +13,14 @@ const WORKFLOWS = {
 const READABLE_WORKFLOWS = new Set([
   ...Object.keys(WORKFLOWS),
   "bp27-production-install.yml",
-  "bp05-production-neon-install.yml"
+  "bp05-production-neon-install.yml",
+  "bp30-bp26-custody-authority-neon-install.yml"
 ]);
 
 export type WorkflowId = "bp08-production-install.yml"
   | "bp08-production-materialise.yml"
   | "bp04-production-typed-import.yml";
-export type ReadableWorkflowId = WorkflowId | "bp27-production-install.yml" | "bp05-production-neon-install.yml";
+export type ReadableWorkflowId = WorkflowId | "bp27-production-install.yml" | "bp05-production-neon-install.yml" | "bp30-bp26-custody-authority-neon-install.yml";
 
 export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
   return READABLE_WORKFLOWS.has(value);
