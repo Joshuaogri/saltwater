@@ -7,6 +7,7 @@ import json
 from typing import Any
 
 from runtime.bp26_custody_detention import CustodyRecord, CustodyEvent, WelfareCheck
+from runtime.bp26_custody_controls import CustodyCellProfile
 
 
 class BP26StoreError(ValueError):
@@ -93,6 +94,85 @@ class PostgresBP26CustodyStore:
             raise BP26StoreError("duplicate BP26 custody identities are present")
         return tuple(sorted(records, key=lambda item: (self._tick(item), item.custody_id)))
 
+
+
+class PostgresBP26CellProfileResolver:
+    """Resolve current BP26 cell capacity, availability and assigned staffing.
+
+    Occupancy is calculated from the latest durable BP38 custody episode
+    versions. It is deliberately not read from BP09 resource-facility-use,
+    which tracks staff/unit use rather than detainee occupancy.
+    """
+
+    def __init__(self, connect, custody_store: PostgresBP26CustodyStore, *,
+                 actor_ref: str):
+        if not callable(connect):
+            raise BP26StoreError("a trusted PostgreSQL connection factory is required")
+        if not isinstance(custody_store, PostgresBP26CustodyStore):
+            raise BP26StoreError("a durable BP26 custody store is required")
+        if not isinstance(actor_ref, str) or not actor_ref.strip():
+            raise BP26StoreError("a trusted BP38 read actor is required")
+        self._connect = connect
+        self._custody = custody_store
+        self._actor_ref = actor_ref.strip()
+
+    def __call__(self, facility_ref: str, cell_ref: str) -> CustodyCellProfile | None:
+        if not isinstance(facility_ref, str) or not facility_ref.strip():
+            raise BP26StoreError("facility reference is required")
+        if not isinstance(cell_ref, str) or not cell_ref.strip():
+            raise BP26StoreError("cell reference is required")
+        with self._connect() as conn:
+            row = conn.execute("""
+                SELECT f.facility_id,c.cell_id,c.capacity,c.accessible,
+                       c.separation_groups,
+                       (f.operational_state <> 'operational'
+                        OR c.operational_state <> 'operational'
+                        OR u.lifecycle_state <> 'active'
+                        OR staffing.staffing_count < f.minimum_staffing_count) AS unavailable,
+                       staffing.staffing_count,
+                       f.source_ref || ':' || c.source_ref AS source_ref,
+                       runtime.world_tick
+                FROM sw_police.bp26_custody_facility_profile f
+                JOIN sw_police.bp26_custody_cell_profile c
+                  ON c.facility_id=f.facility_id
+                JOIN sw_police.unit_profile u ON u.unit_id=f.staffing_unit_id
+                CROSS JOIN sw_runtime.state runtime
+                CROSS JOIN LATERAL (
+                    SELECT count(*)::integer AS staffing_count
+                    FROM sw_police.unit_membership m
+                    JOIN sw_police.personnel p USING(personnel_id)
+                    WHERE m.unit_id=f.staffing_unit_id
+                      AND m.effective_from_tick <= runtime.world_tick
+                      AND (m.planned_end_tick IS NULL OR m.planned_end_tick >= runtime.world_tick)
+                      AND m.actual_end_tick IS NULL
+                      AND p.dossier_state='serving'
+                      AND p.identity_link_state='verified'
+                ) staffing
+                WHERE runtime.singleton=1
+                  AND f.facility_id=%s AND c.cell_id=%s
+            """, (facility_ref.strip(), cell_ref.strip())).fetchone()
+        if row is None:
+            return None
+
+        active_records = self._custody.list(actor_ref=self._actor_ref)
+        occupied = sum(
+            1 for record in active_records
+            if record.status in {"HELD", "TRANSFER_PENDING"}
+            and record.facility_ref == facility_ref.strip()
+            and record.cell_ref == cell_ref.strip()
+        )
+        return CustodyCellProfile(
+            facility_ref=row[0],
+            cell_ref=row[1],
+            capacity=int(row[2]),
+            occupied=occupied,
+            staffing_count=int(row[6]),
+            accessible=bool(row[3]),
+            separation_groups=tuple(row[4] or ()),
+            unavailable=bool(row[5]),
+            source_ref=row[7],
+            verified_tick=int(row[8]),
+        )
 
 
 def validate_bp26_checkpoint_records(record_store, report: dict, *,
