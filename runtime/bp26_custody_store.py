@@ -438,7 +438,8 @@ class PostgresBP26PlacementRequirementsResolver:
         seen_separation: set[str] = set()
         source_refs: list[str] = []
         for kind, information_ref, source_ref, acquired_tick, recorded_tick, confidence in items:
-            if (not isinstance(information_ref,str) or not isinstance(source_ref,str)
+            if (kind not in {"observed", "received"}
+                    or not isinstance(information_ref,str) or not isinstance(source_ref,str)
                     or float(confidence) < 0.5):
                 continue
             ref=information_ref.strip()
