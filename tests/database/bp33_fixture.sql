@@ -15,7 +15,40 @@ GRANT sw_hr_owner,sw_people_owner,sw_property_owner,sw_core_owner,sw_runtime_own
 
 CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
 SET ROLE sw_people_owner;
-CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+CREATE TABLE sw_people.person(
+  person_id integer PRIMARY KEY,
+  first_name text,
+  last_name text,
+  idempotency_key text UNIQUE,
+  actor_ref text,
+  reason text
+);
+CREATE FUNCTION sw_people.create_person(
+  p_first_name text,p_last_name text,p_idempotency_key text,p_actor_ref text,p_reason text
+) RETURNS integer
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_people
+AS $bp33_disposable_person$
+DECLARE v_person_id integer;
+BEGIN
+  IF length(btrim(coalesce(p_first_name,'')))=0
+     OR length(btrim(coalesce(p_last_name,'')))=0
+     OR length(btrim(coalesce(p_idempotency_key,'')))<8
+     OR length(btrim(coalesce(p_actor_ref,'')))=0
+     OR length(btrim(coalesce(p_reason,'')))<10 THEN
+    RAISE EXCEPTION 'invalid disposable BP03 person request';
+  END IF;
+  SELECT person_id INTO v_person_id FROM sw_people.person
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN RETURN v_person_id; END IF;
+  SELECT COALESCE(MAX(person_id),1000)+1 INTO v_person_id FROM sw_people.person;
+  INSERT INTO sw_people.person(person_id,first_name,last_name,idempotency_key,actor_ref,reason)
+  VALUES(v_person_id,p_first_name,p_last_name,p_idempotency_key,p_actor_ref,p_reason);
+  RETURN v_person_id;
+END
+$bp33_disposable_person$;
+REVOKE ALL ON FUNCTION sw_people.create_person(text,text,text,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_people.create_person(text,text,text,text,text) TO sw_hr_owner;
 GRANT USAGE ON SCHEMA sw_people TO sw_police_owner;
 GRANT REFERENCES ON TABLE sw_people.person TO sw_police_owner;
 RESET ROLE;
