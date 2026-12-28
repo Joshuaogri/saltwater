@@ -71,4 +71,5 @@ jobs:
       - name: Validate restored BP26 records with the BP26 owner gate
         env:
           DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_bp26_restore
+          PYTHONPATH: .
         run: python scripts/verify_bp26_restored_database.py
