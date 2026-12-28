@@ -61,6 +61,13 @@ jobs:
           import os, psycopg
           with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
               conn.execute("""
+                DO $role$
+                BEGIN
+                  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
+                    CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
+                  END IF;
+                END
+                $role$;
                 SET ROLE sw_geo_owner;
                 CREATE TABLE sw_geo.bp02_release (
                   release_id text PRIMARY KEY,
