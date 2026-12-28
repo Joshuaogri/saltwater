@@ -205,7 +205,11 @@ def prepare_custody_output(policy, *, actor, record: CustodyRecord,
 def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                    actor_ref: str, tick: int, event_id: str) -> CustodyRecord:
     """Append a validated BP26 control snapshot to the canonical custody episode."""
-    if record.status not in {"HELD", "TRANSFER_PENDING"}:
+    kind = control_kind.upper() if isinstance(control_kind, str) else ""
+    if kind == "ATTENDANCE_RETURN":
+        if record.status != "IN_ATTENDANCE":
+            raise CustodyError("attendance return requires an active hospital or court attendance")
+    elif record.status not in {"HELD", "TRANSFER_PENDING"}:
         raise CustodyError("custody controls can only be updated for an active episode")
     from runtime.bp26_custody_controls import CustodyControlError, validate_control_record
     values = dict(payload) if isinstance(payload, dict) else payload
@@ -239,7 +243,7 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
-    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT", "VISIT", "BP12_INCIDENT_LINK", "BP12_INCIDENT_ACK", "BP12_INCIDENT_OUTCOME"}:
+    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT", "VISIT", "BP12_INCIDENT_LINK", "BP12_INCIDENT_ACK", "BP12_INCIDENT_OUTCOME", "ATTENDANCE", "ATTENDANCE_RETURN"}:
         if not isinstance(values, dict):
             raise CustodyError("custody control payload must be a JSON object")
         kind = control_kind.upper()
@@ -308,6 +312,16 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
             raise CustodyError("visit is outside the approved access arrangement period")
         if terms.get("recipient_ref") is not None and terms["recipient_ref"] != values.get("visitor_ref"):
             raise CustodyError("visitor does not match the approved access recipient")
+    if isinstance(control_kind, str) and control_kind.upper() == "ATTENDANCE_RETURN":
+        attendance = next((
+            item for item in reversed(record.control_records)
+            if item.get("kind") == "ATTENDANCE"
+            and item.get("reference") == values.get("attendance_ref")
+        ), None)
+        if attendance is None:
+            raise CustodyError("attendance return requires a matching acknowledged attendance record")
+        if values.get("authority_ref") != attendance["value"].get("authority_ref"):
+            raise CustodyError("attendance return must use the original custody authority")
     if isinstance(control_kind, str) and control_kind.upper() in {"BP12_INCIDENT_LINK", "BP12_INCIDENT_ACK", "BP12_INCIDENT_OUTCOME"}:
         event_ref = values.get("event_ref")
         source_control = next((
@@ -407,6 +421,15 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
             }
             if new["status"] not in allowed.get(old["status"], set()):
                 raise CustodyError("visit outcome must progress ARRIVED to a final outcome")
+        elif kind in {"ATTENDANCE", "ATTENDANCE_RETURN"}:
+            immutable = (
+                "attendance_ref", "attendance_kind", "source_ref", "destination_ref",
+                "acknowledgement_ref", "receiving_actor_ref", "authority_ref",
+            ) if kind == "ATTENDANCE" else (
+                "attendance_ref", "return_cell_ref", "authority_ref", "outcome_ref",
+            )
+            if any(old[name] != new[name] for name in immutable):
+                raise CustodyError("attendance transfer identity and receiving evidence are immutable")
         else:
             raise CustodyError(f"duplicate {kind.lower()} control reference")
     events = _append(record, event_id=event_id, kind=f"CONTROL_{control['kind']}",
@@ -493,6 +516,103 @@ def record_custody_movement(
     )
     return replace(updated, facility_ref=movement.to_facility_ref,
                    cell_ref=movement.to_cell_ref)
+
+
+def record_custody_attendance(
+    record: CustodyRecord,
+    attendance,
+    *,
+    authority,
+    authority_register,
+    actor_ref: str,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    """Move a held person into a source-acknowledged hospital or court attendance."""
+    from dataclasses import asdict
+    from runtime.bp26_custody_controls import CustodyAttendance, DetentionAuthority
+    from runtime.bp26_justice_bridge import BP26JusticeBridgeError, validate_detention_authority
+    if not isinstance(record, CustodyRecord) or record.status != "HELD":
+        raise CustodyError("only a held custody episode can enter attendance")
+    if not isinstance(attendance, CustodyAttendance) or not isinstance(authority, DetentionAuthority):
+        raise CustodyError("structured attendance and active detention authority are required")
+    if attendance.authority_ref != authority.authority_ref:
+        raise CustodyError("attendance does not reference the active detention authority")
+    if attendance.actor_ref != actor_ref or attendance.tick != tick:
+        raise CustodyError("attendance actor and tick must be attributed by the runtime")
+    try:
+        validate_detention_authority(record.custody_id, authority, authority_register, tick=tick)
+    except BP26JusticeBridgeError as exc:
+        raise CustodyError("BP30 rejected the attendance transfer authority") from exc
+    updated = record_control(
+        record, control_kind="ATTENDANCE", payload=asdict(attendance),
+        actor_ref=actor_ref, tick=tick, event_id=event_id,
+    )
+    return replace(updated, status="IN_ATTENDANCE",
+                   external_destination_ref=attendance.destination_ref)
+
+
+def record_custody_attendance_return(
+    record: CustodyRecord,
+    attendance_return,
+    *,
+    authority,
+    authority_register,
+    cell_profile,
+    placement_requirements: dict,
+    actor_ref: str,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    """Return a person from acknowledged attendance to an authoritative custody cell."""
+    from dataclasses import asdict
+    from runtime.bp26_custody_controls import (
+        CustodyAttendanceReturn, CustodyCellProfile, DetentionAuthority,
+        CustodyControlError,
+    )
+    from runtime.bp26_justice_bridge import BP26JusticeBridgeError, validate_detention_authority
+    if not isinstance(record, CustodyRecord) or record.status != "IN_ATTENDANCE":
+        raise CustodyError("only an active attendance can be returned to custody")
+    if not isinstance(attendance_return, CustodyAttendanceReturn):
+        raise CustodyError("a structured attendance return is required")
+    if not isinstance(authority, DetentionAuthority) or not isinstance(cell_profile, CustodyCellProfile):
+        raise CustodyError("active BP30 authority and authoritative return cell profile are required")
+    if attendance_return.authority_ref != authority.authority_ref:
+        raise CustodyError("attendance return authority does not match the active detention authority")
+    if attendance_return.actor_ref != actor_ref or attendance_return.tick != tick:
+        raise CustodyError("attendance return actor and tick must be attributed by the runtime")
+    if not isinstance(placement_requirements, dict):
+        raise CustodyError("source-backed return placement requirements are required")
+    source_refs = placement_requirements.get("source_refs")
+    verified_tick = placement_requirements.get("verified_tick")
+    if (not isinstance(source_refs, (tuple, list)) or not source_refs
+            or any(not isinstance(ref, str) or not ref.strip() for ref in source_refs)
+            or verified_tick != tick):
+        raise CustodyError("return placement requires BP03 source references verified on the canonical tick")
+    if tuple(attendance_return.placement_source_refs) != tuple(source_refs):
+        raise CustodyError("attendance return source references do not match BP03 placement evidence")
+    try:
+        validate_detention_authority(record.custody_id, authority, authority_register, tick=tick)
+        cell_profile.validate_for_admission(
+            facility_ref=record.facility_ref,
+            cell_ref=attendance_return.return_cell_ref,
+            tick=tick,
+            required_accessibility=placement_requirements.get("required_accessibility", False),
+            prohibited_separation_groups=tuple(placement_requirements.get("prohibited_separation_groups", ())),
+        )
+    except BP26JusticeBridgeError as exc:
+        raise CustodyError("BP30 rejected the attendance return authority") from exc
+    except CustodyControlError as exc:
+        raise CustodyError(str(exc)) from exc
+    updated = record_control(
+        record, control_kind="ATTENDANCE_RETURN",
+        payload=asdict(attendance_return),
+        actor_ref=actor_ref, tick=tick, event_id=event_id,
+    )
+    return replace(
+        updated, status="HELD", cell_ref=attendance_return.return_cell_ref,
+        external_destination_ref=None,
+    )
 
 
 def record_access_visit(
