@@ -8,6 +8,7 @@ on:
       - "db/migrations/0018_bp26_custody_record_contracts.sql"
       - "db/schema-manifests/0018.json"
       - "db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql"
+      - "db/domain-migrations/bp42/0017_bp42_bp26_custody_expansion_grant.sql"
       - "scripts/fresh_migrate.py"
       - "scripts/fresh_schema_fingerprint.py"
       - "scripts/neon_target_guard.py"
@@ -40,7 +41,7 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Verify exact production target and global migration plan through 0018
         run: python scripts/fresh_migrate.py --preflight --through-version 18
-      - name: Verify BP42 migration plan through 0016
+      - name: Verify BP42 migration plan through 0017
         run: python scripts/migrate_bp42.py --expected-database neondb --preflight
       - name: Verify BP39 and BP38 owner ledgers read only
         run: |
@@ -60,8 +61,8 @@ jobs:
                   (SELECT count(*) FROM sw_auth.permission_grant WHERE purpose LIKE 'bp26_%')
               """).fetchone()
               assert row[0]=="neondb", row
-              assert row[2]==17 and row[3]==15, f"unexpected migration baseline: {row}"
-              assert row[4]==0 and row[5]==0 and row[6]==0, f"BP26 already installed or seeded: {row}"
+              assert row[2]==18 and row[3]==17, f"unexpected migration baseline: {row}"
+              assert row[4]==1 and row[5]==0 and row[6]==19, f"unexpected BP26 production installation state: {row}"
               print({"database":row[0],"database_bytes":row[1],"global_version":row[2],
                      "bp42_version":row[3],"bp26_contracts":row[4],
                      "bp26_records":row[5],"bp26_domain_grants":row[6],
