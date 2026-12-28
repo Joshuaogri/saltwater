@@ -79,7 +79,7 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 
 1. Exercise the BP30-backed detention and booking-correction decisions end-to-end through the live player command path, using a legitimate gameplay custody episode only.
 2. Exercise the BP03-backed person-specific placement resolver with actual source-attributed knowledge in a disposable custody intake; do not invent production person facts.
-3. Complete durable BP41 mailbox, notification, acknowledgement and visit workflows.
+3. Complete BP41 notification acknowledgement/follow-up and visit workflows; the durable mailbox and session-scoped authorization path are now composed.
 4. Complete BP12 responder dispatch acknowledgement and healthcare outcome closure.
 5. Complete BP23 exhibit linkage and BP26 hospital/court attendance transfer workflows with receiving acknowledgements.
 6. Resolve the separate BP39 business-minimum gate and run full technical checkpoint validation; BP26 domain-record capture itself is now installed and validated.
