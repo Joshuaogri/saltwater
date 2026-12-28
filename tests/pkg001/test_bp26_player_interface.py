@@ -114,7 +114,14 @@ class BP26PlayerCommandTests(unittest.TestCase):
             actor_ref="npc-director:judge", tick=base_tick,
             event_id="COURT-CU-2:release-order", reason="Court ordered release",
         )
-        self.interface._court_proceedings[proceeding.proceeding_id] = proceeding
+        from runtime.bp28_court_store import PostgresBP28CourtStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+        court_records = InMemoryRecordStore()
+        self.interface.court_store = PostgresBP28CourtStore(
+            court_records, actor_ref="npc-director:main",
+        )
+        self.interface._court_save(proceeding)
+        self.interface._court_proceedings.clear()
         released = self.interface.execute(
             'custody release CU-2 RELEASE-AUTH "Court order received"'
         )
