@@ -65,8 +65,8 @@ jobs:
               """).fetchone()
               assert row[0]=="neondb", row
               assert row[2] in (20,21) and row[3]==17, f"unexpected migration baseline: {row}"
-              assert row[4]==2 and row[5]==0 and row[6]==18, f"unexpected BP26 production installation state: {row}
-              assert row[7]==8 and row[8]==2, f"unexpected BP30/BP39 owner state: {row}
+              assert row[4]==2 and row[5]==0 and row[6]==18, f"unexpected BP26 production installation state: {row}"
+              assert row[7]==8 and row[8]==2, f"unexpected BP30/BP39 owner state: {row}"
               assert (row[2],row[9]) in ((20,0),(21,1)), f"unexpected BP29 contract state: {row}"
               facility=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_facility_profile").fetchone()[0]
               cells=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_cell_profile").fetchone()[0]
