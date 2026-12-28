@@ -85,6 +85,13 @@ def verify(conn,items):
                 "sw_runtime.event_claim_recovery")
         missing=[t for t in tables if not conn.execute("SELECT to_regclass(%s)",(t,)).fetchone()[0]]
         if missing: raise RuntimeError("BP39 required tables missing: "+", ".join(missing))
+    if len(rows)>=2:
+        if not conn.execute("SELECT to_regclass(%s)",("sw_core.record_schema_contract",)).fetchone()[0]:
+            raise RuntimeError("BP39 registered record-type catalogue is missing")
+        if not conn.execute(
+            "SELECT has_table_privilege(%s,%s,'SELECT')",(OWNER,"sw_core.record_schema_contract")
+        ).fetchone()[0]:
+            raise RuntimeError("BP39 runtime owner cannot read registered canonical record types")
     print(json.dumps({"blueprint":"BP39","applied":len(rows),
       "pending":[p.name for p,_ in items if int(p.name[:4])>len(rows)],
       "checksums":"verified","read_only":True}))
