@@ -2479,8 +2479,8 @@ class PlayerCommandInterface:
             return CommandResult(True, f"Custody {custody_id} is now {updated.status}.")
         except (CustodyError, BP26StoreError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
-        except Exception as exc:
-            return CommandResult(False, f"Custody command unavailable: {type(exc).__name__}: {exc}")
+        except Exception:
+            return CommandResult(False, "Custody command unavailable.")
 
     def _finance_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP34 budget, commitment and balanced-journal workflow."""
