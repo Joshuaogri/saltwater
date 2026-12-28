@@ -147,7 +147,8 @@ jobs:
       github.ref == 'refs/heads/main' &&
       (contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP27]') ||
        contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP28_32]') ||
-       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP34_40]'))
+       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP34_40]') ||
+       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP41]'))
     permissions:
       contents: read
     defaults:

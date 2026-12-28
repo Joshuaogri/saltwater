@@ -1,0 +1,78 @@
+name: BP41 disposable PostgreSQL verification
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/migrations/0026_bp41_mailbox_record_contract.sql"
+      - "db/schema-manifests/0026.json"
+      - "db/domain-migrations/bp42/0019_bp42_bp41_mailbox_player_grants.sql"
+      - "tests/pkg001/test_bp41_bp42_grants.py"
+      - "runtime/bp41_mailbox.py"
+      - "runtime/bp38_record_store.py"
+      - "tests/pkg001/test_bp41_postgres_integration.py"
+      - ".github/workflows/bp41-postgres-focused.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "db/migrations/0026_bp41_mailbox_record_contract.sql"
+      - "db/schema-manifests/0026.json"
+      - "db/domain-migrations/bp42/0019_bp42_bp41_mailbox_player_grants.sql"
+      - "runtime/bp41_mailbox.py"
+      - "runtime/bp38_record_store.py"
+      - "tests/pkg001/test_bp41_postgres_integration.py"
+      - "tests/pkg001/test_bp41_bp42_grants.py"
+      - ".github/workflows/bp41-postgres-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp41-postgres-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp41-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp41_test
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: saltwater
+          POSTGRES_PASSWORD: disposable-only-password
+          POSTGRES_DB: saltwater_bp41_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater -d saltwater_bp41_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Build minimal BP38 canonical store on disposable PostgreSQL
+        env:
+          PGPASSWORD: disposable-only-password
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp41_test -f db/migrations/0001_database_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp41_test -f db/migrations/0002_sw_uns_registry_storage.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp41_test -f db/migrations/0003_sw_uns_registry_routines.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp41_test -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp41_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp41_test -f db/migrations/0026_bp41_mailbox_record_contract.sql
+      - name: Verify BP41 BP42 mailbox permission scope
+        run: python -m unittest tests.pkg001.test_bp41_bp42_grants -v
+      - name: Verify durable BP41 send, NPC delivery, event alerts, read/archive and idempotency
+        run: python -m unittest tests.pkg001.test_bp41_postgres_integration -v

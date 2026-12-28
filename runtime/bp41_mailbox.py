@@ -1,7 +1,8 @@
 """BP41 internal mailbox service over the shared BP38 record contract.
 
-The reference adapter is process-local when supplied an InMemoryRecordStore.
-Production durability is deliberately not enabled by this module.
+The service is durable when composed with PostgresRecordStore and the BP41
+mail_message schema contract (global migration 0026). InMemoryRecordStore is
+reserved for deterministic tests and previews; this module never selects a DB.
 """
 from __future__ import annotations
 

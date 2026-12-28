@@ -47,6 +47,7 @@ on:
       - "runtime/bp24_forensic_examination.py"
       - "runtime/bp24_forensic_store.py"
       - "db/domain-migrations/bp42/0014_bp42_bp24_forensic_player_grants.sql"
+      - "db/domain-migrations/bp42/0019_bp42_bp41_mailbox_player_grants.sql"
       - "db/migrations/0016_bp24_forensic_examination_record_contract.sql"
       - "runtime/bp25_arrests_warrants.py"
       - "runtime/bp26_custody_detention.py"
@@ -164,6 +165,7 @@ on:
       - "tests/pkg001/test_bp10_field_activity_operations_read.py"
       - "tests/pkg001/test_bp09_resource_service.py"
       - "tests/pkg001/test_bp41_mailbox.py"
+      - "tests/pkg001/test_bp41_bp42_grants.py"
       - "website/api/search.js"
       - "website/api/bp04-search.js"
       - "website/tests/bp42-output-routes.test.js"
@@ -393,6 +395,6 @@ jobs:
       - name: Run BP23 player evidence authorization tests
         run: python -m unittest tests.pkg001.test_bp23_player_interface -v
       - name: Run BP41 mailbox authorization tests
-        run: python -m unittest tests.pkg001.test_bp41_mailbox -v
+        run: python -m unittest tests.pkg001.test_bp41_mailbox tests.pkg001.test_bp41_bp42_grants -v
       - name: Run BP42 browser output and storage surface tests
         run: node --test website/tests/bp42-browser-output.test.js website/tests/bp42-output-routes.test.js
