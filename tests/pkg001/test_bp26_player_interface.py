@@ -236,12 +236,34 @@ class BP26PlayerCommandTests(unittest.TestCase):
                     "status": self.status,
                     "resolution_code": self.resolution_code,
                     "closure_reason": self.closure_reason,
+                    "incident_owner_personnel_id": "OFFICER-HEALTHCARE-1",
                 }
+
+        class FakeAuthorityRegister:
+            def require_authority(self, **kwargs):
+                return True
 
         self._completed_arrest("AR-HEALTHCARE")
         self.assertTrue(self.interface.execute(
             "custody intake CU-HEALTHCARE AR-HEALTHCARE FAC-1 CELL-1"
         ).ok)
+        self.interface.bp30_authority_register_resolver = lambda: FakeAuthorityRegister()
+        authority_tick = self.kernel.status().world_tick + 1
+        authority_payload = {
+            "authority_ref": "AUTH-HEALTHCARE",
+            "decision_maker_ref": "npc-director:main",
+            "scope": "custody:CU-HEALTHCARE",
+            "conditions": [],
+            "start_tick": 0,
+            "review_due_tick": authority_tick + 100,
+            "expiry_tick": None,
+            "status": "ACTIVE",
+        }
+        authority_result = self.interface.execute(
+            "custody control CU-HEALTHCARE AUTHORITY "
+            + json.dumps(json.dumps(authority_payload))
+        )
+        self.assertTrue(authority_result.ok, authority_result.message)
         service = FakeBP12IncidentService()
         self.interface.bp12_incident_service = service
         self.interface.bp12_credential_provider = lambda actor: "bp12-healthcare-credential"
@@ -278,6 +300,45 @@ class BP26PlayerCommandTests(unittest.TestCase):
             and item.get("value", {}).get("resolution_code") == "HEALTHCARE_COMPLETE"
             for item in stored.control_records
         ))
+        attendance_tick = self.kernel.status().world_tick + 1
+        attendance = self.interface.execute(
+            "custody control CU-HEALTHCARE ATTENDANCE "
+            + json.dumps(json.dumps({
+                "attendance_ref": "ATT-HOSPITAL-1",
+                "attendance_kind": "HOSPITAL",
+                "source_ref": "HEALTHCARE-EVENT-1",
+                "authority_ref": "AUTH-HEALTHCARE",
+            }))
+        )
+        self.assertTrue(attendance.ok, attendance.message)
+        self.assertIn("IN_ATTENDANCE", self.interface.execute(
+            "custody show CU-HEALTHCARE"
+        ).message)
+        profile_tick = self.kernel.status().world_tick + 1
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility_ref=facility, cell_ref=cell, capacity=2, occupied=0,
+            staffing_count=1, accessible=True, separation_groups=(),
+            unavailable=False, source_ref="BP04:CELL:" + cell,
+            verified_tick=profile_tick,
+        )
+        self.interface.bp26_placement_requirements_resolver = lambda person: {
+            "required_accessibility": False,
+            "prohibited_separation_groups": (),
+            "source_refs": ("BP03:PERSON:PERSON-1",),
+            "verified_tick": profile_tick,
+        }
+        returned = self.interface.execute(
+            "custody control CU-HEALTHCARE ATTENDANCE_RETURN "
+            + json.dumps(json.dumps({
+                "attendance_ref": "ATT-HOSPITAL-1",
+                "return_cell_ref": "CELL-1",
+            }))
+        )
+        self.assertTrue(returned.ok, returned.message)
+        self.assertIn("HELD", self.interface.execute(
+            "custody show CU-HEALTHCARE"
+        ).message)
 
 
     def test_access_visit_lifecycle_respects_approved_arrangement_and_restriction(self):
