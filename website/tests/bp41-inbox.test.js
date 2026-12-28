@@ -51,3 +51,10 @@ test("BP41 mailbox is responsive and has a distinct three-pane desktop layout", 
     assert.ok(css.includes(selector), "missing style " + selector);
   }
 });
+
+test("BP41 Reports folder loads the durable report list and opens a report snapshot", () => {
+  assert.match(app, /"reports"\]\)return/);
+  assert.match(app, /S\.bp41View==="reports"\?"mail report ":"mail open "/);
+  assert.match(app, /mail report <report-uuid>/);
+  assert.match(app, /Issued reports available to your role will appear here/);
+});
