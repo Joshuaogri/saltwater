@@ -34,7 +34,8 @@
 | BP39 domain-record manifests | 14 |
 | BP39 custody domain groups | 2 |
 | BP30 migration / custody authority grants / decisions | 8 / 2 / 2 |
-| BP29 sentence-execution contracts / execution records | 1 / 0 |\n| BP28 court-proceeding contract / court records | 1 / 0 |
+| BP29 sentence-execution contracts / execution records | 1 / 0 |
+| BP28 court-proceeding contract / court records | 1 / 0 |
 | Database size at latest read-only check | 158,097,408 bytes (158.097 MB) |
 
 **Facility:** Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), linked to canonical BP02 parcel `SWP-000F036946B17757` and unit `SWPS-UNIT-CUSTODY`.
@@ -87,4 +88,4 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 6. Resolve the separate BP39 business-minimum gate and run full technical checkpoint validation; BP26 domain-record capture itself is now installed and validated.
 7. Complete BP43 formal evidence review and acceptance.
 
-**Verdict:** BP26 migrations 0018–0020, BP30 migration 0008 and BP29 global migration 0021 are installed and independently verified in production Neon. AT-01, AT-02, AT-04, AT-05 and AT-06 pass. AT-03 and AT-07 through AT-12 remain partial for the owner-integration, downstream acknowledgement and live-evidence gaps above. The blueprint is **not yet fully complete**.
+**Verdict:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021 and BP28 global migration 0022 are installed and independently verified in production Neon. AT-01, AT-02, AT-04, AT-05 and AT-06 pass. AT-03 and AT-07 through AT-12 remain partial for the owner-integration, downstream acknowledgement and live-evidence gaps above. The blueprint is **not yet fully complete**.
