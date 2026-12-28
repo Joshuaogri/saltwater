@@ -3,7 +3,7 @@ import unittest
 from runtime.bp26_custody_detention import receive_handover
 from runtime.bp26_justice_bridge import (
     BP26JusticeBridgeError, release_under_court_order, validate_detention_authority,
-    create_healthcare_emergency_incident,
+    create_healthcare_emergency_incident, notify_custody_access_arrangement,
 )
 from runtime.bp28_courts_outcomes import (
     receive_filing, list_hearing, record_hearing, issue_order,
@@ -233,6 +233,46 @@ class BP26CourtOrderBridgeTests(unittest.TestCase):
             create_healthcare_emergency_incident(
                 object(), "credential", "CU-HEALTH-2", event,
             )
+
+
+    def test_access_arrangement_sends_reference_only_bp41_notice(self):
+        from types import SimpleNamespace
+        from uuid import uuid4
+        from runtime.bp26_custody_controls import AccessArrangement
+        class Mailbox:
+            def __init__(self):
+                self.call = None
+            def send(self, recipient_ref, subject, body, *, actor_ref):
+                self.call = (recipient_ref, subject, body, actor_ref)
+                return SimpleNamespace(message_id=uuid4())
+        mailbox = Mailbox()
+        arrangement = AccessArrangement(
+            arrangement_ref="ACCESS-1", kind="LEGAL",
+            authority_ref="ACCESS-AUTH-1", status="APPROVED",
+            effective_from_tick=10, effective_until_tick=20,
+            restriction_ref="RESTRICTION-1", recipient_ref="person:legal-representative",
+        )
+        message_id = notify_custody_access_arrangement(
+            mailbox, arrangement, actor_ref="player:primary",
+        )
+        recipient, subject, body, actor = mailbox.call
+        self.assertEqual(recipient, "person:legal-representative")
+        self.assertIn("approved", subject)
+        self.assertIn("ACCESS-1", body)
+        self.assertIn("ACCESS-AUTH-1", body)
+        self.assertNotIn("detainee", body.lower())
+        self.assertEqual(actor, "player:primary")
+        self.assertTrue(message_id)
+
+    def test_access_arrangement_requires_bp41_recipient_and_mailbox(self):
+        from runtime.bp26_custody_controls import AccessArrangement
+        arrangement = AccessArrangement(
+            arrangement_ref="ACCESS-2", kind="VISIT",
+            authority_ref="ACCESS-AUTH-2", status="APPROVED",
+            effective_from_tick=10,
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "notification recipient"):
+            notify_custody_access_arrangement(object(), arrangement, actor_ref="player:primary")
 
 
 if __name__ == "__main__":
