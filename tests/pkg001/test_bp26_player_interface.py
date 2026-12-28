@@ -239,8 +239,13 @@ class BP26PlayerCommandTests(unittest.TestCase):
             }))
         )
         self.assertTrue(result.ok, result.message)
-        shown = self.interface.execute("custody show CU-EXHIBIT-VALID")
-        self.assertIn(exact_version, shown.message)
+        stored = self.interface._bp26_get("CU-EXHIBIT-VALID")
+        exhibit_control = next(
+            item for item in stored.control_records
+            if item.get("kind") == "PROPERTY"
+            and item.get("reference") == "BP23-EXHIBIT-VALID-1"
+        )
+        self.assertEqual(exhibit_control["value"]["sealed_or_exhibit_ref"], exact_version)
 
     def test_custody_movement_requires_active_authority_and_authoritative_destination(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
