@@ -148,6 +148,70 @@ class BP26PlayerCommandTests(unittest.TestCase):
         ).message)
 
 
+    def test_access_visit_lifecycle_respects_approved_arrangement_and_restriction(self):
+        self._completed_arrest("AR-VISIT")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-VISIT AR-VISIT FAC-1 CELL-1"
+        ).ok)
+        self.interface._bp42_authorize_context.set(
+            lambda action, resource, purpose: True
+        )
+        arrangement = {
+            "arrangement_ref": "ACCESS-VISIT-1",
+            "kind": "VISIT",
+            "authority_ref": "ACCESS-AUTH-1",
+            "status": "APPROVED",
+            "effective_from_tick": 0,
+            "effective_until_tick": None,
+            "restriction_ref": None,
+            "recipient_ref": None,
+        }
+        access_result = self.interface.execute(
+            "custody control CU-VISIT ACCESS " + json.dumps(json.dumps(arrangement))
+        )
+        self.assertTrue(access_result.ok, access_result.message)
+        visit_tick = self.kernel.status().world_tick + 1
+        visit = {
+            "visit_ref": "VISIT-1",
+            "arrangement_ref": "ACCESS-VISIT-1",
+            "visitor_ref": "PERSON-VISITOR-1",
+            "status": "ARRIVED",
+            "tick": visit_tick,
+            "actor_ref": "npc-director:custody-controller",
+            "outcome_ref": "BP41:MAIL:VISIT-NOTICE-1",
+        }
+        arrived = self.interface.execute(
+            "custody control CU-VISIT VISIT " + json.dumps(json.dumps(visit))
+        )
+        self.assertTrue(arrived.ok, arrived.message)
+        visit["status"] = "COMPLETED"
+        visit["tick"] = self.kernel.status().world_tick + 1
+        completed = self.interface.execute(
+            "custody control CU-VISIT VISIT " + json.dumps(json.dumps(visit))
+        )
+        self.assertTrue(completed.ok, completed.message)
+
+        restricted = dict(arrangement)
+        restricted["status"] = "RESTRICTED"
+        restricted["restriction_ref"] = "BP42:ACCESS-RESTRICTION-1"
+        changed = self.interface.execute(
+            "custody control CU-VISIT ACCESS " + json.dumps(json.dumps(restricted))
+        )
+        self.assertTrue(changed.ok, changed.message)
+        blocked_visit = dict(visit)
+        blocked_visit.update({
+            "visit_ref": "VISIT-2",
+            "status": "ARRIVED",
+            "tick": self.kernel.status().world_tick + 1,
+            "outcome_ref": "BP41:MAIL:VISIT-NOTICE-2",
+        })
+        denied = self.interface.execute(
+            "custody control CU-VISIT VISIT " + json.dumps(json.dumps(blocked_visit))
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("restriction", denied.message.lower())
+
+
     def test_custody_personal_property_must_resolve_to_originating_bp25_arrest(self):
         from runtime.bp25_arrests_warrants import record_personal_property
 
