@@ -2600,6 +2600,29 @@ class PlayerCommandInterface:
                 if outcome == "ACCEPTED":
                     self._bp42_require("read", f"facility:{facility_ref}", "bp26_custody:resolve:facility")
                     self._bp42_require("read", f"cell:{cell_ref}", "bp26_custody:resolve:cell")
+                    if self.bp26_cell_profile_resolver is not None:
+                        profile = self.bp26_cell_profile_resolver(facility_ref, cell_ref)
+                        if not isinstance(profile, CustodyCellProfile):
+                            raise CustodyError("an authoritative receiving cell profile is required to complete transfer")
+                        requirements = self.bp26_placement_requirements_resolver(record.person_ref)
+                        if not isinstance(requirements, dict):
+                            raise CustodyError("BP26 transfer placement requirements are unavailable")
+                        required_accessibility = requirements.get("required_accessibility", False)
+                        prohibited_groups = requirements.get("prohibited_separation_groups", ())
+                        if type(required_accessibility) is not bool or not isinstance(prohibited_groups, (tuple, list)) or any(not isinstance(x, str) or not x.strip() for x in prohibited_groups):
+                            raise CustodyError("BP26 transfer placement requirements are invalid")
+                        try:
+                            profile.validate_for_admission(
+                                facility_ref=facility_ref, cell_ref=cell_ref, tick=tick,
+                                required_accessibility=required_accessibility,
+                                prohibited_separation_groups=tuple(prohibited_groups),
+                            )
+                        except CustodyControlError as exc:
+                            raise CustodyError(str(exc)) from exc
+                        except (TypeError, ValueError) as exc:
+                            raise CustodyError("authoritative receiving cell profile is invalid") from exc
+                    elif self.bp26_store is not None:
+                        raise CustodyError("production transfer is blocked without authoritative receiving cell profile and placement requirements")
                 updated = resolve_custody_transfer(record, accepted=outcome == "ACCEPTED",
                     receiving_facility_ref=None if facility_ref == "-" else facility_ref,
                     receiving_cell_ref=None if cell_ref == "-" else cell_ref,
