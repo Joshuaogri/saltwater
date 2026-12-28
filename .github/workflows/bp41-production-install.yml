@@ -192,6 +192,9 @@ jobs:
                   assert 0<=projected_growth<=ceiling,(projected_growth,after)
                   for result in (checkpoint_validation,domain_validation):
                       if result is False: raise AssertionError("BP39 validation function returned false")
+                  with open(os.environ["GITHUB_ENV"],"a") as f:
+                    f.write(f"BP41_NEW_CHECKPOINT_ID={checkpoint_id}\\n")
+                    f.write(f"BP41_EXPECTED_CHECKPOINT_COUNT={state[2]+1}\\n")
                   print(json.dumps({
                     "checkpoint_id":str(checkpoint_id),
                     "checkpoint_validation":str(checkpoint_validation),
@@ -204,7 +207,8 @@ jobs:
                   },default=str,sort_keys=True))
           with psycopg.connect(dsn,options="-c default_transaction_read_only=on") as c:
               size=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-              count=c.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest WHERE schema_watermark=26 AND validation_state='validated'").fetchone()[0]
+              count=c.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest").fetchone()[0]
+              new_checkpoint=c.execute("SELECT schema_watermark,validation_state FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=%s",(os.environ["BP41_NEW_CHECKPOINT_ID"],)).fetchone()
               contracts,records,grants,commands=c.execute("""
                 SELECT
                   (SELECT count(*) FROM sw_core.record_schema_contract),
@@ -215,7 +219,9 @@ jobs:
               bp41_records=c.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='bp41'").fetchone()[0]
           growth=size-baseline
           assert growth<=ceiling,(growth,size)
-          assert count>=1 and contracts==25 and grants==397 and commands==22,(count,contracts,grants,commands)
+          assert count==int(os.environ["BP41_EXPECTED_CHECKPOINT_COUNT"]),(count,os.environ["BP41_EXPECTED_CHECKPOINT_COUNT"])
+          assert new_checkpoint==(26,"validated"),new_checkpoint
+          assert contracts==25 and grants==397 and commands==22,(contracts,grants,commands)
           assert bp41_records==0 and records==2,(bp41_records,records)
           print(json.dumps({"status":"BP41_PRODUCTION_INSTALL_PASS","global_migration":26,
             "bp42_migration":19,"canonical_record_contracts":contracts,"bp41_contracts":records,
