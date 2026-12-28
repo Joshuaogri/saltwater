@@ -39,6 +39,7 @@ test("BP33 disposable validation and BP35-BP40 verification remain read-only in 
     "bp33-production-read-only-verify.yml",
     "bp34-postgres-focused.yml",
     "bp35-focused.yml",
+    "bp35-production-read-only-verify.yml",
     "bp37-production-verification.yml",
     "bp38-02-neon-read-only-verification.yml",
     "bp39-registered-record-types-neon-install.yml",
