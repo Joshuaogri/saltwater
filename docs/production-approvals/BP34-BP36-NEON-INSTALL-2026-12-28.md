@@ -9,7 +9,8 @@ endpoint_id: ep-rough-shadow-bdexbsy3
 database: neondb
 through_version: 25
 global_plan_sha256: 80fcdbc66cd62fd52b5a63e7677354b2c01a7ac65f748fe499088f3bc2a19f08
-initial_database_bytes: 158097408
+initial_database_bytes: 158498816
+initial_database_mb: 151.156
 max_database_growth_bytes: 1048576
 migration_artifact_bytes: 4834
 max_migration_artifact_bytes: 1048576
