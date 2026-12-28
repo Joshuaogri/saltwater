@@ -1,6 +1,11 @@
 name: BP33 production Neon installation
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp33-production-neon-install.yml"
+      - "docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md"
   workflow_dispatch:
     inputs:
       approval_reference:
@@ -25,14 +30,15 @@ concurrency:
 
 jobs:
   install:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' &&
+       contains(github.event.head_commit.message, '[INSTALL_BP33_PRODUCTION]'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
-      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
-      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,7 +48,42 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Load explicit BP33 production approval and byte limits
+        id: approval
+        env:
+          INPUT_APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+          INPUT_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+          INPUT_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then
+            approval="$INPUT_APPROVAL_REFERENCE"
+            bytes="$INPUT_DATABASE_BYTES"
+            growth="$INPUT_GROWTH_BYTES"
+          else
+            approval=$(sed -n 's/^approval_reference: //p' docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md)
+            bytes=$(sed -n 's/^initial_database_bytes: //p' docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md)
+            growth=$(sed -n 's/^max_database_growth_bytes: //p' docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md)
+            grep -Fxq "User authorization: yes" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
+            grep -Fxq "project_id: misty-breeze-20463094" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
+            grep -Fxq "branch_id: br-still-cloud-bdvaw8u4" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
+            grep -Fxq "database: neondb" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
+            grep -Fxq "through_version: 16" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
+            grep -Fxq "migration_artifact_bytes: 44283" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
+          fi
+          test -n "$approval"
+          [[ "$bytes" =~ ^[0-9]{7,15}$ ]]
+          [[ "$growth" =~ ^[0-9]{1,10}$ ]]
+          test "$growth" -gt 0
+          test "$growth" -le 2097152
+          echo "approval_reference=$approval" >> "$GITHUB_OUTPUT"
+          echo "expected_database_bytes=$bytes" >> "$GITHUB_OUTPUT"
+          echo "max_growth_bytes=$growth" >> "$GITHUB_OUTPUT"
       - name: Verify production target and explicit approval reference
+        env:
+          APPROVAL_REFERENCE: ${{ steps.approval.outputs.approval_reference }}
+          EXPECTED_DATABASE_BYTES: ${{ steps.approval.outputs.expected_database_bytes }}
+          MAX_GROWTH_BYTES: ${{ steps.approval.outputs.max_growth_bytes }}
         run: |
           set -euo pipefail
           test -n "$DATABASE_URL"
@@ -52,6 +93,10 @@ jobs:
           test "$MAX_GROWTH_BYTES" -gt 0
           python scripts/neon_target_guard.py --read-only
       - name: Capture pre-install BP33 baseline without writes
+        env:
+          APPROVAL_REFERENCE: ${{ steps.approval.outputs.approval_reference }}
+          EXPECTED_DATABASE_BYTES: ${{ steps.approval.outputs.expected_database_bytes }}
+          MAX_GROWTH_BYTES: ${{ steps.approval.outputs.max_growth_bytes }}
         run: |
           set -euo pipefail
           python - <<'PY'
@@ -85,6 +130,10 @@ jobs:
           },sort_keys=True))
           PY
       - name: Apply BP33 owner migrations 0012-0016 in one guarded transaction
+        env:
+          APPROVAL_REFERENCE: ${{ steps.approval.outputs.approval_reference }}
+          EXPECTED_DATABASE_BYTES: ${{ steps.approval.outputs.expected_database_bytes }}
+          MAX_GROWTH_BYTES: ${{ steps.approval.outputs.max_growth_bytes }}
         run: |
           python scripts/migrate_bp33.py --apply --allow-production \
             --expected-database neondb \
@@ -93,6 +142,10 @@ jobs:
             --through-version 16 \
             --approval-reference "$APPROVAL_REFERENCE"
       - name: Verify BP33 owner ledger, schema and unchanged opening employment
+        env:
+          APPROVAL_REFERENCE: ${{ steps.approval.outputs.approval_reference }}
+          EXPECTED_DATABASE_BYTES: ${{ steps.approval.outputs.expected_database_bytes }}
+          MAX_GROWTH_BYTES: ${{ steps.approval.outputs.max_growth_bytes }}
         run: |
           set -euo pipefail
           python scripts/migrate_bp33.py --through-version 16
