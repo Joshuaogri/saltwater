@@ -166,6 +166,9 @@ class BP41MailboxService:
         "UNIT_DEPLOYMENT_CANCELLED": "Unit deployment cancelled",
         "FIELD_ACTIVITY_HANDED_OVER": "Field activity handover recorded",
         "ORGANISATIONAL_COMMAND_HANDOVER_RECORDED": "Command handover recorded",
+        "CUSTODY_AUTHORITY_REVIEW_DUE": "Custody authority review due",
+        "CUSTODY_AUTHORITY_EXPIRED": "Custody authority expired",
+        "CUSTODY_SAFEGUARDING_ESCALATED": "Custody safeguarding review escalated",
     }
 
     def __init__(
