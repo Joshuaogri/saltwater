@@ -44,6 +44,7 @@ from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, He
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
+    release_under_court_order,
 )
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
@@ -2689,10 +2690,21 @@ class PlayerCommandInterface:
                     actor_ref="npc-director:detention-officer", tick=tick,
                     event_id=f"{custody_id}:contact:{tick}", outcome=outcome)
             elif action == "release":
-                _, _, authority_ref, reason = arguments
-                updated = release_person(record, authority_ref=authority_ref,
-                    actor_ref="npc-director:supervisor", tick=tick,
-                    event_id=f"{custody_id}:release:{tick}", reason=reason)
+                _, _, order_ref, reason = arguments
+                proceeding = next((
+                    item for item in self._court_proceedings.values()
+                    if order_ref in item.order_refs
+                ), None)
+                if proceeding is None:
+                    raise CustodyError(
+                        "BP28 issued bail or release order is required; an arbitrary authority reference cannot release custody."
+                    )
+                updated = release_under_court_order(
+                    record, proceeding, order_ref=order_ref,
+                    actor_ref="npc-director:court-clerk", tick=tick,
+                    event_id=f"{custody_id}:court-release:{order_ref}:{tick}",
+                    reason=reason,
+                )
             elif action == "transfer":
                 _, _, destination_ref, authority_ref, reason = arguments
                 self._bp42_require("read", f"facility:{destination_ref}", "bp26_custody:transfer:destination")
