@@ -413,6 +413,24 @@ class AccessArrangement:
 
 
 @dataclass(frozen=True, slots=True)
+class AccessVisit:
+    visit_ref: str
+    arrangement_ref: str
+    visitor_ref: str
+    status: str
+    tick: int
+    actor_ref: str
+    outcome_ref: str
+
+    def __post_init__(self):
+        for field in ("visit_ref", "arrangement_ref", "visitor_ref", "actor_ref", "outcome_ref"):
+            _required(getattr(self, field), field)
+        if self.status not in {"ARRIVED", "COMPLETED", "DECLINED", "NO_SHOW"}:
+            raise CustodyControlError("unsupported access visit outcome")
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
 class PropertyEntry:
     property_ref: str
     kind: str
@@ -513,7 +531,7 @@ CONTROL_RECORD_TYPES = {
     "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview,
     "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "CUSTODY_INCIDENT": CustodyIncident,
     "HEALTHCARE": HealthcareEvent,
-    "ACCESS": AccessArrangement, "PROPERTY": PropertyEntry,
+    "ACCESS": AccessArrangement, "VISIT": AccessVisit, "PROPERTY": PropertyEntry,
     "MOVEMENT": CustodyMovement, "CORRECTIONS_ADMISSION": CorrectionsAdmission, "CLOCK": CustodyClock,
 }
 
@@ -541,7 +559,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
         "BOOKING_CORRECTION": "correction_ref",
         "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
         "SAFEGUARDING_ESCALATION": "escalation_ref", "CUSTODY_INCIDENT": "event_ref",
-        "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
+        "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref", "VISIT": "visit_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
         "CORRECTIONS_ADMISSION": "execution_ref",
     }
