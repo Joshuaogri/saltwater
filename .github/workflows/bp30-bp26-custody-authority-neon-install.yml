@@ -169,7 +169,7 @@ jobs:
           python scripts/migrate_bp30.py --apply --allow-production --expected-database neondb --approval-reference CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL --max-growth-bytes 1048576 --through-version 8
       - name: Verify BP30 v8 and BP26 authority decisions in production
         run: |
-          python scripts/migrate_bp30.py
+          python scripts/migrate_bp30.py --expected-database neondb
           python - <<'PY'
           import os, psycopg
           sql="SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)"
