@@ -914,6 +914,11 @@ def apply(
                     # need the attested session login briefly for database-level
                     # CREATE grants, then switches to its domain owner role.
                     cur.execute(sql)
+                    # Fingerprinting spans independently-owned domain schemas.
+                    # Restore the attested migration login before reading that
+                    # cross-domain catalogue; sw_core_owner must not receive
+                    # USAGE on BP03/BP04 or any other owner schema.
+                    cur.execute("RESET ROLE")
 
                 # The catalogue is read on this same transaction so it sees
                 # uncommitted DDL. No second connection or branch is required.
