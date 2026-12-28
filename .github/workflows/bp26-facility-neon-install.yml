@@ -6,8 +6,12 @@ on:
     paths:
       - "db/migrations/0019_bp26_custody_facility_and_cells.sql"
       - "db/migrations/0020_bp26_custody_handover_offer_records.sql"
+      - "db/migrations/0021_bp29_sentence_execution_record_contract.sql"
+      - "db/migrations/0022_bp28_court_proceeding_record_contract.sql"
       - "db/schema-manifests/0019.json"
       - "db/schema-manifests/0020.json"
+      - "db/schema-manifests/0021.json"
+      - "db/schema-manifests/0022.json"
       - "runtime/bp26_custody_store.py"
       - "runtime/application.py"
       - "runtime/player_interface.py"
