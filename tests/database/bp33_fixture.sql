@@ -96,6 +96,18 @@ RESET ROLE;
 SET ROLE sw_police_personnel_owner;
 CREATE TABLE sw_police.personnel(personnel_id uuid PRIMARY KEY,person_id integer NOT NULL UNIQUE REFERENCES sw_people.person(person_id),dossier_state text NOT NULL,identity_link_state text NOT NULL);
 CREATE TABLE sw_police.personnel_service_engagement(appointment_id uuid PRIMARY KEY,personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),personnel_category text NOT NULL,service_state text NOT NULL,is_primary boolean NOT NULL,effective_from_tick bigint NOT NULL,effective_to_tick bigint);
+CREATE TABLE sw_police.opening_personnel_cohort_member(
+  cohort_code text NOT NULL,
+  candidate_ref text NOT NULL UNIQUE,
+  person_id integer NOT NULL REFERENCES sw_people.person(person_id),
+  personnel_id uuid NOT NULL UNIQUE REFERENCES sw_police.personnel(personnel_id),
+  personnel_category text NOT NULL,
+  service_number text NOT NULL,
+  academy_file_ref text,
+  source_ref text NOT NULL,
+  PRIMARY KEY(cohort_code,personnel_id)
+);
+GRANT SELECT ON sw_police.opening_personnel_cohort_member TO sw_hr_owner WITH GRANT OPTION;
 RESET ROLE;
 
 -- BP07 career-history interfaces consumed read-only by BP33 opening materialisers.
