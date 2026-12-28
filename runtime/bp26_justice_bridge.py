@@ -75,6 +75,10 @@ def validate_detention_authority(
         raise BP26JusticeBridgeError("detention authority has expired")
     if authority.status not in {"ACTIVE", "REVIEW_DUE"}:
         raise BP26JusticeBridgeError("detention authority is not active")
+    if tick >= authority.review_due_tick and authority.status == "ACTIVE":
+        raise BP26JusticeBridgeError("detention authority review is due and must be recorded")
+    if tick < authority.review_due_tick and authority.status == "REVIEW_DUE":
+        raise BP26JusticeBridgeError("detention authority cannot be marked review due before its deadline")
     try:
         require_governance_authority(
             register, authority_ref=authority.authority_ref,
