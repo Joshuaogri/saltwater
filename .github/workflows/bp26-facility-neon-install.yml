@@ -188,7 +188,7 @@ jobs:
           set -euo pipefail
           python scripts/fresh_migrate.py --preflight --through-version 19 > /tmp/bp26-facility-preflight.log
           python - <<'PY'
-          import json, os
+          import json, os, psycopg
           lines=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read().splitlines()
           report=json.loads(next(line for line in reversed(lines) if line.startswith("{")))
           target={
@@ -198,16 +198,22 @@ jobs:
             "database":"neondb",
           }
           assert report["status"]=="PREFLIGHT_PASS", report
-          assert report["applied_version"]==18, report
-          assert report["pending"]==["0019_bp26_custody_facility_and_cells.sql"], report
+          assert report["through_version"]==19, report
+          assert report["pending_migrations"]==["0019_bp26_custody_facility_and_cells.sql"], report
           assert report["database_bytes_before"]==int(os.environ["INITIAL_DATABASE_BYTES"]), report
           for key,value in target.items():
             assert report["target"].get(key)==value, report["target"]
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+            global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+            bp42_version=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
+          assert global_version==18, global_version
+          assert bp42_version==17, bp42_version
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
             out.write("plan_sha256="+report["plan_sha256"]+"\n")
             out.write("database_bytes="+str(report["database_bytes_before"])+"\n")
           print({"status":report["status"],"target":report["target"],
-                 "applied_version":report["applied_version"],"pending":report["pending"],
+                 "global_version":global_version,"bp42_version":bp42_version,
+                 "pending_migrations":report["pending_migrations"],
                  "migration_plan_sha256":report["plan_sha256"],
                  "database_bytes_before":report["database_bytes_before"],
                  "production_writes":False})
