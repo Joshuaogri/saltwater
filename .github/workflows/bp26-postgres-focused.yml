@@ -106,6 +106,20 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp35/0004_bp35_durable_event_work.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp37/0001_bp37_temporal_configuration.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp39/0001_bp39_checkpoint_claim_recovery.sql
+      - name: Provide a synthetic business-count view for the generic BP39 disposable gate
+        env:
+          PGPASSWORD: disposable-only-password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test <<'SQL'
+          DO $
+          BEGIN
+            IF to_regclass('sw_property.business') IS NULL THEN
+              EXECUTE 'CREATE VIEW sw_property.business AS SELECT generate_series(1,10000)::bigint AS business_id';
+            END IF;
+          END
+          $;
+          GRANT SELECT ON sw_property.business TO sw_runtime_owner;
+          SQL
       - name: Apply BP42 grants to disposable PostgreSQL
         run: python scripts/migrate_bp42.py --expected-database saltwater_bp26_test --apply --allow-disposable --approval-reference BP26-BP39-DISPOSABLE
       - name: Run BP26 PostgreSQL restart and owner recovery gate
