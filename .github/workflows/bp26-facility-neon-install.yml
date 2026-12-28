@@ -189,8 +189,8 @@ jobs:
           python scripts/fresh_migrate.py --preflight --through-version 19 > /tmp/bp26-facility-preflight.log
           python - <<'PY'
           import json, os, psycopg
-          lines=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read().splitlines()
-          report=json.loads(next(line for line in reversed(lines) if line.startswith("{")))
+          raw=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read()
+          report,_=json.JSONDecoder().raw_decode(raw[raw.index("{"):])
           target={
             "project_id":"misty-breeze-20463094",
             "branch_id":"br-still-cloud-bdvaw8u4",
