@@ -2344,6 +2344,9 @@ class PlayerCommandInterface:
                 if control_kind.upper() == "CLOCK":
                     raise CustodyError("the BP37-bound custody clock is managed by the runtime")
                 tick = self._advance_interview_tick()
+                record = self._bp26_get(custody_id)
+                if record is None:
+                    raise CustodyError("custody record disappeared during tick processing")
                 updated = record_control(
                     record, control_kind=control_kind, payload=payload,
                     actor_ref="npc-director:custody-controller", tick=tick,
@@ -2352,6 +2355,9 @@ class PlayerCommandInterface:
                 self._bp26_save(updated)
                 return CommandResult(True, f"{control_kind} control recorded for custody {custody_id}.")
             tick = self._advance_interview_tick()
+            record = self._bp26_get(custody_id)
+            if record is None:
+                raise CustodyError("custody record disappeared during tick processing")
             if action == "check":
                 _, _, check_id, status, note = arguments
                 updated = record_welfare_check(record, check_id=check_id, status=status,
@@ -5098,11 +5104,61 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Interview storage is unavailable. Check the interview record before retrying.")
 
+    def _process_bp26_safeguarding_escalations(self, tick: int) -> None:
+        """Persist one NPC-supervisor escalation when an open safeguarding review becomes overdue."""
+        for record in self._bp26_values():
+            if record.status not in {"HELD", "TRANSFER_PENDING"}:
+                continue
+            updated = record
+            for safeguarding in tuple(updated.control_records):
+                if safeguarding.get("kind") != "SAFEGUARDING":
+                    continue
+                event_ref = safeguarding["reference"]
+                reviews = [
+                    item for item in updated.control_records
+                    if item.get("kind") == "SAFEGUARDING_REVIEW"
+                    and item.get("value", {}).get("event_ref") == event_ref
+                ]
+                if reviews and reviews[-1]["value"].get("decision") == "CLOSE":
+                    continue
+                due_tick = (
+                    reviews[-1]["value"].get("next_review_due_tick")
+                    if reviews else safeguarding["value"].get("review_due_tick")
+                )
+                if due_tick is None or tick < due_tick:
+                    continue
+                escalation_ref = f"{event_ref}:{due_tick}"
+                if any(
+                    item.get("kind") == "SAFEGUARDING_ESCALATION"
+                    and item.get("reference") == escalation_ref
+                    for item in updated.control_records
+                ):
+                    continue
+                updated = record_control(
+                    updated, control_kind="SAFEGUARDING_ESCALATION",
+                    payload={
+                        "escalation_ref": escalation_ref,
+                        "event_ref": event_ref,
+                        "actor_ref": "npc-director:safeguarding-supervisor",
+                        "escalated_tick": tick, "due_tick": due_tick,
+                        "reason_ref": "safeguarding-review-overdue",
+                    },
+                    actor_ref="npc-director:safeguarding-supervisor", tick=tick,
+                    event_id=f"{updated.custody_id}:safeguarding-escalation:{event_ref}:{due_tick}",
+                )
+            if updated is not record:
+                self._bp26_save(updated)
+
     def _advance_interview_tick(self) -> int:
         state = self.kernel.status()
         if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
             raise KernelError("Start active play before changing a record.")
-        return self.kernel.advance_tick().world_tick
+        tick = self.kernel.advance_tick().world_tick
+        try:
+            self._process_bp26_safeguarding_escalations(tick)
+        except Exception as exc:
+            raise KernelError("BP26 safeguarding escalation could not be persisted; the action was stopped.") from exc
+        return tick
 
     def _help(self) -> CommandResult:
         return CommandResult(True, HELP.rstrip())
