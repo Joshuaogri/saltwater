@@ -36,7 +36,7 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control)
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission)
 from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
@@ -134,7 +134,8 @@ class PlayerCommandInterface:
                  bp26_store: Any | None = None,
                  bp03_person_exists: Callable[[str], bool] | None = None,
                  bp12_incident_service: Any | None = None,
-                 bp12_credential_provider: Callable[[str], str] | None = None):
+                 bp12_credential_provider: Callable[[str], str] | None = None,
+                 bp29_execution_resolver: Callable[[str], Any | None] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -164,6 +165,9 @@ class PlayerCommandInterface:
         if bp12_credential_provider is not None and not callable(bp12_credential_provider):
             raise TypeError("bp12_credential_provider must be a trusted credential resolver")
         self.bp12_credential_provider = bp12_credential_provider
+        if bp29_execution_resolver is not None and not callable(bp29_execution_resolver):
+            raise TypeError("bp29_execution_resolver must be a trusted BP29 record resolver")
+        self.bp29_execution_resolver = bp29_execution_resolver
         if bp03_person_exists is not None and not callable(bp03_person_exists):
             raise TypeError("bp03_person_exists must be a trusted BP03 canonical person resolver")
         self.bp03_person_exists = bp03_person_exists
