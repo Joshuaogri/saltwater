@@ -4722,8 +4722,10 @@ class PlayerCommandInterface:
                 referral = self._legal_get(referral_id)
                 if referral is None:
                     return CommandResult(False, "BP27 legal referral not found in this game session.")
-                if referral.status != "FILED" or not referral.court_ref:
+                if referral.status != "FILED" or not referral.court_ref or not referral.filing_ref:
                     return CommandResult(False, "Court can receive only a BP27 filing already marked FILED.")
+                if filing_ref != referral.filing_ref:
+                    return CommandResult(False, "BP28 filing reference must exactly match the durable BP27 filing.")
                 self._bp42_require("read", f"case:{referral.case_ref}", "bp28_court:receive:case")
                 self._bp42_require("read", f"person:{referral.person_ref}", "bp28_court:receive:person")
                 self._bp42_sources(referral.source_refs, "bp28_court:receive")
