@@ -40,7 +40,7 @@ from runtime.bp26_custody_detention import (CustodyError, receive_handover, reco
 from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
-    create_custody_incident_report,
+    create_custody_incident_report, validate_detention_authority,
 )
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
@@ -135,7 +135,8 @@ class PlayerCommandInterface:
                  bp03_person_exists: Callable[[str], bool] | None = None,
                  bp12_incident_service: Any | None = None,
                  bp12_credential_provider: Callable[[str], str] | None = None,
-                 bp29_execution_resolver: Callable[[str], Any | None] | None = None):
+                 bp29_execution_resolver: Callable[[str], Any | None] | None = None,
+                 bp30_authority_register_resolver: Callable[[], Any] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -168,6 +169,9 @@ class PlayerCommandInterface:
         if bp29_execution_resolver is not None and not callable(bp29_execution_resolver):
             raise TypeError("bp29_execution_resolver must be a trusted BP29 record resolver")
         self.bp29_execution_resolver = bp29_execution_resolver
+        if bp30_authority_register_resolver is not None and not callable(bp30_authority_register_resolver):
+            raise TypeError("bp30_authority_register_resolver must be a trusted BP30 authority resolver")
+        self.bp30_authority_register_resolver = bp30_authority_register_resolver
         if bp03_person_exists is not None and not callable(bp03_person_exists):
             raise TypeError("bp03_person_exists must be a trusted BP03 canonical person resolver")
         self.bp03_person_exists = bp03_person_exists
