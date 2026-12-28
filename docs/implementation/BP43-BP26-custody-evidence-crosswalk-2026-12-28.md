@@ -24,6 +24,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 |---|---|---|
 | [52295472720](https://github.com/Joshuaogri/saltwater/actions/runs/52295472720) | Guarded production Neon installation of global migrations 0019 and 0020; facility/cell seed, BP38 handover-offer contract, postflight | PASS — both migrations applied and production verification passed |
 | [52296836891](https://github.com/Joshuaogri/saltwater/actions/runs/52296836891) | Idempotent BP26 production verification after migrations 0019/0020 | PASS — disposable validation passed; production preflight passed; migration apply correctly skipped because version 20 was already installed |
+| [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006) | BP26 production checkpoint and BP39 domain manifest capture/validation | PASS — checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78`; both BP26 record types captured at count 0 |
 | [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963) | BP26 custody, safeguarding, handover and justice bridge regressions | PASS — 70/70 |
 | [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953) | BP30 governance durable resolver and authority policy regressions | PASS — 27/27 |
 | [52288802989](https://github.com/Joshuaogri/saltwater/actions/runs/52288802989) | BP42-protected custody shift handover and incoming acceptance/rejection | PASS — 68/68 |
@@ -53,7 +54,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 |---|---:|
 | Global migration version | 20 |
 | BP42 migration version | 17 |
-| BP39 migration version | 1 |
+| BP39 migration version | 2 |
 | BP26 custody episode contract | 1 |
 | BP26 handover-offer contract | 1 |
 | Custody facility profiles | 1 |
@@ -63,8 +64,8 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | Serving, verified Custody Management personnel | 10 |
 | BP26 custody episode records | 0 |
 | BP26 handover-offer records | 0 |
-| Existing checkpoint manifests | 8 |
-| Checkpoint domain-record manifests | 0 |
+| Existing checkpoint manifests | 9 |
+| Checkpoint domain-record manifests | 14 |
 | Database size at latest read-only inspection | 158,072,832 bytes (158.073 MB) |
 
 Facility: Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), canonical BP02 parcel `SWP-000F036946B17757`, staffing unit `SWPS-UNIT-CUSTODY`.
@@ -85,7 +86,7 @@ The global core fingerprint remains core-owned. BP26 police-owned tables are ver
 4. BP12 responder dispatch acknowledgement and healthcare outcome closure remain.
 5. BP23 durable exhibit linkage and production incident acknowledgement remain.
 6. BP29 durable sentence-execution resolver and hospital/court attendance transfers remain.
-7. BP39 checkpoint capture currently manifests only record types with actual records. Registered BP26 record types with zero records are not yet represented; production has zero domain-record manifests.
+7. BP39 migration 0002 and production domain manifest are installed; full BP39 technical checkpoint validation remains blocked by the separate zero-business inventory gate.
 8. BP43 formal evidence review and approval remain outstanding.
 
 **Conclusion:** BP26 has two additional production migrations installed, an operational facility/cell inventory, a production-composed NPC Director handover resolver, durable BP38 handover-offer contracts, and canonical-tick review/expiry scheduling. AT-01 and AT-02 pass; AT-03 through AT-12 remain partial for the specific reasons above. BP26 is not yet fully accepted.
