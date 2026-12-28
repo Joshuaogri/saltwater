@@ -4,6 +4,7 @@ from runtime.bp26_custody_detention import receive_handover
 from runtime.bp26_justice_bridge import (
     BP26JusticeBridgeError, release_under_court_order, validate_detention_authority,
     create_healthcare_emergency_incident, notify_custody_access_arrangement,
+    create_custody_incident_report,
 )
 from runtime.bp28_courts_outcomes import (
     receive_filing, list_hearing, record_hearing, issue_order,
@@ -274,6 +275,31 @@ class BP26CourtOrderBridgeTests(unittest.TestCase):
         with self.assertRaisesRegex(BP26JusticeBridgeError, "notification recipient"):
             notify_custody_access_arrangement(object(), arrangement, actor_ref="player:primary")
 
+
+    def test_custody_complaint_injury_and_force_reports_route_to_bp12(self):
+        from runtime.bp26_custody_controls import CustodyIncident
+        class IncidentService:
+            def __init__(self):
+                self.calls = []
+            def create(self, credential, **kwargs):
+                self.calls.append((credential, kwargs))
+                return 900 + len(self.calls)
+        service = IncidentService()
+        for index, kind in enumerate(("COMPLAINT", "INJURY", "FORCE"), start=1):
+            incident = CustodyIncident(
+                event_ref=f"INC-{index}", kind=kind,
+                actor_ref="npc-director:custody-supervisor", tick=index,
+                source_ref=f"source-{index}", basis_ref=f"basis-{index}",
+            )
+            result = create_custody_incident_report(
+                service, "bp12-test-credential", "CU-INCIDENT", incident,
+            )
+            self.assertEqual(result, 900 + index)
+        priorities = [call[1]["priority"] for call in service.calls]
+        severities = [call[1]["severity_code"] for call in service.calls]
+        self.assertEqual(priorities, [3, 2, 1])
+        self.assertEqual(severities, ["moderate", "high", "critical"])
+        self.assertTrue(all("source_ref=source-" in call[1]["narrative"] for call in service.calls))
 
 if __name__ == "__main__":
     unittest.main()
