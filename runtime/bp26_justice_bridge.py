@@ -91,3 +91,44 @@ def validate_detention_authority(
             "BP30 has no effective grant for this detention decision-maker, action and custody scope"
         ) from exc
     return authority
+
+
+
+def create_healthcare_emergency_incident(
+    incident_service,
+    credential: str,
+    custody_id: str,
+    healthcare_event,
+) -> int:
+    """Route an emergency welfare response into BP12 without copying health details."""
+    from runtime.bp26_custody_controls import HealthcareEvent
+    if not isinstance(healthcare_event, HealthcareEvent):
+        raise BP26JusticeBridgeError("a structured BP26 healthcare event is required")
+    if not healthcare_event.emergency:
+        raise BP26JusticeBridgeError("only an emergency BP26 healthcare event may create a BP12 incident")
+    if not isinstance(custody_id, str) or not custody_id.strip():
+        raise BP26JusticeBridgeError("custody ID is required")
+    create = getattr(incident_service, "create", None)
+    if not callable(create):
+        raise BP26JusticeBridgeError("a trusted BP12 incident service is required")
+    source_ref = f"bp26:{custody_id}:{healthcare_event.event_ref}"
+    idempotency_key = f"bp26-healthcare-emergency:{custody_id}:{healthcare_event.event_ref}"
+    if len(idempotency_key) > 128:
+        raise BP26JusticeBridgeError("BP26 healthcare incident idempotency key is too long")
+    try:
+        incident_id = create(
+            credential, source_type="system", source_record_id=source_ref,
+            narrative=(
+                "BP26 custody healthcare emergency response required; "
+                f"custody_ref={custody_id}; event_ref={healthcare_event.event_ref}; "
+                f"referral_ref={healthcare_event.referral_ref or 'not supplied'}."
+            ),
+            idempotency_key=idempotency_key,
+            caller_identity_state="not_applicable",
+            category_code="unclassified", priority=1, severity_code="high",
+        )
+    except Exception as exc:
+        raise BP26JusticeBridgeError("BP12 rejected the BP26 healthcare emergency referral") from exc
+    if type(incident_id) is not int or incident_id < 1:
+        raise BP26JusticeBridgeError("BP12 returned an invalid incident identity")
+    return incident_id
