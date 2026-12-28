@@ -34,7 +34,7 @@
 | BP39 domain-record manifests | 14 |
 | BP39 custody domain groups | 2 |
 | BP30 migration / custody authority grants / decisions | 8 / 2 / 2 |
-| BP29 sentence-execution contracts / execution records | 1 / 0 |
+| BP29 sentence-execution contracts / execution records | 1 / 0 |\n| BP28 court-proceeding contract / court records | 1 / 0 |
 | Database size at latest read-only check | 158,097,408 bytes (158.097 MB) |
 
 **Facility:** Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), linked to canonical BP02 parcel `SWP-000F036946B17757` and unit `SWPS-UNIT-CUSTODY`.
@@ -49,7 +49,9 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 
 ## Test evidence
 
-- BP26/BP29 disposable validation: **31/31 passed** across BP26 player-interface and BP29 resolver tests; BP29 migration and PostgreSQL create/read/version-progression validation passed, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769).\n- BP28 durable court-order persistence plus BP26 court-release regression: disposable PostgreSQL migration, create/read/order lookup/version-history validation and guarded production migration 0022/postflight passed, workflow [52311156655](https://github.com/Joshuaogri/saltwater/actions/runs/52311156655).\n- BP26 custody, safeguarding, placement and court-order release focused suite: [52311239923](https://github.com/Joshuaogri/saltwater/actions/runs/52311239923) (verification run recorded separately).
+- BP26/BP29 disposable validation: **31/31 passed** across BP26 player-interface and BP29 resolver tests; BP29 migration and PostgreSQL create/read/version-progression validation passed, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769).
+- BP28 durable court-order persistence plus BP26 court-release regression: disposable PostgreSQL migration, create/read/order lookup/version-history validation and guarded production migration 0022/postflight passed, workflow [52311156655](https://github.com/Joshuaogri/saltwater/actions/runs/52311156655).
+- BP26 custody, safeguarding, placement and court-order release focused suite: [52311239923](https://github.com/Joshuaogri/saltwater/actions/runs/52311239923) (verification run recorded separately).
 - BP30 governance focused suite: **27/27 passed**, workflow [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953). Guarded production authority verification: PASS, workflow [52305411612](https://github.com/Joshuaogri/saltwater/actions/runs/52305411612); migration 0008 was already installed and the idempotent postflight passed.
 - BP29 production contract installation: PASS, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769); database operation 24 records global migration 0021 success with zero measured database-size growth.
 - BP39 registered-record-type manifest validation: PASS in disposable PostgreSQL, workflow [52298059478](https://github.com/Joshuaogri/saltwater/actions/runs/52298059478).
@@ -72,7 +74,7 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 | AT-08 Healthcare and welfare | **PARTIAL** | BP12 reference-only incident/referral route is now composed with the authenticated player session and BP36 credential. Responder dispatch acknowledgement and downstream healthcare outcome closure remain. |
 | AT-09 Communication and access | **PARTIAL** | BP41 mailbox service and production personnel directory are composed; the current authenticated player credential is passed into mailbox authorization. Visit execution, visit restrictions and acknowledgement lifecycle remain incomplete. |
 | AT-10 Property, incidents and movement | **PARTIAL** | Property/movement snapshots and BP12 incident references exist. Durable BP23 exhibit linkage and production incident acknowledgements remain. |
-| AT-11 Release and transfer | **PARTIAL** | BP30-authorised release gate and the durable BP29 `sentence.execution` contract/resolver are installed and composed. PostgreSQL validation verifies BP29 record creation, latest-version resolution, event history and BP26 corrections admission. Hospital/court attendance transfer workflows and downstream receiving acknowledgements remain. |
+| AT-11 Release and transfer | **PARTIAL** | BP26 release now requires a unique matching BP28-issued bail/release order. BP28 court proceedings and orders persist through the BP38 canonical store (global migration 0022); BP29 sentence-execution contract/resolver is installed and composed. Disposable PostgreSQL verifies order persistence, resolution and BP26 release. Hospital/court attendance transfers and receiving acknowledgements remain. |
 | AT-12 Handover, security and recovery | **PARTIAL** | BP42 grants and BP39 migrations 0001/0002 are installed. Production checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78` contains 14 domain-record groups, including both BP26 types at zero records; BP39 domain-manifest validation passes. BP42 shift handover and the 74/74 focused suite pass. Full BP39 technical checkpoint validation and BP43 formal acceptance review remain outstanding. |
 
 ## Remaining completion work
