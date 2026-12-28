@@ -237,6 +237,7 @@ class PostgresPlayerApplication:
     npc_action_game_state_store: InMemoryNPCActionGameStateStore | None = None
     social_context: BP36CanonicalRecordWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
+    bp41_reports: NotificationReportService | None = None
     bp13_classification: PostgresBP13ClassificationService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
@@ -1361,6 +1362,7 @@ def create_postgres_player_application(
         npc_action_supervisor=npc_action_supervisor,
         crime_generation_supervisor=crime_generation_supervisor,
         bp41_mailbox=bp41_mailbox,
+        bp41_reports=bp41_reports,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
         ),
