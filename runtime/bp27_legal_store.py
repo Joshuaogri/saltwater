@@ -98,6 +98,11 @@ class PostgresBP27LegalStore:
         stored_process = self._decode(latest_payload)
         if stored_process.referral_id != process.referral_id:
             raise BP27LegalStoreError("BP27 referral identity conflicts with its canonical reference")
+        for identity_field in ("case_ref", "person_ref", "offence_ref"):
+            if getattr(stored_process, identity_field) != getattr(process, identity_field):
+                raise BP27LegalStoreError(
+                    f"BP27 legal referral {identity_field} is immutable after creation"
+                )
         if latest_payload == payload:
             return process
         self._records.correct_record(
