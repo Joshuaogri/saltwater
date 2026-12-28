@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "runtime/recovery.py"
+      - "runtime/bp26_justice_bridge.py"
+      - "tests/pkg001/test_bp26_justice_bridge.py"
       - "db/domain-migrations/bp39/**"
       - "scripts/migrate_bp39.py"
       - "scripts/fresh_schema_fingerprint.py"
@@ -42,4 +44,4 @@ jobs:
       - name: Compile BP39 owner migration runner
         run: python -m py_compile scripts/migrate_bp39.py
       - name: Run BP39 recovery contract tests
-        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_bp11_recovery tests.database.test_fresh_schema_fingerprint -v
+        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_bp11_recovery tests.pkg001.test_bp26_justice_bridge tests.database.test_fresh_schema_fingerprint -v
