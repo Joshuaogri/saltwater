@@ -10,6 +10,11 @@ on:
       - "scripts/fresh_migrate.py"
       - "scripts/neon_target_guard.py"
   workflow_dispatch:
+    inputs:
+      approval_reference:
+        description: "Reference for the user-authorised BP34 read-only preflight"
+        required: true
+        type: string
 
 permissions:
   contents: read
