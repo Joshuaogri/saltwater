@@ -4,7 +4,8 @@
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
 **Specification status:** COMPLETE — compact single-player database baseline  
-**Implementation / test execution / verification:** COMPLETE compact database foundation: append-only canonical record store, 44-blueprint owner registry, typed reference namespaces, versioned schema contracts, current-record view, transactional outbox view and integrity reconciliation. All 19 focused disposable-PostgreSQL tests passed in run `48574977212`; the full PKG-001 disposable PostgreSQL integration workflow passed in run `48575197723`, including BP03/BP04 owner invariants and BP18/BP39/BP42 cross-domain restore/access checks. No production Neon write.  
+**Implementation / test execution / verification:** COMPLETE compact database foundation. All 19 focused disposable-PostgreSQL tests passed in run `48574977212`; full PKG-001 integration passed in run `48575197723`. Production canonical-store migrations 0005/0006 and BP34/BP36 contracts are now installed and verified in run `52339767866`.
+**Production Neon status (2026-12-28):** BP38 canonical store migrations 0005/0006 are installed; global migration ledger is v25. Production has the canonical record/current/event/outbox tables, 23 owner record contracts and 46 typed reference namespaces. BP34 and BP36 add six restricted record types. The guarded install and postflight passed in run `52339767866`; canonical records remain empty until owning domains create real activity.  
 **Authoritative source:** Fixed Saltwater BP-01–BP-44 blueprint, unchanged 52-division source and current 52→44 crosswalk.  
 **Database authority:** Neon PostgreSQL is the intended persistent game database; GitHub is the source-control and schema/migration history authority; ChatGPT is the user-facing AI partner/interface.  
 **Write restriction:** This document authorises no Neon connection change, schema creation, migration, seed, import, upload, bulk write or other database mutation.
@@ -219,7 +220,7 @@ Before every Neon schema change, migration, seed/import, bulk write, upload or o
 6. Do not write if the estimate is not credible; benchmark first.
 7. After approved deployment, measure actual growth, compare with estimate and record variance.
 
-No approval is implied by a blueprint, schema draft, GitHub commit or prior unrelated database action. No Neon write has been performed for this BP-38 document.
+No approval is implied by a blueprint, schema draft, GitHub commit or prior unrelated database action. This specification authorises no additional Neon mutation beyond the separately approved production release recorded above.
 
 ## 19. Observability and safe maintenance
 
