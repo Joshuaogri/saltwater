@@ -1,5 +1,6 @@
 -- BP36 relationship, household and membership contracts on BP38 canonical records.
 BEGIN;
+SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_core_owner;
 
 INSERT INTO sw_core.record_schema_contract(
