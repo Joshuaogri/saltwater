@@ -95,9 +95,12 @@ class InMemoryRecordStore:
         if actor_ref == "player":
             return actor_ref
         if (isinstance(actor_ref, str)
+                and re.fullmatch(r"player:[A-Za-z0-9][A-Za-z0-9:._/-]{0,114}", actor_ref)):
+            return actor_ref
+        if (isinstance(actor_ref, str)
                 and re.fullmatch(r"npc-director:[A-Za-z0-9][A-Za-z0-9:._/-]{0,114}", actor_ref)):
             return actor_ref
-        raise RecordStoreError("actor must be player or an NPC Director reference")
+        raise RecordStoreError("actor must be player, a player identity reference, or an NPC Director reference")
 
     @staticmethod
     def _tick(tick: int) -> int:
