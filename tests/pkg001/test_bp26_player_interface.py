@@ -149,6 +149,40 @@ class BP26PlayerCommandTests(unittest.TestCase):
             updated.message,
         )
 
+    def test_closed_safeguarding_event_rejects_later_review(self):
+        self._completed_arrest("AR-SAFEGUARD-CLOSED")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-SAFEGUARD-CLOSED AR-SAFEGUARD-CLOSED FAC-1 CELL-1"
+        ).ok)
+        start_tick = self.kernel.status().world_tick
+        event = (
+            "custody control CU-SAFEGUARD-CLOSED SAFEGUARDING "
+            f"'{{\"event_ref\":\"RISK-CLOSED\",\"kind\":\"OBSERVATION\","
+            f"\"actor_ref\":\"npc-director:custody-controller\","
+            f"\"tick\":{start_tick + 1},\"basis_ref\":\"basis-1\","
+            f"\"action_ref\":\"measure-1\",\"review_due_tick\":{start_tick + 4}}}'"
+        )
+        self.assertTrue(self.interface.execute(event).ok)
+        close_review = (
+            "custody control CU-SAFEGUARD-CLOSED SAFEGUARDING_REVIEW "
+            f"'{{\"review_ref\":\"REVIEW-CLOSE\",\"event_ref\":\"RISK-CLOSED\","
+            f"\"decision\":\"CLOSE\","
+            f"\"actor_ref\":\"npc-director:custody-controller\","
+            f"\"basis_ref\":\"review-basis\",\"action_ref\":\"close-action\"}}'"
+        )
+        closed = self.interface.execute(close_review)
+        self.assertTrue(closed.ok, closed.message)
+        later_review = (
+            "custody control CU-SAFEGUARD-CLOSED SAFEGUARDING_REVIEW "
+            f"'{{\"review_ref\":\"REVIEW-AFTER-CLOSE\",\"event_ref\":\"RISK-CLOSED\","
+            f"\"decision\":\"MITIGATE\","
+            f"\"actor_ref\":\"npc-director:custody-controller\","
+            f"\"basis_ref\":\"review-basis-2\",\"action_ref\":\"mitigation\"}}'"
+        )
+        rejected = self.interface.execute(later_review)
+        self.assertFalse(rejected.ok)
+        self.assertIn("closed safeguarding event", rejected.message)
+
     def test_custody_intake_requires_bp03_person_and_matching_bp25_owner_links(self):
         self._completed_arrest("AR-BP03-VALID")
         self.interface.bp03_person_exists = lambda ref: False
