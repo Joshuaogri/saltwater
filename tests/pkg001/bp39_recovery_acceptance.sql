@@ -122,6 +122,7 @@ BEGIN
   v_checkpoint_id:=sw_runtime.capture_checkpoint_manifest(
     'disposable-ci','saltwater','main','saltwater_test','test:operator','approval:BP39-01'
   );
+  PERFORM sw_runtime.capture_domain_record_manifest(v_checkpoint_id);
   report:=sw_runtime.validate_domain_record_manifest(v_checkpoint_id);
   IF report->>'status'<>'pass' THEN
     RAISE EXCEPTION 'BP38 canonical record manifest did not validate: %',report;
