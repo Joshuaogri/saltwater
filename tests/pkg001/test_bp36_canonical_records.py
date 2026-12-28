@@ -110,6 +110,11 @@ class BP36CanonicalRecordTests(unittest.TestCase):
         self.assertEqual(ended["end_tick"], 5)
 
         with self.connect() as conn:
+            contracts = conn.execute(
+                "SELECT count(*) FROM sw_core.record_schema_contract "
+                "WHERE owner_domain='social_context' AND owning_blueprint='BP-36' AND schema_version=1"
+            ).fetchone()[0]
+            self.assertEqual(contracts, 3)
             counts = conn.execute(
                 "SELECT record_type,count(*) FROM sw_core.canonical_record "
                 "WHERE owner_domain='social_context' AND payload_json::text LIKE %s "
