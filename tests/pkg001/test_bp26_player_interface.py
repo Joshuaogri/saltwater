@@ -96,22 +96,22 @@ class BP26PlayerCommandTests(unittest.TestCase):
         )
         proceeding = list_hearing(
             proceeding, hearing_ref="HEARING-CU-2",
-            actor_ref="npc-director:court-clerk", tick=base_tick+1,
+            actor_ref="npc-director:court-clerk", tick=base_tick,
             event_id="COURT-CU-2:hearing-listed", reason="Court listed hearing",
         )
         proceeding = record_hearing(
             proceeding, outcome="HELD", actor_ref="npc-director:judge",
-            tick=base_tick+2, event_id="COURT-CU-2:hearing-held",
+            tick=base_tick, event_id="COURT-CU-2:hearing-held",
             reason="Hearing completed",
         )
         proceeding = record_verdict(
             proceeding, verdict="NOT_GUILTY", judicial_decision_ref="JUDGMENT-CU-2",
-            actor_ref="npc-director:judge", tick=base_tick+3,
+            actor_ref="npc-director:judge", tick=base_tick,
             event_id="COURT-CU-2:verdict", reason="Court recorded acquittal",
         )
         proceeding = issue_order(
             proceeding, order_ref="RELEASE-AUTH", order_type="RELEASE",
-            actor_ref="npc-director:judge", tick=base_tick+4,
+            actor_ref="npc-director:judge", tick=base_tick,
             event_id="COURT-CU-2:release-order", reason="Court ordered release",
         )
         self.interface._court_proceedings[proceeding.proceeding_id] = proceeding
