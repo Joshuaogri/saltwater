@@ -423,3 +423,126 @@ def record_booking_identity_correction(
         },
         actor_ref=actor_ref, tick=tick, event_id=event_id,
     )
+
+
+
+def record_custody_shift_handover(
+    record: CustodyRecord,
+    *,
+    handover_ref: str,
+    incoming_actor_ref: str,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    from runtime.bp42_game_access import GameActor, GameActorKind
+    from runtime.bp26_custody_controls import CustodyShiftHandover
+    if not isinstance(record, CustodyRecord) or record.status not in {"HELD", "TRANSFER_PENDING"}:
+        raise CustodyError("an active custody episode is required for shift handover")
+    try:
+        GameActor(record.receiving_npc_ref, GameActorKind.NPC_DIRECTOR)
+        GameActor(incoming_actor_ref, GameActorKind.NPC_DIRECTOR)
+    except Exception as exc:
+        raise CustodyError("outgoing and incoming custody officers must be registered NPC Director actors") from exc
+    if record.receiving_npc_ref == incoming_actor_ref:
+        raise CustodyError("shift handover must appoint a different incoming custody officer")
+    if any(
+        item.get("kind") == "SHIFT_HANDOVER"
+        and item.get("reference") == handover_ref
+        for item in record.control_records
+    ):
+        raise CustodyError("custody shift handover references cannot be reused")
+    safeguarding = [
+        item["value"] for item in record.control_records
+        if item.get("kind") == "SAFEGUARDING"
+    ]
+    reviews = [
+        item["value"] for item in record.control_records
+        if item.get("kind") == "SAFEGUARDING_REVIEW"
+    ]
+    latest_reviews = {}
+    for review in reviews:
+        latest_reviews[review["event_ref"]] = review
+    pending_safeguarding = tuple(
+        item["event_ref"] for item in safeguarding
+        if latest_reviews.get(item["event_ref"], {}).get("decision") != "CLOSE"
+    )
+    pending_reviews = tuple(
+        event_ref for event_ref, review in latest_reviews.items()
+        if review.get("next_review_due_tick") is not None
+        and review["next_review_due_tick"] <= tick
+    )
+    pending_transfers = (record.custody_id,) if record.status == "TRANSFER_PENDING" else ()
+    pending_access = tuple(
+        item["value"]["arrangement_ref"] for item in record.control_records
+        if item.get("kind") == "ACCESS"
+        and item.get("value", {}).get("status") in {"PENDING", "ACTIVE"}
+    )
+    handover = CustodyShiftHandover(
+        handover_ref=handover_ref,
+        outgoing_actor_ref=record.receiving_npc_ref,
+        incoming_actor_ref=incoming_actor_ref,
+        tick=tick,
+        pending_safeguarding_refs=pending_safeguarding,
+        pending_review_refs=pending_reviews,
+        pending_transfer_refs=pending_transfers,
+        pending_access_refs=pending_access,
+    )
+    return record_control(
+        record, control_kind="SHIFT_HANDOVER",
+        payload={
+            "handover_ref": handover.handover_ref,
+            "outgoing_actor_ref": handover.outgoing_actor_ref,
+            "incoming_actor_ref": handover.incoming_actor_ref,
+            "tick": handover.tick,
+            "pending_safeguarding_refs": handover.pending_safeguarding_refs,
+            "pending_review_refs": handover.pending_review_refs,
+            "pending_transfer_refs": handover.pending_transfer_refs,
+            "pending_access_refs": handover.pending_access_refs,
+        },
+        actor_ref=handover.outgoing_actor_ref, tick=tick, event_id=event_id,
+    )
+
+
+def acknowledge_custody_shift_handover(
+    record: CustodyRecord,
+    *,
+    handover_ref: str,
+    accepted: bool,
+    exception_ref: str | None,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    from runtime.bp26_custody_controls import CustodyShiftHandoverAck
+    handover = next((
+        item["value"] for item in record.control_records
+        if item.get("kind") == "SHIFT_HANDOVER"
+        and item.get("reference") == handover_ref
+    ), None)
+    if handover is None:
+        raise CustodyError("custody shift handover offer was not found")
+    if any(
+        item.get("kind") == "SHIFT_HANDOVER_ACK"
+        and item.get("reference") == handover_ref
+        for item in record.control_records
+    ):
+        raise CustodyError("custody shift handover has already been acknowledged")
+    if tick <= handover["tick"]:
+        raise CustodyError("incoming custody officer must acknowledge after the handover offer")
+    ack = CustodyShiftHandoverAck(
+        handover_ref=handover_ref,
+        incoming_actor_ref=handover["incoming_actor_ref"],
+        tick=tick, accepted=accepted, exception_ref=exception_ref,
+    )
+    updated = record_control(
+        record, control_kind="SHIFT_HANDOVER_ACK",
+        payload={
+            "handover_ref": ack.handover_ref,
+            "incoming_actor_ref": ack.incoming_actor_ref,
+            "tick": ack.tick, "accepted": ack.accepted,
+            "exception_ref": ack.exception_ref,
+        },
+        actor_ref=ack.incoming_actor_ref, tick=tick, event_id=event_id,
+    )
+    if accepted:
+        return replace(updated, receiving_npc_ref=ack.incoming_actor_ref)
+    return updated
