@@ -139,7 +139,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.jsonc
   deploy-bp27-mcp:
-    name: Deploy extended Saltwater MCP Worker (no database provisioning)
+    name: Deploy BP34-40 extended Saltwater MCP Worker (no database provisioning)
     runs-on: ubuntu-latest
     needs: typecheck
     if: >-
