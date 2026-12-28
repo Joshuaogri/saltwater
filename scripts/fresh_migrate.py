@@ -74,6 +74,7 @@ def _is_known_bp20_bp39_overlay(migration, row, expected, actual, target) -> boo
         (21, "bp29_sentence_execution_record_contract"),
         (22, "bp28_court_proceeding_record_contract"),
         (23, "bp27_legal_process_record_contract"),
+        (24, "bp34_finance_record_contracts"),
     }
     return (
         target is not None
