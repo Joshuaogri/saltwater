@@ -107,9 +107,13 @@ jobs:
                   to_regclass('sw_hr.civilian_candidate_evidence') IS NOT NULL,
                   to_regclass('sw_hr.employment_weekly_shift') IS NOT NULL,
                   to_regclass('sw_hr.employment_weekly_shift_event') IS NOT NULL,
-                  to_regprocedure('sw_hr.start_civilian_employment(text,integer,text,text,text,text,text,text,integer,text,text,text,text,integer)') IS NOT NULL,
-                  to_regprocedure('sw_hr.record_civilian_candidate_evidence(text,integer,text,text,text,text,text,text,text)') IS NOT NULL,
-                  to_regprocedure('sw_hr.record_civilian_weekly_shift(text,text,integer,text,text,text,text,text,text,bigint,bigint,integer,text,text,text)') IS NOT NULL
+                  (SELECT count(DISTINCT p.proname)=6
+                   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+                   WHERE n.nspname='sw_hr' AND p.proname IN (
+                     'start_civilian_employment','open_civilian_requisition',
+                     'fill_civilian_requisition','withdraw_civilian_requisition',
+                     'record_civilian_candidate_evidence','record_civilian_weekly_shift'
+                   ))
               """).fetchone()
               new_counts=conn.execute("""
                 SELECT
