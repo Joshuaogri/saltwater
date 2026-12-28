@@ -4,7 +4,8 @@
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.1  
 **Specification:** VERIFIED — all ten formal BP40 acceptance criteria passed within the exposed player-interface scope; explicit unavailable boundaries are recorded  
-**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48650211153](https://github.com/Joshuaogri/saltwater/actions/runs/48650211153), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.  
+**Implementation / test execution / verification:** All nine player workspace groups are connected to the authenticated runtime; command confirmation, provenance, pagination and accessibility regressions passed in [BP40 focused run 48650211153](https://github.com/Joshuaogri/saltwater/actions/runs/48650211153), with GitHub Pages deployment [48649049355](https://github.com/Joshuaogri/saltwater/actions/runs/48649049355). BP43 evidence: `BP40-05-connected-player-workspaces-run-0001.md`.
+**Production integration update (2026-12-28):** The Finance workspace is wired to the authenticated command runtime's BP34 PostgresFinanceStore/BP38 canonical record store. BP36 social-context records remain protected for authorised NPC/service use and are not exposed as unrestricted player data. Current focused verification passed in run `52341053237`. BP40 owns no Neon schema or migration; persistence belongs to BP34/BP36/BP38/BP39.  
 **Primary experience:** Laptop-style, text-first individual-officer police simulation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed, import, bulk operation or production configuration change.
 
@@ -324,7 +325,7 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 
 **Verification evidence:** [BP40-05 connected-workspace evidence](../../implementation/test-evidence/BP40-05-connected-player-workspaces-run-0001.md). Focused run 48649049226 passed 27 browser tests, 115 Python tests and 7 HTTP transport tests; GitHub Pages deployment 48649049355 succeeded.
 
-**Overall BP40 disposition: VERIFIED.** This status is bounded to the interface and exposed integrations described above. BP41 notification/report data is not represented as connected; no production Neon write or Vercel operation was performed.
+**Overall BP40 disposition: VERIFIED.** The Finance workspace uses the BP34 durable store through the existing authenticated runtime. BP36 remains permission-protected. BP41 notification/report data is still explicitly unavailable rather than fabricated. BP40 owns no Neon schema; no Render or Vercel operation was performed in this update.
 
 > **Historical snapshot notice:** Sections 22–30 preserve implementation notes written before the completed workspace/runtime integration. Their PARTIAL/open statements describe those earlier commits and are superseded by the current verified status in section 21 and BP40-05 evidence.\n\n## 22. Compact implementation baseline
 
@@ -352,7 +353,7 @@ Advanced search across every domain, full case/evidence/custody workbenches, exp
 
 **Explicitly not performed:** no Neon connection, migration, write, configuration change or data upload.
 
-**BP40 compact baseline status:** VERIFIED. The independent command/workspace/interface regression suites and safe-error redaction tests passed in run `48559583590`. This compact baseline does not complete the 10 formal BP40 criteria; universal BP42 enforcement, full search/workspace coverage and accessibility acceptance remain partial.
+**BP40 compact baseline status:** VERIFIED. The earlier regression run `48559583590` and current focused run `52341053237` passed. The current 10 formal BP40 criteria remain verified within the exposed interface scope; BP41 notification/report integration remains separately owned and unavailable.
 
 
 ---
