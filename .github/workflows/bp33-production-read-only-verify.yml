@@ -35,9 +35,27 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify production Neon target without writes
-        run: python scripts/neon_target_guard.py --read-only
+      - name: Verify exact production database identity and read-only session
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT current_database(), current_setting('server_version'),
+                       current_setting('transaction_read_only'),
+                       pg_database_size(current_database())
+              """).fetchone()
+          assert row[0]=="neondb",row
+          assert row[1].startswith("18."),row
+          assert row[2]=="on",row
+          print(json.dumps({
+            "database":row[0],"postgres_version":row[1],
+            "transaction_read_only":True,"database_bytes":row[3]
+          },sort_keys=True))
+          PY
       - name: Verify BP33 owner migration checksums and prerequisites read-only
+        env:
+          PGOPTIONS: "-c default_transaction_read_only=on"
         run: python scripts/migrate_bp33.py --through-version 16
       - name: Verify installed civilian HR schema and unchanged opening cohort
         run: |
