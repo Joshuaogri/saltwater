@@ -173,6 +173,55 @@ class DetentionAuthority:
 
 
 @dataclass(frozen=True, slots=True)
+class CustodyCellProfile:
+    facility_ref: str
+    cell_ref: str
+    capacity: int
+    occupied: int
+    staffing_count: int
+    accessible: bool
+    separation_groups: tuple[str, ...]
+    unavailable: bool
+    source_ref: str
+    verified_tick: int
+
+    def __post_init__(self):
+        for field in ("facility_ref", "cell_ref", "source_ref"):
+            _required(getattr(self, field), field)
+        for field in ("capacity", "occupied", "staffing_count"):
+            value = getattr(self, field)
+            if type(value) is not int or value < 0:
+                raise CustodyControlError(f"{field} must be a non-negative integer")
+        if self.capacity < 1 or self.occupied > self.capacity:
+            raise CustodyControlError("cell capacity or occupancy is invalid")
+        if type(self.accessible) is not bool or type(self.unavailable) is not bool:
+            raise CustodyControlError("cell accessibility and availability must be explicit booleans")
+        if len(set(self.separation_groups)) != len(self.separation_groups):
+            raise CustodyControlError("duplicate cell separation groups")
+        for group in self.separation_groups:
+            _required(group, "separation_group")
+        _tick(self.verified_tick, "verified_tick")
+
+    def validate_for_admission(
+        self, *, facility_ref: str, cell_ref: str, tick: int,
+        required_accessibility: bool = False,
+        prohibited_separation_groups: tuple[str, ...] = (),
+    ) -> None:
+        if self.facility_ref != facility_ref or self.cell_ref != cell_ref:
+            raise CustodyControlError("authoritative cell profile does not match the requested facility/cell")
+        if self.verified_tick > tick:
+            raise CustodyControlError("cell profile cannot be from a future simulation tick")
+        if self.unavailable or self.staffing_count < 1:
+            raise CustodyControlError("cell is unavailable or has no assigned detention staffing")
+        if self.occupied >= self.capacity:
+            raise CustodyControlError("cell has no remaining capacity")
+        if required_accessibility and not self.accessible:
+            raise CustodyControlError("cell does not meet required accessibility")
+        if set(self.separation_groups).intersection(prohibited_separation_groups):
+            raise CustodyControlError("cell violates a configured separation restriction")
+
+
+@dataclass(frozen=True, slots=True)
 class Placement:
     facility_ref: str
     cell_ref: str
