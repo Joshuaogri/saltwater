@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/bp41-production-install.yml"
+      - ".github/workflows/bp41-production-preflight.yml"
       - "mcp-worker/src/github-actions.ts"
       - "mcp-worker/src/index.ts"
       - "mcp-worker/tests/github-actions.test.mjs"
@@ -72,6 +73,7 @@ jobs:
       APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
       EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
       MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+      ORIGINAL_DATABASE_BYTES: "158597120"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -85,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$APPROVAL_REFERENCE" = "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL"
-          test "$EXPECTED_DATABASE_BYTES" = "158597120"
+          test "$EXPECTED_DATABASE_BYTES" = "158629888"
           test "$MAX_GROWTH_BYTES" = "1048576"
           test -n "$DATABASE_URL"
           test -n "$NEON_API_KEY"
@@ -120,34 +122,35 @@ jobs:
                   "branch_name":"production","database":"neondb","connection_mode":"direct"}
           for r in (g,b):
               for k,v in target.items(): assert r.get("target",{}).get(k)==v,(k,r)
-          assert g["pending_migrations"]==["0026_bp41_mailbox_record_contract.sql"],g
+          assert g["pending_migrations"]==[],g
           assert b["pending"]==["0019_bp42_bp41_mailbox_player_grants.sql"],b
-          assert g["plan_sha256"]=="fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692",g
+          assert g["plan_sha256"]=="58261db5f5bea611536a976f1ea5f70e93a191d5d8d7f733d76ce2bd59e8c717",g
           assert b["plan_sha256"]=="62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246",b
           assert g["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),g
           assert b["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),b
-          assert g["artifact_bytes"]==3835 and b["artifact_bytes"]==8929,(g,b)
-          assert g["artifact_bytes"]+b["artifact_bytes"]==12764
+          assert g["artifact_bytes"]==0 and b["artifact_bytes"]==8929,(g,b)
           print("BP41 exact preflight accepted; no production writes have occurred.")
           PY
-      - name: Apply global migration 0026 under exact plan and byte guards
+      - name: Verify previously applied global migration 0026 without writing
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --apply --through-version 26 \
-            --approval-reference "APPROVED:fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692" \
-            --expected-plan-sha256 "fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692" \
-            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
-            --git-commit-sha "$GITHUB_SHA"
           python - <<'PY'
           import os, psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"]) as c:
-              db, size, version = c.execute("SELECT current_database(),pg_database_size(current_database()),(SELECT max(version) FROM sw_core.schema_migration)").fetchone()
-          assert db=="neondb" and version==26,(db,version)
-          growth=size-int(os.environ["EXPECTED_DATABASE_BYTES"])
-          assert 0<=growth<=int(os.environ["MAX_GROWTH_BYTES"]),(growth,size)
-          print({"global_version":version,"database_bytes_after_global":size,"growth_bytes":growth})
-          with open(os.environ["GITHUB_ENV"],"a") as f:
-              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\n")
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as c:
+              db, size, version, contracts, bp41_contracts, bp41_records = c.execute("""
+                SELECT current_database(), pg_database_size(current_database()),
+                       (SELECT max(version) FROM sw_core.schema_migration),
+                       (SELECT count(*) FROM sw_core.record_schema_contract),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='bp41'),
+                       (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='bp41')
+              """).fetchone()
+          assert (db, version, contracts, bp41_contracts, bp41_records) == ("neondb", 26, 25, 2, 0), (db,version,contracts,bp41_contracts,bp41_records)
+          assert size == int(os.environ["EXPECTED_DATABASE_BYTES"]), (size, os.environ["EXPECTED_DATABASE_BYTES"])
+          growth_before_bp42 = size - int(os.environ["ORIGINAL_DATABASE_BYTES"])
+          assert 0 <= growth_before_bp42 <= int(os.environ["MAX_GROWTH_BYTES"]), growth_before_bp42
+          with open(os.environ["GITHUB_ENV"], "a") as f:
+              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\\n")
+          print({"global_version":version,"global_migration":"already_applied","database_bytes":size,"prior_approved_growth_bytes":growth_before_bp42,"bp41_contracts":bp41_contracts,"bp41_records":bp41_records,"production_writes":False})
           PY
       - name: Apply BP42 player mailbox grants using remaining growth allowance
         run: |
@@ -168,7 +171,7 @@ jobs:
           assert b["plan_sha256"]=="62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246",b
           assert b["pending"]==["0019_bp42_bp41_mailbox_player_grants.sql"],b
           assert b["database_bytes_before"]==int(os.environ["BP41_BYTES_AFTER_GLOBAL"]),b
-          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["EXPECTED_DATABASE_BYTES"]))
+          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["ORIGINAL_DATABASE_BYTES"]))
           assert remaining>=0,remaining
           print(remaining)
           PY
@@ -194,7 +197,7 @@ jobs:
           import json, os, psycopg
           dsn=os.environ["DATABASE_URL"]
           approval=os.environ["APPROVAL_REFERENCE"]
-          baseline=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          baseline=int(os.environ["ORIGINAL_DATABASE_BYTES"])
           ceiling=int(os.environ["MAX_GROWTH_BYTES"])
           with psycopg.connect(dsn) as c:
               with c.transaction():
