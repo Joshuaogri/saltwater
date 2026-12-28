@@ -1041,7 +1041,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
         latest_booking = booking_snapshots[-1]["value"]
         self.assertEqual(latest_booking["original_belief"], "PERSON-1")
         self.assertEqual(latest_booking["current_belief"], "Verified canonical person identity")
-        self.assertEqual(latest_booking["corrections"], (
+        self.assertEqual(tuple(tuple(item) for item in latest_booking["corrections"]), (
             ("BOOKING-CORR-1", "BP03:PERSON:PERSON-1", tick),
         ))
         self.assertEqual(corrected.person_ref, "PERSON-1")
