@@ -1,4 +1,5 @@
 name: BP26 disposable PostgreSQL owner recovery verification
+# Disposable-only validation; this workflow has no production Neon installation step.
 
 on:
   push:
