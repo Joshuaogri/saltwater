@@ -136,6 +136,7 @@ class PlayerCommandInterface:
                  forensic_store: Any | None = None,
                  bp25_store: Any | None = None,
                  bp26_store: Any | None = None,
+                 court_store: Any | None = None,
                  bp03_person_exists: Callable[[str], bool] | None = None,
                  bp12_incident_service: Any | None = None,
                  bp12_credential_provider: Callable[[str], str] | None = None,
@@ -169,6 +170,12 @@ class PlayerCommandInterface:
         self.forensic_store = forensic_store
         self.bp25_store = bp25_store
         self.bp26_store = bp26_store
+        if court_store is not None and any(
+            not callable(getattr(court_store, name, None))
+            for name in ("get", "list", "save", "resolve_order")
+        ):
+            raise TypeError("court_store must provide durable BP28 get/list/save/order resolution")
+        self.court_store = court_store
         self.bp12_incident_service = bp12_incident_service
         if bp12_credential_provider is not None and not callable(bp12_credential_provider):
             raise TypeError("bp12_credential_provider must be a trusted credential resolver")
@@ -2691,10 +2698,7 @@ class PlayerCommandInterface:
                     event_id=f"{custody_id}:contact:{tick}", outcome=outcome)
             elif action == "release":
                 _, _, order_ref, reason = arguments
-                proceeding = next((
-                    item for item in self._court_proceedings.values()
-                    if order_ref in item.order_refs
-                ), None)
+                proceeding = self._court_resolve_order(order_ref)
                 if proceeding is None:
                     raise CustodyError(
                         "BP28 issued bail or release order is required; an arbitrary authority reference cannot release custody."
@@ -4322,6 +4326,30 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Corrections command unavailable.")
 
+    def _court_values(self):
+        if self.court_store is not None:
+            return self.court_store.list()
+        return tuple(self._court_proceedings.values())
+
+    def _court_get(self, proceeding_id: str):
+        if self.court_store is not None:
+            return self.court_store.get(proceeding_id)
+        return self._court_proceedings.get(proceeding_id)
+
+    def _court_save(self, proceeding):
+        if self.court_store is not None:
+            return self.court_store.save(proceeding)
+        self._court_proceedings[proceeding.proceeding_id] = proceeding
+        return proceeding
+
+    def _court_resolve_order(self, order_ref: str):
+        if self.court_store is not None:
+            return self.court_store.resolve_order(order_ref)
+        return next((
+            item for item in self._court_proceedings.values()
+            if order_ref in item.order_refs
+        ), None)
+
     def _court_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP28 court workflow; judges and clerks are NPC Director actors."""
         action = arguments[0]
@@ -4329,7 +4357,7 @@ class PlayerCommandInterface:
             if action == "list":
                 self._bp42_require("list", "court:register", "bp28_court:list")
                 visible = []
-                for item in self._court_proceedings.values():
+                for item in self._court_values():
                     if (
                         self._bp42_allowed("read", f"court:{item.proceeding_id}", "bp28_court:list:record")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp28_court:list:case")
@@ -4346,7 +4374,7 @@ class PlayerCommandInterface:
             if action == "receive":
                 self._bp42_require("bp28.court.receive", "court:register", "bp28_court:receive")
                 proceeding_id, referral_id, filing_ref = arguments[1:]
-                if proceeding_id in self._court_proceedings:
+                if self._court_get(proceeding_id) is not None:
                     return CommandResult(False, "That court proceeding ID already exists.")
                 self._bp42_require("read", f"legal:{referral_id}", "bp28_court:receive:legal")
                 referral = self._legal_processes.get(referral_id)
@@ -4366,7 +4394,7 @@ class PlayerCommandInterface:
                     tick=tick, event_id=f"{proceeding_id}:received",
                     reason=f"Received filed BP27 referral {referral_id}",
                 )
-                self._court_proceedings[proceeding_id] = record
+                self._court_save(record)
                 return CommandResult(True, f"Court proceeding {proceeding_id} registered from BP27 filing {referral_id}.")
             proceeding_id = arguments[1]
             if action == "show":
@@ -4378,7 +4406,7 @@ class PlayerCommandInterface:
                 )
             else:
                 return CommandResult(False, "Unsupported court action.")
-            record = self._court_proceedings.get(proceeding_id)
+            record = self._court_get(proceeding_id)
             if record is None:
                 return CommandResult(False, "Court proceeding not found.")
             self._bp42_require("read", f"case:{record.case_ref}", f"bp28_court:{action}:case")
@@ -4436,7 +4464,7 @@ class PlayerCommandInterface:
                 )
             else:
                 return CommandResult(False, "Unsupported court action.")
-            self._court_proceedings[proceeding_id] = updated
+            self._court_save(updated)
             return CommandResult(True, f"Court proceeding {proceeding_id} is now {updated.status}.")
         except (CourtError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
