@@ -165,5 +165,34 @@ class BP26CourtOrderBridgeTests(unittest.TestCase):
             validate_detention_authority("CU-COURT", authority, register, tick=5)
 
 
+    def test_detention_authority_requires_review_at_deadline(self):
+        from runtime.bp26_custody_controls import DetentionAuthority
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        authority = DetentionAuthority(
+            authority_ref="DET-AUTH-4",
+            decision_maker_ref="npc-director:command-authority",
+            scope="custody:CU-COURT", conditions=(),
+            start_tick=1, review_due_tick=10,
+        )
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="DET-AUTH-4",
+            holder_ref="npc-director:command-authority",
+            action="custody_detention", scope_ref="custody:CU-COURT",
+            effective_from_tick=1, expires_at_tick=None,
+            actor_ref="npc-director:governance-registrar", tick=1,
+            event_id="GOV-E6", reason="Detention decision authority granted",
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "review is due"):
+            validate_detention_authority("CU-COURT", authority, register, tick=10)
+        due_authority = DetentionAuthority(
+            authority_ref="DET-AUTH-4",
+            decision_maker_ref="npc-director:command-authority",
+            scope="custody:CU-COURT", conditions=(),
+            start_tick=1, review_due_tick=10, status="REVIEW_DUE",
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "before its deadline"):
+            validate_detention_authority("CU-COURT", due_authority, register, tick=9)
+
+
 if __name__ == "__main__":
     unittest.main()
