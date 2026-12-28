@@ -475,6 +475,32 @@ class SimulationDirector:
                     "reference:bp26:handover:*",
                     "canonical_record_lookup",
                 ),
+                # BP26 may consume only the owner-backed BP29 execution
+                # snapshot needed to validate a corrections transfer.
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "find",
+                    "reference:bp29:sentence-execution:*",
+                    "canonical_record_lookup",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:corrections:sentence.execution:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read_field",
+                    "record:corrections:sentence.execution:*/field/*",
+                    "canonical_record_field",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "list",
+                    "record-set:corrections:sentence.execution",
+                    "canonical_record_list",
+                ),
             ),
             self.game_access_audit,
             policy_version="bp42-director-baseline-6",
