@@ -81,6 +81,32 @@ class PostgresBP41PersonnelDirectory:
         finally:
             conn.close()
 
+    def npc_exists(self, person_ref: str) -> bool:
+        """Resolve any current BP03 person who is not bound to the player."""
+        person_id = self._person_id(person_ref)
+        if person_id is None:
+            return False
+        conn = self._connect()
+        try:
+            with conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        SELECT EXISTS (
+                            SELECT 1 FROM sw_people.person p
+                            WHERE p.person_id=%s
+                              AND NOT EXISTS (
+                                  SELECT 1 FROM sw_player.identity_binding binding
+                                  WHERE binding.person_id=p.person_id
+                              )
+                        )
+                        """,
+                        (person_id,),
+                    )
+                    return bool(cur.fetchone()[0])
+        finally:
+            conn.close()
+
     def list_recipients(self, query: str = "", limit: int = 50) -> tuple[dict, ...]:
         if not isinstance(query, str) or len(query.strip()) > 80:
             raise MailboxError("directory search must be 80 characters or fewer")
