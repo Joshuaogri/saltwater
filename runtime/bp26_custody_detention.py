@@ -239,7 +239,7 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
-    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT"}:
+    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT", "VISIT"}:
         if not isinstance(values, dict):
             raise CustodyError("custody control payload must be a JSON object")
         kind = control_kind.upper()
@@ -282,6 +282,32 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
         )
         if due_tick is None or values.get("due_tick") != due_tick or tick < due_tick:
             raise CustodyError("safeguarding escalation requires the current overdue review deadline")
+    if isinstance(control_kind, str) and control_kind.upper() == "ACCESS":
+        status = values.get("status")
+        if status not in {"REQUESTED", "APPROVED", "ACTIVE", "RESTRICTED", "DENIED", "REVOKED", "EXPIRED"}:
+            raise CustodyError("unsupported custody access arrangement status")
+        if status == "RESTRICTED" and not values.get("restriction_ref"):
+            raise CustodyError("a restricted access arrangement requires a restriction reference")
+        if status != "RESTRICTED" and values.get("restriction_ref") is not None:
+            raise CustodyError("only a restricted access arrangement may carry a restriction reference")
+    if isinstance(control_kind, str) and control_kind.upper() == "VISIT":
+        arrangement = next((
+            item for item in reversed(record.control_records)
+            if item.get("kind") == "ACCESS"
+            and item.get("reference") == values.get("arrangement_ref")
+        ), None)
+        if arrangement is None:
+            raise CustodyError("visit requires an existing BP26 access arrangement")
+        terms = arrangement["value"]
+        if terms.get("status") not in {"APPROVED", "ACTIVE"} or terms.get("restriction_ref") is not None:
+            raise CustodyError("visit is blocked by the current access arrangement status or restriction")
+        if tick < terms["effective_from_tick"] or (
+            terms.get("effective_until_tick") is not None
+            and tick >= terms["effective_until_tick"]
+        ):
+            raise CustodyError("visit is outside the approved access arrangement period")
+        if terms.get("recipient_ref") is not None and terms["recipient_ref"] != values.get("visitor_ref"):
+            raise CustodyError("visitor does not match the approved access recipient")
     try:
         control = validate_control_record(control_kind, values)
     except CustodyControlError as exc:
@@ -328,6 +354,31 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
         elif kind == "PLACEMENT":
             if old["facility_ref"] != new["facility_ref"] or old["cell_ref"] != new["cell_ref"]:
                 raise CustodyError("placement snapshots cannot silently change facility or cell")
+        elif kind == "ACCESS":
+            immutable = (
+                "arrangement_ref", "kind", "authority_ref",
+                "effective_from_tick", "effective_until_tick", "recipient_ref",
+            )
+            if any(old[name] != new[name] for name in immutable):
+                raise CustodyError("access arrangement identity, authority, recipient and period are immutable")
+            allowed = {
+                "REQUESTED": {"APPROVED", "DENIED", "REVOKED"},
+                "APPROVED": {"ACTIVE", "RESTRICTED", "REVOKED", "EXPIRED"},
+                "ACTIVE": {"RESTRICTED", "REVOKED", "EXPIRED"},
+                "RESTRICTED": {"APPROVED", "ACTIVE", "REVOKED", "EXPIRED"},
+            }
+            if new["status"] not in allowed.get(old["status"], set()):
+                raise CustodyError("access arrangement status transition is not permitted")
+        elif kind == "VISIT":
+            for name in ("visit_ref", "arrangement_ref", "visitor_ref", "outcome_ref"):
+                if old[name] != new[name]:
+                    raise CustodyError("visit identity, recipient and outcome reference are immutable")
+            allowed = {
+                "ARRIVED": {"COMPLETED", "DECLINED", "NO_SHOW"},
+                "COMPLETED": set(), "DECLINED": set(), "NO_SHOW": set(),
+            }
+            if new["status"] not in allowed.get(old["status"], set()):
+                raise CustodyError("visit outcome must progress ARRIVED to a final outcome")
         else:
             raise CustodyError(f"duplicate {kind.lower()} control reference")
     events = _append(record, event_id=event_id, kind=f"CONTROL_{control['kind']}",
@@ -414,6 +465,27 @@ def record_custody_movement(
     )
     return replace(updated, facility_ref=movement.to_facility_ref,
                    cell_ref=movement.to_cell_ref)
+
+
+def record_access_visit(
+    record: CustodyRecord,
+    visit,
+    *,
+    actor_ref: str,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    """Record an approved visit outcome without copying visitor or case data."""
+    from dataclasses import asdict
+    from runtime.bp26_custody_controls import AccessVisit
+    if not isinstance(visit, AccessVisit):
+        raise CustodyError("a structured BP26 access visit is required")
+    if visit.tick != tick or visit.actor_ref != actor_ref:
+        raise CustodyError("visit actor and tick must be attributed by the runtime")
+    return record_control(
+        record, control_kind="VISIT", payload=asdict(visit),
+        actor_ref=actor_ref, tick=tick, event_id=event_id,
+    )
 
 
 def record_corrections_admission(
