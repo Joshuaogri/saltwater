@@ -294,6 +294,66 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("rejected custody handover", result.message)
         self.assertIsNone(self.interface._bp26_get("CU-NPC-REJECT"))
 
+    def test_rejected_and_redirected_npc_handover_offers_are_persisted_without_held_episode(self):
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        from runtime.bp26_custody_store import PostgresBP26CustodyStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        records = InMemoryRecordStore()
+        store = PostgresBP26CustodyStore(records)
+        self.interface.bp26_store = store
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility, cell, capacity=4, occupied=0, staffing_count=1,
+            accessible=True, separation_groups=("STANDARD",),
+            unavailable=False, source_ref="bp26-cell-register:test", verified_tick=0,
+        )
+        self.interface.bp26_placement_requirements_resolver = lambda person_ref: {
+            "required_accessibility": False, "prohibited_separation_groups": (),
+        }
+
+        self._completed_arrest("AR-DURABLE-REJECT")
+        self.interface.bp26_handover_decision_resolver = (
+            lambda offer, facility, cell, tick: offer.arrive(tick).resolve(
+                outcome="REJECTED", tick=tick,
+                officer_ref="npc-director:shift-custody-officer",
+                reason="Receiving officer declined the handover",
+            )
+        )
+        rejected = self.interface.execute(
+            "custody intake CU-DURABLE-REJECT AR-DURABLE-REJECT FAC-1 CELL-1"
+        )
+        self.assertFalse(rejected.ok)
+        self.assertIsNone(store.get("CU-DURABLE-REJECT", actor_ref="player:player-1"))
+
+        self._completed_arrest("AR-DURABLE-REDIRECT")
+        self.interface.bp26_handover_decision_resolver = (
+            lambda offer, facility, cell, tick: offer.arrive(tick).resolve(
+                outcome="REDIRECTED", tick=tick,
+                officer_ref="npc-director:shift-custody-officer",
+                reason="Receiving officer selected another available cell",
+                redirect_to_ref="FAC-2/CELL-2",
+            )
+        )
+        redirected = self.interface.execute(
+            "custody intake CU-DURABLE-REDIRECT AR-DURABLE-REDIRECT FAC-1 CELL-1"
+        )
+        self.assertFalse(redirected.ok)
+        self.assertIn("redirected handover", redirected.message)
+        self.assertIsNone(store.get("CU-DURABLE-REDIRECT", actor_ref="player:player-1"))
+
+        offers = records.list_records(
+            "custody", "custody.handover_offer", actor_ref="player:player-1",
+        )
+        self.assertEqual(
+            {row.payload()["status"] for row in offers},
+            {"REJECTED", "REDIRECTED"},
+        )
+        self.assertEqual(
+            {row.payload()["offer_ref"] for row in offers},
+            {"CU-DURABLE-REJECT:handover", "CU-DURABLE-REDIRECT:handover"},
+        )
+        self.assertEqual(store.list(actor_ref="player:player-1"), ())
+
     def test_custody_transfer_requires_available_receiving_cell_profile(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
         self._completed_arrest("AR-TRANSFER-CELL")
