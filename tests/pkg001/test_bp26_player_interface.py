@@ -1,3 +1,4 @@
+import json
 import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel, RuntimeState
