@@ -130,7 +130,11 @@ class BP26PlayerCommandTests(unittest.TestCase):
             'custody check CU-SAFEGUARD CHECK-SAFETY-1 COMPLETED "Review deadline reached"'
         ).ok)
         due = self.interface.execute("custody show CU-SAFEGUARD")
-        self.assertIn("Safeguarding RISK-1: REVIEW DUE | UNREVIEWED", due.message)
+        self.assertIn("Safeguarding RISK-1: ESCALATED | UNREVIEWED", due.message)
+        self.assertIn(
+            f"CONTROL SAFEGUARDING_ESCALATION | RISK-1:{start_tick + 2}",
+            due.message,
+        )
 
         review = (
             "custody control CU-SAFEGUARD SAFEGUARDING_REVIEW "
