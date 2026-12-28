@@ -9,7 +9,8 @@ const WORKFLOWS = {
   "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
   "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
   "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT",
-  "bp34-bp36-production-install.yml": "DISPATCH_BP34_BP36_PRODUCTION_INSTALL"
+  "bp34-bp36-production-install.yml": "DISPATCH_BP34_BP36_PRODUCTION_INSTALL",
+  "bp33-production-neon-install.yml": "DISPATCH_BP33_PRODUCTION_INSTALL"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -18,15 +19,35 @@ const READABLE_WORKFLOWS = new Set([
   "bp05-production-neon-install.yml",
   "bp30-bp26-custody-authority-neon-install.yml",
   "bp34-production-preflight.yml",
-  "bp34-bp36-production-install.yml"
+  "bp34-bp36-production-install.yml",
+  "bp33-owner-disposable.yml",
+  "bp34-postgres-focused.yml",
+  "bp35-focused.yml",
+  "bp37-production-verification.yml",
+  "bp38-02-neon-read-only-verification.yml",
+  "bp39-registered-record-types-neon-install.yml",
+  "bp40-focused.yml"
 ]);
 
 export type WorkflowId = "bp08-production-install.yml"
   | "bp08-production-materialise.yml"
   | "bp04-production-typed-import.yml"
   | "bp34-production-preflight.yml"
-  | "bp34-bp36-production-install.yml";
-export type ReadableWorkflowId = WorkflowId | "bp27-production-install.yml" | "bp05-production-neon-install.yml" | "bp30-bp26-custody-authority-neon-install.yml" | "bp34-production-preflight.yml" | "bp34-bp36-production-install.yml";
+  | "bp34-bp36-production-install.yml"
+  | "bp33-production-neon-install.yml";
+export type ReadableWorkflowId = WorkflowId
+  | "bp27-production-install.yml"
+  | "bp05-production-neon-install.yml"
+  | "bp30-bp26-custody-authority-neon-install.yml"
+  | "bp34-production-preflight.yml"
+  | "bp34-bp36-production-install.yml"
+  | "bp33-owner-disposable.yml"
+  | "bp34-postgres-focused.yml"
+  | "bp35-focused.yml"
+  | "bp37-production-verification.yml"
+  | "bp38-02-neon-read-only-verification.yml"
+  | "bp39-registered-record-types-neon-install.yml"
+  | "bp40-focused.yml";
 
 export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
   return READABLE_WORKFLOWS.has(value);
@@ -93,6 +114,21 @@ export async function dispatchWorkflow(
     inputs.apply = "true";
     inputs.expected_database_bytes = expectedDatabaseBytes;
     inputs.max_growth_bytes = growth;
+  }
+
+  if (workflow === "bp33-production-neon-install.yml") {
+    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) {
+      throw new Error("BP33 production installation requires the exact current Neon database byte baseline.");
+    }
+    if (!maxGrowthBytes || !/^\\d{7,10}$/.test(maxGrowthBytes)) {
+      throw new Error("BP33 production installation requires an explicit storage-growth ceiling.");
+    }
+    const growth = Number(maxGrowthBytes);
+    if (!Number.isSafeInteger(growth) || growth <= 0 || growth > 2_097_152) {
+      throw new Error("BP33 maximum growth must be positive and no greater than 2 MiB.");
+    }
+    inputs.expected_database_bytes = expectedDatabaseBytes;
+    inputs.max_growth_bytes = maxGrowthBytes;
   }
 
   if (workflow === "bp34-bp36-production-install.yml") {
