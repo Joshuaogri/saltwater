@@ -413,6 +413,51 @@ class AccessArrangement:
 
 
 @dataclass(frozen=True, slots=True)
+class CustodyAttendance:
+    attendance_ref: str
+    attendance_kind: str
+    source_ref: str
+    destination_ref: str
+    acknowledgement_ref: str
+    receiving_actor_ref: str
+    tick: int
+    actor_ref: str
+
+    def __post_init__(self):
+        for field in (
+            "attendance_ref", "source_ref", "destination_ref",
+            "acknowledgement_ref", "receiving_actor_ref", "actor_ref",
+        ):
+            _required(getattr(self, field), field)
+        if self.attendance_kind not in {"HOSPITAL", "COURT"}:
+            raise CustodyControlError("attendance kind must be HOSPITAL or COURT")
+        if not self.receiving_actor_ref.startswith("npc-director:"):
+            raise CustodyControlError("attendance acknowledgement must be NPC Director attributed")
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyAttendanceReturn:
+    attendance_ref: str
+    return_cell_ref: str
+    authority_ref: str
+    outcome_ref: str
+    placement_source_refs: tuple[str, ...]
+    tick: int
+    actor_ref: str
+
+    def __post_init__(self):
+        for field in ("attendance_ref", "return_cell_ref", "authority_ref", "outcome_ref", "actor_ref"):
+            _required(getattr(self, field), field)
+        if not isinstance(self.placement_source_refs, (tuple, list)) or not self.placement_source_refs:
+            raise CustodyControlError("attendance return requires BP03 placement source references")
+        if any(not isinstance(ref, str) or not ref.strip() for ref in self.placement_source_refs):
+            raise CustodyControlError("attendance return placement source references are invalid")
+        object.__setattr__(self, "placement_source_refs", tuple(self.placement_source_refs))
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
 class BP12IncidentLink:
     event_ref: str
     incident_id: int
@@ -594,6 +639,8 @@ CONTROL_RECORD_TYPES = {
     "BP12_INCIDENT_LINK": BP12IncidentLink,
     "BP12_INCIDENT_ACK": BP12IncidentAcknowledgement,
     "BP12_INCIDENT_OUTCOME": BP12IncidentOutcome,
+    "ATTENDANCE": CustodyAttendance,
+    "ATTENDANCE_RETURN": CustodyAttendanceReturn,
     "MOVEMENT": CustodyMovement, "CORRECTIONS_ADMISSION": CorrectionsAdmission, "CLOCK": CustodyClock,
 }
 
@@ -624,6 +671,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref", "VISIT": "visit_ref",
         "BP12_INCIDENT_LINK": "event_ref", "BP12_INCIDENT_ACK": "event_ref",
         "BP12_INCIDENT_OUTCOME": "event_ref",
+        "ATTENDANCE": "attendance_ref", "ATTENDANCE_RETURN": "attendance_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
         "CORRECTIONS_ADMISSION": "execution_ref",
     }
