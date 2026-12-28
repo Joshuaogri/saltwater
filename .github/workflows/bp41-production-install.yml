@@ -1,0 +1,225 @@
+name: BP41 guarded production Neon installation and checkpoint
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_reference:
+        description: "Explicit chat authorization reference for BP41 production installation"
+        required: true
+        type: string
+      expected_database_bytes:
+        description: "Exact read-only preflight database size in bytes"
+        required: true
+        type: string
+      max_growth_bytes:
+        description: "Maximum total database growth; must be exactly 1048576"
+        required: true
+        type: string
+      apply:
+        description: "Explicitly confirm the approved production installation"
+        required: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp41-production-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main' && inputs.apply == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact written approval and target
+        run: |
+          set -euo pipefail
+          test "$APPROVAL_REFERENCE" = "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL"
+          test "$EXPECTED_DATABASE_BYTES" = "158597120"
+          test "$MAX_GROWTH_BYTES" = "1048576"
+          test -n "$DATABASE_URL"
+          test -n "$NEON_API_KEY"
+          grep -Fq "$APPROVAL_REFERENCE" docs/production-approvals/BP41-NEON-INSTALL-2026-12-28.md
+          grep -Fq "fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692" docs/production-approvals/BP41-NEON-INSTALL-2026-12-28.md
+          grep -Fq "62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" docs/production-approvals/BP41-NEON-INSTALL-2026-12-28.md
+          python scripts/neon_target_guard.py --read-only
+      - name: Re-run exact global and BP42 preflights before any write
+        id: preflight
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 26 | tee /tmp/bp41-global-preflight.log
+          python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-preflight.log
+          python - <<'PY'
+          import json, os
+
+          def report(path, status):
+              raw=open(path,encoding="utf-8").read()
+              decoder=json.JSONDecoder()
+              found=[]
+              for i,c in enumerate(raw):
+                  if c=="{":
+                      try: obj,_=decoder.raw_decode(raw[i:])
+                      except json.JSONDecodeError: continue
+                      if isinstance(obj,dict) and obj.get("status")==status: found.append(obj)
+              assert found, f"missing {status} in {path}"
+              return found[-1]
+
+          g=report("/tmp/bp41-global-preflight.log","PREFLIGHT_PASS")
+          b=report("/tmp/bp41-bp42-preflight.log","PREFLIGHT_PASS")
+          target={"project_id":"misty-breeze-20463094","branch_id":"br-still-cloud-bdvaw8u4",
+                  "branch_name":"production","database":"neondb","connection_mode":"direct"}
+          for r in (g,b):
+              for k,v in target.items(): assert r.get("target",{}).get(k)==v,(k,r)
+          assert g["pending_migrations"]==["0026_bp41_mailbox_record_contract.sql"],g
+          assert b["pending"]==["0019_bp42_bp41_mailbox_player_grants.sql"],b
+          assert g["plan_sha256"]=="fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692",g
+          assert b["plan_sha256"]=="62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246",b
+          assert g["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),g
+          assert b["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),b
+          assert g["artifact_bytes"]==3835 and b["artifact_bytes"]==8929,(g,b)
+          assert g["artifact_bytes"]+b["artifact_bytes"]==12764
+          print("BP41 exact preflight accepted; no production writes have occurred.")
+          PY
+      - name: Apply global migration 0026 under exact plan and byte guards
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --apply --through-version 26 \
+            --approval-reference "APPROVED:fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692" \
+            --expected-plan-sha256 "fd6db5423e5b2c0d56ad480834f7c7037c59964a8695e8b839ebd14987d35692" \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --git-commit-sha "$GITHUB_SHA"
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+              db, size, version = c.execute("SELECT current_database(),pg_database_size(current_database()),(SELECT max(version) FROM sw_core.schema_migration)").fetchone()
+          assert db=="neondb" and version==26,(db,version)
+          growth=size-int(os.environ["EXPECTED_DATABASE_BYTES"])
+          assert 0<=growth<=int(os.environ["MAX_GROWTH_BYTES"]),(growth,size)
+          print({"global_version":version,"database_bytes_after_global":size,"growth_bytes":growth})
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\\n")
+          PY
+      - name: Apply BP42 player mailbox grants using remaining growth allowance
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-after-global.log
+          python - <<'PY'
+          import json, os
+          raw=open("/tmp/bp41-bp42-after-global.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder()
+          reports=[]
+          for i,c in enumerate(raw):
+              if c=="{":
+                  try: obj,_=decoder.raw_decode(raw[i:])
+                  except json.JSONDecodeError: continue
+                  if isinstance(obj,dict) and obj.get("status")=="PREFLIGHT_PASS": reports.append(obj)
+          assert reports
+          b=reports[-1]
+          assert b["plan_sha256"]=="62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246",b
+          assert b["pending"]==["0019_bp42_bp41_mailbox_player_grants.sql"],b
+          assert b["database_bytes_before"]==int(os.environ["BP41_BYTES_AFTER_GLOBAL"]),b
+          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["EXPECTED_DATABASE_BYTES"]))
+          assert remaining>=0,remaining
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write(f"BP41_REMAINING_AFTER_BP42={remaining}\\n")
+          print({"bp42_plan":b["plan_sha256"],"database_bytes_before":b["database_bytes_before"],"remaining_growth_bytes":remaining})
+          PY
+          python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
+            --approval-reference "APPROVED:62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" \
+            --expected-plan-sha256 "62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" \
+            --expected-database-bytes "$BP41_BYTES_AFTER_GLOBAL" \
+            --max-growth-bytes "$BP41_REMAINING_AFTER_BP42"
+      - name: Capture and validate exactly one BP39 checkpoint at watermark 26
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, psycopg
+          dsn=os.environ["DATABASE_URL"]
+          approval=os.environ["APPROVAL_REFERENCE"]
+          baseline=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(dsn) as c:
+              with c.transaction():
+                  c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                  c.execute("SET LOCAL ROLE sw_runtime_owner")
+                  before=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+                  state=c.execute("""
+                    SELECT (SELECT max(version) FROM sw_core.schema_migration),
+                           (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                           (SELECT count(*) FROM sw_runtime.checkpoint_manifest)
+                  """).fetchone()
+                  assert state[0:2]==(26,19),state
+                  checkpoint_id=c.execute(
+                    "SELECT sw_runtime.capture_checkpoint_manifest(%s,%s,%s,%s,%s,%s)",
+                    ("production","saltwater","main","neondb","system:bp41-neon-install",approval)
+                  ).fetchone()[0]
+                  assert checkpoint_id is not None
+                  checkpoint_validation=c.execute(
+                    "SELECT sw_runtime.validate_checkpoint_manifest(%s)",(checkpoint_id,)
+                  ).fetchone()[0]
+                  domain_validation=c.execute(
+                    "SELECT sw_runtime.validate_domain_record_manifest(%s)",(checkpoint_id,)
+                  ).fetchone()[0]
+                  row=c.execute("""
+                    SELECT schema_watermark,runtime_state,player_present,world_tick,
+                           population_count,business_count,validation_state
+                    FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=%s
+                  """,(checkpoint_id,)).fetchone()
+                  groups=c.execute("""
+                    SELECT count(*),count(*) FILTER (WHERE owner_domain='bp41'),
+                           COALESCE(sum(record_count) FILTER (WHERE owner_domain='bp41'),0)
+                    FROM sw_runtime.checkpoint_domain_record_manifest WHERE checkpoint_id=%s
+                  """,(checkpoint_id,)).fetchone()
+                  assert row==(26,0,False,0,9500,0,"validated"),row
+                  assert groups==(25,2,0),groups
+                  after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+                  projected_growth=after-baseline
+                  assert 0<=projected_growth<=ceiling,(projected_growth,after)
+                  for result in (checkpoint_validation,domain_validation):
+                      if result is False: raise AssertionError("BP39 validation function returned false")
+                  print(json.dumps({
+                    "checkpoint_id":str(checkpoint_id),
+                    "checkpoint_validation":str(checkpoint_validation),
+                    "domain_validation":str(domain_validation),
+                    "checkpoint_state":row,
+                    "record_groups":groups,
+                    "database_bytes_in_transaction":after,
+                    "total_growth_bytes":projected_growth,
+                    "approval_reference":approval
+                  },default=str,sort_keys=True))
+          with psycopg.connect(dsn,options="-c default_transaction_read_only=on") as c:
+              size=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              count=c.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest WHERE schema_watermark=26 AND validation_state='validated'").fetchone()[0]
+              contracts,records,grants,commands=c.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_core.record_schema_contract),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='bp41'),
+                  (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL),
+                  (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player' AND action LIKE 'player.command.%' AND effect='allow' AND revoked_at IS NULL)
+              """).fetchone()
+              bp41_records=c.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='bp41'").fetchone()[0]
+          growth=size-baseline
+          assert growth<=ceiling,(growth,size)
+          assert count>=1 and contracts==25 and grants==397 and commands==22,(count,contracts,grants,commands)
+          assert bp41_records==0 and records==2,(bp41_records,records)
+          print(json.dumps({"status":"BP41_PRODUCTION_INSTALL_PASS","global_migration":26,
+            "bp42_migration":19,"canonical_record_contracts":contracts,"bp41_contracts":records,
+            "bp41_records":bp41_records,"active_player_grants":grants,"player_command_grants":commands,
+            "database_bytes_before":baseline,"database_bytes_after":size,"total_growth_bytes":growth,
+            "maximum_growth_bytes":ceiling,"no_gameplay_records_seeded":True},sort_keys=True))
+          PY
