@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional, text-first police simulation  
 **Implementation:** COMPLETE — compact workflow plus BP38 durable legal-referral persistence  
-**Automated verification:** original compact workflow passed [48552608594](https://github.com/Joshuaogri/saltwater/actions/runs/48552608594); durable PostgreSQL integration is being verified in the current BP27 disposable workflow.
+**Automated verification:** original compact workflow passed [48552608594](https://github.com/Joshuaogri/saltwater/actions/runs/48552608594); durable PostgreSQL integration passed 16/16 in [52322985214](https://github.com/Joshuaogri/saltwater/actions/runs/52322985214); production Neon installation passed in [52323798896](https://github.com/Joshuaogri/saltwater/actions/runs/52323798896).
 
 ## Simple operating model
 
@@ -47,4 +47,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 ## Completion record
 
-**Status: COMPLETE — gameplay and durable persistence implementation.** The legal referral, NPC decision, disclosure-reference and exact BP28 filing workflow is implemented. BP27's Postgres adapter stores versioned legal referrals in BP38, restores them after runtime restart, and preserves all events and exact BP28 filing references. BP27 global migration 0023 registers the restricted `legal.legal.referral` contract; BP42 migration 0018 grants player actions and field-limited canonical-record access. Full disclosure scheduling/redaction remains outside this compact scope. Production Neon installation is tracked separately in the BP27 installation record.
+**Status: COMPLETE — gameplay and durable persistence implementation.** The legal referral, NPC decision, disclosure-reference and exact BP28 filing workflow is implemented. BP27's Postgres adapter stores versioned legal referrals in BP38, restores them after runtime restart, and preserves all events and exact BP28 filing references. BP27 global migration 0023 registers the restricted `legal.legal.referral` contract; BP42 migration 0018 grants player actions and field-limited canonical-record access. Full disclosure scheduling/redaction remains outside this compact scope. Production Neon installation is complete and recorded in [BP27-NEON-INSTALL-RECORD-2026-12-28](../../implementation/BP27-NEON-INSTALL-RECORD-2026-12-28.md). Global migration 0023 and BP42 migration 0018 are installed; the BP39 domain-record checkpoint includes the BP27 legal-referral group. No legal records were seeded in production.
