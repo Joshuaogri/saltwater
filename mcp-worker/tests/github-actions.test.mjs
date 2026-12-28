@@ -20,6 +20,11 @@ test("BP05 production verification is visible in read-only history but not dispa
   assert.equal(isDispatchableWorkflow("bp05-production-neon-install.yml"), false);
 });
 
+test("BP30 custody-authority production install is visible in read-only history but not dispatchable", () => {
+  assert.equal(isAllowedWorkflow("bp30-bp26-custody-authority-neon-install.yml"), true);
+  assert.equal(isDispatchableWorkflow("bp30-bp26-custody-authority-neon-install.yml"), false);
+});
+
 test("unlisted production workflows remain blocked", () => {
   assert.equal(isAllowedWorkflow("bp04-production-restore.yml"), false);
   assert.equal(isAllowedWorkflow("bp03-production-civilian-import-v2.yml"), false);
