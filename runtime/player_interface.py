@@ -2235,6 +2235,25 @@ class PlayerCommandInterface:
                     arrest_status=arrest.status, actor_ref="npc-director:booking-officer",
                     tick=tick, event_id=f"{custody_id}:received",
                 )
+                # Preserve the NPC Director's staged custody handover decision
+                # as three append-only controls rather than a single implied accept.
+                offer_ref = f"{custody_id}:handover"
+                handover_steps = (
+                    ("OFFERED", {"offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
+                     "status": "OFFERED", "offered_tick": tick}),
+                    ("ARRIVED", {"offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
+                     "status": "ARRIVED", "offered_tick": tick, "arrived_tick": tick}),
+                    ("ACCEPTED", {"offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
+                     "status": "ACCEPTED", "offered_tick": tick, "arrived_tick": tick,
+                     "resolved_tick": tick, "receiving_officer_ref": "npc-director:detention-officer",
+                     "reason": "NPC custody officer accepted the completed BP25 arrest handover"}),
+                )
+                for step, payload in handover_steps:
+                    record = record_control(
+                        record, control_kind="HANDOVER", payload=payload,
+                        actor_ref="npc-director:booking-officer", tick=tick,
+                        event_id=f"{custody_id}:handover:{step.lower()}",
+                    )
                 # BP37 is authoritative: start the custody clock at the same
                 # canonical world tick as accepted custody, then persist it
                 # inside the existing BP38 custody episode.
