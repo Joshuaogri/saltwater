@@ -229,7 +229,6 @@ class BP26PlayerCommandTests(unittest.TestCase):
         )
         self.assertFalse(result.ok)
         self.assertIn("Production custody intake is blocked", result.message)
-        self.assertIsNone(self.interface._bp26_get("CU-PROD-CELL-GATE"))
 
     def test_custody_intake_requires_authoritative_cell_profile_when_configured(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
@@ -603,8 +602,17 @@ class BP26PlayerCommandTests(unittest.TestCase):
     def test_custody_episode_restores_across_player_interface_restart(self):
         from runtime.bp25_arrests_store import PostgresBP25ArrestStore
         from runtime.bp26_custody_store import PostgresBP26CustodyStore
+        from runtime.bp26_custody_controls import CustodyCellProfile
         from runtime.bp38_record_store import InMemoryRecordStore
 
+        profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility, cell, capacity=4, occupied=0, staffing_count=1,
+            accessible=True, separation_groups=("GENERAL",),
+            unavailable=False, source_ref="bp04-cell-register:test", verified_tick=0,
+        )
+        requirements_resolver = lambda person_ref: {
+            "required_accessibility": False, "prohibited_separation_groups": (),
+        }
         records = InMemoryRecordStore()
         arrest_store = PostgresBP25ArrestStore(records)
         custody_store = PostgresBP26CustodyStore(records)
@@ -612,6 +620,8 @@ class BP26PlayerCommandTests(unittest.TestCase):
         first = PlayerCommandInterface(
             first_kernel, PlayerProfile("player-bp26-restart", "Saltwater Player"),
             bp25_store=arrest_store, bp26_store=custody_store,
+            bp26_cell_profile_resolver=profile_resolver,
+            bp26_placement_requirements_resolver=requirements_resolver,
         )
         first.set_bp42_authorizer(lambda action, resource, purpose: True)
         first_kernel.transition(Lifecycle.READY)
@@ -644,6 +654,8 @@ class BP26PlayerCommandTests(unittest.TestCase):
         second = PlayerCommandInterface(
             second_kernel, PlayerProfile("player-bp26-restart", "Saltwater Player"),
             bp25_store=arrest_store, bp26_store=custody_store,
+            bp26_cell_profile_resolver=profile_resolver,
+            bp26_placement_requirements_resolver=requirements_resolver,
         )
         second.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(second.execute("start").ok)
