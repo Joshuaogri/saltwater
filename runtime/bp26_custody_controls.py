@@ -120,6 +120,24 @@ class BookingIdentity:
 
 
 @dataclass(frozen=True, slots=True)
+class BookingIdentityCorrection:
+    correction_ref: str
+    booking_ref: str
+    corrected_person_ref: str
+    corrected_belief: str
+    authority_ref: str
+    actor_ref: str
+    reason_ref: str
+    tick: int
+
+    def __post_init__(self):
+        for field in ("correction_ref", "booking_ref", "corrected_person_ref",
+                      "corrected_belief", "authority_ref", "actor_ref", "reason_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
 class DetentionAuthority:
     authority_ref: str
     decision_maker_ref: str
@@ -396,6 +414,7 @@ def validate_owner_links(*, person_ref: str, arrest_ref: str, case_ref: str,
 
 CONTROL_RECORD_TYPES = {
     "HANDOVER": HandoverDecision, "BOOKING": BookingIdentity,
+    "BOOKING_CORRECTION": BookingIdentityCorrection,
     "AUTHORITY": DetentionAuthority, "PLACEMENT": Placement,
     "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview,
     "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "CUSTODY_INCIDENT": CustodyIncident,
@@ -424,6 +443,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
         raise CustodyControlError(f"invalid {kind.lower()} control record: {exc}") from exc
     reference_fields = {
         "HANDOVER": "offer_ref", "BOOKING": "booking_ref",
+        "BOOKING_CORRECTION": "correction_ref",
         "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
         "SAFEGUARDING_ESCALATION": "escalation_ref", "CUSTODY_INCIDENT": "event_ref",
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
