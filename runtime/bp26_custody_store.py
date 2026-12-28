@@ -242,6 +242,66 @@ class PostgresBP26CellProfileResolver:
         )
 
 
+class PostgresBP26NPCDirectorHandoverResolver:
+    """NPC Director policy for selecting an actually assigned custody officer."""
+
+    def __init__(self, connect, cell_profile_resolver):
+        if not callable(connect) or not callable(cell_profile_resolver):
+            raise BP26StoreError("trusted BP26 database and cell-profile providers are required")
+        self._connect = connect
+        self._cell_profile = cell_profile_resolver
+
+    def __call__(self, offer: HandoverDecision, facility_ref: str,
+                 cell_ref: str, tick: int) -> HandoverDecision:
+        if not isinstance(offer, HandoverDecision) or offer.status != "OFFERED":
+            raise BP26StoreError("NPC Director requires a newly offered custody handover")
+        if type(tick) is not int or tick < offer.offered_tick:
+            raise BP26StoreError("NPC Director handover tick is invalid")
+
+        profile = self._cell_profile(facility_ref, cell_ref)
+        if profile is None:
+            raise BP26StoreError("NPC Director cannot resolve the requested custody cell")
+
+        with self._connect() as conn:
+            officer = conn.execute("""
+                SELECT p.personnel_id
+                FROM sw_police.bp26_custody_facility_profile f
+                JOIN sw_police.unit_membership m ON m.unit_id=f.staffing_unit_id
+                JOIN sw_police.personnel p USING(personnel_id)
+                JOIN sw_police.unit_profile u ON u.unit_id=f.staffing_unit_id
+                JOIN sw_runtime.state runtime ON runtime.singleton=1
+                WHERE f.facility_id=%s
+                  AND u.lifecycle_state='active'
+                  AND m.effective_from_tick <= runtime.world_tick
+                  AND (m.planned_end_tick IS NULL OR m.planned_end_tick >= runtime.world_tick)
+                  AND m.actual_end_tick IS NULL
+                  AND p.dossier_state='serving'
+                  AND p.identity_link_state='verified'
+                ORDER BY p.service_number NULLS LAST,p.personnel_id
+                LIMIT 1
+            """, (facility_ref,)).fetchone()
+        if officer is None:
+            raise BP26StoreError("NPC Director found no serving Custody Management officer to receive the offer")
+
+        unavailable = (
+            profile.unavailable
+            or profile.staffing_count < 1
+            or profile.occupied >= profile.capacity
+        )
+        outcome = "REJECTED" if unavailable else "ACCEPTED"
+        reason = (
+            "NPC Director rejected the offer because the authoritative custody cell is unavailable."
+            if unavailable else
+            "NPC Director selected a serving Custody Management officer who accepted the available cell."
+        )
+        return offer.arrive(tick).resolve(
+            outcome=outcome,
+            tick=tick,
+            officer_ref=f"npc-director:personnel:{officer[0]}",
+            reason=reason,
+        )
+
+
 def validate_bp26_checkpoint_records(record_store, report: dict, *,
                                      actor_ref: str = "npc-director:bp26-recovery-validator") -> dict:
     """BP26 owner gate for a BP39 checkpoint after physical restore.
