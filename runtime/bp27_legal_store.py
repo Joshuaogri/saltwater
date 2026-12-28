@@ -94,7 +94,11 @@ class PostgresBP27LegalStore:
         if len(candidates) != 1:
             raise BP27LegalStoreError("BP27 referral has an ambiguous canonical version")
         latest = self._records.get_record(candidates[0].record_id, actor_ref=actor_ref)
-        if latest.payload() == payload:
+        latest_payload = latest.payload()
+        stored_process = self._decode(latest_payload)
+        if stored_process.referral_id != process.referral_id:
+            raise BP27LegalStoreError("BP27 referral identity conflicts with its canonical reference")
+        if latest_payload == payload:
             return process
         self._records.correct_record(
             latest.record_id, payload=payload, references=refs,
