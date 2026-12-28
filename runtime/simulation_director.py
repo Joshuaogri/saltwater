@@ -748,7 +748,7 @@ class SimulationDirector:
         """Issue a redacted BP41 report through the Director's bounded report policy."""
         if self.bp41_reports is None:
             raise SimulationDirectorError("BP41 report service is not configured")
-        actor_ref = self.director_actor.actor_ref
+        actor_ref = self.director_actor.ref
         try:
             self.game_access_policy.require(
                 self.director_actor,
