@@ -24,8 +24,11 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 |---|---|---|
 | [52295472720](https://github.com/Joshuaogri/saltwater/actions/runs/52295472720) | Guarded production Neon installation of global migrations 0019 and 0020; facility/cell seed, BP38 handover-offer contract, postflight | PASS — both migrations applied and production verification passed |
 | [52296836891](https://github.com/Joshuaogri/saltwater/actions/runs/52296836891) | Idempotent BP26 production verification after migrations 0019/0020 | PASS — production preflight passed; migration apply correctly skipped because version 20 was already installed |
-| [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153) | BP26 facility/cell/handover and person-placement validation | PASS — 74/74 BP26 tests; facility, four cells, staffing and zero custody episodes verified |\n| [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract, PostgreSQL persistence/resolver, BP26 corrections transfer regressions and guarded production install | PASS — BP29 global migration 0021 installed; 31/31 BP26/BP29 tests; production postflight passed |
-| [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006) | BP26 production checkpoint and BP39 domain manifest capture/validation | PASS — checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78`; both BP26 record types captured at count 0 |\n| [52305411612](https://github.com/Joshuaogri/saltwater/actions/runs/52305411612) | BP30 custody authority production postflight | PASS — BP30 version 8, two custody grants and two decisions verified; migration was already installed and no duplicate write occurred |
+| [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153) | BP26 facility/cell/handover and person-placement validation | PASS — 74/74 BP26 tests; facility, four cells, staffing and zero custody episodes verified |
+| [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract, PostgreSQL persistence/resolver, BP26 corrections transfer regressions and guarded production install | PASS — BP29 global migration 0021 installed; 31/31 BP26/BP29 tests; production postflight passed |
+| [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006) | BP26 production checkpoint and BP39 domain manifest capture/validation | PASS — checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78`; both BP26 record types captured at count 0 |
+| [52305411612](https://github.com/Joshuaogri/saltwater/actions/runs/52305411612) | BP30 custody authority production postflight | PASS — BP30 version 8, two custody grants and two decisions verified; migration was already installed and no duplicate write occurred |
+| [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract and durable resolver installation | PASS — global migration 0021 installed; operation 24 recorded success; no sentence execution was seeded |
 | [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963) | BP26 custody, safeguarding, handover and justice bridge regressions | PASS — 70/70 |
 | [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953) | BP30 governance durable resolver and authority policy regressions | PASS — 27/27 |
 | [52288802989](https://github.com/Joshuaogri/saltwater/actions/runs/52288802989) | BP42-protected custody shift handover and incoming acceptance/rejection | PASS — 68/68 |
@@ -54,6 +57,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | Item | Verified value |
 |---|---:|
 | Global migration version | 21 |
+| BP30 migration version | 8 |
 | BP42 migration version | 17 |
 | BP39 migration version | 2 |
 | BP26 custody episode contract | 1 |
@@ -71,7 +75,8 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | Checkpoint domain-record manifests | 14 |
 | BP26 custody domain groups | 2 |
 | BP30 migration / custody authority grants / decisions | 8 / 2 / 2 |
-| BP29 sentence.execution contract | 1 |\n| Database size at latest read-only inspection | 158,097,408 bytes (158.097 MB) |
+| BP29 sentence.execution contract / execution records | 1 / 0 |
+| Database size at latest read-only inspection | 158,097,408 bytes (158.097 MB) |
 
 Facility: Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), canonical BP02 parcel `SWP-000F036946B17757`, staffing unit `SWPS-UNIT-CUSTODY`.
 
@@ -81,7 +86,7 @@ Cells:
 - `CELL-B01`: two places, SEPARATION-A.
 - `CELL-B02`: two places, SEPARATION-B.
 
-The global core fingerprint remains core-owned. BP26 police-owned tables are verified through the separate BP26 domain overlay in `scripts/fresh_migrate.py`, including owner, columns, BP02 parcel grants, facility/cell contents and staffing.
+Production operation 24 records global migration 0021 success; database size remained 158,097,408 bytes before and after (0 bytes measured growth). The global core fingerprint remains core-owned. BP26 police-owned tables are verified through the separate BP26 domain overlay in `scripts/fresh_migrate.py`, including owner, columns, BP02 parcel grants, facility/cell contents and staffing.
 
 ## 5. Remaining blockers
 
