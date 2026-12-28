@@ -1,6 +1,6 @@
 # Saltwater MCP bridge
 
-This Worker exposes the authenticated `saltwater_command` tool plus a restricted GitHub Actions controller for the two BP08 production workflows.
+This Worker exposes the authenticated `saltwater_command` tool plus a restricted GitHub Actions controller. BP08 and BP04 workflows are dispatchable; BP27 production installation history is available read-only because BP27 is already installed and its installation workflow is push-triggered.
 
 ## Architecture
 
@@ -47,8 +47,11 @@ The health endpoint reveals only Worker availability and does not test or expose
 
 ## Limits and behaviour
 
-- One tool: `saltwater_command`.
-- Commands are limited to 256 characters and remain subject to the existing Saltwater API authorization and audit controls.
+- `saltwater_command` executes player commands through the existing API.
+- `saltwater_dispatch_workflow` dispatches only the explicitly allowlisted BP08 and BP04 workflows.
+- `saltwater_workflow_runs` exposes read-only run history for BP08, BP04 and BP27.
+- BP27 production installation is complete: global migration 0023 and BP42 migration 0018 are installed in Neon production. BP27 run history is read-only to prevent accidental reapplication.
+- Player commands are limited to 256 characters and remain subject to the existing Saltwater API authorization and audit controls.
 - Upstream credentials and session tokens are never returned to the MCP client.
 - The first command can be slower if the free Render API has spun down and needs to wake.
 - No scheduled keep-alive requests are used.
