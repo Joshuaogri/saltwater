@@ -1,0 +1,92 @@
+name: BP34 production Neon read-only preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp34-production-preflight.yml"
+      - "db/migrations/0024_bp34_finance_record_contracts.sql"
+      - "db/schema-manifests/0024.json"
+      - "scripts/fresh_migrate.py"
+      - "scripts/neon_target_guard.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp34-production-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact production target without writes
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$NEON_API_KEY"
+          python scripts/neon_target_guard.py --read-only
+      - name: Preflight exact global migration 0024
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 24 | tee /tmp/bp34-preflight.log
+          python - <<'PY'
+          import json, os, psycopg
+          lines=open("/tmp/bp34-preflight.log",encoding="utf-8").read().splitlines()
+          reports=[]
+          for line in lines:
+              try:
+                  value=json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS":
+                  reports.append(value)
+          assert reports, "No successful preflight report found"
+          report=reports[-1]
+          target=report.get("target",{})
+          expected={
+              "project_id":"misty-breeze-20463094",
+              "branch_id":"br-still-cloud-bdvaw8u4",
+              "branch_name":"production",
+              "database":"neondb",
+              "connection_mode":"direct",
+          }
+          for key,value in expected.items():
+              assert target.get(key)==value,(key,target)
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='finance'),
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='finance')
+              """).fetchone()
+          assert row[1]==23,row
+          assert row[2]==0 and row[3]==0,row
+          assert report.get("pending")==["0024_bp34_finance_record_contracts.sql"],report
+          print(json.dumps({
+            "status":"BP34_PRODUCTION_PREFLIGHT_PASS",
+            "target":target,
+            "plan_sha256":report["plan_sha256"],
+            "database_bytes_before":row[0],
+            "database_mb_before":round(row[0]/1048576,2),
+            "global_version_before":row[1],
+            "pending":report["pending"],
+            "existing_finance_contracts":row[2],
+            "existing_finance_records":row[3],
+            "production_writes":False
+          },sort_keys=True))
+          PY
