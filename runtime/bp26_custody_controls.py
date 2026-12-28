@@ -420,13 +420,14 @@ class CustodyAttendance:
     destination_ref: str
     acknowledgement_ref: str
     receiving_actor_ref: str
+    authority_ref: str
     tick: int
     actor_ref: str
 
     def __post_init__(self):
         for field in (
             "attendance_ref", "source_ref", "destination_ref",
-            "acknowledgement_ref", "receiving_actor_ref", "actor_ref",
+            "acknowledgement_ref", "receiving_actor_ref", "authority_ref", "actor_ref",
         ):
             _required(getattr(self, field), field)
         if self.attendance_kind not in {"HOSPITAL", "COURT"}:
