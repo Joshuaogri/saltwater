@@ -116,6 +116,11 @@ class BP34FinancePostgresTests(unittest.TestCase):
             )
 
         with self.connect() as conn:
+            contracts = conn.execute(
+                "SELECT count(*) FROM sw_core.record_schema_contract "
+                "WHERE owner_domain='finance' AND owning_blueprint='BP-34' AND schema_version=1"
+            ).fetchone()[0]
+            self.assertEqual(contracts, 3)
             count = conn.execute(
                 "SELECT count(*) FROM sw_core.canonical_record "
                 "WHERE owner_domain='finance' AND record_type IN ('budget','commitment','journal') "
