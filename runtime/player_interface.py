@@ -37,8 +37,11 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyClock, validate_owner_links
-from runtime.bp26_justice_bridge import notify_custody_access_arrangement
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, validate_owner_links
+from runtime.bp26_justice_bridge import (
+    notify_custody_access_arrangement, create_healthcare_emergency_incident,
+    create_custody_incident_report,
+)
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
@@ -129,7 +132,9 @@ class PlayerCommandInterface:
                  forensic_store: Any | None = None,
                  bp25_store: Any | None = None,
                  bp26_store: Any | None = None,
-                 bp03_person_exists: Callable[[str], bool] | None = None):
+                 bp03_person_exists: Callable[[str], bool] | None = None,
+                 bp12_incident_service: Any | None = None,
+                 bp12_credential_provider: Callable[[str], str] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -155,6 +160,10 @@ class PlayerCommandInterface:
         self.forensic_store = forensic_store
         self.bp25_store = bp25_store
         self.bp26_store = bp26_store
+        self.bp12_incident_service = bp12_incident_service
+        if bp12_credential_provider is not None and not callable(bp12_credential_provider):
+            raise TypeError("bp12_credential_provider must be a trusted credential resolver")
+        self.bp12_credential_provider = bp12_credential_provider
         if bp03_person_exists is not None and not callable(bp03_person_exists):
             raise TypeError("bp03_person_exists must be a trusted BP03 canonical person resolver")
         self.bp03_person_exists = bp03_person_exists
