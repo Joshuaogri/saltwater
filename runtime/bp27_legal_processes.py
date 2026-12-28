@@ -46,6 +46,7 @@ class LegalProcess:
     charge_ref: str | None
     disclosure_refs: tuple[str, ...]
     court_ref: str | None
+    filing_ref: str | None
     events: tuple[LegalEvent, ...]
 
 
@@ -71,7 +72,7 @@ def create_referral(*, referral_id: str, case_ref: str, person_ref: str,
         raise LegalProcessError("at least one source reference is required")
     p = LegalProcess(_req(referral_id, "referral_id"), _req(case_ref, "case_ref"),
         _req(person_ref, "person_ref"), _req(offence_ref, "offence_ref"),
-        sources, "DRAFT", None, None, (), None, ())
+        sources, "DRAFT", None, None, (), None, None, ())
     events = _event(p, event_id=event_id, kind="REFERRAL_CREATED",
                     actor_ref=actor_ref, tick=tick, reason=reason)
     return replace(p, events=events)
@@ -126,7 +127,7 @@ def file_with_court(p: LegalProcess, *, court_ref: str, filing_ref: str,
     _req(filing_ref, "filing_ref")
     events = _event(p, event_id=event_id, kind="FILED_WITH_BP28",
                     actor_ref=actor_ref, tick=tick, reason=reason)
-    return replace(p, status="FILED", court_ref=court, events=events)
+    return replace(p, status="FILED", court_ref=court, filing_ref=_req(filing_ref, "filing_ref"), events=events)
 
 
 
