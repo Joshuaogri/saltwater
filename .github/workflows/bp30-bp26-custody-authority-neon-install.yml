@@ -1,0 +1,184 @@
+name: BP30 BP26 custody authority — guarded Neon installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp30/0008_bp30_bp26_custody_authority_delegation.sql"
+      - "docs/production-approvals/BP26-BP30-CUSTODY-AUTHORITY-DELEGATION-2026-12-28.md"
+      - ".github/workflows/bp30-bp26-custody-authority-neon-install.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp30-bp26-custody-authority-neon-install
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create minimal BP30 consumer-role fixture
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          roles = (
+            "sw_game_command", "sw_game_readonly", "sw_runtime_owner",
+            "sw_police_career_owner", "sw_training_owner", "sw_police_owner",
+          )
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              for role in roles:
+                  conn.execute(f"CREATE ROLE {role} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+          PY
+      - name: Apply complete BP30 owner migration stream on disposable PostgreSQL
+        run: |
+          python scripts/migrate_bp30.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP30-BP26-DISPOSABLE-VALIDATION --max-growth-bytes 10485760 --through-version 8
+      - name: Verify custody authority scope, actions, actor and revocation
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          sql = "SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)"
+          detention=("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_detention","custody","custody:CU-DISPOSABLE",0)
+          correction=("BP30-DECISION-BP26-BOOKING-CORRECTION-V1","npc-director:main","custody_booking_identity_correction","custody","custody:CU-DISPOSABLE",0)
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              assert conn.execute(sql,detention).fetchone()[0] is True
+              assert conn.execute(sql,correction).fetchone()[0] is True
+              assert conn.execute(sql,("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:other","custody_detention","custody","custody:CU-DISPOSABLE",0)).fetchone()[0] is False
+              assert conn.execute(sql,("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_release","custody","custody:CU-DISPOSABLE",0)).fetchone()[0] is False
+              assert conn.execute(sql,("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_detention","investigation","investigation:CASE-1",0)).fetchone()[0] is False
+              conn.execute("""
+                INSERT INTO sw_governance.authority_grant_event(
+                  authority_grant_id,event_kind,effective_tick,actor_ref,authority_ref,reason,source_ref
+                ) VALUES(
+                  'BP30-GRANT-BP26-CUSTODY-DETENTION-V1','revoked',1,
+                  'player:world-creator','BP30-DECISION-BP26-CUSTODY-DETENTION-V1',
+                  'Disposable revocation test','BP30:DISPOSABLE-REVOCATION-TEST'
+                )
+              """)
+              assert conn.execute(sql,detention[:-1]+(1,)).fetchone()[0] is False
+              acl=conn.execute("""
+                SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','SELECT'),
+                       has_table_privilege('sw_game_command','sw_governance.governance_decision','INSERT'),
+                       has_table_privilege('sw_game_readonly','sw_governance.authority_grant','SELECT')
+              """).fetchone()
+              assert acl==(False,False,False), acl
+              print({"detention":True,"booking_correction":True,"wrong_actor_denied":True,
+                     "wrong_action_denied":True,"non_custody_scope_denied":True,
+                     "revocation_enforced":True,"direct_table_access_denied":True})
+          PY
+
+  install:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact production Neon target
+        run: |
+          python - <<'PY'
+          import os
+          from scripts.neon_target_guard import verify_provider_target
+          target=verify_provider_target(os.environ["DATABASE_URL"],os.environ["NEON_API_KEY"])
+          assert target["project_id"]=="misty-breeze-20463094", target
+          assert target["branch_id"]=="br-still-cloud-bdvaw8u4", target
+          assert target["database"]=="neondb", target
+          assert target["connection_mode"]=="direct", target
+          print({"project_id":target["project_id"],"branch_id":target["branch_id"],
+                 "database":target["database"],"connection_mode":target["connection_mode"]})
+          PY
+      - name: Read-only BP30 and BP26 production preflight
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp30.py
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT max(version) FROM sw_runtime.bp39_schema_migration),
+                  (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-26'),
+                  (SELECT count(*) FROM sw_police.bp26_custody_facility_profile),
+                  (SELECT count(*) FROM sw_police.bp26_custody_cell_profile),
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'),
+                  (SELECT count(*) FROM sw_governance.authority_grant WHERE scope_kind='custody'),
+                  (SELECT count(*) FROM sw_governance.governance_decision WHERE scope_kind='custody')
+              """).fetchone()
+              assert row[1:]==(20,17,2,7,2,1,4,0,0,0), row
+              print({"database_bytes":row[0],"global":row[1],"bp42":row[2],
+                     "bp39":row[3],"bp30":row[4],"bp26_contracts":row[5],
+                     "facilities":row[6],"cells":row[7],"custody_records":row[8],
+                     "existing_custody_grants":row[9],"existing_custody_decisions":row[10],
+                     "production_writes":False})
+          PY
+      - name: Apply only approved BP30 migration 0008
+        run: |
+          python scripts/migrate_bp30.py --apply --allow-production --expected-database neondb --approval-reference CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL --max-growth-bytes 1048576 --through-version 8
+      - name: Verify BP30 v8 and BP26 authority decisions in production
+        run: |
+          python scripts/migrate_bp30.py
+          python - <<'PY'
+          import os, psycopg
+          sql="SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)"
+          detention=("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_detention","custody","custody:BP26-PRODUCTION-CHECK",0)
+          correction=("BP30-DECISION-BP26-BOOKING-CORRECTION-V1","npc-director:main","custody_booking_identity_correction","custody","custody:BP26-PRODUCTION-CHECK",0)
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                       (SELECT count(*) FROM sw_governance.authority_grant WHERE scope_kind='custody'),
+                       (SELECT count(*) FROM sw_governance.governance_decision WHERE scope_kind='custody'),
+                       (SELECT max(version) FROM sw_core.schema_migration),
+                       (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                       (SELECT max(version) FROM sw_runtime.bp39_schema_migration)
+              """).fetchone()
+              assert row==(8,2,2,20,17,2), row
+              assert conn.execute(sql,detention).fetchone()[0] is True
+              assert conn.execute(sql,correction).fetchone()[0] is True
+              assert conn.execute(sql,("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_release","custody","custody:BP26-PRODUCTION-CHECK",0)).fetchone()[0] is False
+              assert conn.execute(sql,("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main","custody_detention","investigation","investigation:CASE-1",0)).fetchone()[0] is False
+              print({"bp30_version":row[0],"custody_grants":row[1],
+                     "custody_decisions":row[2],"global_version":row[3],
+                     "bp42_version":row[4],"bp39_version":row[5],
+                     "detention_authority":True,"booking_correction_authority":True,
+                     "release_not_granted":True,"non_custody_scope_denied":True})
+          PY
