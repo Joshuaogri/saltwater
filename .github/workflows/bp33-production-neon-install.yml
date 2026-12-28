@@ -71,7 +71,20 @@ jobs:
             grep -Fxq "through_version: 16" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
             grep -Fxq "migration_artifact_bytes: 44283" docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md
           fi
-          test -n "$approval"
+          approval_doc="docs/production-approvals/BP33-NEON-INSTALL-2026-12-28.md"
+          test -f "$approval_doc"
+          grep -Fxq "User authorization: yes" "$approval_doc"
+          grep -Fxq "project_id: misty-breeze-20463094" "$approval_doc"
+          grep -Fxq "branch_id: br-still-cloud-bdvaw8u4" "$approval_doc"
+          grep -Fxq "database: neondb" "$approval_doc"
+          grep -Fxq "through_version: 16" "$approval_doc"
+          grep -Fxq "migration_artifact_bytes: 44283" "$approval_doc"
+          approved_ref=$(sed -n 's/^approval_reference: //p' "$approval_doc")
+          approved_bytes=$(sed -n 's/^initial_database_bytes: //p' "$approval_doc")
+          approved_growth=$(sed -n 's/^max_database_growth_bytes: //p' "$approval_doc")
+          test "$approval" = "$approved_ref"
+          test "$bytes" = "$approved_bytes"
+          test "$growth" = "$approved_growth"
           [[ "$bytes" =~ ^[0-9]{7,15}$ ]]
           [[ "$growth" =~ ^[0-9]{1,10}$ ]]
           test "$growth" -gt 0
