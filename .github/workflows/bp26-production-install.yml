@@ -1,215 +1,63 @@
-name: BP26 guarded production Neon installation
+name: BP26 legacy installer — superseded, read-only verification
 
 on:
   push:
     branches: [main]
     paths:
-      - "docs/production-approvals/BP26-NEON-INSTALL-2026-12-27.md"
       - ".github/workflows/bp26-production-install.yml"
-      - "db/migrations/0018_bp26_custody_record_contracts.sql"
-      - "db/schema-manifests/0018.json"
-      - "db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql"
-      - "scripts/fresh_migrate.py"
-      - "scripts/fresh_schema_fingerprint.py"
-      - "scripts/neon_target_guard.py"
-      - "scripts/migrate_bp42.py"
-      - "scripts/migrate_bp39.py"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: bp26-neon-production-install
+  group: bp26-legacy-read-only-verification
   cancel-in-progress: false
 
 jobs:
-  install-bp26:
+  verify-installed-state:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      INITIAL_DATABASE_BYTES: "157802496"
-      GLOBAL_PLAN_SHA256: "1d508b28ab842c1cdab44eea5a1b90011b025201ce9923cc43ce23b53410231c"
-      BP42_PLAN_SHA256: "213e3dab46ad35a825121aa20c19eb05d928736e71e92c1d02722ce7efdd4dfc"
     steps:
-      - name: Check out approved main source
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify explicit approval, exact target and immutable artifacts
+      - name: Verify installed global, BP42 and BP39 migrations read only
         run: |
           set -euo pipefail
-          approval="docs/production-approvals/BP26-NEON-INSTALL-2026-12-27.md"
-          test -s "$approval"
-          grep -Fqx "User authorization: yes" "$approval"
-          grep -Fqx "approval_scope: apply BP26 global migration 0018 and BP42 migration 0016 only" "$approval"
-          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
-          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
-          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
-          grep -Fqx "database: neondb" "$approval"
-          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
-          grep -Fqx "global_plan_sha256: $GLOBAL_PLAN_SHA256" "$approval"
-          grep -Fqx "global_approval_reference: APPROVED:$GLOBAL_PLAN_SHA256" "$approval"
-          grep -Fqx "global_migration_sha256: 812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99" "$approval"
-          grep -Fqx "global_migration_bytes: 1441" "$approval"
-          grep -Fqx "global_manifest_sha256: 10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1" "$approval"
-          grep -Fqx "bp42_plan_sha256: $BP42_PLAN_SHA256" "$approval"
-          grep -Fqx "bp42_approval_reference: APPROVED:$BP42_PLAN_SHA256" "$approval"
-          grep -Fqx "bp42_migration_sha256: fb5a04229f6f468e6549a8e63e77415e41808c04c63afdfd16f186f190bfdcde" "$approval"
-          grep -Fqx "bp42_migration_bytes: 3542" "$approval"
-          grep -Fqx "production_record_seeding: prohibited" "$approval"
-          test "$(sha256sum db/migrations/0018_bp26_custody_record_contracts.sql | cut -d' ' -f1)" = "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99"
-          test "$(wc -c < db/migrations/0018_bp26_custody_record_contracts.sql | tr -d ' ')" = "1441"
-          test "$(sha256sum db/schema-manifests/0018.json | cut -d' ' -f1)" = "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1"
-          test "$(sha256sum db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql | cut -d' ' -f1)" = "fb5a04229f6f468e6549a8e63e77415e41808c04c63afdfd16f186f190bfdcde"
-          test "$(wc -c < db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql | tr -d ' ')" = "3542"
-      - name: Reconfirm exact production target and safely detect global migration state
-        run: |
-          set -euo pipefail
-          python scripts/fresh_migrate.py --preflight --through-version 18 > /tmp/bp26-global-preflight.log
-          python - <<'PY'
-          import os, psycopg
-          preflight_log=open("/tmp/bp26-global-preflight.log",encoding="utf-8").read()
-          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
-              version,db_bytes=conn.execute("SELECT max(version),pg_database_size(current_database()) FROM sw_core.schema_migration").fetchone()
-              if version==17:
-                  assert db_bytes==int(os.environ["INITIAL_DATABASE_BYTES"]), (version,db_bytes)
-                  assert os.environ["GLOBAL_PLAN_SHA256"] in preflight_log, preflight_log
-                  assert f'"database_bytes_before": {os.environ["INITIAL_DATABASE_BYTES"]}' in preflight_log, preflight_log
-                  with open(os.environ["GITHUB_ENV"],"a") as env: env.write("GLOBAL_ALREADY_APPLIED=false"+chr(10))
-              elif version==18:
-                  row=conn.execute("SELECT migration_name,checksum_sha256,manifest_sha256,artifact_bytes FROM sw_core.schema_migration WHERE version=18").fetchone()
-                  expected=("bp26_custody_record_contracts",
-                    "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
-                    "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1",1441)
-                  assert row==expected, row
-                  with open(os.environ["GITHUB_ENV"],"a") as env: env.write("GLOBAL_ALREADY_APPLIED=true"+chr(10))
-              else:
-                  raise AssertionError(f"Unexpected global migration baseline: {version}")
-              print({"global_version":version,"database_bytes":db_bytes,
-                     "already_applied":version==18})
-          PY
-      - name: Apply global BP26 migration 0018 through guarded runner when pending
-        run: |
-          if [ "$GLOBAL_ALREADY_APPLIED" = "true" ]; then
-            echo "Global BP26 migration 0018 already installed and checksum verified; skipping repeat apply."
-          else
-            python scripts/fresh_migrate.py --apply --through-version 18 \
-              --approval-reference "APPROVED:$GLOBAL_PLAN_SHA256" \
-              --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
-              --expected-database-bytes "$INITIAL_DATABASE_BYTES"
-          fi
-      - name: Verify global migration 0018 ledger identity before BP42
+          python scripts/fresh_migrate.py --preflight --through-version 20
+          python scripts/migrate_bp42.py --expected-database neondb --preflight
+          python scripts/migrate_bp39.py --expected-database neondb
+      - name: Confirm BP26 production installation read only
         run: |
           python - <<'PY'
           import os, psycopg
           with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
               row=conn.execute("""
-                SELECT version,migration_name,checksum_sha256,manifest_sha256,git_commit_sha,artifact_bytes
-                FROM sw_core.schema_migration WHERE version=18
+                SELECT current_database(),pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-26'),
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'),
+                  (SELECT count(*) FROM sw_auth.permission_grant WHERE purpose LIKE 'bp26_%')
               """).fetchone()
-              expected=(18,"bp26_custody_record_contracts",
-                "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
-                "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1")
-              assert row[:4]==expected and row[5]==1441, f"global BP26 migration ledger mismatch: {row}"
-              assert row[4], f"global BP26 migration source commit missing: {row}"
-              print({"global_migration_0018":"verified","git_commit_sha":row[4]})
-          PY
-      - name: Re-preflight BP42 after global migration and verify unchanged BP26 grant plan
-        run: |
-          set -euo pipefail
-          python scripts/migrate_bp42.py --expected-database neondb --preflight > /tmp/bp26-bp42-preflight.log
-          python - <<'PY'
-          import json, os
-          lines=open("/tmp/bp26-bp42-preflight.log",encoding="utf-8").read().splitlines()
-          report=json.loads(next(line for line in reversed(lines) if line.startswith("{")))
-          assert report["status"]=="PREFLIGHT_PASS", report
-          assert report["plan_sha256"]==os.environ["BP42_PLAN_SHA256"], report
-          assert report["applied_version"]==15, report
-          assert report["pending"]==["0016_bp42_bp26_custody_player_grants.sql"], report
-          with open(os.environ["GITHUB_ENV"],"a") as env:
-              env.write(f"BP42_DATABASE_BYTES={report['database_bytes_before']}" + chr(10))
-          print({"bp42_plan_sha256":report["plan_sha256"],
-                 "bp42_database_bytes_before":report["database_bytes_before"],
-                 "pending":report["pending"]})
-          PY
-      - name: Apply BP42 BP26 permission migration 0016 through guarded runner
-        run: |
-          python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
-            --approval-reference "APPROVED:$BP42_PLAN_SHA256" \
-            --expected-plan-sha256 "$BP42_PLAN_SHA256" \
-            --expected-database-bytes "$BP42_DATABASE_BYTES" \
-            --max-growth-bytes 1048576
-      - name: Verify global, BP42 and BP39 owner ledgers read only
-        run: |
-          python scripts/fresh_migrate.py
-          python scripts/migrate_bp42.py --expected-database neondb
-          python scripts/migrate_bp39.py --expected-database neondb
-      - name: Verify BP26 contracts, permissions, empty production records and migration checksums
-        run: |
-          python - <<'PY'
-          import os, psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
-              global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
-              bp42_version=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
-              assert global_version==18, global_version
-              assert bp42_version==16, bp42_version
-              global_row=conn.execute("""
-                SELECT migration_name,checksum_sha256,manifest_sha256,git_commit_sha,artifact_bytes
-                FROM sw_core.schema_migration WHERE version=18
-              """).fetchone()
-              assert global_row[:3]==("bp26_custody_record_contracts",
-                "812371a6122c8ee04ec5e234015eee3b4dfd6aa750c7f4a69f74f9852be98e99",
-                "10b114818894bbc6afb221df861f770be85e1d351194890bbfcaa588cf8b81a1") and global_row[4]==1441, global_row
-              assert global_row[3], global_row
-              bp42_row=conn.execute("""
-                SELECT version,migration_name,checksum_sha256
-                FROM sw_auth.bp42_schema_migration WHERE version=16
-              """).fetchone()
-              assert bp42_row==(16,"bp42_bp26_custody_player_grants",
-                "fb5a04229f6f468e6549a8e63e77415e41808c04c63afdfd16f186f190bfdcde"), bp42_row
-              contracts=conn.execute("""
-                SELECT count(*) FROM sw_core.record_schema_contract
-                WHERE owner_domain='custody' AND record_type='custody.episode'
-                  AND schema_version=1 AND owning_blueprint='BP-26'
-                  AND sensitivity='restricted' AND max_payload_bytes=65536 AND source_required
-              """).fetchone()[0]
-              namespace=conn.execute("""
-                SELECT count(*) FROM sw_core.record_reference_namespace_contract
-                WHERE namespace='bp26' AND owning_blueprint='BP-26'
-              """).fetchone()[0]
-              canonical_grants=conn.execute("""
-                SELECT count(*) FROM sw_auth.permission_grant
-                WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player'
-                  AND effect='allow' AND revoked_at IS NULL
-                  AND purpose LIKE 'canonical_record_%'
-                  AND (resource_pattern LIKE 'record-set:custody:%'
-                    OR resource_pattern LIKE 'record:custody:%'
-                    OR resource_pattern LIKE 'source:bp26:%'
-                    OR resource_pattern LIKE 'reference:bp26:%')
-              """).fetchone()[0]
-              domain_grants=conn.execute("""
-                SELECT count(*) FROM sw_auth.permission_grant
-                WHERE policy_version='BP42-PLAYER-BASELINE-V1' AND principal_kind='player'
-                  AND effect='allow' AND revoked_at IS NULL
-                  AND (purpose='gameplay' AND action='player.command.custody'
-                    OR purpose LIKE 'bp26_%')
-              """).fetchone()[0]
-              records=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
-              assert (contracts,namespace,canonical_grants,domain_grants,records)==(1,1,8,18,0), (
-                contracts,namespace,canonical_grants,domain_grants,records)
-              db_bytes=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-              print({"global_version":global_version,"bp42_version":bp42_version,
-                     "bp26_contracts":contracts,"bp26_namespace":namespace,
-                     "bp26_canonical_grants":canonical_grants,"bp26_domain_grants":domain_grants,
-                     "bp26_production_records":records,"database_bytes":db_bytes,
-                     "production_seeded":False})
+              facility=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_facility_profile").fetchone()[0]
+              cells=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_cell_profile").fetchone()[0]
+              staff=conn.execute("SELECT count(*) FROM sw_police.unit_membership WHERE unit_id='SWPS-UNIT-CUSTODY' AND actual_end_tick IS NULL").fetchone()[0]
+              assert row[0]=="neondb" and row[2:]==(20,17,2,0,18), row
+              assert (facility,cells,staff)==(1,4,10), (facility,cells,staff)
+              print({"database":row[0],"database_bytes":row[1],"global_version":row[2],
+                     "bp42_version":row[3],"bp26_contracts":row[4],
+                     "bp26_records":row[5],"bp26_domain_grants":row[6],
+                     "facilities":facility,"cells":cells,"custody_staff_memberships":staff,
+                     "production_writes":False})
           PY
