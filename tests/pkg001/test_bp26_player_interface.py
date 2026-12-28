@@ -66,6 +66,11 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self._completed_arrest("AR-CU-1")
         intake = self.interface.execute("custody intake CU-1 AR-CU-1 FAC-1 CELL-1")
         self.assertTrue(intake.ok, intake.message)
+        handover = [
+            item["value"]["status"] for item in self.interface._bp26_get("CU-1").control_records
+            if item["kind"] == "HANDOVER" and item["reference"] == "CU-1:handover"
+        ]
+        self.assertEqual(handover, ["OFFERED", "ARRIVED", "ACCEPTED"])
         self.assertTrue(self.interface.execute('custody check CU-1 CHECK-1 COMPLETED "Routine welfare check"').ok)
         self.assertTrue(self.interface.execute("custody contact CU-1 CONTACT-1 ALLOWED").ok)
         self.assertTrue(self.interface.execute('custody transfer CU-1 FAC-2 TRANSFER-AUTH "Move to receiving facility"').ok)
