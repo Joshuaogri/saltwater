@@ -1,0 +1,143 @@
+import unittest
+
+from runtime.bp26_custody_controls import CustodyControlError
+from runtime.bp26_custody_detention import receive_handover, release_person
+from runtime.bp26_custody_store import (
+    PostgresBP26CellProfileResolver,
+    PostgresBP26CustodyStore,
+)
+from runtime.bp38_record_store import InMemoryRecordStore
+
+
+FACILITY = "SW-CUSTODY-FAC-001"
+CELL = "SW-CUSTODY-CELL-001"
+
+
+def held(custody_id):
+    return receive_handover(
+        custody_id=custody_id,
+        case_ref=f"CASE-{custody_id}",
+        arrest_ref=f"ARREST-{custody_id}",
+        person_ref=f"PERSON-{custody_id}",
+        facility_ref=FACILITY,
+        cell_ref=CELL,
+        receiving_npc_ref="npc-director:custody-officer",
+        arrest_status="COMPLETED",
+        actor_ref="npc-director:booking-officer",
+        tick=1,
+        event_id=f"{custody_id}:received",
+    )
+
+
+class FakeConnection:
+    def __init__(self, row):
+        self.row = row
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, _sql, _params):
+        return self
+
+    def fetchone(self):
+        return self.row
+
+
+class BP26CellProfileResolverTests(unittest.TestCase):
+    def setUp(self):
+        self.records = InMemoryRecordStore()
+        self.store = PostgresBP26CustodyStore(self.records)
+        self.actor = "npc-director:bp26-cell-profile-resolver"
+        self.row = (
+            FACILITY, CELL, 2, True, ["STANDARD"], False, 10,
+            "BP26:CANONICAL:CUSTODY-FACILITY:001:BP26:CANONICAL:CUSTODY-CELL:001",
+            12,
+        )
+
+    def resolver(self, row=None):
+        return PostgresBP26CellProfileResolver(
+            lambda: FakeConnection(self.row if row is None else row),
+            self.store,
+            actor_ref=self.actor,
+        )
+
+    def save(self, record):
+        self.store.save(record, actor_ref=self.actor)
+
+    def test_resolves_source_profile_staffing_and_live_occupancy(self):
+        self.save(held("CU-1"))
+        profile = self.resolver()(FACILITY, CELL)
+        self.assertEqual(profile.capacity, 2)
+        self.assertEqual(profile.occupied, 1)
+        self.assertEqual(profile.staffing_count, 10)
+        self.assertEqual(profile.verified_tick, 12)
+        self.assertTrue(profile.accessible)
+        profile.validate_for_admission(
+            facility_ref=FACILITY, cell_ref=CELL, tick=12,
+            required_accessibility=True,
+        )
+
+    def test_full_cell_is_rejected_from_durable_episode_occupancy(self):
+        self.save(held("CU-1"))
+        self.save(held("CU-2"))
+        profile = self.resolver()(FACILITY, CELL)
+        self.assertEqual(profile.occupied, 2)
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref=FACILITY, cell_ref=CELL, tick=12,
+            )
+
+    def test_unstaffed_or_closed_facility_fails_closed(self):
+        no_staff = (*self.row[:5], True, 0, self.row[7], self.row[8])
+        profile = self.resolver(no_staff)(FACILITY, CELL)
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref=FACILITY, cell_ref=CELL, tick=12,
+            )
+
+    def test_accessibility_and_separation_requirements_are_enforced(self):
+        profile = self.resolver()(FACILITY, CELL)
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref=FACILITY, cell_ref=CELL, tick=12,
+                required_accessibility=False,
+                prohibited_separation_groups=("STANDARD",),
+            )
+        inaccessible = (*self.row[:3], False, *self.row[4:])
+        profile = self.resolver(inaccessible)(FACILITY, CELL)
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref=FACILITY, cell_ref=CELL, tick=12,
+                required_accessibility=True,
+            )
+
+    def test_released_records_do_not_occupy_cells(self):
+        record = held("CU-RELEASED")
+        record = release_person(
+            record,
+            authority_ref="AUTH-RELEASE-1",
+            actor_ref="npc-director:supervisor",
+            tick=2,
+            event_id="CU-RELEASED:released",
+            reason="Release authority confirmed",
+        )
+        self.save(record)
+        profile = self.resolver()(FACILITY, CELL)
+        self.assertEqual(profile.occupied, 0)
+
+    def test_unknown_facility_or_cell_returns_no_profile(self):
+        self.assertIsNone(self.resolver(None)("MISSING", CELL))
+
+    def test_profile_future_tick_is_rejected(self):
+        profile = self.resolver()("SW-CUSTODY-FAC-001", CELL)
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref=FACILITY, cell_ref=CELL, tick=11,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
