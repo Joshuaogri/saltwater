@@ -48,6 +48,7 @@ from runtime.bp26_justice_bridge import (
 )
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
+from runtime.bp27_legal_store import BP27LegalStoreError
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
 from runtime.bp29_corrections import (CorrectionsError, receive_sentence, admit_custodial_sentence, start_community_supervision, complete_execution, record_release)
 from runtime.bp30_governance import (GovernanceError, record_decision, change_decision_status, decision_is_active)
@@ -136,6 +137,7 @@ class PlayerCommandInterface:
                  forensic_store: Any | None = None,
                  bp25_store: Any | None = None,
                  bp26_store: Any | None = None,
+                 legal_store: Any | None = None,
                  court_store: Any | None = None,
                  bp03_person_exists: Callable[[str], bool] | None = None,
                  bp12_incident_service: Any | None = None,
@@ -170,6 +172,13 @@ class PlayerCommandInterface:
         self.forensic_store = forensic_store
         self.bp25_store = bp25_store
         self.bp26_store = bp26_store
+        if legal_store is not None and any(
+            not callable(getattr(legal_store, name, None))
+            for name in ("get", "list", "save")
+        ):
+            raise TypeError("legal_store must provide durable BP27 get/list/save")
+        self.legal_store = legal_store
+        self.bp27_actor_ref = f"player:{profile.player_id}"
         if court_store is not None and any(
             not callable(getattr(court_store, name, None))
             for name in ("get", "list", "save", "resolve_order")
@@ -4710,7 +4719,7 @@ class PlayerCommandInterface:
                 if self._court_get(proceeding_id) is not None:
                     return CommandResult(False, "That court proceeding ID already exists.")
                 self._bp42_require("read", f"legal:{referral_id}", "bp28_court:receive:legal")
-                referral = self._legal_processes.get(referral_id)
+                referral = self._legal_get(referral_id)
                 if referral is None:
                     return CommandResult(False, "BP27 legal referral not found in this game session.")
                 if referral.status != "FILED" or not referral.court_ref:
@@ -4804,6 +4813,22 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Court command unavailable.")
 
+    def _legal_values(self):
+        if self.legal_store is not None:
+            return self.legal_store.list(actor_ref=self.bp27_actor_ref)
+        return tuple(self._legal_processes.values())
+
+    def _legal_get(self, referral_id: str):
+        if self.legal_store is not None:
+            return self.legal_store.get(referral_id, actor_ref=self.bp27_actor_ref)
+        return self._legal_processes.get(referral_id)
+
+    def _legal_save(self, record):
+        if self.legal_store is not None:
+            self.legal_store.save(record, actor_ref=self.bp27_actor_ref)
+        self._legal_processes[record.referral_id] = record
+        return record
+
     def _legal_command(self, arguments: tuple[str, ...]) -> CommandResult:
         """Simple BP27 legal referral workflow; NPC Director controls legal decisions."""
         action = arguments[0]
@@ -4811,7 +4836,7 @@ class PlayerCommandInterface:
             if action == "list":
                 self._bp42_require("list", "legal:register", "bp27_legal:list")
                 visible = []
-                for item in self._legal_processes.values():
+                for item in self._legal_values():
                     if (
                         self._bp42_allowed("read", f"legal:{item.referral_id}", "bp27_legal:list:record")
                         and self._bp42_allowed("read", f"case:{item.case_ref}", "bp27_legal:list:case")
@@ -4840,7 +4865,7 @@ class PlayerCommandInterface:
                     actor_ref="player", tick=tick, event_id=f"{referral_id}:created",
                     reason=reason,
                 )
-                self._legal_processes[referral_id] = record
+                self._legal_save(record)
                 return CommandResult(True, f"Legal referral {referral_id} created.")
             referral_id = arguments[1]
             if action == "show":
@@ -4852,7 +4877,7 @@ class PlayerCommandInterface:
                 )
             else:
                 return CommandResult(False, "Unsupported legal action.")
-            record = self._legal_processes.get(referral_id)
+            record = self._legal_get(referral_id)
             if record is None:
                 return CommandResult(False, "Legal referral not found.")
             self._bp42_require("read", f"case:{record.case_ref}", f"bp27_legal:{action}:case")
@@ -4890,9 +4915,9 @@ class PlayerCommandInterface:
                     event_id=f"{referral_id}:filed:{tick}", reason=arguments[4])
             else:
                 return CommandResult(False, "Unsupported legal action.")
-            self._legal_processes[referral_id] = updated
+            self._legal_save(updated)
             return CommandResult(True, f"Legal referral {referral_id} is now {updated.status}.")
-        except (LegalProcessError, PermissionError, KernelError, ValueError) as exc:
+        except (LegalProcessError, BP27LegalStoreError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
         except Exception:
             return CommandResult(False, "Legal command unavailable.")
