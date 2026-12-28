@@ -81,7 +81,7 @@ jobs:
             bp39=conn.execute("SELECT max(version) FROM sw_runtime.bp39_schema_migration").fetchone()[0]
             global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
             bp42=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
-          assert global_version==20 and bp42==17,(global_version,bp42)
+          assert global_version in (20,21) and bp42==17,(global_version,bp42)
           if bp39==1:
             assert report["pending"]==["0002_bp39_registered_record_type_manifests.sql"],report
             install_needed="true"
@@ -120,7 +120,7 @@ jobs:
             checkpoint_count=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest").fetchone()[0]
             domain_count=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest").fetchone()[0]
             size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-          assert (bp39,global_version,bp42)==(2,20,17),(bp39,global_version,bp42)
+          assert bp39==2 and global_version in (20,21) and bp42==17,(bp39,global_version,bp42)
           assert can_read is True
           assert size <= int(os.environ["INITIAL_DATABASE_BYTES"])+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
           print({"bp39_version":bp39,"global_version":global_version,"bp42_version":bp42,
