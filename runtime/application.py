@@ -104,6 +104,7 @@ from runtime.postgres_npc_action_population import PostgresNPCActionPopulationRe
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
 from runtime.postgres_npc_action_evidence import PostgresNPCActionEvidenceReader
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
+from runtime.bp12_incident_service import PostgresIncidentService
 from runtime.bp12_incident_created_handler import (
     PostgresIncidentCreatedReader, bp12_incident_created_handler_spec,
 )
@@ -579,6 +580,9 @@ def create_postgres_player_application(
     case_selection_store=None,
     case_selection_key: str | None = None,
     bp14_crime_candidate_provider: Callable[[int], Iterable[Mapping[str, Any]]] | None = None,
+    bp12_incident_authorization: AuthorizationService | None = None,
+    bp12_incident_principal_id: UUID | None = None,
+    bp12_incident_credential_for_actor: Callable[[str], str | None] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -608,6 +612,14 @@ def create_postgres_player_application(
         raise ValueError("case_selection_key must be non-empty text")
     if bp14_crime_candidate_provider is not None and not callable(bp14_crime_candidate_provider):
         raise TypeError("bp14_crime_candidate_provider must be a trusted candidate provider")
+    bp12_incident_options = (bp12_incident_authorization, bp12_incident_principal_id, bp12_incident_credential_for_actor)
+    if any(value is not None for value in bp12_incident_options):
+        if not isinstance(bp12_incident_authorization, AuthorizationService):
+            raise TypeError("bp12_incident_authorization must be an AuthorizationService")
+        if not isinstance(bp12_incident_principal_id, UUID):
+            raise TypeError("bp12_incident_principal_id must be a UUID")
+        if not callable(bp12_incident_credential_for_actor):
+            raise TypeError("bp12_incident_credential_for_actor must be a trusted credential provider")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if hidden_truth_revealer is None:
@@ -1056,6 +1068,11 @@ def create_postgres_player_application(
         connect, chief_selection, service_years, kernel, temporal_store
     )
     command_options["chief_appointment"] = chief_appointment
+    if bp12_incident_authorization is not None:
+        command_options["bp12_incident_service"] = PostgresIncidentService(
+            connect, bp12_incident_authorization, bp12_incident_principal_id,
+        )
+        command_options["bp12_credential_provider"] = bp12_incident_credential_for_actor
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     mandatory_retirement = PostgresMandatoryRetirementService(
         connect, service_years, kernel
