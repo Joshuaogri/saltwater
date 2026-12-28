@@ -148,10 +148,10 @@ jobs:
               assert row[1:4]==(20,17,2), row
               assert row[5:8]==(2,1,4), row
               if row[4]==7:
-                  assert row[8:]==(0,0), row
+                  assert row[8:]==(0,0,0), row
                   install_needed="true"
               elif row[4]==8:
-                  assert row[8:]==(2,2), row
+                  assert row[8:]==(0,2,2), row
                   install_needed="false"
               else:
                   raise AssertionError(f"unexpected BP30 migration baseline: {row}")
