@@ -2262,11 +2262,15 @@ class PlayerCommandInterface:
                         requirements = self.bp26_placement_requirements_resolver(arrest.person_ref)
                     if not isinstance(requirements, dict):
                         raise CustodyError("BP26 placement requirements must be a trusted structured result")
+                    required_accessibility = requirements.get("required_accessibility", False)
+                    prohibited_groups = requirements.get("prohibited_separation_groups", ())
+                    if type(required_accessibility) is not bool or not isinstance(prohibited_groups, (tuple, list)) or any(not isinstance(x, str) or not x.strip() for x in prohibited_groups):
+                        raise CustodyError("BP26 placement requirements contain invalid accessibility or separation rules")
                     try:
                         profile.validate_for_admission(
                             facility_ref=facility_ref, cell_ref=cell_ref, tick=tick,
-                            required_accessibility=bool(requirements.get("required_accessibility", False)),
-                            prohibited_separation_groups=tuple(requirements.get("prohibited_separation_groups", ())),
+                            required_accessibility=required_accessibility,
+                            prohibited_separation_groups=tuple(prohibited_groups),
                         )
                     except (TypeError, ValueError) as exc:
                         raise CustodyError("authoritative cell profile or placement requirements are invalid") from exc
