@@ -2412,6 +2412,14 @@ class PlayerCommandInterface:
                 record = self._bp26_get(custody_id)
                 if record is None:
                     raise CustodyError("custody record disappeared during tick processing")
+                if control_kind.upper() == "AUTHORITY":
+                    if self.bp30_authority_register_resolver is None:
+                        raise CustodyError("BP30 authority registry is not connected")
+                    from runtime.bp26_custody_controls import DetentionAuthority
+                    validate_detention_authority(
+                        custody_id, DetentionAuthority(**payload),
+                        self.bp30_authority_register_resolver(), tick=tick,
+                    )
                 updated = record_control(
                     record, control_kind=control_kind, payload=payload,
                     actor_ref="npc-director:custody-controller", tick=tick,
