@@ -11,6 +11,7 @@ on:
       - "runtime/bp38_record_store.py"
       - "runtime/player_interface.py"
       - "runtime/bp26_custody_store.py"
+      - "tests/pkg001/test_bp26_player_interface.py"
       - "runtime/application.py"
       - "docs/production-approvals/BP29-BP26-SENTENCE-EXECUTION-CONTRACT-2026-12-28.md"
       - ".github/workflows/bp29-bp26-sentence-execution-neon-install.yml"
