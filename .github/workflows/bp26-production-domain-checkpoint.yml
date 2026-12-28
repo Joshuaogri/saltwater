@@ -60,7 +60,8 @@ jobs:
         id: preflight
         run: |
           python - <<'PY'
-          import os,psycopg
+          import os,sys,psycopg
+          sys.path.insert(0,'scripts')
           from neon_target_guard import verify_provider_target
           target=verify_provider_target(os.environ["DATABASE_URL"],os.environ["NEON_API_KEY"])
           expected={
