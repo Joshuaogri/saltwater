@@ -1,3 +1,4 @@
+# Recheck the current global v23 -> v25 plan and exact production database bytes.
 name: BP34-BP36 production Neon read-only preflight
 
 on:
