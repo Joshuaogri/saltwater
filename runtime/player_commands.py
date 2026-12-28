@@ -945,6 +945,7 @@ def parse_player_command(
             "check": (5, 'custody check <custody-id> <check-id> <COMPLETED|DECLINED> "<note>"'),
             "contact": (4, "custody contact <custody-id> <contact-ref> <outcome>"),
             "release": (4, 'custody release <custody-id> <authority-ref> "<reason>"'),
+            "corrections-transfer": (3, "custody corrections-transfer <custody-id> <bp29-execution-id>"),
             "transfer": (5, 'custody transfer <custody-id> <destination-ref> <authority-ref> "<reason>"'),
             "resolve": (7, 'custody resolve <custody-id> <ACCEPTED|REJECTED> <facility-ref|-> <cell-ref|-> <authority-ref> "<reason>"'),
             # BP26 incident controls are dispatched through the BP12 owner adapter.
