@@ -33,12 +33,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DATABASE_URL: \${{ secrets.DATABASE_URL }}
-      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
-      APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
-      EXPECTED_PLAN_SHA256: \${{ inputs.expected_plan_sha256 }}
-      EXPECTED_DATABASE_BYTES: \${{ inputs.expected_database_bytes }}
-      MAX_GROWTH_BYTES: \${{ inputs.max_growth_bytes }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      EXPECTED_PLAN_SHA256: ${{ inputs.expected_plan_sha256 }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
       INITIAL_DATABASE_BYTES: "158097408"
       MAX_MIGRATION_ARTIFACT_BYTES: "1048576"
     steps:
@@ -72,7 +72,7 @@ jobs:
           grep -Fxq "global_plan_sha256: $EXPECTED_PLAN_SHA256" "$approval"
           grep -Fxq "initial_database_bytes: $EXPECTED_DATABASE_BYTES" "$approval"
           grep -Fxq "max_database_growth_bytes: $MAX_GROWTH_BYTES" "$approval"
-          grep -Fxq "- Capture and validate exactly one BP39 checkpoint at schema watermark 25, including all six newly registered BP34/BP36 record types with zero records." "$approval"
+          grep -Fxq -- "- Capture and validate exactly one BP39 checkpoint at schema watermark 25, including all six newly registered BP34/BP36 record types with zero records." "$approval"
           python scripts/neon_target_guard.py --read-only
       - name: Re-run exact read-only production preflight
         run: |
