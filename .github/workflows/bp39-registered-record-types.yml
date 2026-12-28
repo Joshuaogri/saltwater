@@ -1,0 +1,138 @@
+name: BP39 registered record-type checkpoint manifest validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp39/0002_bp39_registered_record_type_manifests.sql"
+      - "scripts/migrate_bp39.py"
+      - "tests/pkg001/bp39_recovery_acceptance.sql"
+      - ".github/workflows/bp39-registered-record-types.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp39-registered-record-types
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create BP39 and BP38 owner-backed disposable fixture
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_migration_executor NOLOGIN;
+          CREATE ROLE sw_runtime_owner NOLOGIN NOINHERIT;
+          CREATE ROLE sw_core_owner NOLOGIN NOINHERIT;
+          GRANT sw_runtime_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
+          CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
+          CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+          SET ROLE sw_core_owner;
+          CREATE TABLE sw_core.record_schema_contract(
+            owner_domain text NOT NULL,
+            record_type text NOT NULL,
+            schema_version integer NOT NULL,
+            PRIMARY KEY(owner_domain,record_type,schema_version)
+          );
+          CREATE TABLE sw_core.canonical_record(
+            record_id uuid PRIMARY KEY,
+            owner_domain text NOT NULL,
+            record_type text NOT NULL,
+            content_digest text NOT NULL,
+            version integer NOT NULL,
+            recorded_tick bigint NOT NULL,
+            supersedes_record_id uuid
+          );
+          INSERT INTO sw_core.record_schema_contract VALUES
+            ('custody','custody.episode',1),
+            ('custody','custody.handover_offer',1);
+          INSERT INTO sw_core.canonical_record VALUES
+            ('ab5eaa0e-3b58-46f5-bab2-b8b9ecad72f3','case','case.case_file',
+             repeat('a',64),1,7,NULL);
+          RESET ROLE;
+          GRANT USAGE ON SCHEMA sw_core TO sw_runtime_owner;
+          GRANT SELECT ON sw_core.canonical_record TO sw_runtime_owner;
+          SET ROLE sw_runtime_owner;
+          CREATE TABLE sw_runtime.checkpoint_manifest(
+            checkpoint_id uuid PRIMARY KEY
+          );
+          CREATE TABLE sw_runtime.checkpoint_domain_record_manifest(
+            checkpoint_id uuid NOT NULL REFERENCES sw_runtime.checkpoint_manifest(checkpoint_id),
+            owner_domain text NOT NULL,
+            record_type text NOT NULL,
+            record_count bigint NOT NULL CHECK(record_count>=0),
+            content_digest text NOT NULL CHECK(content_digest ~ '^[0-9a-f]{32}$'),
+            PRIMARY KEY(checkpoint_id,owner_domain,record_type)
+          );
+          RESET ROLE;
+          INSERT INTO sw_runtime.checkpoint_manifest
+            VALUES('f3a0f73d-48e4-4b74-9c5f-b84a9ec5e9d1');
+          SQL
+      - name: Apply BP39 migration 0002 to disposable PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp39/0002_bp39_registered_record_type_manifests.sql
+      - name: Verify registered zero-count BP26 types and nonzero canonical types
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $verify$
+          DECLARE
+            episode_count bigint;
+            offer_count bigint;
+            case_count bigint;
+            report jsonb;
+          BEGIN
+            IF NOT has_table_privilege('sw_runtime_owner','sw_core.record_schema_contract','SELECT') THEN
+              RAISE EXCEPTION 'BP39 runtime owner lacks read-only record-contract access';
+            END IF;
+            SELECT record_count INTO episode_count
+            FROM sw_runtime.checkpoint_domain_record_manifest
+            WHERE checkpoint_id='f3a0f73d-48e4-4b74-9c5f-b84a9ec5e9d1'
+              AND owner_domain='custody' AND record_type='custody.episode';
+            SELECT record_count INTO offer_count
+            FROM sw_runtime.checkpoint_domain_record_manifest
+            WHERE checkpoint_id='f3a0f73d-48e4-4b74-9c5f-b84a9ec5e9d1'
+              AND owner_domain='custody' AND record_type='custody.handover_offer';
+            SELECT record_count INTO case_count
+            FROM sw_runtime.checkpoint_domain_record_manifest
+            WHERE checkpoint_id='f3a0f73d-48e4-4b74-9c5f-b84a9ec5e9d1'
+              AND owner_domain='case' AND record_type='case.case_file';
+            IF episode_count<>0 OR offer_count<>0 OR case_count<>1 THEN
+              RAISE EXCEPTION 'unexpected registered record counts: %, %, %',
+                episode_count,offer_count,case_count;
+            END IF;
+            SELECT sw_runtime.validate_domain_record_manifest(
+              'f3a0f73d-48e4-4b74-9c5f-b84a9ec5e9d1'
+            ) INTO report;
+            IF report->>'status'<>'pass' THEN
+              RAISE EXCEPTION 'BP39 domain manifest failed: %',report;
+            END IF;
+          END
+          $verify$;
+          SQL
+      - name: Run BP39 recovery regression suite
+        run: python -m unittest tests.pkg001.test_recovery tests.pkg001.test_bp11_recovery -v
