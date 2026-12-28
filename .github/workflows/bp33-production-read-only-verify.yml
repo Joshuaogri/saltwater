@@ -57,7 +57,7 @@ jobs:
       - name: Verify BP33 owner migration checksums and prerequisites read-only
         env:
           PGOPTIONS: "-c default_transaction_read_only=on"
-        run: python scripts/migrate_bp33.py --through-version 16
+        run: python scripts/migrate_bp33.py --expected-database neondb --through-version 16
       - name: Verify installed civilian HR schema and unchanged opening cohort
         run: |
           python - <<'PY'
