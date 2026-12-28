@@ -2,7 +2,7 @@ import unittest
 
 from runtime.bp26_custody_detention import receive_handover
 from runtime.bp26_justice_bridge import (
-    BP26JusticeBridgeError, release_under_court_order,
+    BP26JusticeBridgeError, release_under_court_order, validate_detention_authority,
 )
 from runtime.bp28_courts_outcomes import (
     receive_filing, list_hearing, record_hearing, issue_order,
@@ -83,6 +83,86 @@ class BP26CourtOrderBridgeTests(unittest.TestCase):
                 actor_ref="npc-director:release-supervisor", tick=4,
                 event_id="CU-E2", reason="Premature release",
             )
+
+
+    def test_detention_authority_requires_effective_bp30_grant(self):
+        from runtime.bp26_custody_controls import DetentionAuthority
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        authority = DetentionAuthority(
+            authority_ref="DET-AUTH-1",
+            decision_maker_ref="npc-director:command-authority",
+            scope="custody:CU-COURT", conditions=("review-regularly",),
+            start_tick=1, review_due_tick=10, expiry_tick=20,
+        )
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="DET-AUTH-1",
+            holder_ref="npc-director:command-authority",
+            action="custody_detention", scope_ref="custody:CU-COURT",
+            effective_from_tick=1, expires_at_tick=20,
+            actor_ref="npc-director:governance-registrar", tick=1,
+            event_id="GOV-E1", reason="Detention decision authority granted",
+        )
+        validated = validate_detention_authority(
+            "CU-COURT", authority, register, tick=5,
+        )
+        self.assertEqual(validated, authority)
+
+    def test_detention_authority_rejects_wrong_scope_and_expiry(self):
+        from runtime.bp26_custody_controls import DetentionAuthority
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        authority = DetentionAuthority(
+            authority_ref="DET-AUTH-2",
+            decision_maker_ref="npc-director:command-authority",
+            scope="custody:CU-COURT", conditions=(),
+            start_tick=1, review_due_tick=10, expiry_tick=20,
+        )
+        wrong_scope = grant_authority(
+            AuthorityRegister(), authority_ref="DET-AUTH-2",
+            holder_ref="npc-director:command-authority",
+            action="custody_detention", scope_ref="custody:CU-OTHER",
+            effective_from_tick=1, expires_at_tick=20,
+            actor_ref="npc-director:governance-registrar", tick=1,
+            event_id="GOV-E2", reason="Wrong custody scope",
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "BP30 has no effective grant"):
+            validate_detention_authority("CU-COURT", authority, wrong_scope, tick=5)
+        correct_scope = grant_authority(
+            AuthorityRegister(), authority_ref="DET-AUTH-2",
+            holder_ref="npc-director:command-authority",
+            action="custody_detention", scope_ref="custody:CU-COURT",
+            effective_from_tick=1, expires_at_tick=20,
+            actor_ref="npc-director:governance-registrar", tick=1,
+            event_id="GOV-E3", reason="Correct custody scope",
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "expired"):
+            validate_detention_authority("CU-COURT", authority, correct_scope, tick=20)
+
+    def test_detention_authority_rejects_revoked_bp30_grant(self):
+        from runtime.bp26_custody_controls import DetentionAuthority
+        from runtime.bp30_governance import (
+            AuthorityRegister, grant_authority, revoke_authority,
+        )
+        authority = DetentionAuthority(
+            authority_ref="DET-AUTH-3",
+            decision_maker_ref="npc-director:command-authority",
+            scope="custody:CU-COURT", conditions=(),
+            start_tick=1, review_due_tick=10,
+        )
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="DET-AUTH-3",
+            holder_ref="npc-director:command-authority",
+            action="custody_detention", scope_ref="custody:CU-COURT",
+            effective_from_tick=1, expires_at_tick=None,
+            actor_ref="npc-director:governance-registrar", tick=1,
+            event_id="GOV-E4", reason="Detention decision authority granted",
+        )
+        register = revoke_authority(
+            register, authority_ref="DET-AUTH-3",
+            actor_ref="npc-director:governance-registrar", tick=4,
+            event_id="GOV-E5", reason="Authority withdrawn",
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "BP30 has no effective grant"):
+            validate_detention_authority("CU-COURT", authority, register, tick=5)
 
 
 if __name__ == "__main__":
