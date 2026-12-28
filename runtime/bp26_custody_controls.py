@@ -270,6 +270,7 @@ class AccessArrangement:
     effective_from_tick: int
     effective_until_tick: int | None = None
     restriction_ref: str | None = None
+    recipient_ref: str | None = None
 
     def __post_init__(self):
         for field in ("arrangement_ref", "authority_ref", "status"):
@@ -279,6 +280,8 @@ class AccessArrangement:
         start = _tick(self.effective_from_tick)
         if self.effective_until_tick is not None and _tick(self.effective_until_tick) <= start:
             raise CustodyControlError("access arrangement end must follow its start")
+        if self.recipient_ref is not None:
+            _required(self.recipient_ref, "recipient_ref")
 
 
 @dataclass(frozen=True, slots=True)
