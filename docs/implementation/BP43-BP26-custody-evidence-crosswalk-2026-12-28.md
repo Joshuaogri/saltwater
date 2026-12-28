@@ -35,6 +35,11 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953) | BP30 governance durable resolver and authority policy regressions | PASS — 27/27 |
 | [52288802989](https://github.com/Joshuaogri/saltwater/actions/runs/52288802989) | BP42-protected custody shift handover and incoming acceptance/rejection | PASS — 68/68 |
 | [52287692358](https://github.com/Joshuaogri/saltwater/actions/runs/52287692358) | BP39 disposable checkpoint capture, 14 technical gates, physical pg_dump/pg_restore and BP26 owner validation | PASS — checkpoint `1c4fa9b7-bf2b-4fc7-ae7c-bae20922e869`; one disposable custody episode and one structured control validated |
+| [52317543483](https://github.com/Joshuaogri/saltwater/actions/runs/52317543483) | BP26 custody, safeguarding, BP25/BP23 property provenance, BP30-authorised movement, BP12/BP41 and court/hospital attendance, append-only booking correction history | PASS — 94 focused tests passed |
+| [52315937782](https://github.com/Joshuaogri/saltwater/actions/runs/52315937782) | BP39 disposable physical checkpoint backup/restore for BP26 | PASS — restored one custody episode and one structured control; 14 technical gates and BP26 owner gate passed |
+| [52317808888](https://github.com/Joshuaogri/saltwater/actions/runs/52317808888) | BP26 current-schema production checkpoint, BP39 domain manifest and full technical checkpoint validation | PASS — schema watermark 22, 16 record-type groups, both BP26 groups present at zero records, all 14 technical gates passed |
+| [52316321260](https://github.com/Joshuaogri/saltwater/actions/runs/52316321260) | Guarded BP26 facility/cell/handover production installation | PASS — idempotent install and postflight verified one facility, four cells, staffing and zero custody records |
+| [52316363578](https://github.com/Joshuaogri/saltwater/actions/runs/52316363578) | Guarded BP30 custody authority production verification | PASS — BP30 migration 0008, two scoped custody grants and decisions verified |
 | [52287061282](https://github.com/Joshuaogri/saltwater/actions/runs/52287061282) | Safeguarding escalation and supervisor-attributed review | PASS — 63/63 |
 
 ## 3. BP26 acceptance traceability
