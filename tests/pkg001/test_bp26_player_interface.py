@@ -115,9 +115,10 @@ class BP26PlayerCommandTests(unittest.TestCase):
             event_id="COURT-CU-2:release-order", reason="Court ordered release",
         )
         self.interface._court_proceedings[proceeding.proceeding_id] = proceeding
-        self.assertTrue(self.interface.execute(
+        released = self.interface.execute(
             'custody release CU-2 RELEASE-AUTH "Court order received"'
-        ).ok)
+        )
+        self.assertTrue(released.ok, released.message)
         self.assertIn("RELEASED", self.interface.execute("custody show CU-2").message)
         listing = self.interface.execute("custody list")
         self.assertIn("CU-1", listing.message)
