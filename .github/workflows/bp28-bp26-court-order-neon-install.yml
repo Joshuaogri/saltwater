@@ -1,0 +1,257 @@
+name: BP28 court order persistence — guarded Neon installation for BP26
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0022_bp28_court_proceeding_record_contract.sql"
+      - "db/schema-manifests/0022.json"
+      - "scripts/fresh_migrate.py"
+      - "runtime/bp28_court_store.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp28_court_store.py"
+      - "tests/pkg001/test_bp26_player_interface.py"
+      - "docs/production-approvals/BP28-BP26-COURT-ORDER-PERSISTENCE-2026-12-28.md"
+      - ".github/workflows/bp28-bp26-court-order-neon-install.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp28-bp26-court-order-neon-install
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply BP38 canonical-record foundation on disposable PostgreSQL
+        run: |
+          python scripts/fresh_migrate.py --apply --disposable --through-version 6 --approval-reference BP28-BP26-DISPOSABLE-FOUNDATION
+      - name: Apply exact BP28 owner contract migration artifact
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0022_bp28_court_proceeding_record_contract.sql
+      - name: Verify durable BP28 proceeding, order lookup and version history
+        run: |
+          python - <<'PY'
+          import os,psycopg
+          from runtime.bp28_court_store import PostgresBP28CourtStore
+          from runtime.bp28_courts_outcomes import (
+              receive_filing,list_hearing,record_hearing,record_verdict,issue_order,
+          )
+          from runtime.bp38_record_store import PostgresRecordStore
+
+          def connect():
+              return psycopg.connect(os.environ["DATABASE_URL"])
+          def authorize(actor_ref,action,resource,purpose):
+              return actor_ref=="npc-director:main"
+
+          records=PostgresRecordStore(connect,authorize)
+          store=PostgresBP28CourtStore(records,actor_ref="npc-director:main")
+          p=receive_filing(
+              proceeding_id="COURT-DISPOSABLE-1",court_ref="COURT-DISPOSABLE",
+              legal_filing_ref="FILING-DISPOSABLE-1",legal_status="FILED",
+              charge_ref="CHARGE-DISPOSABLE-1",case_ref="CASE-DISPOSABLE-1",
+              person_ref="PERSON-DISPOSABLE-1",actor_ref="npc-director:court-clerk",
+              tick=10,event_id="COURT-DISPOSABLE-1:received",
+              reason="Disposable BP27 filed referral",
+          )
+          p=list_hearing(p,hearing_ref="HEARING-DISPOSABLE-1",
+              actor_ref="npc-director:court-clerk",tick=11,
+              event_id="COURT-DISPOSABLE-1:listed",reason="Hearing listed")
+          p=record_hearing(p,outcome="HELD",actor_ref="npc-director:judge",
+              tick=12,event_id="COURT-DISPOSABLE-1:heard",reason="Hearing held")
+          p=record_verdict(p,verdict="NOT_GUILTY",
+              judicial_decision_ref="JUDGMENT-DISPOSABLE-1",
+              actor_ref="npc-director:judge",tick=13,
+              event_id="COURT-DISPOSABLE-1:verdict",reason="Verdict recorded")
+          p=issue_order(p,order_ref="ORDER-DISPOSABLE-1",order_type="RELEASE",
+              actor_ref="npc-director:judge",tick=14,
+              event_id="COURT-DISPOSABLE-1:release",reason="Release ordered")
+          store.save(p)
+          assert store.get(p.proceeding_id)==p
+          assert store.resolve_order("ORDER-DISPOSABLE-1")==p
+          assert store.resolve_order("MISSING-ORDER") is None
+          progressed=issue_order(p,order_ref="ORDER-DISPOSABLE-2",order_type="BAIL",
+              actor_ref="npc-director:judge",tick=15,
+              event_id="COURT-DISPOSABLE-1:bail",reason="Second order recorded")
+          store.save(progressed)
+          latest=store.resolve_order("ORDER-DISPOSABLE-1")
+          assert latest==progressed
+          assert [e.kind for e in latest.events][-2:]==[
+              "COURT_ORDER_RELEASE","COURT_ORDER_BAIL"
+          ]
+          with connect() as conn:
+              row=conn.execute("""
+                SELECT owning_blueprint,required_payload_fields,sensitivity,
+                       max_payload_bytes,source_required
+                FROM sw_core.record_schema_contract
+                WHERE owner_domain='courts' AND record_type='court.proceeding'
+                  AND schema_version=1
+              """).fetchone()
+              assert row is not None and row[0]=="BP-28",row
+              assert "order_refs" in row[1] and "events" in row[1],row
+              assert row[2:]==("restricted",65536,True),row
+          print({"contract":"BP-28 courts.court.proceeding v1",
+                 "postgres_create_read":True,"unique_order_lookup":True,
+                 "latest_version_resolution":True,"event_history_preserved":True})
+          PY
+      - name: Run BP28 persistence and BP26 release regressions
+        run: |
+          python -m unittest tests.pkg001.test_bp28_court_store tests.pkg001.test_bp26_player_interface -v
+          python -m compileall -q runtime/bp28_court_store.py runtime/bp28_courts_outcomes.py runtime/bp26_justice_bridge.py runtime/player_interface.py runtime/application.py
+
+  install:
+    needs: validate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      INITIAL_DATABASE_BYTES: "158097408"
+      MAX_DATABASE_GROWTH_BYTES: "1048576"
+      MAX_MIGRATION_ARTIFACT_BYTES: "10000"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify production approval and exact Neon target
+        run: |
+          approval="docs/production-approvals/BP28-BP26-COURT-ORDER-PERSISTENCE-2026-12-28.md"
+          test -s "$approval"
+          grep -Fq "CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL" "$approval"
+          python - <<'PY'
+          import os
+          from scripts.neon_target_guard import verify_provider_target
+          target=verify_provider_target(os.environ["DATABASE_URL"],os.environ["NEON_API_KEY"])
+          assert target["project_id"]=="misty-breeze-20463094",target
+          assert target["branch_id"]=="br-still-cloud-bdvaw8u4",target
+          assert target["database"]=="neondb",target
+          assert target["connection_mode"]=="direct",target
+          print({"project_id":target["project_id"],"branch_id":target["branch_id"],
+                 "database":target["database"],"connection_mode":target["connection_mode"]})
+          PY
+      - name: Read-only migration and BP26 dependency preflight
+        id: preflight
+        run: |
+          python scripts/fresh_migrate.py --preflight --through-version 22 > /tmp/bp28-preflight.log
+          python - <<'PY'
+          import json,os,psycopg
+          raw=open("/tmp/bp28-preflight.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder()
+          report=None
+          for index,char in enumerate(raw):
+              if char!="{": continue
+              try: candidate,_=decoder.raw_decode(raw,index)
+              except json.JSONDecodeError: continue
+              if isinstance(candidate,dict) and candidate.get("status")=="PREFLIGHT_PASS":
+                  report=candidate
+                  break
+          if report is None:
+              raise SystemExit(f"No PREFLIGHT_PASS report: {raw!r}")
+          target=report["target"]
+          assert target.get("project_id")=="misty-breeze-20463094",target
+          assert target.get("branch_id")=="br-still-cloud-bdvaw8u4",target
+          assert target.get("database")=="neondb",target
+          assert target.get("connection_mode")=="direct",target
+          current=report["database_bytes_before"]
+          baseline=int(os.environ["INITIAL_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_DATABASE_GROWTH_BYTES"])
+          assert baseline<=current<=baseline+ceiling,report
+          assert report["artifact_bytes"]<=int(os.environ["MAX_MIGRATION_ARTIFACT_BYTES"]),report
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT (SELECT max(version) FROM sw_core.schema_migration),
+                       (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                       (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                       (SELECT max(version) FROM sw_runtime.bp39_schema_migration),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-26'),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-29'),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-28'),
+                       (SELECT count(*) FROM sw_police.bp26_custody_facility_profile),
+                       (SELECT count(*) FROM sw_police.bp26_custody_cell_profile),
+                       (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody')
+              """).fetchone()
+          assert row[0] in (21,22) and row[1:6]==(8,17,2,2,1),row
+          if row[0]==21:
+              assert row[6]==0 and report["pending_migrations"]==["0022_bp28_court_proceeding_record_contract.sql"],(row,report)
+              install_needed="true"
+          else:
+              assert row[6]==1 and report["pending_migrations"]==[],(row,report)
+              install_needed="false"
+          assert row[7:]==(1,4,0),row
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              out.write("plan_sha256="+report["plan_sha256"]+"\n")
+              out.write("database_bytes="+str(current)+"\n")
+              out.write("install_needed="+install_needed+"\n")
+          print({"database_bytes":current,"migration_plan":report["pending_migrations"],
+                 "global_version":row[0],"bp30":row[1],"bp42":row[2],"bp39":row[3],
+                 "bp26_contracts":row[4],"bp29_contracts":row[5],"bp28_contracts":row[6],
+                 "facilities":row[7],"cells":row[8],"custody_records":row[9],
+                 "install_needed":install_needed,"production_writes":False})
+          PY
+      - name: Apply only approved global migration 0022
+        if: steps.preflight.outputs.install_needed == 'true'
+        run: |
+          python scripts/fresh_migrate.py --apply --through-version 22             --approval-reference "APPROVED:${{ steps.preflight.outputs.plan_sha256 }}"             --expected-plan-sha256 "${{ steps.preflight.outputs.plan_sha256 }}"             --expected-database-bytes "${{ steps.preflight.outputs.database_bytes }}"
+      - name: Verify global 0022 and unchanged BP26 dependencies
+        run: |
+          python scripts/fresh_migrate.py --preflight --through-version 22
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT (SELECT max(version) FROM sw_core.schema_migration),
+                       (SELECT max(version) FROM sw_governance.bp30_schema_migration),
+                       (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                       (SELECT max(version) FROM sw_runtime.bp39_schema_migration),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-26'),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-29'),
+                       (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-28'),
+                       (SELECT count(*) FROM sw_police.bp26_custody_facility_profile),
+                       (SELECT count(*) FROM sw_police.bp26_custody_cell_profile),
+                       (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'),
+                       (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='courts')
+              """).fetchone()
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+          assert row==(22,8,17,2,2,1,1,1,4,0,0),row
+          assert size<=int(os.environ["INITIAL_DATABASE_BYTES"])+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
+          print({"global_version":row[0],"bp30":row[1],"bp42":row[2],"bp39":row[3],
+                 "bp26_contracts":row[4],"bp29_contracts":row[5],"bp28_contracts":row[6],
+                 "facilities":row[7],"cells":row[8],"custody_records":row[9],
+                 "court_records":row[10],"database_bytes":size,
+                 "production_court_records_seeded":False})
+          PY
