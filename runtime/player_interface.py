@@ -40,7 +40,7 @@ from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction, record_custody_movement, record_access_visit,
     record_custody_shift_handover, acknowledge_custody_shift_handover)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, AccessVisit, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, AccessVisit, BP12IncidentLink, BP12IncidentAcknowledgement, BP12IncidentOutcome, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -2596,6 +2596,64 @@ class PlayerCommandInterface:
                 record = self._bp26_get(custody_id)
                 if record is None:
                     raise CustodyError("custody record disappeared during tick processing")
+                if control_kind.upper() in {"BP12_ACK", "BP12_OUTCOME"}:
+                    if self.bp12_incident_service is None or self.bp12_credential_provider is None:
+                        raise CustodyError("BP12 incident service and authenticated credential provider are required")
+                    event_ref = payload.get("event_ref")
+                    link = next((
+                        item for item in reversed(record.control_records)
+                        if item.get("kind") == "BP12_INCIDENT_LINK"
+                        and item.get("reference") == event_ref
+                    ), None)
+                    if link is None:
+                        raise CustodyError("BP12 incident must be linked to this custody event before acknowledgement")
+                    incident_actor = "npc-director:custody-controller"
+                    credential = self.bp12_credential_provider(incident_actor)
+                    incident = self.bp12_incident_service.inspect(
+                        credential, link["value"]["incident_id"],
+                    )
+                    if incident is None:
+                        raise CustodyError("BP12 incident record could not be resolved")
+                    if control_kind.upper() == "BP12_ACK":
+                        acknowledgement = BP12IncidentAcknowledgement(
+                            event_ref=event_ref,
+                            incident_id=link["value"]["incident_id"],
+                            acknowledged_status=incident.get("status"),
+                            tick=tick,
+                            actor_ref=control_actor_ref,
+                        )
+                        updated = record_control(
+                            record, control_kind="BP12_INCIDENT_ACK",
+                            payload=asdict(acknowledgement), actor_ref=control_actor_ref,
+                            tick=tick, event_id=f"{custody_id}:bp12-ack:{event_ref}:{tick}",
+                        )
+                        self._bp26_save(updated)
+                        return CommandResult(
+                            True,
+                            f"BP12 dispatch acknowledgement recorded at status {acknowledgement.acknowledged_status}.",
+                        )
+                    final_status = incident.get("status")
+                    resolution_code = incident.get("resolution_code")
+                    closure_reason = incident.get("closure_reason")
+                    outcome = BP12IncidentOutcome(
+                        event_ref=event_ref,
+                        incident_id=link["value"]["incident_id"],
+                        final_status=final_status,
+                        resolution_code=resolution_code,
+                        closure_reason=closure_reason,
+                        tick=tick,
+                        actor_ref=control_actor_ref,
+                    )
+                    updated = record_control(
+                        record, control_kind="BP12_INCIDENT_OUTCOME",
+                        payload=asdict(outcome), actor_ref=control_actor_ref,
+                        tick=tick, event_id=f"{custody_id}:bp12-outcome:{event_ref}:{tick}",
+                    )
+                    self._bp26_save(updated)
+                    return CommandResult(
+                        True,
+                        f"BP12 healthcare/incident outcome recorded as {outcome.final_status} ({outcome.resolution_code}).",
+                    )
                 if control_kind.upper() == "BOOKING_CORRECTION":
                     if self.bp03_person_exists is None or self.bp30_authority_register_resolver is None:
                         raise CustodyError("BP03 person resolver and BP30 authority registry are required for booking correction")
@@ -2746,9 +2804,29 @@ class PlayerCommandInterface:
                             False,
                             f"{control_kind} control stored; BP12 incident handoff failed: {exc}",
                         )
+                    try:
+                        link = BP12IncidentLink(
+                            event_ref=payload["event_ref"],
+                            incident_id=incident_id,
+                            source_kind=control_kind.upper(),
+                            tick=tick,
+                            actor_ref=incident_actor,
+                        )
+                        updated = record_control(
+                            updated, control_kind="BP12_INCIDENT_LINK",
+                            payload=asdict(link), actor_ref=incident_actor,
+                            tick=tick,
+                            event_id=f"{custody_id}:bp12-link:{payload['event_ref']}",
+                        )
+                        self._bp26_save(updated)
+                    except Exception as exc:
+                        return CommandResult(
+                            False,
+                            f"BP12 incident {incident_id} was created but its BP26 source link could not be persisted: {exc}",
+                        )
                     return CommandResult(
                         True,
-                        f"{control_kind} control recorded; BP12 incident {incident_id} created.",
+                        f"{control_kind} control recorded; BP12 incident {incident_id} created and linked.",
                     )
                 return CommandResult(True, f"{control_kind} control recorded for custody {custody_id}.")
             tick = self._advance_interview_tick()
