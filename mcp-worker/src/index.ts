@@ -419,7 +419,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
       description:
         "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import is a consequential production Neon write and requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured disposable-import growth ceiling. The workflow performs independent preflight, package-integrity, rollback, and postflight checks.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp27-production-install.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
