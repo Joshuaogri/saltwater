@@ -2,6 +2,8 @@ import unittest
 
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.player_interface import PlayerCommandInterface, PlayerProfile
+from runtime.bp27_legal_store import PostgresBP27LegalStore
+from runtime.bp38_record_store import InMemoryRecordStore
 
 
 class BP27PlayerCommandTests(unittest.TestCase):
@@ -108,6 +110,36 @@ class BP27PlayerCommandTests(unittest.TestCase):
         shown = self.interface.execute("legal show LR-DEFER")
         self.assertIn("DEFERRED", shown.message)
         self.assertNotIn("CHG-", shown.message)
+
+
+    def test_durable_legal_referral_survives_new_player_interface(self):
+        records = InMemoryRecordStore()
+        legal_store = PostgresBP27LegalStore(records)
+        self.interface.legal_store = legal_store
+        self._referral("LR-DURABLE")
+        self.assertTrue(self.interface.execute(
+            'legal decide LR-DURABLE CHARGE DEC-DURABLE CHG-DURABLE "Authorised by NPC legal officer"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'legal disclose LR-DURABLE BP24:REPORT-9:V3 "Exact report version"'
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'legal file LR-DURABLE BP28:COURT-9 FILING-DURABLE "File authorised charge"'
+        ).ok)
+
+        restarted = PlayerCommandInterface(
+            RuntimeKernel(InMemoryRuntimeStore()),
+            PlayerProfile("player-1", "Saltwater Player"),
+            legal_store=legal_store,
+        )
+        restarted.set_bp42_authorizer(lambda action, resource, purpose: True)
+        restarted.kernel.transition(Lifecycle.READY)
+        restarted.kernel.close_bootstrap()
+        self.assertTrue(restarted.execute("start").ok)
+        shown = restarted.execute("legal show LR-DURABLE")
+        self.assertTrue(shown.ok, shown.message)
+        self.assertIn("FILED", shown.message)
+        self.assertIn("CHG-DURABLE", shown.message)
 
 
 if __name__ == "__main__":
