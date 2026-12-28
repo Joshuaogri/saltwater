@@ -457,6 +457,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "bp33-owner-disposable.yml",
           "bp34-postgres-focused.yml",
           "bp35-focused.yml",
+          "bp35-production-read-only-verify.yml",
           "bp37-production-verification.yml",
           "bp38-02-neon-read-only-verification.yml",
           "bp39-registered-record-types-neon-install.yml",
