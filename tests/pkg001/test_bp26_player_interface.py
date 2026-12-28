@@ -158,6 +158,37 @@ class BP26PlayerCommandTests(unittest.TestCase):
             updated.message,
         )
 
+    def test_access_arrangement_notifies_bp41_recipient(self):
+        from types import SimpleNamespace
+        from uuid import uuid4
+        class Mailbox:
+            def __init__(self):
+                self.call = None
+            def send(self, recipient_ref, subject, body, *, actor_ref):
+                self.call = (recipient_ref, subject, body, actor_ref)
+                return SimpleNamespace(message_id=uuid4())
+        mailbox = Mailbox()
+        self.interface.bp41_mailbox = mailbox
+        self._completed_arrest("AR-ACCESS")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-ACCESS AR-ACCESS FAC-1 CELL-1"
+        ).ok)
+        command = (
+            "custody control CU-ACCESS ACCESS "
+            """'{"arrangement_ref":"ACCESS-LEGAL-1","kind":"LEGAL","
+            "\"authority_ref\":\"ACCESS-AUTH-1\",\"status\":\"APPROVED\","
+            "\"effective_from_tick\":5,\"effective_until_tick\":10,"
+            "\"recipient_ref\":\"person:legal-representative\"}'"""
+        )
+        result = self.interface.execute(command)
+        self.assertTrue(result.ok, result.message)
+        recipient, subject, body, actor = mailbox.call
+        self.assertEqual(recipient, "person:legal-representative")
+        self.assertIn("ACCESS-LEGAL-1", body)
+        self.assertEqual(actor, "player:player-1")
+        self.assertIn("BP41 notice", result.message)
+
+
     def test_closed_safeguarding_event_rejects_later_review(self):
         self._completed_arrest("AR-SAFEGUARD-CLOSED")
         self.assertTrue(self.interface.execute(
