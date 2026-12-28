@@ -1,4 +1,4 @@
-name: BP34 production Neon read-only preflight
+name: BP34-BP36 production Neon read-only preflight
 
 on:
   push:
@@ -7,12 +7,14 @@ on:
       - ".github/workflows/bp34-production-preflight.yml"
       - "db/migrations/0024_bp34_finance_record_contracts.sql"
       - "db/schema-manifests/0024.json"
+      - "db/migrations/0025_bp36_social_context_record_contracts.sql"
+      - "db/schema-manifests/0025.json"
       - "scripts/fresh_migrate.py"
       - "scripts/neon_target_guard.py"
   workflow_dispatch:
     inputs:
       approval_reference:
-        description: "Reference for the user-authorised BP34 read-only preflight"
+        description: "Reference for the user-authorised BP34/BP36 read-only preflight"
         required: true
         type: string
 
@@ -20,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: saltwater-bp34-production-preflight
+  group: saltwater-bp34-bp36-production-preflight
   cancel-in-progress: false
 
 jobs:
@@ -45,10 +47,10 @@ jobs:
           test -n "$DATABASE_URL"
           test -n "$NEON_API_KEY"
           python scripts/neon_target_guard.py --read-only
-      - name: Preflight exact global migration 0024
+      - name: Preflight exact global migrations 0024-0025
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --preflight --through-version 24 | tee /tmp/bp34-preflight.log
+          python scripts/fresh_migrate.py --preflight --through-version 25 | tee /tmp/bp34-preflight.log
           python - <<'PY'
           import json, os, psycopg
           lines=open("/tmp/bp34-preflight.log",encoding="utf-8").read().splitlines()
@@ -77,13 +79,15 @@ jobs:
                 SELECT pg_database_size(current_database()),
                   (SELECT max(version) FROM sw_core.schema_migration),
                   (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='finance'),
-                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='finance')
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='finance'),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='social_context'),
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='social_context')
               """).fetchone()
           assert row[1]==23,row
-          assert row[2]==0 and row[3]==0,row
-          assert report.get("pending")==["0024_bp34_finance_record_contracts.sql"],report
+          assert row[2]==0 and row[3]==0 and row[4]==0 and row[5]==0,row
+          assert report.get("pending")==["0024_bp34_finance_record_contracts.sql","0025_bp36_social_context_record_contracts.sql"],report
           print(json.dumps({
-            "status":"BP34_PRODUCTION_PREFLIGHT_PASS",
+            "status":"BP34_BP36_PRODUCTION_PREFLIGHT_PASS",
             "target":target,
             "plan_sha256":report["plan_sha256"],
             "database_bytes_before":row[0],
@@ -92,6 +96,9 @@ jobs:
             "pending":report["pending"],
             "existing_finance_contracts":row[2],
             "existing_finance_records":row[3],
+            "existing_social_context_contracts":row[4],
+            "existing_social_context_records":row[5],
+            "artifact_bytes":report["artifact_bytes"],
             "production_writes":False
           },sort_keys=True))
           PY
