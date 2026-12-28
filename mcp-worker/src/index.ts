@@ -417,7 +417,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     "saltwater_dispatch_workflow",
     {
       description:
-        "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import remains a guarded production Neon write. BP33's civilian HR migrations are installed and exposed only through read-only workflow history. BP34/BP36 contract installation is complete and remains available in read-only workflow history; its production dispatch is locked. The workflow performs independent target, checksum, rollback, and postflight checks.",
+        "Dispatch one explicitly allowlisted BP workflow in Joshuaogri/saltwater on main. Read-only production preflights may be dispatched with a reference; production writes require separate explicit approval and guarded checksum, target, and database-size inputs. Arbitrary workflow names are rejected.",
       inputSchema: {
         workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp41-production-preflight.yml"]),
         confirmation: z.enum([
