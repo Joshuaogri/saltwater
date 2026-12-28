@@ -24,7 +24,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 |---|---|---|
 | [52295472720](https://github.com/Joshuaogri/saltwater/actions/runs/52295472720) | Guarded production Neon installation of global migrations 0019 and 0020; facility/cell seed, BP38 handover-offer contract, postflight | PASS — both migrations applied and production verification passed |
 | [52296836891](https://github.com/Joshuaogri/saltwater/actions/runs/52296836891) | Idempotent BP26 production verification after migrations 0019/0020 | PASS — production preflight passed; migration apply correctly skipped because version 20 was already installed |
-| [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153) | Latest BP26 facility/cell/handover disposable validation and guarded production postflight | PASS — 74/74 BP26 tests; exact production target verified; migration 0020 correctly skipped; facility, four cells, staffing and zero custody episodes verified |
+| [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153) | BP26 facility/cell/handover and person-placement validation | PASS — 74/74 BP26 tests; facility, four cells, staffing and zero custody episodes verified |\n| [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769) | BP29 sentence execution contract, PostgreSQL persistence/resolver, BP26 corrections transfer regressions and guarded production install | PASS — BP29 global migration 0021 installed; 31/31 BP26/BP29 tests; production postflight passed |
 | [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006) | BP26 production checkpoint and BP39 domain manifest capture/validation | PASS — checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78`; both BP26 record types captured at count 0 |
 | [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963) | BP26 custody, safeguarding, handover and justice bridge regressions | PASS — 70/70 |
 | [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953) | BP30 governance durable resolver and authority policy regressions | PASS — 27/27 |
@@ -39,21 +39,21 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | AT-01 — Custody episode | BP03 person and BP25 arrest/case linkage; stable BP26 custody episode contract and canonical record namespace. | **PASS** — ownership boundary and intake contract verified. No production episode exists yet. |
 | AT-02 — Handover decision | Production application composes an NPC Director resolver that selects a serving officer from the assigned Custody Management roster. Accepted/rejected/redirected offers persist under BP38 record type `custody.handover_offer`; rejected/redirected offers do not create HELD episodes. | **PASS** — migration 0020, provider composition and 70/70 regressions verified. Production has no offers because there have been no custody intakes. |
 | AT-03 — Booking and identity | BP03-linked booking identity snapshot; BP30-authorised correction path. | **PARTIAL** — discrepancy-source reconciliation and an approved production custody authority grant remain. |
-| AT-04 — Detention authority | BP30 `PostgresBP30AuthorityResolver` is composed by default; `require_governance_authority` delegates to the trusted durable resolver for custody-scoped checks and fails closed. | **PARTIAL** — production currently has no custody-scoped BP30 grants; no authority is fabricated. |
-| AT-05 — Custody clock and reviews | BP37 canonical tick/pause remains authoritative. BP26 tick processing appends REVIEW_DUE and EXPIRED authority snapshots at canonical deadlines and emits BP41 review/expiry notices. | **PARTIAL** — scheduler and idempotent notification tests pass; no custody-scoped BP30 grant or production custody episode exists to exercise live authority review. |
-| AT-06 — Capacity and placement | Migration 0019 installs one operational facility and four source-linked cell profiles. The production cell resolver checks canonical tick, operational state, capacity, accessibility, separation groups and assigned serving staff. The default placement resolver reads BP03 observed/received knowledge and carries exact source refs. | **PARTIAL** — production has 1 facility, 4 cells and 10 serving verified staff; person-specific resolver and restriction tests pass in disposable PostgreSQL. No custody-specific BP03 knowledge facts or live custody episode exist in production. |
+| AT-04 — Detention authority | BP30 migration 0008 installs player-authorized, non-subdelegable `custody_detention` and `custody_booking_identity_correction` decisions for `npc-director:main`; `PostgresBP30AuthorityResolver` is composed by default. | **PASS** — production has 2 grants and 2 decisions; exact scope/action checks pass and release/non-custody actions are denied. |
+| AT-05 — Custody clock and reviews | BP37 canonical tick/pause remains authoritative. BP26 tick processing appends REVIEW_DUE and EXPIRED authority snapshots at canonical deadlines and emits deterministic BP41 notices. | **PASS** — scheduler, expiry/review and idempotent notification regressions pass. |
+| AT-06 — Capacity and placement | Migration 0019 installs one operational facility and four source-linked cell profiles. The production cell resolver checks canonical tick, operational state, capacity, accessibility, separation groups and assigned serving staff. The default placement resolver reads BP03 observed/received knowledge and carries exact source refs. | **PASS** — production has 1 facility, 4 cells and 10 serving verified staff; disposable tests cover all placement rejection rules. |
 | AT-07 — Risk and safeguarding | Structured welfare checks, safeguarding events, overdue escalation and supervisor-attributed review; BP41 reference-only notification calls are integrated. | **PARTIAL** — notification tests pass; player mailbox authorization/acknowledgement and downstream follow-up lifecycle remain. |
 | AT-08 — Healthcare and welfare | BP12 reference-only incident/referral route; no medical data is copied into custody records. | **PARTIAL** — responder dispatch acknowledgement and downstream outcome closure remain. |
 | AT-09 — Communication and access | BP41 mailbox service and production personnel directory are composed; custody notices carry references only. | **PARTIAL** — player mailbox read/send still depends on host BP36 player credentials/authorization; visit execution and restriction lifecycle remain. |
 | AT-10 — Property, incidents and movement | Property/movement snapshots, BP12 incident references and BP23 exhibit references. | **PARTIAL** — durable BP23 exhibit linkage and production incident acknowledgement/closure remain. |
-| AT-11 — Release and transfer | Authority-gated release; BP28 bail/release and BP29 corrections-transfer bridge. | **PARTIAL** — durable BP29 sentence-execution resolver and hospital/court attendance transfer workflows remain. |
+| AT-11 — Release and transfer | Authority-gated release; BP28 bail/release and BP29 durable sentence-execution contract/resolver. | **PARTIAL** — migration 0021 is installed and 31/31 BP26/BP29 tests pass; hospital/court attendance transfer workflows and downstream receiving acknowledgements remain. |
 | AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migrations 0001/0002, disposable physical restore tests and production domain-manifest capture. | **PARTIAL** — production has 9 technical checkpoint manifests and 14 domain groups, including 2 BP26 custody groups. Full BP39 technical validation and BP43 formal review remain. |
 
 ## 4. Production Neon evidence
 
 | Item | Verified value |
 |---|---:|
-| Global migration version | 20 |
+| Global migration version | 21 |
 | BP42 migration version | 17 |
 | BP39 migration version | 2 |
 | BP26 custody episode contract | 1 |
@@ -70,8 +70,8 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | Existing checkpoint manifests | 9 |
 | Checkpoint domain-record manifests | 14 |
 | BP26 custody domain groups | 2 |
-| BP30 custody authority grants / decisions | 0 / 0 |
-| Database size at latest read-only inspection | 158,089,216 bytes (158.089 MB) |
+| BP30 custody authority grants / decisions | 2 / 2 |
+| BP29 sentence.execution contract | 1 |\n| Database size at latest read-only inspection | 158,097,408 bytes (158.097 MB) |
 
 Facility: Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), canonical BP02 parcel `SWP-000F036946B17757`, staffing unit `SWPS-UNIT-CUSTODY`.
 
@@ -85,7 +85,7 @@ The global core fingerprint remains core-owned. BP26 police-owned tables are ver
 
 ## 5. Remaining blockers
 
-1. No approved BP30 custody-scoped governance grants exist in production. The resolver is connected and fail-closed; an authority holder and scope must not be invented.
+1. Exercise the two approved BP30 decisions end-to-end through BP26's live custody command path, without inventing detainees or custody episodes.
 2. The BP03-backed person-specific placement resolver is now composed; a live source-attributed custody-specific knowledge sample remains absent, so no production person facts are fabricated.
 3. BP41 notification creation is integrated; player mailbox authorization/acknowledgement and visit workflows remain.
 4. BP12 responder dispatch acknowledgement and healthcare outcome closure remain.
