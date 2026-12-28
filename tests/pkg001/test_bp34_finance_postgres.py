@@ -135,7 +135,7 @@ class BP34FinancePostgresTests(unittest.TestCase):
             self.assertEqual(contracts, 3)
             count = conn.execute(
                 "SELECT count(*) FROM sw_core.canonical_record "
-                "WHERE owner_domain='finance' AND record_type IN ('budget','commitment','journal') "
+                "WHERE owner_domain='finance' AND record_type='budget' "
                 "AND payload_json->>'budget_ref'=%s",
                 (budget_ref,),
             ).fetchone()[0]
