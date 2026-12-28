@@ -264,7 +264,7 @@ jobs:
                        (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='corrections')
               """).fetchone()
               size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-          assert row==(21,8,17,2,2,1,1,4,0,0),row
+          assert row==(22,8,17,2,2,1,1,4,0,0),row
           assert size<=int(os.environ["INITIAL_DATABASE_BYTES"])+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
           print({"global_version":row[0],"bp30":row[1],"bp42":row[2],"bp39":row[3],
                  "bp26_contracts":row[4],"bp29_contracts":row[5],
