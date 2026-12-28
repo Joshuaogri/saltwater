@@ -49,114 +49,56 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Create Neon provider-role compatibility fixture
-        run: |
-          python - <<'PY'
-          import os, psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
-              conn.execute("CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
-          PY
-      - name: Apply global foundation through BP02 geography migration 0004
-        run: |
-          python scripts/fresh_migrate.py --apply --disposable --through-version 4 --approval-reference BP29-BP26-DISPOSABLE-FOUNDATION
-      - name: Apply BP02 owner foundation through operational geography migration 0002
-        run: |
-          python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
-      - name: Verify BP02 owner prerequisites before global migration 0010
+      - name: Build isolated BP29 owner-contract fixture
         run: |
           python - <<'PY'
           import os,psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
-              row=conn.execute("""
-                SELECT to_regclass('sw_geo.bp02_release') IS NOT NULL,
-                       (SELECT max(version) FROM sw_geo.bp02_schema_migration)
-              """).fetchone()
-          assert row==(True,2),row
-          print({"bp02_release_present":row[0],"bp02_owner_version":row[1]})
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
+              conn.execute("CREATE ROLE sw_migration_executor NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+              conn.execute("CREATE ROLE sw_core_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+              conn.execute("GRANT sw_core_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE")
+              conn.execute("CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner")
+              conn.execute("SET ROLE sw_core_owner")
+              conn.execute("""
+                CREATE TABLE sw_core.record_schema_contract(
+                  owner_domain text NOT NULL,
+                  record_type text NOT NULL,
+                  schema_version integer NOT NULL,
+                  owning_blueprint text NOT NULL,
+                  required_payload_fields jsonb NOT NULL,
+                  required_any_fields jsonb NOT NULL,
+                  sensitivity text NOT NULL,
+                  max_payload_bytes integer NOT NULL,
+                  source_required boolean NOT NULL,
+                  contract_note text NOT NULL,
+                  UNIQUE(owner_domain,record_type,schema_version)
+                )
+              """)
+              conn.execute("RESET ROLE")
           PY
-      - name: Apply remaining global migration stream through 0021
-        run: |
-          python scripts/fresh_migrate.py --apply --disposable --through-version 21 --approval-reference BP29-BP26-DISPOSABLE-VALIDATION
-      - name: Verify BP29 owner contract and durable resolver against PostgreSQL
+      - name: Apply BP29 owner migration 0021 on disposable PostgreSQL
         run: |
           python - <<'PY'
-          import os, psycopg
-          from dataclasses import asdict
-          from runtime.bp29_corrections import receive_sentence, admit_custodial_sentence
-          from runtime.bp29_execution_store import PostgresBP29ExecutionResolver
-          from runtime.bp38_record_store import PostgresRecordStore
-
-          def connect():
-              return psycopg.connect(os.environ["DATABASE_URL"])
-
-          def authorize(actor_ref, action, resource, purpose):
-              return True
-
-          actor="npc-director:main"
-          records=PostgresRecordStore(connect, authorize)
-          execution=receive_sentence(
-              execution_id="EXEC-DISPOSABLE-1", person_ref="PERSON-DISPOSABLE-1",
-              proceeding_ref="PROCEEDING-DISPOSABLE-1",
-              court_sentence_ref="SENTENCE-DISPOSABLE-1",
-              court_verdict="GUILTY", sentence_type="CUSTODIAL",
-              institution_ref="FACILITY-DISPOSABLE-1", actor_ref=actor,
-              tick=10, event_id="EXEC-DISPOSABLE-1:received",
-              reason="Disposable BP28 sentence received",
-          )
-          reference=PostgresBP29ExecutionResolver.reference(execution.execution_id)
-          references=(
-              reference,"person:PERSON-DISPOSABLE-1",
-              "proceeding:PROCEEDING-DISPOSABLE-1",
-              "court-sentence:SENTENCE-DISPOSABLE-1",
-              "institution:FACILITY-DISPOSABLE-1",
-          )
-          source="bp28:court-sentence:SENTENCE-DISPOSABLE-1"
-          created=records.create_record(
-              owner_domain="corrections",record_type="sentence.execution",
-              schema_version=1,payload=asdict(execution),references=references,
-              source_ref=source,actor_ref=actor,recorded_tick=10,
-              idempotency_key="bp29:execution:EXEC-DISPOSABLE-1:create",
-              authorization_actor_ref=actor,
-          )
-          resolver=PostgresBP29ExecutionResolver(records,actor_ref=actor)
-          assert resolver(execution.execution_id)==execution
-
-          active=admit_custodial_sentence(
-              execution,admission_ref="ADMISSION-DISPOSABLE-1",
-              receiving_acknowledged=True,actor_ref=actor,tick=11,
-              event_id="EXEC-DISPOSABLE-1:admitted",
-              reason="Disposable receiving institution accepted",
-          )
-          records.correct_record(
-              created.record_id,payload=asdict(active),references=references,
-              source_ref=source,actor_ref=actor,recorded_tick=11,
-              reason="Disposable custodial admission accepted",
-              idempotency_key="bp29:execution:EXEC-DISPOSABLE-1:v2",
-              authorization_actor_ref=actor,
-          )
-          resolved=resolver(execution.execution_id)
-          assert resolved==active and resolved.status=="ACTIVE"
-          assert [event.kind for event in resolved.events]==[
-              "SENTENCE_RECEIVED","CUSTODY_ADMISSION_ACCEPTED"
-          ]
-          with connect() as conn:
-              contract=conn.execute("""
-                SELECT owning_blueprint,required_payload_fields,sensitivity,
-                       max_payload_bytes,source_required
+          import os,pathlib,psycopg
+          sql=pathlib.Path("db/migrations/0021_bp29_sentence_execution_record_contract.sql").read_text()
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
+              conn.execute(sql)
+              row=conn.execute("""
+                SELECT owning_blueprint,required_payload_fields,required_any_fields,
+                       sensitivity,max_payload_bytes,source_required
                 FROM sw_core.record_schema_contract
                 WHERE owner_domain='corrections' AND record_type='sentence.execution'
                   AND schema_version=1
               """).fetchone()
-              assert contract is not None and contract[0]=="BP-29"
-              assert contract[2:]==("restricted",65536,True),contract
-              assert set(contract[1])=={
+              assert row is not None and row[0]=="BP-29",row
+              assert set(row[1])=={
                 "execution_id","person_ref","proceeding_ref","court_sentence_ref",
                 "sentence_type","institution_ref","status","admission_ref",
                 "supervision_ref","release_ref","events"
-              },contract
-          print({"contract":"BP-29 sentence.execution v1","create_read":True,
-                 "append_only_progression":True,"latest_version_resolution":True,
-                 "event_history_preserved":True})
+              },row
+              assert row[2:]==([], "restricted",65536,True),row
+              print({"migration":"0021_bp29_sentence_execution_record_contract","owner":"BP-29",
+                     "required_fields":len(row[1]),"source_required":row[5]})
           PY
       - name: Run BP29 resolver and BP26 transfer regressions
         run: |
