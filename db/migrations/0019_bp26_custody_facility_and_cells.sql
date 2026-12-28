@@ -5,6 +5,10 @@ BEGIN;
 -- neondb_owner has the reviewed admin option on sw_police_owner.
 GRANT sw_police_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
 SET LOCAL ROLE sw_migration_executor;
+SET LOCAL ROLE sw_geo_owner;
+GRANT SELECT, REFERENCES ON TABLE sw_geo.bp02_parcel TO sw_police_owner;
+RESET ROLE;
+SET LOCAL ROLE sw_migration_executor;
 SET LOCAL ROLE sw_police_owner;
 
 CREATE TABLE sw_police.bp26_custody_facility_profile (
