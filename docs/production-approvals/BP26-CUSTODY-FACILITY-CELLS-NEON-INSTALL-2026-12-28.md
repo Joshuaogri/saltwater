@@ -1,7 +1,7 @@
 # BP26 custody facility and cell profile — production Neon installation
 
 User authorization: yes
-approval_scope: apply global migration 0019 and seed one fictional BP26 custody facility with four cells using existing BP02 geography and Custody Management staffing
+approval_scope: apply global migration 0020 after the approved BP26 facility and cell migration 0019; register durable attributed handover-offer records
 project_id: misty-breeze-20463094
 branch_id: br-still-cloud-bdvaw8u4
 endpoint_id: ep-rough-shadow-bdexbsy3
@@ -9,7 +9,7 @@ database: neondb
 initial_database_bytes: 157827072
 max_database_growth_bytes: 1048576
 max_migration_artifact_bytes: 10000
-expected_global_migration_version: 18
+expected_global_migration_version: 19
 expected_bp42_migration_version: 17
 expected_bp26_facility_count_before: 0
 expected_bp26_cell_count_before: 0
