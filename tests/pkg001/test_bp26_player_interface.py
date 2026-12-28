@@ -121,6 +121,14 @@ class BP26PlayerCommandTests(unittest.TestCase):
         from runtime.bp26_custody_store import PostgresBP26CustodyStore
         from runtime.bp38_record_store import InMemoryRecordStore
 
+        class FakeMailbox:
+            def __init__(self):
+                self.calls = []
+            def notify_completed_event(self, work, world_tick, *, actor_ref):
+                self.calls.append((work.event_code, work.event_id, work.due_tick, world_tick, actor_ref))
+
+        fake_mailbox = FakeMailbox()
+        self.interface.bp41_mailbox = fake_mailbox
         records = InMemoryRecordStore()
         store = PostgresBP26CustodyStore(records)
         self.interface.bp26_store = store
@@ -163,6 +171,10 @@ class BP26PlayerCommandTests(unittest.TestCase):
             if item["kind"] == "AUTHORITY"
         ]
         self.assertEqual(statuses, ["ACTIVE", "REVIEW_DUE"])
+        review_notices = [call for call in fake_mailbox.calls if call[0] == "CUSTODY_AUTHORITY_REVIEW_DUE"]
+        self.assertEqual(len(review_notices), 2)
+        self.assertEqual(review_notices[0][1], review_notices[1][1])
+        self.assertEqual(review_notices[0][4], "npc-director:main")
 
         self.interface._process_bp26_safeguarding_escalations(10)
         current = store.get("CU-AUTH-SCHEDULE", actor_ref="player:player-1")
@@ -171,6 +183,9 @@ class BP26PlayerCommandTests(unittest.TestCase):
             if item["kind"] == "AUTHORITY"
         ]
         self.assertEqual(statuses, ["ACTIVE", "REVIEW_DUE", "EXPIRED"])
+        expiry_notices = [call for call in fake_mailbox.calls if call[0] == "CUSTODY_AUTHORITY_EXPIRED"]
+        self.assertEqual(len(expiry_notices), 1)
+        self.assertEqual(expiry_notices[0][2], 10)
 
     def test_safeguarding_review_deadline_is_visible_and_review_advances_it(self):
         self._completed_arrest("AR-SAFEGUARD")
