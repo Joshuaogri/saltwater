@@ -5,6 +5,7 @@
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
 **Status:** COMPLETE — compact single-player gameplay scope
 **Automated verification:** PASSED — BP33 domain and player-interface tests, plus compile, in GitHub Actions run `48557822018`
+**Production Neon persistence (2026-12-28):** BP33 owner migrations 0001–0016 (16/16) are installed. Migrations 0012–0016 add civilian assignment attributes, controlled employment starts, requisitions, candidate evidence and weekly shifts. Read-only production checksum/schema verification passed in run `52339580463`. The 500 existing police employment rows remain unchanged; civilian requisition/evidence/weekly-shift tables are empty. This is a schema/writer release, not a 9,000-person civilian employment materialisation.
 
 ## Simple operating model
 
@@ -40,7 +41,7 @@ BP33 records employment administration, approved leave and actual attendance. It
 - Employment, leave and attendance records reference existing person/employment IDs.
 - Every action has a unique event ID, player/NPC Director attribution and monotonic simulation tick.
 - No off-screen progression, hidden-truth access, unsolicited investigation hints, media or real-world identity checks.
-- No Neon writes, migrations, imports or uploads. Durable persistence remains within the later canonical records work.
+- BP33 civilian HR assignment and employment structures are now installed in production Neon under BP33 owner migrations. No civilian requisition, candidate-evidence or weekly-shift activity was seeded. Existing leave/attendance player commands remain distinct from the newly installed civilian employment foundation.
 
 
 ---
@@ -63,7 +64,7 @@ The existing BP33 runtime is connected to the text-first player interface throug
 
 Approved leave affects availability only during its simulation-tick interval; declined leave does not. Cancellation requires authority and preserves history. Worked attendance requires actual start/end ticks. Only verified attendance is exposed as a BP34 payroll input; BP33 does not calculate or post pay.
 
-Focused verification run `48557822018` passed compilation and both BP33 domain/player-interface suites. Records remain in-session only; no Neon write or durable restart persistence is claimed.
+Focused verification run `48557822018` passed compilation and both BP33 domain/player-interface suites. Production migration checksum/schema verification passed in run `52339580463`; the civilian HR schema is durable, while no new civilian activity records were seeded. The earlier in-memory leave/attendance command path is not itself claimed as durable.
 
 
 ---
