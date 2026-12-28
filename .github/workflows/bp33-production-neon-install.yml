@@ -1,3 +1,4 @@
+# Guarded owner-chain install; production changes only on an explicit approval-backed dispatch/marker.
 name: BP33 production Neon installation
 
 on:
