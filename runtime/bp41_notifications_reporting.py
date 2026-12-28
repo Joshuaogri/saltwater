@@ -211,10 +211,14 @@ class NotificationReportService:
         with self._lock:
             for item in decoded:
                 self._reports[item.report_id] = item
+            for item in decoded:
                 key = (item.report_type, item.scope)
                 current_id = self._latest_report.get(key)
-                current = self._reports.get(current_id) if current_id else None
-                if current is None or (item.generated_tick, str(item.report_id)) > (current.generated_tick, str(current.report_id)):
+                if item.supersedes_report_id is not None and (
+                    current_id is None or current_id == item.supersedes_report_id
+                ):
+                    self._latest_report[key] = item.report_id
+                elif current_id is None:
                     self._latest_report[key] = item.report_id
 
     def _persist_report(self, item: ReportSnapshot) -> None:
@@ -451,12 +455,15 @@ class NotificationReportService:
                              if item.idempotency_key == stable_key), None)
             if existing is not None:
                 expected = (report_type, scope, period_label, tuple(source_refs), safe_content,
+                            ReportState.PARTIAL if partial else ReportState.ISSUED,
                             template_version, safe_limitations, source_versions,
-                            query_definition, reconciliation_state, output_sha256)
+                            query_definition, reconciliation_state, output_sha256,
+                            actor_ref, generated_tick)
                 actual = (existing.report_type, existing.scope, existing.period_label,
-                          existing.source_refs, existing.content, existing.template_version,
-                          existing.limitations, existing.source_versions, existing.query_definition,
-                          existing.reconciliation_state, existing.output_sha256)
+                          existing.source_refs, existing.content, existing.state,
+                          existing.template_version, existing.limitations, existing.source_versions,
+                          existing.query_definition, existing.reconciliation_state, existing.output_sha256,
+                          existing.actor_ref, existing.generated_tick)
                 if actual != expected:
                     raise BP41Error("report idempotency key conflicts with existing snapshot")
                 return existing
