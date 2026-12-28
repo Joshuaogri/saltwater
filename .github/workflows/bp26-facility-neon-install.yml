@@ -1,0 +1,258 @@
+name: BP26 custody facility and cells — guarded Neon installation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0019_bp26_custody_facility_and_cells.sql"
+      - "db/schema-manifests/0019.json"
+      - "runtime/bp26_custody_store.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp26_cell_profile_resolver.py"
+      - "docs/production-approvals/BP26-CUSTODY-FACILITY-CELLS-NEON-INSTALL-2026-12-28.md"
+      - ".github/workflows/bp26-facility-neon-install.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp26-custody-facility-neon-install
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate complete migration and manifest sequence
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from scripts.fresh_migrate import discover
+          migrations=discover(Path("db/migrations"),Path("db/schema-manifests"))
+          assert len(migrations)==19, len(migrations)
+          assert migrations[-1].filename=="0019_bp26_custody_facility_and_cells.sql"
+          print({"migration_count":len(migrations),"last_migration":migrations[-1].filename,
+                 "artifact_bytes":migrations[-1].artifact_bytes})
+          PY
+      - name: Build minimal owner-backed fixture for BP26 facility migration
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_migration_executor NOLOGIN;
+          CREATE ROLE sw_police_owner NOLOGIN;
+          CREATE ROLE sw_game_command NOLOGIN;
+          CREATE ROLE sw_game_readonly NOLOGIN;
+          CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
+          CREATE SCHEMA sw_geo;
+          CREATE SCHEMA sw_runtime;
+          CREATE TABLE sw_geo.bp02_parcel(
+            source_id text PRIMARY KEY,
+            operational_status text NOT NULL,
+            record jsonb NOT NULL
+          );
+          INSERT INTO sw_geo.bp02_parcel VALUES(
+            'SWP-000F036946B17757','ACTIVE_IN_GAME',
+            '{"canonical":true,"identity_status":"CANONICAL"}'::jsonb
+          );
+          GRANT SELECT,REFERENCES ON sw_geo.bp02_parcel TO sw_police_owner;
+          CREATE TABLE sw_runtime.state(
+            singleton smallint PRIMARY KEY CHECK(singleton=1),
+            world_tick bigint NOT NULL
+          );
+          INSERT INTO sw_runtime.state VALUES(1,0);
+          GRANT SELECT ON sw_runtime.state TO sw_police_owner;
+          SET ROLE sw_police_owner;
+          CREATE TABLE sw_police.organisation_component(
+            component_id text PRIMARY KEY,component_type text NOT NULL
+          );
+          INSERT INTO sw_police.organisation_component VALUES('SWPS-UNIT-CUSTODY','unit');
+          CREATE TABLE sw_police.unit_profile(
+            unit_id text PRIMARY KEY REFERENCES sw_police.organisation_component(component_id),
+            lifecycle_state text NOT NULL
+          );
+          INSERT INTO sw_police.unit_profile VALUES('SWPS-UNIT-CUSTODY','active');
+          CREATE TABLE sw_police.personnel(
+            personnel_id uuid PRIMARY KEY,dossier_state text NOT NULL,
+            identity_link_state text NOT NULL
+          );
+          CREATE TABLE sw_police.unit_membership(
+            personnel_id uuid NOT NULL REFERENCES sw_police.personnel(personnel_id),
+            unit_id text NOT NULL REFERENCES sw_police.unit_profile(unit_id),
+            effective_from_tick bigint NOT NULL,
+            planned_end_tick bigint,
+            actual_end_tick bigint
+          );
+          INSERT INTO sw_police.personnel VALUES
+            ('6f224c4c-30fb-464c-92ac-985fd0945674','serving','verified');
+          INSERT INTO sw_police.unit_membership VALUES
+            ('6f224c4c-30fb-464c-92ac-985fd0945674','SWPS-UNIT-CUSTODY',0,NULL,NULL);
+          RESET ROLE;
+          SQL
+      - name: Apply BP26 facility and cell migration on disposable PostgreSQL
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0019_bp26_custody_facility_and_cells.sql
+      - name: Verify seeded fictional facility and cell inventory
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          DO $verify$
+          BEGIN
+            IF (SELECT count(*) FROM sw_police.bp26_custody_facility_profile)<>1 THEN
+              RAISE EXCEPTION 'expected one custody facility';
+            END IF;
+            IF (SELECT count(*) FROM sw_police.bp26_custody_cell_profile)<>4 THEN
+              RAISE EXCEPTION 'expected four custody cells';
+            END IF;
+            IF (SELECT sum(capacity) FROM sw_police.bp26_custody_cell_profile)<>8 THEN
+              RAISE EXCEPTION 'expected eight places';
+            END IF;
+            IF (SELECT count(*) FROM sw_police.bp26_custody_cell_profile WHERE accessible)<>1 THEN
+              RAISE EXCEPTION 'expected one accessible cell';
+            END IF;
+          END
+          $verify$;
+          SQL
+      - name: Run BP26 domain, persistence and cell-profile resolver tests
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp26_custody_detention \
+            tests.pkg001.test_bp26_custody_store \
+            tests.pkg001.test_bp26_custody_controls \
+            tests.pkg001.test_bp26_player_interface \
+            tests.pkg001.test_bp26_cell_profile_resolver -v
+      - name: Compile changed BP26 runtime modules
+        run: python -m py_compile runtime/bp26_custody_store.py runtime/application.py
+
+  install:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: \${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      INITIAL_DATABASE_BYTES: "157810688"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact approved production scope
+        run: |
+          set -euo pipefail
+          approval="docs/production-approvals/BP26-CUSTODY-FACILITY-CELLS-NEON-INSTALL-2026-12-28.md"
+          test -s "$approval"
+          grep -Fqx "User authorization: yes" "$approval"
+          grep -Fqx "approval_scope: apply global migration 0019 and seed one fictional BP26 custody facility with four cells using existing BP02 geography and Custody Management staffing" "$approval"
+          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
+          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
+          grep -Fqx "database: neondb" "$approval"
+          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
+          grep -Fqx "expected_global_migration_version: 18" "$approval"
+          grep -Fqx "expected_bp42_migration_version: 17" "$approval"
+          grep -Fqx "production_custody_episode_seeding: prohibited" "$approval"
+      - name: Read-only exact-target migration preflight
+        id: preflight
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --expected-database neondb --preflight --through-version 19 > /tmp/bp26-facility-preflight.log
+          python - <<'PY'
+          import json, os
+          lines=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read().splitlines()
+          report=json.loads(next(line for line in reversed(lines) if line.startswith("{")))
+          target={
+            "project_id":"misty-breeze-20463094",
+            "branch_id":"br-still-cloud-bdvaw8u4",
+            "endpoint_id":"ep-rough-shadow-bdexbsy3",
+            "database":"neondb",
+          }
+          assert report["status"]=="PREFLIGHT_PASS", report
+          assert report["applied_version"]==18, report
+          assert report["pending"]==["0019_bp26_custody_facility_and_cells.sql"], report
+          assert report["database_bytes_before"]==int(os.environ["INITIAL_DATABASE_BYTES"]), report
+          for key,value in target.items():
+            assert report["target"].get(key)==value, report["target"]
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+            out.write("plan_sha256="+report["plan_sha256"]+"\n")
+            out.write("database_bytes="+str(report["database_bytes_before"])+"\n")
+          print({"status":report["status"],"target":report["target"],
+                 "applied_version":report["applied_version"],"pending":report["pending"],
+                 "migration_plan_sha256":report["plan_sha256"],
+                 "database_bytes_before":report["database_bytes_before"],
+                 "production_writes":False})
+          PY
+      - name: Apply only approved global migration 0019
+        run: |
+          python scripts/fresh_migrate.py --expected-database neondb --apply --through-version 19 \
+            --approval-reference "APPROVED:\${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-plan-sha256 "\${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-database-bytes "\${{ steps.preflight.outputs.database_bytes }}"
+      - name: Verify production migration, facility, cells, staffing and zero custody episodes
+        run: |
+          python scripts/fresh_migrate.py --expected-database neondb
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+            global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+            bp42_version=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
+            facility=conn.execute("""
+              SELECT facility_id,capacity,minimum_staffing_count,staffing_unit_id,location_ref
+              FROM sw_police.bp26_custody_facility_profile
+            """).fetchall()
+            cells=conn.execute("""
+              SELECT count(*),coalesce(sum(capacity),0),
+                     count(*) FILTER (WHERE accessible),
+                     count(DISTINCT unnest_group)
+              FROM (
+                SELECT c.*,unnest(c.separation_groups) AS unnest_group
+                FROM sw_police.bp26_custody_cell_profile c
+              ) x
+            """).fetchone()
+            staffing=conn.execute("""
+              SELECT count(*) FROM sw_police.unit_membership m
+              JOIN sw_police.personnel p USING(personnel_id)
+              JOIN sw_runtime.state s ON s.singleton=1
+              WHERE m.unit_id='SWPS-UNIT-CUSTODY'
+                AND m.effective_from_tick<=s.world_tick
+                AND (m.planned_end_tick IS NULL OR m.planned_end_tick>=s.world_tick)
+                AND m.actual_end_tick IS NULL
+                AND p.dossier_state='serving' AND p.identity_link_state='verified'
+            """).fetchone()[0]
+            custody=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
+            size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            assert global_version==19, global_version
+            assert bp42_version==17, bp42_version
+            assert len(facility)==1 and facility[0][1:4]==(8,1,"SWPS-UNIT-CUSTODY"), facility
+            assert cells[0]==4 and cells[1]==8 and cells[2]==1, cells
+            assert staffing>=1, staffing
+            assert custody==0, custody
+            print({"global_migration":global_version,"bp42_migration":bp42_version,
+                   "facility":facility,"cells":cells,"serving_custody_staff":staffing,
+                   "production_custody_records":custody,"database_bytes":size})
+          PY
