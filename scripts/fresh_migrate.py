@@ -60,6 +60,35 @@ def _is_known_production_v12_overlay(migration, expected, actual, target) -> boo
     )
 
 
+def _is_known_bp26_v20_bp39_overlay(migration, row, expected, actual, target) -> bool:
+    """Accept only the exact, source-verified BP39 overlay present after BP26 v20.
+
+    BP39 migrations are owner-domain changes in sw_runtime. The global v20
+    manifest predates BP39 v2, so the catalogue fingerprint legitimately
+    differs after that independently-ledgered owner migration. This exception
+    is pinned to the production target, both fingerprints, the immutable
+    migration artifact and the exact ledger provenance.
+    """
+    return (
+        target is not None
+        and target.get("project_id") == EXPECTED_PROJECT_ID
+        and target.get("branch_id") == EXPECTED_BRANCH_ID
+        and target.get("database") == EXPECTED_DATABASE
+        and migration.version == 20
+        and migration.name == "bp26_custody_handover_offer_records"
+        and expected == "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80"
+        and actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6"
+        and migration.checksum == "89142bd8bca08bb8b762036b41a5f7064533edba1d8ed6739bca2325ec0b3fb4"
+        and migration.manifest_checksum == "18d9c56a15d1e7e33cddf6ab9e711c54446774d4489eedb546c04a8d825e1587"
+        and migration.artifact_bytes == 1322
+        and row[1] == "bp26_custody_handover_offer_records"
+        and row[2] == "89142bd8bca08bb8b762036b41a5f7064533edba1d8ed6739bca2325ec0b3fb4"
+        and row[3] == "18d9c56a15d1e7e33cddf6ab9e711c54446774d4489eedb546c04a8d825e1587"
+        and row[4] == "8a0484bc2e01afeadaec553fbd51aa9db2ac7fe9"
+        and row[5] == 1322
+    )
+
+
 def _is_known_bp22_v14_fingerprint_correction(conn, migration, row, expected, actual, target) -> bool:
     """Accept only the append-only attestation for the v14 manifest-specific hash correction."""
     old_hash = "284445ed3240594a87ea73f94ef8031192b9797234c4f038255b28343ee00ec2"
@@ -277,14 +306,17 @@ def _verify_current_fingerprint(
             )
             return actual
         known_v12_overlay = _is_known_production_v12_overlay(migration, expected, actual, target)
-        if not known_v12_overlay:
+        known_bp26_v20_overlay = _is_known_bp26_v20_bp39_overlay(
+            migration, row, expected, actual, target,
+        )
+        if not (known_v12_overlay or known_bp26_v20_overlay):
             raise RuntimeError(
                 "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
                 f"migration={migration.version:04d} expected={expected} actual={actual} components={components}"
             )
-        # This exact, read-only observed production catalogue includes the
-        # already-installed BP35 event-work and BP37 runtime overlays. Accept
-        # it only after both owner ledgers match every source migration hash.
+        # These exact production catalogues include independently-ledgered
+        # BP35/BP37/BP39 owner overlays. Accept only after each owner ledger
+        # matches every checked-in source migration hash.
         from scripts.migrate_bp35 import migration_files as bp35_migration_files, verify as verify_bp35
         from scripts.migrate_bp37 import migration_files as bp37_migration_files, verify as verify_bp37
         verify_bp35(conn, bp35_migration_files())
@@ -315,7 +347,19 @@ def _verify_current_fingerprint(
             finally:
                 conn.execute("RESET ROLE")
             print(f"BP39 v{bp39_version} owner ledger and source hashes verified.")
-        print("Recognized exact production v12 catalogue fingerprint; BP35 v9 and BP37 v22 ledgers verified.")
+        if known_bp26_v20_overlay:
+            bp42_version = conn.execute(
+                "SELECT max(version) FROM sw_auth.bp42_schema_migration"
+            ).fetchone()[0]
+            if bp42_version != 17:
+                raise RuntimeError(f"Recognized BP26 v20 overlay requires BP42 v17; observed BP42={bp42_version}")
+            print(
+                "Recognized exact production BP26 v20 catalogue fingerprint; "
+                f"BP35 v{bp35_version}, BP37 v{bp37_version}, BP39 v{bp39_version}, "
+                f"and BP42 v{bp42_version} owner ledgers verified."
+            )
+        else:
+            print("Recognized exact production v12 catalogue fingerprint; BP35 v9 and BP37 v22 ledgers verified.")
     return actual
 
 
