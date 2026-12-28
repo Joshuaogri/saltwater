@@ -72,6 +72,7 @@ jobs:
           grep -Fxq "global_plan_sha256: $EXPECTED_PLAN_SHA256" "$approval"
           grep -Fxq "initial_database_bytes: $EXPECTED_DATABASE_BYTES" "$approval"
           grep -Fxq "max_database_growth_bytes: $MAX_GROWTH_BYTES" "$approval"
+          grep -Fxq "Capture and validate exactly one BP39 checkpoint at schema watermark 25, including all six newly registered BP34/BP36 record types with zero records." "$approval"
           python scripts/neon_target_guard.py --read-only
       - name: Re-run exact read-only production preflight
         run: |
@@ -132,6 +133,45 @@ jobs:
             --expected-plan-sha256 "$EXPECTED_PLAN_SHA256" \
             --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
             --git-commit-sha "$GITHUB_SHA"
+      - name: Capture and validate one BP39 checkpoint at schema watermark 25
+        run: |
+          python - <<'PY'
+          import os,psycopg
+          dsn=os.environ["DATABASE_URL"]
+          approval=os.environ["APPROVAL_REFERENCE"]
+          with psycopg.connect(dsn,autocommit=False) as conn:
+            conn.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+            conn.execute("SET LOCAL ROLE sw_runtime_owner")
+            checkpoint_id=conn.execute("""
+              SELECT sw_runtime.capture_checkpoint_manifest(
+                'production','saltwater','main','neondb',
+                'system:bp34-bp36-neon-install',%s
+              )
+            """,(approval,)).fetchone()[0]
+            validation=conn.execute(
+              "SELECT sw_runtime.validate_checkpoint_manifest(%s)",(checkpoint_id,)
+            ).fetchone()[0]
+            row=conn.execute("""
+              SELECT schema_watermark,runtime_state,player_present,world_tick,
+                     population_count,business_count,validation_state
+              FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=%s
+            """,(checkpoint_id,)).fetchone()
+            groups=conn.execute("""
+              SELECT count(*),
+                count(*) FILTER (WHERE owner_domain='finance' AND record_type IN ('budget','commitment','journal')),
+                count(*) FILTER (WHERE owner_domain='social_context' AND record_type IN ('relationship','household','household_membership')),
+                COALESCE(sum(record_count),0)
+              FROM sw_runtime.checkpoint_domain_record_manifest WHERE checkpoint_id=%s
+            """,(checkpoint_id,)).fetchone()
+            assert validation["valid"] is True,validation
+            assert row==(25,0,False,0,9500,0,"validated"),row
+            assert groups==(53,3,3,0),groups
+            conn.commit()
+          print({"status":"BP39_CHECKPOINT_VALIDATED","checkpoint_id":str(checkpoint_id),
+                 "schema_watermark":row[0],"record_type_groups":groups[0],
+                 "bp34_record_types":groups[1],"bp36_record_types":groups[2],
+                 "records_captured":groups[3],"validation":validation})
+          PY
       - name: Verify global ledger, BP34/BP36 contracts, audit and storage ceiling
         run: |
           set -euo pipefail
