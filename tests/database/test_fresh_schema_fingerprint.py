@@ -38,7 +38,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
         }
         self.assertTrue(_is_known_bp26_v20_bp39_overlay(
             migration, row, row[6],
-            "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6",
+            "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb0",
             target,
         ))
         self.assertFalse(_is_known_bp26_v20_bp39_overlay(
