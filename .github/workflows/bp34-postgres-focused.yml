@@ -5,12 +5,17 @@ on:
     branches: [main]
     paths:
       - "db/migrations/0024_bp34_finance_record_contracts.sql"
+      - "db/migrations/0025_bp36_social_context_record_contracts.sql"
       - "db/schema-manifests/0024.json"
+      - "db/schema-manifests/0025.json"
       - "scripts/fresh_migrate.py"
       - "runtime/bp34_finance.py"
       - "runtime/bp34_finance_postgres.py"
+      - "runtime/bp36_canonical_records.py"
+      - "runtime/application.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp34_finance_postgres.py"
+      - "tests/pkg001/test_bp36_canonical_records.py"
       - ".github/workflows/bp34-postgres-focused.yml"
   workflow_dispatch:
 
@@ -73,6 +78,6 @@ jobs:
               """)
           PY
       - name: Apply remaining global migrations including BP34 finance contracts
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 24 --approval-reference DISPOSABLE-BP34-PERSISTENCE-V24
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 25 --approval-reference DISPOSABLE-BP34-BP36-PERSISTENCE-V25
       - name: Run BP34 domain, interface and durable PostgreSQL acceptance
-        run: python -m unittest tests.pkg001.test_bp34_finance tests.pkg001.test_bp34_player_interface tests.pkg001.test_bp34_finance_postgres -v
+        run: python -m unittest tests.pkg001.test_bp34_finance tests.pkg001.test_bp34_player_interface tests.pkg001.test_bp34_finance_postgres tests.pkg001.test_bp36_canonical_records -v
