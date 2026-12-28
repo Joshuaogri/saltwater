@@ -393,3 +393,73 @@ def validate_bp26_checkpoint_records(record_store, report: dict, *,
             "reason": "bp26_custody_record_validation_failed",
             "detail": type(exc).__name__,
         }
+
+
+class PostgresBP26PlacementRequirementsResolver:
+    """Resolve placement restrictions from the person's BP03-known facts.
+
+    Only exact, source-attributed BP03 knowledge references are interpreted:
+      custody:accessibility_required=true|false
+      custody:separation_prohibited:<GROUP>
+    The latest known observation wins. Unknown restrictions are not invented;
+    the returned source_refs make the basis explicit to the BP26 caller.
+    """
+
+    def __init__(self, connect, resolve_person_id):
+        if not callable(connect) or not callable(resolve_person_id):
+            raise BP26StoreError("trusted BP03 person and knowledge providers are required")
+        self._connect = connect
+        self._resolve_person_id = resolve_person_id
+
+    def __call__(self, person_ref: str) -> dict:
+        if not isinstance(person_ref, str) or not person_ref.strip():
+            raise BP26StoreError("a canonical BP03 person reference is required")
+        person_id = self._resolve_person_id(person_ref.strip())
+        if type(person_id) is not int or person_id < 1:
+            raise BP26StoreError("BP26 placement requirements could not resolve the canonical BP03 person")
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT world_tick FROM sw_runtime.state WHERE singleton=1"
+            ).fetchone()
+            if row is None or type(row[0]) not in (int,):
+                raise BP26StoreError("BP37 canonical world tick is unavailable")
+            tick = int(row[0])
+            items = conn.execute("""
+                SELECT knowledge_kind,information_ref,source_ref,acquired_tick,
+                       recorded_tick,confidence
+                FROM sw_people.person_knowledge_item
+                WHERE person_id=%s AND acquired_tick<=%s AND recorded_tick<=%s
+                  AND knowledge_kind IN ('observed','received')
+                ORDER BY acquired_tick DESC,knowledge_id DESC
+            """, (person_id,tick,tick)).fetchall()
+
+        accessibility = None
+        separation: set[str] = set()
+        seen_separation: set[str] = set()
+        source_refs: list[str] = []
+        for kind, information_ref, source_ref, acquired_tick, recorded_tick, confidence in items:
+            if (not isinstance(information_ref,str) or not isinstance(source_ref,str)
+                    or float(confidence) < 0.5):
+                continue
+            ref=information_ref.strip()
+            if ref.startswith("custody:accessibility_required=") and accessibility is None:
+                value=ref.split("=",1)[1].casefold()
+                if value not in {"true","false"}:
+                    continue
+                accessibility=(value=="true")
+                source_refs.append(source_ref)
+            elif ref.startswith("custody:separation_prohibited:"):
+                group=ref.split(":",2)[2].strip()
+                if group and group not in seen_separation:
+                    seen_separation.add(group)
+                    separation.add(group)
+                    source_refs.append(source_ref)
+        return {
+            "required_accessibility": bool(accessibility),
+            "prohibited_separation_groups": tuple(sorted(separation)),
+            "source_refs": tuple(dict.fromkeys(source_refs)),
+            "person_ref": person_ref.strip(),
+            "person_id": person_id,
+            "verified_tick": tick,
+            "basis": "BP03 observed/received knowledge; no unrecorded requirements inferred",
+        }
