@@ -945,6 +945,8 @@ def parse_player_command(
             "check": (5, 'custody check <custody-id> <check-id> <COMPLETED|DECLINED> "<note>"'),
             "contact": (4, "custody contact <custody-id> <contact-ref> <outcome>"),
             "release": (4, 'custody release <custody-id> <authority-ref> "<reason>"'),
+            "handover": (4, "custody handover <custody-id> <handover-ref> <incoming-npc-ref>"),
+            "handover-ack": (5, "custody handover-ack <custody-id> <handover-ref> <ACCEPTED|REJECTED> <exception-ref|->"),
             "corrections-transfer": (3, "custody corrections-transfer <custody-id> <bp29-execution-id>"),
             "transfer": (5, 'custody transfer <custody-id> <destination-ref> <authority-ref> "<reason>"'),
             "resolve": (7, 'custody resolve <custody-id> <ACCEPTED|REJECTED> <facility-ref|-> <cell-ref|-> <authority-ref> "<reason>"'),
@@ -954,7 +956,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use custody list|intake|show|check|contact|release|transfer|corrections-transfer|resolve|control.",
+                "Use custody list|intake|show|check|contact|release|transfer|corrections-transfer|handover|handover-ack|resolve|control.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
