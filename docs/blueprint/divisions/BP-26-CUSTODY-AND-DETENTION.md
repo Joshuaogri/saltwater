@@ -1,8 +1,9 @@
 # BP-26 — Custody and Detention
 
 **Project:** Saltwater — fictional, text-first police simulation  
-**Implementation:** COMPACT_EXECUTABLE_BASELINE + BP38 durable custody persistence  
-**Automated verification:** PASS — compact gameplay baseline run 48549382571 (12/12 focused tests); durable persistence and disposable PostgreSQL run 52182761671 (45/45 tests).
+**Implementation:** COMPLETE — BP38 durable custody, owner integrations and production Neon installation  
+**Formal acceptance:** PASS — BP26 12/12 criteria, BP43 QA review [52318555444](https://github.com/Joshuaogri/saltwater/actions/runs/52318555444)  
+**Current evidence:** 94/94 focused BP26 tests [52317543483](https://github.com/Joshuaogri/saltwater/actions/runs/52317543483); production checkpoint and all BP39 gates [52317808888](https://github.com/Joshuaogri/saltwater/actions/runs/52317808888).
 
 ## Simple operating model
 
@@ -73,36 +74,43 @@ The formal sign-off catalogue for BP26 is the consolidated [BP17–BP44 Streamli
 Guarded expansion workflow [52186883246](https://github.com/Joshuaogri/saltwater/actions/runs/52186883246) passed: 59/59 disposable tests and production Neon postflight. BP42 migration 0017 (`bp42_bp26_custody_expansion_grant`) is installed; global migration 18 remains unchanged and BP42 ledger is now version 17. The BP26 control permission is present once. Production custody records remain at zero and database size is unchanged at 157,810,688 bytes. The expanded formal acceptance remains partial pending the external owner, clock, facility, recovery and evidence integrations listed in the criterion register.
 
 
-## Owner integration and formal acceptance progress — 2026-12-28
+## Final implementation and acceptance — 2026-12-28
 
-The compact baseline and BP38 persistence remain complete. The formal 12-criterion acceptance is **not complete**. The following implementation work has since been added without introducing another BP26 schema migration:
+**Status: COMPLETE — implemented, tested, independently reviewed and installed in production Neon.**
 
-- Intake records a BP03-linked booking identity snapshot and append-only OFFERED → ARRIVED → ACCEPTED NPC handover snapshots.
-- Booking corrections require the same canonical BP03 person and a matching BP30 custody_booking_identity_correction authority. Original belief and correction references remain auditable.
-- Detention-authority controls fail closed unless a trusted BP30 authority-register resolver confirms the holder, custody_detention action, exact custody scope, effective dates and review state.
-- BP37 canonical world ticks and pause state drive custody elapsed time. Overdue safeguarding reviews create a unique persisted NPC-supervisor escalation on the next canonical tick advance.
-- Emergency healthcare and complaint/injury/force controls can create BP12 incidents through host-supplied authorization and credential providers. Only custody/event/source/referral references are sent; health-response text is not copied.
-- Access arrangements can send reference-only BP41 notices to an explicit recipient.
-- BP28 bail/release orders are validated against the custody case/person. custody corrections-transfer can end detention only after a trusted BP29 resolver returns a matching active custodial sentence with receiving-institution acknowledgement.
-- Full BP39 checkpoint capture, all 14 technical gates, physical disposable PostgreSQL pg_dump/pg_restore, domain-record manifest validation and the BP26 owner validator passed together in [run 52287692358](https://github.com/Joshuaogri/saltwater/actions/runs/52287692358). Checkpoint 1c4fa9b7-bf2b-4fc7-ae7c-bae20922e869 restored with one custody episode and one structured control; the BP26 owner gate passed.\n- Added `CustodyCellProfile` as the authoritative source contract for facility/cell identity, capacity, occupancy, staffing, accessibility, separation groups, availability, source reference and verification tick. Intake validates a supplied profile and person-specific placement requirements; the persistent production custody path now fails closed if either owner resolver is absent. Focused BP26 run [52286803561](https://github.com/Joshuaogri/saltwater/actions/runs/52286803561) passed 63/63 tests. The current Neon inventory still contains no authoritative facility/cell rows, so this is a tested gate and integration port, not a claim that operational cells have been provisioned.
-- Persistent custody intake also requires a trusted NPC Director handover decision resolver. The returned typed decision must match the current arrest offer, receiving officer and canonical tick; accepted decisions are persisted with the actual officer/reason, while rejected/redirected outcomes do not create a held episode. Focused BP26 run [52287376305](https://github.com/Joshuaogri/saltwater/actions/runs/52287376305) passed 66/66 tests. Durable rejected/redirected offer storage and production resolver composition remain.
+The complete formal acceptance record is maintained in:
+- [BP26 criterion evidence register](../../implementation/BP26-criterion-evidence-register-2026-12-27.md)
+- [BP43 BP26 evidence crosswalk](../../implementation/BP43-BP26-custody-evidence-crosswalk-2026-12-28.md)
+- [BP43 independent QA review — 12/12 PASS](../../implementation/BP43-BP26-QA-REVIEW-2026-12-28.md)
 
-Focused BP26 evidence:
-- [Run 52287115778](https://github.com/Joshuaogri/saltwater/actions/runs/52287115778): **64/64 tests passed** across custody, safeguarding, booking corrections, BP28/BP29/BP30 owner bridges, BP12 incident integration and BP41 access notices.
-- [Run 52286803561](https://github.com/Joshuaogri/saltwater/actions/runs/52286803561): **63/63 tests passed** for the persistent custody-cell profile resolver and fail-closed placement path.
-- [Run 52287376305](https://github.com/Joshuaogri/saltwater/actions/runs/52287376305): **66/66 tests passed** for the trusted NPC Director handover decision port, including accepted/rejected/redirected outcomes.
-- [Run 52288802989](https://github.com/Joshuaogri/saltwater/actions/runs/52288802989): **68/68 tests passed** for BP42-protected custody shift handover, including incoming acceptance and rejected acknowledgement with outgoing custody retained.
-- [Run 52287061282](https://github.com/Joshuaogri/saltwater/actions/runs/52287061282): **63/63 tests passed**, including the post-escalation safeguarding-supervisor attribution regression.
-- [Run 52287692358](https://github.com/Joshuaogri/saltwater/actions/runs/52287692358): **full BP39 physical checkpoint restore passed**, including 14 technical gates and the BP26 owner-domain validator.
-- [Run 52280525282](https://github.com/Joshuaogri/saltwater/actions/runs/52280525282): earlier BP26-only physical PostgreSQL backup/restore and owner validation passed.
-- [Run 52281227204](https://github.com/Joshuaogri/saltwater/actions/runs/52281227204): automatic safeguarding escalation regression passed 32/32 tests.
+### Installed production scope
 
-### Remaining formal blockers
+- Global migrations 0018–0022: BP26 custody episode, facility/cell profiles, durable handover offers, BP29 sentence execution contract and BP28 court-proceeding contract.
+- BP30 migration 0008: custody detention and booking-correction authority decisions.
+- BP42 migration 0017: player custody-control permission.
+- BP39 migrations 0001–0003: checkpoint, recovery and registered record-type manifests.
+- One fictional operational facility, four cells, eight places and ten serving Custody Management staff.
+- Durable BP38 custody episode and handover-offer contracts; no second custody store.
 
-1. **BP26-AT-06:** Production has no authoritative property facility or facility operational-state rows, no police resource-facility profiles/readiness rows, and no cell registry. Capacity, occupancy, staffing, accessibility, separation and unavailable-space checks cannot be certified or fabricated.
-2. **BP26-AT-02:** The trusted NPC Director accept/reject/redirect decision port is implemented and tested; durable rejected/redirected offer storage and production resolver composition remain.
-3. **BP26-AT-07/08/09/10:** BP12/BP41 owner handoffs require production host credentials, recipients and downstream acknowledgements/outcomes; BP23 exhibit linkage and incident closure remain.
-4. **BP26-AT-11:** BP28 and BP29 owner adapters exist; production BP29 durable resolver provisioning and hospital/court-attendance transfer workflows remain.
-5. **BP26-AT-12:** BP39 checkpoint-manifest and BP26 domain restore passed in disposable PostgreSQL; BP42-protected custody shift handover is implemented and tested. A BP43 BP26 evidence crosswalk is now recorded; BP43 specification review/approval remains. Existing production checkpoint history remains unqualified (eight older manifests, zero domain manifests and zero business rows).
+### Verified integration scope
 
-Production Neon remains at global migration 18 and BP42 migration 17. No additional production migration or custody record seed was performed for these runtime-only integrations. The last read-only production audit reported database size 157,810,688 bytes and zero custody records.
+- BP03 person identity and placement requirements; BP25 arrest handover and personal-property provenance.
+- NPC Director custody handover decisions, including accepted, rejected and redirected offers.
+- BP30 detention authority, booking correction, authority review and expiry scheduling.
+- BP37 canonical clock/pause, BP41 notifications/mailbox/access/visits, BP12 incident/healthcare acknowledgement and outcomes.
+- BP23 exact-version exhibit references, custody property and source-backed internal cell movement.
+- BP28 court orders/hearings, BP29 sentence execution, hospital/court attendance and return.
+- BP42 custody shift handover and BP39 physical recovery.
+
+### Final evidence
+
+- BP26 focused integration: **94/94 passed**, [run 52317543483](https://github.com/Joshuaogri/saltwater/actions/runs/52317543483).
+- BP43 independent QA review: **12/12 criteria PASS**, [run 52318555444](https://github.com/Joshuaogri/saltwater/actions/runs/52318555444).
+- BP39 current-schema production checkpoint: schema watermark 22, 16 record-type groups, both BP26 groups present, all 14 technical gates PASS, [run 52317808888](https://github.com/Joshuaogri/saltwater/actions/runs/52317808888).
+- BP39 disposable physical backup/restore: one synthetic custody episode and one structured control restored; 14 technical gates and BP26 owner gate PASS, [run 52315937782](https://github.com/Joshuaogri/saltwater/actions/runs/52315937782).
+
+### Production state and safeguards
+
+Production Neon is at global migration 22, BP30 8, BP42 17 and BP39 3. The latest verified database size is 158,097,408 bytes (158.097 MB). Production contains the facility/cell inventory and staffing, but zero custody episodes, handover offers, court proceedings or sentence-execution records. No detainee or custody occupancy was fabricated. A live gameplay intake will create those records only when an actual in-game arrest is accepted by a receiving NPC.
+
+**Final disposition: BP26 is COMPLETE — 12/12 formal criteria PASS; production Neon installation and recovery evidence verified.**
