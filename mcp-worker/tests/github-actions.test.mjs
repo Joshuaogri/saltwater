@@ -37,6 +37,10 @@ test("BP34-BP36 production install requires the exact explicit confirmation", ()
   assert.equal(confirmationFor("bp34-bp36-production-install.yml"), "DISPATCH_BP34_BP36_PRODUCTION_INSTALL");
 });
 
+test("BP34-BP36 production workflow is visible in read-only history", () => {
+  assert.equal(isAllowedWorkflow("bp34-bp36-production-install.yml"), true);
+});
+
 test("unlisted production workflows remain blocked", () => {
   assert.equal(isAllowedWorkflow("bp04-production-restore.yml"), false);
   assert.equal(isAllowedWorkflow("bp03-production-civilian-import-v2.yml"), false);
