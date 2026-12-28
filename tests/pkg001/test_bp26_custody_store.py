@@ -31,6 +31,11 @@ class BP26CanonicalStoreTests(unittest.TestCase):
     def test_round_trip_and_append_only_progression(self):
         record = held()
         self.store.save(record, actor_ref=self.actor)
+        episode_rows = self.records.list_records(
+            "custody", "custody.episode", actor_ref=self.actor,
+        )
+        self.assertEqual(len(episode_rows), 1)
+        self.assertEqual(episode_rows[0].actor_ref, self.actor)
         restored = self.store.get(record.custody_id, actor_ref=self.actor)
         self.assertEqual(restored, record)
         updated = record_welfare_check(
@@ -150,6 +155,7 @@ class BP26CanonicalStoreTests(unittest.TestCase):
             "custody", "custody.handover_offer", actor_ref=self.actor,
         )
         self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].actor_ref, self.actor)
         self.assertEqual(rows[0].payload()["reason"], "No available custody place")
 
         # Retrying the same decision is idempotent; changing the final outcome is forbidden.
