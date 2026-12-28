@@ -736,7 +736,12 @@ def record_booking_identity_correction(
             holder_ref=actor_ref, action="custody_booking_identity_correction",
             scope_ref=f"custody:{record.custody_id}", tick=tick,
         )
-        booking = BookingIdentity(**booking_entry["value"])
+        booking_values = dict(booking_entry["value"])
+        booking_values["discrepancy_refs"] = tuple(booking_values.get("discrepancy_refs", ()))
+        booking_values["corrections"] = tuple(
+            tuple(item) for item in booking_values.get("corrections", ())
+        )
+        booking = BookingIdentity(**booking_values)
         corrected = booking.correct(
             correction_ref=correction_ref,
             corrected_belief=corrected_belief,
