@@ -712,7 +712,9 @@ def record_booking_identity_correction(
     bp30_authority_register,
     event_id: str,
 ) -> CustodyRecord:
-    """Correct booking belief only for the same verified BP03 person under BP30 authority."""
+    """Correct the current booking belief while preserving its original snapshot and correction history."""
+    from dataclasses import asdict
+    from runtime.bp26_custody_controls import BookingIdentity, CustodyControlError
     from runtime.bp30_governance import GovernanceError, require_governance_authority
     if not isinstance(record, CustodyRecord) or record.status not in {"HELD", "TRANSFER_PENDING"}:
         raise CustodyError("an active custody episode is required for booking correction")
@@ -722,10 +724,11 @@ def record_booking_identity_correction(
         raise CustodyError("booking correction cannot change the canonical BP25/BP03 person")
     if reason_ref != f"BP03:PERSON:{record.person_ref}":
         raise CustodyError("booking correction requires the exact BP03 canonical-person source reference")
-    if not any(
-        item.get("kind") == "BOOKING" and item.get("reference") == booking_ref
-        for item in record.control_records
-    ):
+    booking_entry = next((
+        item for item in reversed(record.control_records)
+        if item.get("kind") == "BOOKING" and item.get("reference") == booking_ref
+    ), None)
+    if booking_entry is None:
         raise CustodyError("booking identity correction must reference an existing booking snapshot")
     try:
         require_governance_authority(
@@ -733,10 +736,21 @@ def record_booking_identity_correction(
             holder_ref=actor_ref, action="custody_booking_identity_correction",
             scope_ref=f"custody:{record.custody_id}", tick=tick,
         )
-    except (PermissionError, GovernanceError, ValueError) as exc:
-        raise CustodyError("BP30 has no effective booking-correction authority for this custody episode") from exc
+        booking = BookingIdentity(**booking_entry["value"])
+        corrected = booking.correct(
+            correction_ref=correction_ref,
+            corrected_belief=corrected_belief,
+            tick=tick,
+            reason=reason_ref,
+        )
+    except (PermissionError, GovernanceError, ValueError, CustodyControlError) as exc:
+        raise CustodyError("BP30 authority or booking correction validation failed") from exc
+    updated = record_control(
+        record, control_kind="BOOKING", payload=asdict(corrected),
+        actor_ref=actor_ref, tick=tick, event_id=f"{event_id}:booking",
+    )
     return record_control(
-        record, control_kind="BOOKING_CORRECTION",
+        updated, control_kind="BOOKING_CORRECTION",
         payload={
             "correction_ref": correction_ref, "booking_ref": booking_ref,
             "corrected_person_ref": corrected_person_ref,
@@ -744,7 +758,7 @@ def record_booking_identity_correction(
             "authority_ref": authority_ref, "actor_ref": actor_ref,
             "reason_ref": reason_ref, "tick": tick,
         },
-        actor_ref=actor_ref, tick=tick, event_id=event_id,
+        actor_ref=actor_ref, tick=tick, event_id=f"{event_id}:correction",
     )
 
 
