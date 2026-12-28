@@ -32,6 +32,7 @@ from runtime.bp05_chief_selection_cycle import PostgresChiefSelectionCycleServic
 from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
+from runtime.bp34_finance_postgres import PostgresFinanceStore
 from runtime.academy_recruitment import AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory
 from runtime.postgres_academy_recruitment import (
     PostgresAcademyRecruitmentRepository, PostgresAcademyRecruitAppointment,
@@ -892,6 +893,9 @@ def create_postgres_player_application(
         )
 
     bp38_records = PostgresRecordStore(connect, authorize_bp38_record)
+    bp34_finance_store = PostgresFinanceStore(
+        connect, bp38_records, authorize_bp38_record, director_knowledge_actor_ref,
+    )
     bp27_legal_store = PostgresBP27LegalStore(bp38_records)
     bp28_court_store = PostgresBP28CourtStore(
         bp38_records, actor_ref=director_knowledge_actor_ref,
@@ -1062,6 +1066,7 @@ def create_postgres_player_application(
     command_options["case_port"] = PostgresCasePort(connect)
     if training_record_store is not None:
         command_options["training_record_store"] = training_record_store
+    command_options["finance_store"] = bp34_finance_store
     if bp41_mailbox is not None:
         command_options["bp41_mailbox"] = bp41_mailbox
     if hidden_truth_revealer is not None:
