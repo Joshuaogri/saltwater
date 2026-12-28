@@ -5,6 +5,7 @@
 **Implementation:** EXISTING CORE REUSED AND INTEGRATED  
 **Status:** COMPLETE — existing compact engine reused and verified
 **Automated verification:** PASSED — runtime kernel, event engine and Simulation Director suites, plus compile, in GitHub Actions run `48558259529`
+**Production Neon verification (2026-12-28):** BP35 owner migrations 0001–0009 (9/9), event-work relations and the four registered event-work functions are installed. Read-only migration-checksum and owner-grant verification passed in run `52340807059`.
 
 ## Simple operating model
 
@@ -41,7 +42,7 @@ The existing runtime kernel, event engine, tick scheduler and single shared Simu
 - Ordering is deterministic by due tick, priority and stable event ID.
 - Failed work is retried only within its configured attempt limit; exhausted work is quarantined.
 - All runtime records remain text-first and auditable.
-- No Neon writes, migrations, imports or uploads are part of this implementation task.
+- BP35's existing owner migration chain is installed in production Neon. The engine reuses the existing event queue, shared Simulation Director and BP37 clock; no second queue, clock or director is created.
 
 ## Existing implementation reused
 
@@ -81,4 +82,4 @@ The existing runtime kernel, event engine, scheduler and single Simulation Direc
 - `tests.pkg001.test_event_engine`
 - `tests.pkg001.test_simulation_director`
 
-GitHub Actions run `48558259529` is the BP35 verification record. This confirms the compact engine baseline described above; it does not claim expanded AI narrative simulation, citywide fidelity/load testing or production Neon persistence.
+GitHub Actions run `48558259529` verifies the compact runtime baseline. Production owner-ledger checksums, event-work relations and owner grants were independently verified read-only in run `52340807059`. Expanded AI narrative simulation and citywide fidelity/load testing remain outside this compact scope.
