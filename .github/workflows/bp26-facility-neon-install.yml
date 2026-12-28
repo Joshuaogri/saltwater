@@ -243,7 +243,7 @@ jobs:
         id: preflight
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --preflight --through-version 19 > /tmp/bp26-facility-preflight.log
+          python scripts/fresh_migrate.py --preflight --through-version 20 > /tmp/bp26-facility-preflight.log
           python - <<'PY'
           import json, os, psycopg
           raw=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read()
@@ -266,7 +266,7 @@ jobs:
           with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
             global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
             bp42_version=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
-          assert global_version==20, global_version
+          assert global_version==19, global_version
           assert bp42_version==17, bp42_version
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
             out.write("plan_sha256="+report["plan_sha256"]+"\n")
@@ -317,7 +317,7 @@ jobs:
             """).fetchone()[0]
             custody=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
             size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-            assert global_version==19, global_version
+            assert global_version==20, global_version
             assert bp42_version==17, bp42_version
             assert len(facility)==1 and facility[0][1:4]==(8,1,"SWPS-UNIT-CUSTODY"), facility
             assert cells[0]==4 and cells[1]==8 and cells[2]==1, cells
