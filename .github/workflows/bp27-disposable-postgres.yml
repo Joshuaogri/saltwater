@@ -1,0 +1,94 @@
+name: BP27 disposable PostgreSQL persistence and integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0023_bp27_legal_process_record_contract.sql"
+      - "db/schema-manifests/0023.json"
+      - "db/domain-migrations/bp42/0018_bp42_bp27_legal_player_grants.sql"
+      - "runtime/bp27_legal_processes.py"
+      - "runtime/bp27_legal_store.py"
+      - "runtime/player_interface.py"
+      - "runtime/bp38_record_store.py"
+      - "tests/pkg001/test_bp27_legal_processes.py"
+      - "tests/pkg001/test_bp27_legal_store.py"
+      - "tests/pkg001/test_bp27_legal_postgres.py"
+      - "tests/pkg001/test_bp27_player_interface.py"
+      - "tests/database/bp24_postgres_fixture.sql"
+      - ".github/workflows/bp27-disposable-postgres.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp27-disposable-postgres-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  bp27-disposable:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+      BP27_POSTGRES_INTEGRATION: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply full global migration chain through BP27 contract in disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 23 --approval-reference BP27-DISPOSABLE-VALIDATION
+      - name: Install BP42 permissions through BP27 migration 0018 in disposable PostgreSQL
+        run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP27-DISPOSABLE-VALIDATION
+      - name: Run BP27 domain, durable store, player and real PostgreSQL integration
+        run: |
+          python -m unittest \
+            tests.pkg001.test_bp27_legal_processes \
+            tests.pkg001.test_bp27_legal_store \
+            tests.pkg001.test_bp27_player_interface \
+            tests.pkg001.test_bp27_legal_postgres \
+            -v
+      - name: Verify BP27 global and BP42 ledgers, contract and permission inventory
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
+              bp42_version=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
+              contract=conn.execute("""
+                SELECT owning_blueprint,sensitivity,max_payload_bytes,source_required
+                FROM sw_core.record_schema_contract
+                WHERE owner_domain='legal' AND record_type='legal.referral' AND schema_version=1
+              """).fetchone()
+              grants=conn.execute("""
+                SELECT count(*) FROM sw_auth.permission_grant
+                WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                  AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+                  AND purpose LIKE 'bp27_legal:%'
+              """).fetchone()[0]
+              assert global_version==23, global_version
+              assert bp42_version==18, bp42_version
+              assert contract==("BP-27","restricted",65536,True), contract
+              assert grants==12, grants
+              print({"global_version":global_version,"bp42_version":bp42_version,
+                     "bp27_contract":contract,"bp27_scoped_grants":grants})
+          PY
