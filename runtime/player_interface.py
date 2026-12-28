@@ -5489,6 +5489,36 @@ class PlayerCommandInterface:
                     actor_ref="npc-director:safeguarding-supervisor", tick=tick,
                     event_id=f"{updated.custody_id}:safeguarding-escalation:{event_ref}:{due_tick}",
                 )
+            # Detention review and expiry are also owned by the canonical tick.
+            # Only the latest authority snapshot for each reference may transition.
+            for authority in tuple(updated.control_records):
+                if authority.get("kind") != "AUTHORITY":
+                    continue
+                value = authority.get("value", {})
+                authority_ref = value.get("authority_ref")
+                latest = next((
+                    item for item in reversed(updated.control_records)
+                    if item.get("kind") == "AUTHORITY"
+                    and item.get("reference") == authority_ref
+                ), None)
+                if latest is not authority:
+                    continue
+                status = value.get("status")
+                expiry_tick = value.get("expiry_tick")
+                next_status = None
+                if status in {"ACTIVE", "REVIEW_DUE"} and expiry_tick is not None and tick >= expiry_tick:
+                    next_status = "EXPIRED"
+                elif status == "ACTIVE" and tick >= value.get("review_due_tick", tick + 1):
+                    next_status = "REVIEW_DUE"
+                if next_status is None:
+                    continue
+                payload = dict(value)
+                payload["status"] = next_status
+                updated = record_control(
+                    updated, control_kind="AUTHORITY", payload=payload,
+                    actor_ref="npc-director:detention-supervisor", tick=tick,
+                    event_id=f"{updated.custody_id}:authority-schedule:{authority_ref}:{next_status}:{tick}",
+                )
             if updated is not record:
                 self._bp26_save(updated)
 
@@ -5500,7 +5530,7 @@ class PlayerCommandInterface:
         try:
             self._process_bp26_safeguarding_escalations(tick)
         except Exception as exc:
-            raise KernelError("BP26 safeguarding escalation could not be persisted; the action was stopped.") from exc
+            raise KernelError("BP26 custody review or safeguarding scheduler could not be persisted; the action was stopped.") from exc
         return tick
 
     def _help(self) -> CommandResult:
