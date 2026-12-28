@@ -373,3 +373,53 @@ def record_corrections_admission(
         external_destination_ref=execution.institution_ref,
         events=events,
     )
+
+
+
+def record_booking_identity_correction(
+    record: CustodyRecord,
+    *,
+    booking_ref: str,
+    correction_ref: str,
+    corrected_person_ref: str,
+    corrected_belief: str,
+    authority_ref: str,
+    reason_ref: str,
+    actor_ref: str,
+    tick: int,
+    bp03_person_exists,
+    bp30_authority_register,
+    event_id: str,
+) -> CustodyRecord:
+    """Correct booking belief only for the same verified BP03 person under BP30 authority."""
+    from runtime.bp30_governance import GovernanceError, require_governance_authority
+    if not isinstance(record, CustodyRecord) or record.status not in {"HELD", "TRANSFER_PENDING"}:
+        raise CustodyError("an active custody episode is required for booking correction")
+    if not callable(bp03_person_exists) or not bp03_person_exists(record.person_ref):
+        raise CustodyError("canonical BP03 person could not be verified")
+    if corrected_person_ref != record.person_ref:
+        raise CustodyError("booking correction cannot change the canonical BP25/BP03 person")
+    if not any(
+        item.get("kind") == "BOOKING" and item.get("reference") == booking_ref
+        for item in record.control_records
+    ):
+        raise CustodyError("booking identity correction must reference an existing booking snapshot")
+    try:
+        require_governance_authority(
+            bp30_authority_register, authority_ref=authority_ref,
+            holder_ref=actor_ref, action="custody_booking_identity_correction",
+            scope_ref=f"custody:{record.custody_id}", tick=tick,
+        )
+    except (PermissionError, GovernanceError, ValueError) as exc:
+        raise CustodyError("BP30 has no effective booking-correction authority for this custody episode") from exc
+    return record_control(
+        record, control_kind="BOOKING_CORRECTION",
+        payload={
+            "correction_ref": correction_ref, "booking_ref": booking_ref,
+            "corrected_person_ref": corrected_person_ref,
+            "corrected_belief": corrected_belief,
+            "authority_ref": authority_ref, "actor_ref": actor_ref,
+            "reason_ref": reason_ref, "tick": tick,
+        },
+        actor_ref=actor_ref, tick=tick, event_id=event_id,
+    )
