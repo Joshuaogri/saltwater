@@ -7,13 +7,24 @@ const BP04_MAX_ALLOWED_GROWTH_BYTES = 2_147_483_648;
 const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
   "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
-  "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
-  "bp27-production-install.yml": "DISPATCH_BP27_PRODUCTION_INSTALL"
+  "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT"
 } as const;
 
-export type WorkflowId = keyof typeof WORKFLOWS;
+const READABLE_WORKFLOWS = new Set([
+  ...Object.keys(WORKFLOWS),
+  "bp27-production-install.yml"
+]);
 
-export function isAllowedWorkflow(value: string): value is WorkflowId {
+export type WorkflowId = "bp08-production-install.yml"
+  | "bp08-production-materialise.yml"
+  | "bp04-production-typed-import.yml";
+export type ReadableWorkflowId = WorkflowId | "bp27-production-install.yml";
+
+export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
+  return READABLE_WORKFLOWS.has(value);
+}
+
+export function isDispatchableWorkflow(value: string): value is WorkflowId {
   return Object.prototype.hasOwnProperty.call(WORKFLOWS, value);
 }
 
