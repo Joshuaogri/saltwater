@@ -469,7 +469,7 @@ These are the expanded operational-recovery criterion statuses, not the compact 
 - Bounded BP39-01 implementation/test/verification status: COMPLETE for its approved scope only; see [BP39-01 run 0001 evidence](../../implementation/test-evidence/BP39-01-run-0001.md).
 - Live backup configuration: not changed or newly certified.
 - Live restore capability: not tested; no Neon PITR/provider capability claim is made.
-- Neon writes/restores: none performed or authorised.
+- Neon checkpoint: one approved checkpoint capture was performed and validated; provider backup/restore operations remain unperformed.
 - Next division priority: BP-40 — Interface.
 
 ### 24.1 BP39-01 bounded implementation status
@@ -538,6 +538,6 @@ BP39 is **COMPLETE for the compact single-player Saltwater gameplay baseline**. 
 
 **Evidence:** focused BP39 contract run [48558952406](https://github.com/Joshuaogri/saltwater/actions/runs/48558952406); full disposable PostgreSQL integration [48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723). The full integration included BP38 checkpoint/restore, BP39 recovery gates and BP42 access/hidden-truth validation.
 
-**Explicitly outside compact gameplay completion:** scheduled provider backup jobs, physical backup exports, provider PITR, encryption/key administration, approved production RPO/RTO, measured production recovery time/data-loss interval, universal registration of every domain owner, and promotion of a production restore. These remain PARTIAL or NOT EVIDENCED under the expanded 12-criterion operational acceptance catalogue. No production Neon action is authorised or claimed.
+**Explicitly outside compact gameplay completion:** scheduled provider backup jobs, physical backup exports, provider PITR, encryption/key administration, approved production RPO/RTO, measured production recovery time/data-loss interval, universal registration of every domain owner, and promotion of a production restore. These remain PARTIAL or NOT EVIDENCED under the expanded 12-criterion operational acceptance catalogue. No provider-operated backup, PITR or production restore is claimed; the approved checkpoint capture and validation are recorded above.
 
 This is the same bounded-status distinction used elsewhere in Saltwater: compact game functionality can be complete while a larger optional operational programme remains open. It does not reduce or rewrite the 12 formal BP39 criteria.
