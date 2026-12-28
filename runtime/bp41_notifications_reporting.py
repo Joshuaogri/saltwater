@@ -1,7 +1,8 @@
-"""Compact BP41 notification and reporting services (text-first, in-memory reference adapter).
+"""BP41 notification and report services over authoritative source-domain records.
 
-Source domains retain authoritative facts. This module stores derived notification/report
-records only; it never creates incidents, cases, tasks, findings or personnel actions.
+Source domains retain authoritative facts. This module stores derived notifications and
+redacted report snapshots only; it never creates incidents, cases, tasks, findings or personnel actions.
+Report snapshots use the injected BP38 record store when configured.
 """
 from __future__ import annotations
 
@@ -112,7 +113,7 @@ class ReportSnapshot:
 
 
 class NotificationReportService:
-    """Small reference service; persistence and provider delivery are injected elsewhere."""
+    """Notification reference service with optional durable BP38 report snapshots."""
 
     def __init__(
         self,
@@ -390,6 +391,7 @@ class NotificationReportService:
         actor_ref = _actor(actor_ref)
         if not source_refs or any(not isinstance(x, str) or not x.strip() for x in source_refs):
             raise BP41Error("report requires explicit source references")
+        source_refs = tuple(_required(x, "source reference") for x in source_refs)
         if len(set(source_refs)) != len(source_refs):
             raise BP41Error("report source references must be unique")
         if type(generated_tick) is not int or generated_tick < 0:
@@ -409,6 +411,7 @@ class NotificationReportService:
         safe_content = redact(content, tuple(source_refs))
         safe_content = _required(safe_content, "redacted report content", 50000)
         source_versions = tuple(_required(x, "source version", 200) for x in source_versions)
+        safe_limitations = tuple(_required(x, "limitation", 500) for x in limitations)
         if len(source_versions) not in (0, len(source_refs)):
             raise BP41Error("source versions must be omitted or align one-to-one with source references")
         query_definition = query_definition.strip() if isinstance(query_definition, str) else ""
@@ -426,7 +429,7 @@ class NotificationReportService:
         )
         digest_payload = json.dumps(
             [report_type, scope, period_label, source_refs, source_versions,
-             safe_content, template_version, limitations, query_definition,
+             safe_content, template_version, safe_limitations, query_definition,
              reconciliation_state],
             ensure_ascii=False, sort_keys=True, separators=(",", ":"),
         )
@@ -438,7 +441,7 @@ class NotificationReportService:
                              if item.idempotency_key == stable_key), None)
             if existing is not None:
                 expected = (report_type, scope, period_label, tuple(source_refs), safe_content,
-                            template_version, tuple(limitations), source_versions,
+                            template_version, safe_limitations, source_versions,
                             query_definition, reconciliation_state, output_sha256)
                 actual = (existing.report_type, existing.scope, existing.period_label,
                           existing.source_refs, existing.content, existing.template_version,
@@ -451,7 +454,7 @@ class NotificationReportService:
             item = ReportSnapshot(
                 uuid4(), report_type, scope, period_label, tuple(source_refs), safe_content,
                 ReportState.PARTIAL if partial else ReportState.ISSUED,
-                tuple(_required(x, "limitation", 500) for x in limitations),
+                safe_limitations,
                 template_version, actor_ref, generated_tick, prior, stable_key,
                 source_versions, query_definition, output_sha256, reconciliation_state,
             )
