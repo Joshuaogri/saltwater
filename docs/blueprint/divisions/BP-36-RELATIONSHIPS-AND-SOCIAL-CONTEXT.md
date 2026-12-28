@@ -5,6 +5,7 @@
 **Implementation:** COePACT BASELINE COMMITTED  
 **Status:** COMPLETE — compact social-context baseline
 **Automated verification:** PASSED — BP36 append-only relationship verification/dispute, durable BP42 authorization and disposable PostgreSQL lifecycle in PKG-001 run `48344527956` on 2026-12-09.
+**Production Neon persistence (2026-12-28):** Three BP36 restricted social-context record types are installed in BP38's canonical record store under global migration 0025. The BP42-gated Postgres writer/authorization adapter is composed for NPC Director use. The guarded BP34/BP36 production workflow `52339767866` passed; no relationship or household records were seeded.
 
 ## Simple purpose
 
@@ -75,4 +76,4 @@ The formal sign-off catalogue for this division is now the consolidated [BP17–
 
 BP36 is complete within the compact scope already implemented: sourced relationship assertions and transitions, household membership history, protected BP42 reads, optional durable BP42 player/NPC Director authorization composition, and the bounded BP03 person-knowledge metadata reader. Existing PostgreSQL integration and authorization work is reused; no new relationship engine, people registry, or player-facing subsystem was added.
 
-The full disposable PostgreSQL evidence is run `48344527956`; the durable BP42 service-principal integration is also recorded in run `48341908207`. These are disposable QA results only. Production migration, complete BP39 relationship/household recovery, full NPC task/dialogue consumption, detailed social-group simulation and exhaustive cross-domain knowledge enforcement remain deferred. No production Neon write or upload is claimed.
+The full disposable PostgreSQL evidence is run `48344527956`; the durable BP42 service-principal integration is also recorded in run `48341908207`. Production BP36 contracts are now installed and read through BP38, with BP42 authorization. Actual relationship/household data, complete BP39 relationship recovery, full NPC task/dialogue consumption, detailed social-group simulation and exhaustive cross-domain knowledge enforcement remain deferred.
