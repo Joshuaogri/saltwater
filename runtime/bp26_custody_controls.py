@@ -243,6 +243,23 @@ class SafeguardingEscalation:
 
 
 @dataclass(frozen=True, slots=True)
+class CustodyIncident:
+    event_ref: str
+    kind: str
+    actor_ref: str
+    tick: int
+    source_ref: str
+    basis_ref: str
+
+    def __post_init__(self):
+        for field in ("event_ref", "actor_ref", "source_ref", "basis_ref"):
+            _required(getattr(self, field), field)
+        if self.kind not in {"COMPLAINT", "INJURY", "FORCE"}:
+            raise CustodyControlError("unsupported custody incident kind")
+        _tick(self.tick)
+
+
+@dataclass(frozen=True, slots=True)
 class HealthcareEvent:
     event_ref: str
     concern_ref: str
@@ -381,7 +398,8 @@ CONTROL_RECORD_TYPES = {
     "HANDOVER": HandoverDecision, "BOOKING": BookingIdentity,
     "AUTHORITY": DetentionAuthority, "PLACEMENT": Placement,
     "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview,
-    "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "HEALTHCARE": HealthcareEvent,
+    "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "CUSTODY_INCIDENT": CustodyIncident,
+    "HEALTHCARE": HealthcareEvent,
     "ACCESS": AccessArrangement, "PROPERTY": PropertyEntry,
     "MOVEMENT": CustodyMovement, "CORRECTIONS_ADMISSION": CorrectionsAdmission, "CLOCK": CustodyClock,
 }
