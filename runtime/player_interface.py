@@ -37,7 +37,7 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -138,7 +138,8 @@ class PlayerCommandInterface:
                  bp29_execution_resolver: Callable[[str], Any | None] | None = None,
                  bp30_authority_register_resolver: Callable[[], Any] | None = None,
                  bp26_cell_profile_resolver: Callable[[str, str], Any | None] | None = None,
-                 bp26_placement_requirements_resolver: Callable[[str], dict] | None = None):
+                 bp26_placement_requirements_resolver: Callable[[str], dict] | None = None,
+                 bp26_handover_decision_resolver: Callable[[Any, str, str, int], Any] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -180,6 +181,9 @@ class PlayerCommandInterface:
             raise TypeError("bp26_placement_requirements_resolver must be a trusted BP26 placement source")
         self.bp26_cell_profile_resolver = bp26_cell_profile_resolver
         self.bp26_placement_requirements_resolver = bp26_placement_requirements_resolver
+        if bp26_handover_decision_resolver is not None and not callable(bp26_handover_decision_resolver):
+            raise TypeError("bp26_handover_decision_resolver must be a trusted NPC Director decision provider")
+        self.bp26_handover_decision_resolver = bp26_handover_decision_resolver
         if bp03_person_exists is not None and not callable(bp03_person_exists):
             raise TypeError("bp03_person_exists must be a trusted BP03 canonical person resolver")
         self.bp03_person_exists = bp03_person_exists
@@ -2237,10 +2241,11 @@ class PlayerCommandInterface:
                 if self.bp26_store is not None and (
                     self.bp26_cell_profile_resolver is None
                     or self.bp26_placement_requirements_resolver is None
+                    or self.bp26_handover_decision_resolver is None
                 ):
                     return CommandResult(
                         False,
-                        "Production custody intake is blocked until authoritative facility/cell profiles and person-specific placement requirements are connected.",
+                        "Production custody intake is blocked until authoritative facility/cell profiles, person-specific placement requirements and NPC handover decisions are connected.",
                     )
                 custody_id, arrest_id, facility_ref, cell_ref = arguments[1:]
                 self._bp42_require("read", f"arrest:{arrest_id}", "bp26_custody:intake:arrest")
