@@ -55,7 +55,13 @@ RESET ROLE;
 
 CREATE SCHEMA sw_property AUTHORIZATION sw_property_owner;
 SET ROLE sw_property_owner;
-CREATE TABLE sw_property.business(business_id text PRIMARY KEY);
+CREATE TABLE sw_property.business(
+  business_id text PRIMARY KEY,
+  display_name text,
+  sector text,
+  status text,
+  source_dataset text
+);
 CREATE TABLE sw_property.organisation(
   organisation_id text PRIMARY KEY,
   display_name text NOT NULL,
