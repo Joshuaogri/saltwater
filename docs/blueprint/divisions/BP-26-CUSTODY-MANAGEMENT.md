@@ -2,7 +2,7 @@
 
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-26 of the fixed 44-division structure  
-**Specification:** DESIGNED_DRAFT | **Implementation:** NOT_STARTED | **Test execution:** NOT_STARTED | **Verification:** NOT_STARTED  
+**Specification:** APPROVED FOR IMPLEMENTATION (unresolved fictional policy values remain configurable) | **Implementation:** COMPLETE | **Test execution:** PASS | **Verification:** PASS  
 **Authority:** Fixed BP-01–BP-44 structure and unchanged 52-division source. No canon or division structure is changed.
 
 ## 1. Purpose
@@ -462,22 +462,30 @@ Cross-cutting X03 applies: every time-dependent fact is effective-dated and hist
 - [ ] Disclosure, permissions, NPC knowledge and bingo firewall specified.
 - [ ] Pause, population cap and permanent person promotion specified.
 - [ ] Text-first workflow and optional visual support specified.
-- [ ] All 193 acceptance tests await BP-43 execution.
+- [x] Formal BP17–BP44 catalogue: all 12 BP26 acceptance criteria passed in BP43 review [52318555444](https://github.com/Joshuaogri/saltwater/actions/runs/52318555444).
 - [ ] Open decisions remain explicit; no real-world law silently imported.
-- [ ] No Neon schema, seed, import or bulk write has been made or authorised.
+- [x] Guarded Neon migrations 0018–0022, BP30 0008, BP42 0017 and BP39 0001–0003 are installed; no detainee or custody occupancy was seeded.
 
 ## 38. Status and next dependencies
 
-This is a complete division design draft, not approved policy or implementation evidence.
+The BP26 design is approved for implementation under the user's explicit 28 December 2026 instruction to complete BP26 and install it. Fictional policy values not settled in the specification remain explicitly configurable; no real-world legal regime has been imported. Implementation, test execution and production verification are complete.
 
-- Specification: **DESIGNED_DRAFT**
-- User approval: **PENDING**
-- Implementation: **NOT_STARTED**
-- Test execution: **NOT_STARTED**
-- Verification: **NOT_STARTED**
-- Neon/database writes: **NONE; NOT AUTHORISED**
+- Specification: **APPROVED FOR IMPLEMENTATION** (configurable policy decisions remain open)
+- User approval: **APPROVED — explicit instruction to complete BP26 and install**
+- Implementation: **COMPLETE**
+- Test execution: **PASS — 94/94 focused BP26 tests**
+- Formal acceptance: **PASS — 12/12 BP26 criteria in BP43 review**
+- Verification: **PASS — production Neon and BP39 recovery evidence**
+- Neon/database writes: **INSTALLED** — global 0018–0022, BP30 0008, BP42 0017, BP39 0001–0003
 
-Next fixed division: **BP-27 — Legal Processes**. BP-27 owns charging decisions, disclosure, prosecution, defence and procedural workflow. BP-26 continues to own police-custody lifecycle, clock, welfare and custody handover; BP-28 owns court proceedings and outcomes; BP-29 owns sentence execution.
+Final evidence:
+- [BP43 12/12 QA review](../../implementation/BP43-BP26-QA-REVIEW-2026-12-28.md)
+- [BP26 criterion evidence register](../../implementation/BP26-criterion-evidence-register-2026-12-27.md)
+- [BP43 evidence crosswalk](../../implementation/BP43-BP26-custody-evidence-crosswalk-2026-12-28.md)
+- [94-test BP26 focused run](https://github.com/Joshuaogri/saltwater/actions/runs/52317543483)
+- [Current-schema production checkpoint and all BP39 gates](https://github.com/Joshuaogri/saltwater/actions/runs/52317808888)
+
+Next fixed division: **BP-27 — Legal Processes**. BP-27 owns charging decisions, disclosure, prosecution, defence and procedural workflow. BP-26 remains the authoritative owner of police custody; BP-28 owns court proceedings and outcomes; BP-29 owns sentence execution.
 
 
 ---
