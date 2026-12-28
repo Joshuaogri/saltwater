@@ -108,7 +108,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
         rejected = self.interface.execute(invalid)
         self.assertFalse(rejected.ok)
         shown = self.interface.execute("custody show CU-CONTROL")
-        self.assertIn("Structured control records: 4", shown.message)
+        self.assertIn("Structured control records: 7", shown.message)
         self.assertIn("CONTROL HANDOVER | OFFER-1", shown.message)
         self.assertIn("CONTROL CLOCK | custody-clock", shown.message)
 
