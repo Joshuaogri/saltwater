@@ -95,3 +95,25 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - The read-only BP16 reconciler reopens the authoritative investigation snapshots and verifies the task is still overdue and open before BP42-authorised NPC Director delivery. Resolved tasks fail closed and are not announced as overdue.
 - BP41 mailbox title: Investigative task overdue. The recurring schedule is registered only when the event engine is available and uses the existing BP37 scheduler.
 - Focused verification is pending. No production Neon migration or write, live schedule execution, BP35 dispatch, BP38 notification persistence or BP39 restart recovery is claimed. BP41 remains 2 PASS, 7 PARTIAL, 1 UNVERIFIED.
+
+
+## 2026-12-28 implementation update — durable mailbox and report snapshots
+
+The following source changes are prepared on the BP41 follow-on branch. They are not yet production-installed.
+
+- Global migration 0026 registers restricted BP38 canonical contracts for `bp41.mail_message` and `bp41.report_snapshot`. It also registers the typed `player`, `npc-director` and `event` reference namespaces required by mailbox delivery and event alerts.
+- BP42 migration 0019 adds the player-facing mailbox and report-read grants. Report source access is scoped to explicit source families. It does not grant players `report.issue` or `report.export`, and it grants no hidden-truth access or wildcard source read.
+- BP38-backed report snapshots preserve source references, source versions, query definition, redacted content, template version, reconciliation state, supersession links and an output SHA-256 digest. Recovery verifies the digest before returning a stored report.
+- The Simulation Director has a bounded report-issuance entry point. Report issuance requires the BP42 report-generation grant and source-by-source authority checks, plus the caller's source-domain authorisation and redaction function.
+- Player commands `mail reports` and `mail report <report-uuid>` are connected to the report service. The Reports folder now loads authorised snapshots and shows provenance/integrity metadata in its reading pane.
+- Disposable PostgreSQL acceptance covers durable player messages, NPC delivery, event notification idempotency, read/archive successor versions, report redaction, source-version provenance, output digest, report supersession, idempotent replay, service recreation and source-access revocation.
+- BP42's disposable migration/postflight checks now account for migration 0019 and the resulting permission inventory.
+
+### Remaining BP41 work
+
+- Production Neon installation is still pending. The existing BP41 scope restriction against production writes remains in force; no BP41 production migration or permission grant has been applied.
+- No owner-domain report producer currently schedules or issues routine reports. The service and player read path are ready for authorised producers, but an empty Reports folder remains possible until one is connected.
+- Draft composition/save/reopen is not yet implemented; the Drafts folder remains a placeholder.
+- External provider delivery and provider receipt persistence are not connected. In-game NPC and event notifications use the durable mailbox path; the separate provider-facing notification adapter remains fail-closed when no provider authority is configured.
+
+BP41 therefore remains **PARTIAL** pending the disposable acceptance runs for this follow-on change, a separately reviewed production preflight/approval, and completion of the report-producer and draft workflows.
