@@ -12,13 +12,14 @@ const WORKFLOWS = {
 
 const READABLE_WORKFLOWS = new Set([
   ...Object.keys(WORKFLOWS),
-  "bp27-production-install.yml"
+  "bp27-production-install.yml",
+  "bp05-production-neon-install.yml"
 ]);
 
 export type WorkflowId = "bp08-production-install.yml"
   | "bp08-production-materialise.yml"
   | "bp04-production-typed-import.yml";
-export type ReadableWorkflowId = WorkflowId | "bp27-production-install.yml";
+export type ReadableWorkflowId = WorkflowId | "bp27-production-install.yml" | "bp05-production-neon-install.yml";
 
 export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
   return READABLE_WORKFLOWS.has(value);
@@ -71,7 +72,7 @@ export async function dispatchWorkflow(
   expectedDatabaseBytes?: string,
   maxGrowthBytes?: string
 ): Promise<{ ok: true; workflow: string; ref: string; message: string }> {
-  if (!isAllowedWorkflow(workflow)) throw new Error("Workflow is not allowlisted.");
+  if (!isDispatchableWorkflow(workflow)) throw new Error("Workflow is not dispatchable.");
   if (confirmation !== confirmationFor(workflow)) {
     throw new Error("Dispatch confirmation did not match the selected workflow.");
   }
@@ -132,7 +133,7 @@ export async function dispatchWorkflow(
 
 export async function getWorkflowRuns(
   tokenValue: string | undefined,
-  workflow: WorkflowId
+  workflow: ReadableWorkflowId
 ): Promise<unknown> {
   if (!isAllowedWorkflow(workflow)) throw new Error("Workflow is not allowlisted.");
   const token = configuredToken(tokenValue);
