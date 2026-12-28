@@ -257,6 +257,43 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertTrue(accepted.ok, accepted.message)
         self.assertIsNotNone(self.interface._bp26_get("CU-CELL-PROFILE"))
 
+    def test_custody_intake_uses_trusted_npc_handover_decision(self):
+        self._completed_arrest("AR-NPC-HANDOVER")
+        self.interface.bp26_handover_decision_resolver = (
+            lambda offer, facility, cell, tick: offer.arrive(tick).resolve(
+                outcome="ACCEPTED", tick=tick,
+                officer_ref="npc-director:shift-custody-officer",
+                reason="Receiving shift verified and accepted handover",
+            )
+        )
+        result = self.interface.execute(
+            "custody intake CU-NPC-HANDOVER AR-NPC-HANDOVER FAC-1 CELL-1"
+        )
+        self.assertTrue(result.ok, result.message)
+        handovers = [
+            item["value"] for item in self.interface._bp26_get("CU-NPC-HANDOVER").control_records
+            if item["kind"] == "HANDOVER"
+        ]
+        self.assertEqual([item["status"] for item in handovers], ["OFFERED", "ARRIVED", "ACCEPTED"])
+        self.assertEqual(handovers[-1]["receiving_officer_ref"], "npc-director:shift-custody-officer")
+        self.assertEqual(handovers[-1]["reason"], "Receiving shift verified and accepted handover")
+
+    def test_custody_intake_rejected_by_npc_does_not_create_held_episode(self):
+        self._completed_arrest("AR-NPC-REJECT")
+        self.interface.bp26_handover_decision_resolver = (
+            lambda offer, facility, cell, tick: offer.arrive(tick).resolve(
+                outcome="REJECTED", tick=tick,
+                officer_ref="npc-director:shift-custody-officer",
+                reason="Receiving unit reports no available custody place",
+            )
+        )
+        result = self.interface.execute(
+            "custody intake CU-NPC-REJECT AR-NPC-REJECT FAC-1 CELL-1"
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("rejected custody handover", result.message)
+        self.assertIsNone(self.interface._bp26_get("CU-NPC-REJECT"))
+
     def test_custody_transfer_requires_available_receiving_cell_profile(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
         self._completed_arrest("AR-TRANSFER-CELL")
@@ -653,6 +690,11 @@ class BP26PlayerCommandTests(unittest.TestCase):
             bp25_store=arrest_store, bp26_store=custody_store,
             bp26_cell_profile_resolver=profile_resolver,
             bp26_placement_requirements_resolver=requirements_resolver,
+            bp26_handover_decision_resolver=lambda offer, facility, cell, tick: offer.arrive(tick).resolve(
+                outcome="ACCEPTED", tick=tick,
+                officer_ref="npc-director:detention-officer",
+                reason="Receiving officer accepted test handover",
+            ),
         )
         first.set_bp42_authorizer(lambda action, resource, purpose: True)
         first_kernel.transition(Lifecycle.READY)
@@ -687,6 +729,11 @@ class BP26PlayerCommandTests(unittest.TestCase):
             bp25_store=arrest_store, bp26_store=custody_store,
             bp26_cell_profile_resolver=profile_resolver,
             bp26_placement_requirements_resolver=requirements_resolver,
+            bp26_handover_decision_resolver=lambda offer, facility, cell, tick: offer.arrive(tick).resolve(
+                outcome="ACCEPTED", tick=tick,
+                officer_ref="npc-director:detention-officer",
+                reason="Receiving officer accepted test handover",
+            ),
         )
         second.set_bp42_authorizer(lambda action, resource, purpose: True)
         self.assertTrue(second.execute("start").ok)
