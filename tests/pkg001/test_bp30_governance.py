@@ -9,6 +9,7 @@ from runtime.bp30_governance import (
     determine_promotion_review, acknowledge_promotion_review_handover,
     issue_promotion_review_notice, issue_promotion_review_handover_notifications,
     file_promotion_review_with_notice, acknowledge_review_handover_with_notice,
+    require_governance_authority,
 )
 
 
@@ -20,6 +21,37 @@ def decision(status="APPROVED"):
 
 
 class BP30GovernanceTests(unittest.TestCase):
+
+    def test_custody_authority_uses_trusted_durable_bp30_resolver(self):
+        class DurableResolver:
+            def __init__(self):
+                self.arguments = None
+            def require_authority(self, **kwargs):
+                self.arguments = kwargs
+
+        resolver = DurableResolver()
+        grant = require_governance_authority(
+            resolver, authority_ref="BP30-CUSTODY-1",
+            holder_ref="npc-director:custody-supervisor",
+            action="custody_detention", scope_ref="custody:CU-1", tick=8,
+        )
+        self.assertEqual(resolver.arguments["scope_kind"], "custody")
+        self.assertEqual(resolver.arguments["actor_ref"], "npc-director:custody-supervisor")
+        self.assertEqual(resolver.arguments["action"], "custody_detention")
+        self.assertEqual(grant.authority_ref, "BP30-CUSTODY-1")
+
+    def test_durable_bp30_resolver_denial_is_not_overridden(self):
+        class DenyingResolver:
+            def require_authority(self, **kwargs):
+                raise PermissionError("no effective BP30 grant")
+
+        with self.assertRaises(PermissionError):
+            require_governance_authority(
+                DenyingResolver(), authority_ref="BP30-MISSING",
+                holder_ref="npc-director:custody-supervisor",
+                action="custody_detention", scope_ref="custody:CU-1", tick=8,
+            )
+
     def test_records_approved_governance_decision(self):
         d = decision()
         self.assertEqual(d.status, "APPROVED")
