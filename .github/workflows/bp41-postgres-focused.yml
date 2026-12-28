@@ -22,10 +22,12 @@ on:
       - "db/migrations/0026_bp41_mailbox_record_contract.sql"
       - "db/schema-manifests/0026.json"
       - "db/domain-migrations/bp42/0019_bp42_bp41_mailbox_player_grants.sql"
+      - "tests/pkg001/test_bp41_bp42_grants.py"
       - "runtime/bp41_mailbox.py"
+      - "runtime/bp41_notifications_reporting.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp41_postgres_integration.py"
-      - "tests/pkg001/test_bp41_bp42_grants.py"
+      - "tests/pkg001/test_bp41_postgres_reports.py"
       - ".github/workflows/bp41-postgres-focused.yml"
   workflow_dispatch:
 
