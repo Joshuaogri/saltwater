@@ -2326,6 +2326,25 @@ class PlayerCommandInterface:
                     f"Contact references: " + (", ".join(record.contact_refs) or "None"),
                     f"Structured control records: {len(record.control_records)}",
                 ]
+                booking_entry = next(
+                    (item for item in record.control_records if item.get("kind") == "BOOKING"),
+                    None,
+                )
+                if booking_entry is not None:
+                    booking = booking_entry["value"]
+                    lines.append(
+                        f"Booking identity: {booking['original_belief']} -> {booking['current_belief']} "
+                        f"| confidence {booking['confidence']} | source {booking['source_ref']}"
+                    )
+                for correction in (
+                    item for item in record.control_records
+                    if item.get("kind") == "BOOKING_CORRECTION"
+                ):
+                    value = correction["value"]
+                    lines.append(
+                        f"Booking correction {value['correction_ref']}: "
+                        f"{value['corrected_belief']} | authority {value['authority_ref']}"
+                    )
                 runtime_state = self.kernel.status()
                 clock_entry = next(
                     (item for item in reversed(record.control_records)
