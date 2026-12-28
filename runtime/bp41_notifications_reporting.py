@@ -437,8 +437,6 @@ class NotificationReportService:
             existing = next((item for item in self._reports.values()
                              if item.idempotency_key == stable_key), None)
             if existing is not None:
-                if self._report_payload(existing) | {} != self._report_payload(existing):
-                    raise BP41Error("report idempotency conflict")
                 expected = (report_type, scope, period_label, tuple(source_refs), safe_content,
                             template_version, tuple(limitations), source_versions,
                             query_definition, reconciliation_state, output_sha256)
