@@ -82,3 +82,9 @@ test("BP41 focused and PostgreSQL acceptance workflows are read-only in plugin h
     assert.equal(isDispatchableWorkflow(workflow), false, workflow);
   }
 });
+
+test("BP41 production preflight is dispatchable but read-only", () => {
+  assert.equal(isAllowedWorkflow("bp41-production-preflight.yml"), true);
+  assert.equal(isDispatchableWorkflow("bp41-production-preflight.yml"), true);
+  assert.equal(confirmationFor("bp41-production-preflight.yml"), "RUN_BP41_PRODUCTION_PREFLIGHT");
+});
