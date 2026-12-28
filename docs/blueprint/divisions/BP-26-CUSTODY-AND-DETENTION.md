@@ -103,6 +103,6 @@ Focused BP26 evidence:
 2. **BP26-AT-02:** The trusted NPC Director accept/reject/redirect decision port is implemented and tested; durable rejected/redirected offer storage and production resolver composition remain.
 3. **BP26-AT-07/08/09/10:** BP12/BP41 owner handoffs require production host credentials, recipients and downstream acknowledgements/outcomes; BP23 exhibit linkage and incident closure remain.
 4. **BP26-AT-11:** BP28 and BP29 owner adapters exist; production BP29 durable resolver provisioning and hospital/court-attendance transfer workflows remain.
-5. **BP26-AT-12:** BP39 checkpoint-manifest and BP26 domain restore passed in disposable PostgreSQL; BP42-protected custody shift handover is implemented and tested. Existing production checkpoint history remains unqualified (eight older manifests, zero domain manifests and zero business rows); BP43 formal evidence remains.
+5. **BP26-AT-12:** BP39 checkpoint-manifest and BP26 domain restore passed in disposable PostgreSQL; BP42-protected custody shift handover is implemented and tested. A BP43 BP26 evidence crosswalk is now recorded; BP43 specification review/approval remains. Existing production checkpoint history remains unqualified (eight older manifests, zero domain manifests and zero business rows).
 
 Production Neon remains at global migration 18 and BP42 migration 17. No additional production migration or custody record seed was performed for these runtime-only integrations. The last read-only production audit reported database size 157,810,688 bytes and zero custody records.
