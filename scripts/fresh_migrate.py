@@ -60,19 +60,23 @@ def _is_known_production_v12_overlay(migration, expected, actual, target) -> boo
     )
 
 
-def _is_known_bp26_v20_bp39_overlay(migration, row, expected, actual, target) -> bool:
-    """Accept the exact BP39 owner overlay after the verified BP26 v20 baseline.
+def _is_known_bp20_bp39_overlay(migration, row, expected, actual, target) -> bool:
+    """Accept only the exact BP39 owner overlay for the unchanged v20/v21 schema.
 
-    The caller has already verified the Neon provider target and every immutable
-    migration-ledger identity/checksum/artifact field. This narrow exception
-    therefore pins the remaining catalogue mismatch to the exact v20/overlay
-    fingerprints and a direct provider-attested production connection.
+    The caller has already verified the provider target and every immutable
+    migration-ledger identity/checksum/artifact field. Migrations 0020 and 0021
+    are data-only record-contract registrations, so the approved schema
+    fingerprint remains unchanged. This exception is limited to those exact
+    migration names, hashes and a direct provider-attested production target.
     """
+    known_migrations = {
+        (20, "bp26_custody_handover_offer_records"),
+        (21, "bp29_sentence_execution_record_contract"),
+    }
     return (
         target is not None
         and target.get("connection_mode") == "direct"
-        and migration.version == 20
-        and migration.name == "bp26_custody_handover_offer_records"
+        and (migration.version, migration.name) in known_migrations
         and expected == "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80"
         and actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb0"
     )
@@ -295,7 +299,7 @@ def _verify_current_fingerprint(
             )
             return actual
         known_v12_overlay = _is_known_production_v12_overlay(migration, expected, actual, target)
-        known_bp26_v20_overlay = _is_known_bp26_v20_bp39_overlay(
+        known_bp20_bp39_overlay = _is_known_bp20_bp39_overlay(
             migration, row, expected, actual, target,
         )
         if not (known_v12_overlay or known_bp26_v20_overlay):
