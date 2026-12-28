@@ -45,6 +45,7 @@ from runtime.bp42_game_access import (
     GameActor, GameActorKind, create_bp42_game_access_record_authorizer,
 )
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
+from runtime.bp41_notifications_reporting import NotificationReportService
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp19_npc_knowledge_context import (
@@ -967,6 +968,20 @@ def create_postgres_player_application(
         recipient_lister=mailbox_recipient_lister,
         authorize=mailbox_authorize,
     )
+    def bp41_report_authorize(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+        if isinstance(actor_ref, str) and actor_ref.startswith("player:"):
+            return callable(mailbox_authorize) and mailbox_authorize(
+                actor_ref, action, resource, purpose,
+            )
+        if isinstance(actor_ref, str) and actor_ref.startswith("npc-director:"):
+            return authorize_director_record_actor(actor_ref, action, resource, purpose)
+        return False
+
+    bp41_reports = NotificationReportService(
+        authorize=bp41_report_authorize,
+        authorize_service=lambda _actor_ref, _action, _resource: False,
+        record_store=bp38_records,
+    )
     # BP19 uses the existing in-game BP42 Simulation Director policy. Its
     # canonical UUID actor is separately auditable in Neon; no new service
     # secret or host-only identity mapping is required.
@@ -1069,6 +1084,7 @@ def create_postgres_player_application(
     command_options["finance_store"] = bp34_finance_store
     if bp41_mailbox is not None:
         command_options["bp41_mailbox"] = bp41_mailbox
+    command_options["bp41_reports"] = bp41_reports
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     if npc_interview_responder is not None:
