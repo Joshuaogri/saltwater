@@ -55,16 +55,14 @@ test("BP34 read-only production preflight is dispatchable through the explicit w
   assert.equal(confirmationFor("bp34-production-preflight.yml"), "RUN_BP34_PRODUCTION_PREFLIGHT");
 });
 
-test("BP34-BP36 production install requires the exact explicit confirmation", () => {
+test("completed BP34-BP36 production install remains visible but cannot be dispatched again", () => {
   assert.equal(isAllowedWorkflow("bp34-bp36-production-install.yml"), true);
-  assert.equal(isDispatchableWorkflow("bp34-bp36-production-install.yml"), true);
-  assert.equal(confirmationFor("bp34-bp36-production-install.yml"), "DISPATCH_BP34_BP36_PRODUCTION_INSTALL");
+  assert.equal(isDispatchableWorkflow("bp34-bp36-production-install.yml"), false);
 });
 
-test("BP34-BP36 production workflow is visible to guarded dispatch and read-only history", () => {
+test("BP34-BP36 install remains visible in read-only workflow history", () => {
   assert.equal(isAllowedWorkflow("bp34-bp36-production-install.yml"), true);
-  assert.equal(isDispatchableWorkflow("bp34-production-preflight.yml"), true);
-  assert.equal(confirmationFor("bp34-production-preflight.yml"), "RUN_BP34_PRODUCTION_PREFLIGHT");
+  assert.equal(isDispatchableWorkflow("bp34-bp36-production-install.yml"), false);
 });
 
 test("unlisted production workflows remain blocked", () => {
