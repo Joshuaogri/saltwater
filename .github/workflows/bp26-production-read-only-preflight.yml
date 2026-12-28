@@ -40,7 +40,7 @@ jobs:
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Verify exact production target and global migration plan through 0018
-        run: python scripts/fresh_migrate.py --preflight --through-version 18
+        run: python scripts/fresh_migrate.py --preflight --through-version 20
       - name: Verify BP42 migration plan through 0017
         run: python scripts/migrate_bp42.py --expected-database neondb --preflight
       - name: Verify BP39 and BP38 owner ledgers read only
@@ -61,10 +61,15 @@ jobs:
                   (SELECT count(*) FROM sw_auth.permission_grant WHERE purpose LIKE 'bp26_%')
               """).fetchone()
               assert row[0]=="neondb", row
-              assert row[2]==18 and row[3]==17, f"unexpected migration baseline: {row}"
-              assert row[4]==1 and row[5]==0 and row[6]==18, f"unexpected BP26 production installation state: {row}"
+              assert row[2]==20 and row[3]==17, f"unexpected migration baseline: {row}"
+              assert row[4]==2 and row[5]==0 and row[6]==18, f"unexpected BP26 production installation state: {row}"
+              facility=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_facility_profile").fetchone()[0]
+              cells=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_cell_profile").fetchone()[0]
+              staff=conn.execute("SELECT count(*) FROM sw_police.unit_membership WHERE unit_id='SWPS-UNIT-CUSTODY' AND actual_end_tick IS NULL").fetchone()[0]
+              assert (facility,cells,staff)==(1,4,10), (facility,cells,staff)
               print({"database":row[0],"database_bytes":row[1],"global_version":row[2],
                      "bp42_version":row[3],"bp26_contracts":row[4],
                      "bp26_records":row[5],"bp26_domain_grants":row[6],
+                     "facilities":facility,"cells":cells,"custody_staff_memberships":staff,
                      "production_writes":False})
           PY
