@@ -2508,9 +2508,18 @@ class PlayerCommandInterface:
                         custody_id, DetentionAuthority(**payload),
                         self.bp30_authority_register_resolver(), tick=tick,
                     )
+                control_actor_ref = "npc-director:custody-controller"
+                if control_kind.upper() == "SAFEGUARDING_REVIEW":
+                    event_ref = payload.get("event_ref")
+                    if any(
+                        item.get("kind") == "SAFEGUARDING_ESCALATION"
+                        and item.get("value", {}).get("event_ref") == event_ref
+                        for item in record.control_records
+                    ):
+                        control_actor_ref = "npc-director:safeguarding-supervisor"
                 updated = record_control(
                     record, control_kind=control_kind, payload=payload,
-                    actor_ref="npc-director:custody-controller", tick=tick,
+                    actor_ref=control_actor_ref, tick=tick,
                     event_id=f"{custody_id}:control:{tick}",
                 )
                 self._bp26_save(updated)
