@@ -2321,6 +2321,21 @@ class PlayerCommandInterface:
                     or not handover_decision.receiving_officer_ref.startswith("npc-director:")
                 ):
                     raise CustodyError("NPC Director handover decision does not match the current arrest offer")
+                # Persist the NPC decision independently of custody admission.
+                # Rejected and redirected offers must survive restart without
+                # creating a HELD custody episode.
+                handover_offer_saver = getattr(self.bp26_store, "save_handover_offer", None)
+                if callable(handover_offer_saver):
+                    try:
+                        handover_offer_saver(
+                            handover_decision,
+                            person_ref=arrest.person_ref,
+                            facility_ref=facility_ref,
+                            cell_ref=cell_ref,
+                            actor_ref=self.bp26_actor_ref,
+                        )
+                    except Exception as exc:
+                        raise CustodyError("durable BP38 handover-offer persistence failed") from exc
                 if handover_decision.status != "ACCEPTED":
                     if handover_decision.status == "REDIRECTED":
                         return CommandResult(
