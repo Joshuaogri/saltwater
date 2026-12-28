@@ -239,7 +239,7 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
-    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT", "VISIT"}:
+    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT", "VISIT", "BP12_INCIDENT_LINK", "BP12_INCIDENT_ACK", "BP12_INCIDENT_OUTCOME"}:
         if not isinstance(values, dict):
             raise CustodyError("custody control payload must be a JSON object")
         kind = control_kind.upper()
@@ -308,6 +308,34 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
             raise CustodyError("visit is outside the approved access arrangement period")
         if terms.get("recipient_ref") is not None and terms["recipient_ref"] != values.get("visitor_ref"):
             raise CustodyError("visitor does not match the approved access recipient")
+    if isinstance(control_kind, str) and control_kind.upper() in {"BP12_INCIDENT_LINK", "BP12_INCIDENT_ACK", "BP12_INCIDENT_OUTCOME"}:
+        event_ref = values.get("event_ref")
+        source_control = next((
+            item for item in reversed(record.control_records)
+            if item.get("kind") in {"CUSTODY_INCIDENT", "HEALTHCARE"}
+            and item.get("reference") == event_ref
+        ), None)
+        if source_control is None:
+            raise CustodyError("BP12 link requires an existing BP26 incident or healthcare control")
+        if control_kind.upper() == "BP12_INCIDENT_LINK":
+            if values.get("source_kind") != source_control.get("kind"):
+                raise CustodyError("BP12 incident link source kind does not match BP26 control")
+        else:
+            link = next((
+                item for item in reversed(record.control_records)
+                if item.get("kind") == "BP12_INCIDENT_LINK"
+                and item.get("reference") == event_ref
+            ), None)
+            if link is None or link["value"].get("incident_id") != values.get("incident_id"):
+                raise CustodyError("BP12 acknowledgement/outcome requires the matching durable incident link")
+            if control_kind.upper() == "BP12_INCIDENT_OUTCOME":
+                ack = next((
+                    item for item in reversed(record.control_records)
+                    if item.get("kind") == "BP12_INCIDENT_ACK"
+                    and item.get("reference") == event_ref
+                ), None)
+                if ack is None or ack["value"].get("incident_id") != values.get("incident_id"):
+                    raise CustodyError("BP12 outcome requires a matching dispatch acknowledgement")
     try:
         control = validate_control_record(control_kind, values)
     except CustodyControlError as exc:
