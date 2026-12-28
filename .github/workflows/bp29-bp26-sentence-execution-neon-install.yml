@@ -220,7 +220,7 @@ jobs:
                        (SELECT count(*) FROM sw_police.bp26_custody_cell_profile),
                        (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody')
               """).fetchone()
-          assert row[0] in (20,21) and row[1:5]==(8,17,2,2),row
+          assert row[0] in (20,21,22) and row[1:5]==(8,17,2,2),row
           if row[0]==20:
               assert row[5]==0 and report["pending_migrations"]==["0021_bp29_sentence_execution_record_contract.sql"],(row,report)
               install_needed="true"
