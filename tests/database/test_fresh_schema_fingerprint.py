@@ -35,6 +35,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "project_id": "misty-breeze-20463094",
             "branch_id": "br-still-cloud-bdvaw8u4",
             "database": "neondb",
+            "connection_mode": "direct",
         }
         self.assertTrue(_is_known_bp26_v20_bp39_overlay(
             migration, row, row[6],
