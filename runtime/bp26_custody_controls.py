@@ -225,6 +225,24 @@ class SafeguardingReview:
 
 
 @dataclass(frozen=True, slots=True)
+class SafeguardingEscalation:
+    escalation_ref: str
+    event_ref: str
+    actor_ref: str
+    escalated_tick: int
+    due_tick: int
+    reason_ref: str
+
+    def __post_init__(self):
+        for field in ("escalation_ref", "event_ref", "actor_ref", "reason_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.escalated_tick, "escalated_tick")
+        _tick(self.due_tick, "due_tick")
+        if self.escalated_tick < self.due_tick:
+            raise CustodyControlError("safeguarding escalation cannot precede its review deadline")
+
+
+@dataclass(frozen=True, slots=True)
 class HealthcareEvent:
     event_ref: str
     concern_ref: str
@@ -343,7 +361,8 @@ def validate_owner_links(*, person_ref: str, arrest_ref: str, case_ref: str,
 CONTROL_RECORD_TYPES = {
     "HANDOVER": HandoverDecision, "BOOKING": BookingIdentity,
     "AUTHORITY": DetentionAuthority, "PLACEMENT": Placement,
-    "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview, "HEALTHCARE": HealthcareEvent,
+    "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview,
+    "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "HEALTHCARE": HealthcareEvent,
     "ACCESS": AccessArrangement, "PROPERTY": PropertyEntry,
     "MOVEMENT": CustodyMovement, "CLOCK": CustodyClock,
 }
@@ -369,6 +388,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
     reference_fields = {
         "HANDOVER": "offer_ref", "BOOKING": "booking_ref",
         "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
+        "SAFEGUARDING_ESCALATION": "escalation_ref",
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
     }
