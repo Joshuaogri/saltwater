@@ -2315,12 +2315,16 @@ class PlayerCommandInterface:
                             if latest_review is not None
                             else safeguarding["value"].get("review_due_tick")
                         )
-                        review_state = (
-                            "REVIEW DUE" if due_tick is not None
-                            and runtime_state.world_tick >= due_tick
-                            else "SCHEDULED" if due_tick is not None
-                            else "NO REVIEW DEADLINE"
-                        )
+                        if due_tick is not None and runtime_state.world_tick >= due_tick:
+                            escalation_ref = f"{event_ref}:{due_tick}"
+                            escalated = any(
+                                item.get("kind") == "SAFEGUARDING_ESCALATION"
+                                and item.get("reference") == escalation_ref
+                                for item in record.control_records
+                            )
+                            review_state = "ESCALATED" if escalated else "REVIEW DUE"
+                        else:
+                            review_state = "SCHEDULED" if due_tick is not None else "NO REVIEW DEADLINE"
                     decision = (
                         latest_review["value"]["decision"]
                         if latest_review is not None else "UNREVIEWED"
