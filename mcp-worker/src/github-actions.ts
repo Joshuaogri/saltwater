@@ -8,7 +8,8 @@ const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
   "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
   "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
-  "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT"
+  "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT",
+  "bp41-production-preflight.yml": "RUN_BP41_PRODUCTION_PREFLIGHT"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -30,13 +31,15 @@ const READABLE_WORKFLOWS = new Set([
   "bp39-registered-record-types-neon-install.yml",
   "bp40-focused.yml",
   "bp41-focused.yml",
-  "bp41-postgres-focused.yml"
+  "bp41-postgres-focused.yml",
+  "bp41-production-preflight.yml"
 ]);
 
 export type WorkflowId = "bp08-production-install.yml"
   | "bp08-production-materialise.yml"
   | "bp04-production-typed-import.yml"
-  | "bp34-production-preflight.yml";
+  | "bp34-production-preflight.yml"
+  | "bp41-production-preflight.yml";
 export type ReadableWorkflowId = WorkflowId
   | "bp27-production-install.yml"
   | "bp05-production-neon-install.yml"
