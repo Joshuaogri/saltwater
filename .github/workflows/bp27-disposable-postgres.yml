@@ -10,6 +10,7 @@ on:
       - "runtime/bp27_legal_processes.py"
       - "runtime/bp27_legal_store.py"
       - "runtime/player_interface.py"
+      - "runtime/application.py"
       - "runtime/bp38_record_store.py"
       - "scripts/migrate_bp42.py"
       - "scripts/fresh_migrate.py"
@@ -65,6 +66,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0023_bp27_legal_process_record_contract.sql
       - name: Install BP42 permissions through BP27 migration 0018 in disposable PostgreSQL
         run: python scripts/migrate_bp42.py --apply --allow-disposable --expected-database saltwater_test --approval-reference BP27-DISPOSABLE-VALIDATION
+      - name: Compile runtime source
+        run: python -m compileall -q runtime
       - name: Run BP27 domain, durable store, player and real PostgreSQL integration
         run: |
           python -m unittest \
