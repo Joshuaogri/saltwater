@@ -167,12 +167,12 @@ class BP26PlayerCommandTests(unittest.TestCase):
         received_tick = self.kernel.status().world_tick + 1
         result = self.interface.execute(
             "custody control CU-PROPERTY PROPERTY "
-            + json.dumps({
+            + json.dumps(json.dumps({
                 "property_ref": "BP25-PROPERTY-1",
                 "kind": "PERSONAL",
                 "description_ref": "BP25-PROPERTY-1",
                 "received_tick": received_tick,
-            })
+            }))
         )
         self.assertTrue(result.ok, result.message)
         shown = self.interface.execute("custody show CU-PROPERTY")
@@ -186,13 +186,13 @@ class BP26PlayerCommandTests(unittest.TestCase):
         received_tick = self.kernel.status().world_tick + 1
         result = self.interface.execute(
             "custody control CU-EXHIBIT PROPERTY "
-            + json.dumps({
+            + json.dumps(json.dumps({
                 "property_ref": "BP23-EXHIBIT-1",
                 "kind": "EXHIBIT_REFERENCE",
                 "description_ref": "BP23:EXHIBIT-EXHIBIT-1",
                 "received_tick": received_tick,
                 "sealed_or_exhibit_ref": "BP23-SHA256:unverified",
-            })
+            }))
         )
         self.assertFalse(result.ok)
         self.assertIn("BP23-owned exhibit", result.message)
@@ -220,7 +220,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
             "status": "ACTIVE",
         }
         authority = self.interface.execute(
-            "custody control CU-MOVEMENT AUTHORITY " + json.dumps(authority_payload)
+            "custody control CU-MOVEMENT AUTHORITY " + json.dumps(json.dumps(authority_payload))
         )
         self.assertTrue(authority.ok, authority.message)
         movement_tick = self.kernel.status().world_tick + 1
@@ -247,7 +247,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
             "tick": movement_tick,
         }
         moved = self.interface.execute(
-            "custody control CU-MOVEMENT MOVEMENT " + json.dumps(movement)
+            "custody control CU-MOVEMENT MOVEMENT " + json.dumps(json.dumps(movement))
         )
         self.assertTrue(moved.ok, moved.message)
         shown = self.interface.execute("custody show CU-MOVEMENT")
