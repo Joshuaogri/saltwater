@@ -5,6 +5,9 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_people_owner') THEN
     CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
   END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_property_owner') THEN
+    CREATE ROLE sw_property_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+  END IF;
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner') THEN
     CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
   END IF;
@@ -16,5 +19,5 @@ BEGIN
   END IF;
 END
 $roles$;
-GRANT sw_people_owner,sw_police_owner,sw_hr_owner,sw_police_career_owner TO CURRENT_USER;
+GRANT sw_people_owner,sw_property_owner,sw_police_owner,sw_hr_owner,sw_police_career_owner TO CURRENT_USER;
 COMMIT;
