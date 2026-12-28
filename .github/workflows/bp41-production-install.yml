@@ -113,7 +113,7 @@ jobs:
           assert 0<=growth<=int(os.environ["MAX_GROWTH_BYTES"]),(growth,size)
           print({"global_version":version,"database_bytes_after_global":size,"growth_bytes":growth})
           with open(os.environ["GITHUB_ENV"],"a") as f:
-              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\\n")
+              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\n")
           PY
       - name: Apply BP42 player mailbox grants using remaining growth allowance
         run: |
@@ -136,7 +136,7 @@ jobs:
           assert b["database_bytes_before"]==int(os.environ["BP41_BYTES_AFTER_GLOBAL"]),b
           remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["EXPECTED_DATABASE_BYTES"]))
           assert remaining>=0,remaining
-          with open(os.environ["GITHUB_ENV"],"a") as f: f.write(f"BP41_REMAINING_AFTER_BP42={remaining}\\n")
+          with open(os.environ["GITHUB_ENV"],"a") as f: f.write(f"BP41_REMAINING_AFTER_BP42={remaining}\n")
           print({"bp42_plan":b["plan_sha256"],"database_bytes_before":b["database_bytes_before"],"remaining_growth_bytes":remaining})
           PY
           python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
@@ -192,8 +192,8 @@ jobs:
                   for result in (checkpoint_validation,domain_validation):
                       if result is False: raise AssertionError("BP39 validation function returned false")
                   with open(os.environ["GITHUB_ENV"],"a") as f:
-                    f.write(f"BP41_NEW_CHECKPOINT_ID={checkpoint_id}\\n")
-                    f.write(f"BP41_EXPECTED_CHECKPOINT_COUNT={state[2]+1}\\n")
+                    f.write(f"BP41_NEW_CHECKPOINT_ID={checkpoint_id}\n")
+                    f.write(f"BP41_EXPECTED_CHECKPOINT_COUNT={state[2]+1}\n")
                   print(json.dumps({
                     "checkpoint_id":str(checkpoint_id),
                     "checkpoint_validation":str(checkpoint_validation),
