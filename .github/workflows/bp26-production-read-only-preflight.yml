@@ -62,7 +62,7 @@ jobs:
               """).fetchone()
               assert row[0]=="neondb", row
               assert row[2]==18 and row[3]==17, f"unexpected migration baseline: {row}"
-              assert row[4]==1 and row[5]==0 and row[6]==19, f"unexpected BP26 production installation state: {row}"
+              assert row[4]==1 and row[5]==0 and row[6]==18, f"unexpected BP26 production installation state: {row}"
               print({"database":row[0],"database_bytes":row[1],"global_version":row[2],
                      "bp42_version":row[3],"bp26_contracts":row[4],
                      "bp26_records":row[5],"bp26_domain_grants":row[6],
