@@ -25,6 +25,9 @@ production_custody_episode_seeding: prohibited
 - Occupancy: derived from latest BP38 custody episode versions; no custody episodes are seeded by this migration.
 - No personnel, unit membership, arrest, custody episode, detainee, or BP25 record is created or modified.
 
+## Validation note
+- Disposable PostgreSQL fixture grants schema USAGE on BP02 geography to the BP26 police owner, matching the production privilege boundary.
+
 ## Guardrails
 - Apply only migration 0019 after an exact read-only production preflight.
 - Require the migration plan SHA-256 and exact database byte baseline to match immediately before apply.
