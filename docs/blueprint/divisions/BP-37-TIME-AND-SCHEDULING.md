@@ -6,9 +6,10 @@
 **Specification status:** IMPLEMENTED_COMPACT_BASELINE — detailed expansion items remain deferred  
 **Implementation:** IMPLEMENTED_COMPACT_BASELINE — canonical tick clock, player-presence/pause freeze, deterministic schedule queue, owner-handler delegation, retry/expiry/recurrence, configurable calendar/timezone conversion and read-only clock projection are implemented. A token-bound pre-handoff pause-boundary claim release is implemented and verified by fast-feedback and disposable PostgreSQL acceptance.
 **Test execution:** BP37-01/02/03 foundations tested; disposable PostgreSQL workflow 47375247745 passed temporal configuration, checkpoint/recovery, Gregorian date reader and BP32 academy age integration.
-**Verification:** BP37 time-and-scheduling fast-feedback passed in run [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893) on commit `146d579e`. The disposable PostgreSQL BP37 pause-boundary proposal and SQL acceptance passed within full PKG-001 run [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847) on commit `d3919bda`. No Neon access or writes are part of this work.  
+**Verification:** BP37 time-and-scheduling fast-feedback passed in run [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893) on commit `146d579e`. The disposable PostgreSQL BP37 pause-boundary proposal and SQL acceptance passed within full PKG-001 run [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847) on commit `d3919bda`. No Neon access or writes are part of this work.
+**Production Neon status (2026-12-28):** BP37 migrations 0001–0022 (22/22) are installed and checksum-verified. One temporal configuration, one activation and one active-configuration row are present. The BP34/BP36 production workflow `52339767866` re-verified BP37 and BP39 after the global schema advanced to v25. World tick remains 0; no offline progression occurred.  
 **Authority:** Saltwater master blueprint, original 52-division source and authoritative 52→44 crosswalk.  
-**Database status:** This specification authorises no Neon schema, migration, seed, import or other database write.
+**Database status:** The BP37 owner migration chain and temporal configuration are installed in production Neon. This specification authorises no additional unreviewed schema, seed, import or other database write.
 
 ## 1. Purpose
 
@@ -285,8 +286,8 @@ Remaining decisions are fictional/technical configuration decisions, not permiss
 - Implementation: COMPLETE — compact single-player gameplay baseline. The canonical clock, approved calendar/timezone configuration, runtime projection, one-off/recurring tick scheduler, bounded retry/expiry, owner-handler delegation and safe pre-handoff pause-boundary claim release are implemented. Advanced schedule administration, exception editing, full occurrence history and post-handoff crash reconciliation remain deferred expansion work.
 - Test execution: temporal configuration/checkpoint workflow [47375247745](https://github.com/Joshuaogri/saltwater/actions/runs/47375247745) passed configuration activation, checkpoint/recovery, synthetic Gregorian/UTC date reader and BP32 academy age integration. The new pause-boundary SQL acceptance passed in PKG-001 run [48351891847](https://github.com/Joshuaogri/saltwater/actions/runs/48351891847); the time-and-scheduling fast-feedback job passed in run [48352945893](https://github.com/Joshuaogri/saltwater/actions/runs/48352945893). The 12 formal criteria have not passed as a complete suite; the 28 implementation subtest groups are not a separate sign-off denominator.
 - Verification: historical date-at-tick reader resolves the calendar version effective at the requested tick; synthetic Gregorian tests cover 2028 leap day and the non-leap century year 2100. The workflow used a disposable fixture and did not configure production Neon.
-- Neon: No production database write performed or authorised.
-- Current status: BP37 is logged COMPLETE for the compact playable scope. The 12-criterion expanded sign-off and deferred advanced features remain open; they are not prerequisites for the compact gameplay completion.
+- Neon: The earlier compact implementation made no production write; the later production owner-chain installation is recorded above and verified in run `52339767866`.
+- Current status: BP37 is COMPLETE for the compact playable scope and its owner migrations/temporal configuration are installed in production Neon. The 12-criterion expanded sign-off and deferred advanced features remain open; they are not prerequisites for compact gameplay completion.
 
 
 ## Implementation record — BP37-01
