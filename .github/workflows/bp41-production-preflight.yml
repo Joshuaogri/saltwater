@@ -85,9 +85,9 @@ jobs:
               for key, value in expected_target.items():
                   assert target.get(key) == value, (key, target)
 
-          assert global_report.get("pending_migrations") == [
-              "0026_bp41_mailbox_record_contract.sql"
-          ], global_report
+          assert global_report.get("pending_migrations") == [], global_report
+          assert global_report.get("plan_sha256") == "58261db5f5bea611536a976f1ea5f70e93a191d5d8d7f733d76ce2bd59e8c717", global_report
+          assert global_report.get("artifact_bytes") == 0, global_report
           assert bp42_report.get("pending") == [
               "0019_bp42_bp41_mailbox_player_grants.sql"
           ], bp42_report
@@ -135,7 +135,7 @@ jobs:
               """, (row[10],)).fetchone()
 
           assert row[0] == "neondb", row
-          assert row[2:7] == (25, 23, 0, 0, 18), row
+          assert row[2:7] == (26, 25, 2, 0, 18), row
           assert row[7] == 345, row
           assert row[8] == 21, row
           assert row[9] == 0, row
