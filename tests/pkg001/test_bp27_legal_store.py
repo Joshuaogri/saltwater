@@ -62,10 +62,9 @@ class BP27LegalStoreTests(unittest.TestCase):
         stored = self.records.find_by_reference(
             "bp27:legal-referral:LR-STORE-1", actor_ref=self.actor,
         )
-        self.assertEqual(len(stored), 5)
-        self.assertTrue(any(
-            "bp27:legal-filing:FILING-1" in item.references for item in stored
-        ))
+        self.assertEqual(len(stored), 1)
+        self.assertEqual(stored[0].version, 5)
+        self.assertIn("bp27:legal-filing:FILING-1", stored[0].references)
 
     def test_conflicting_referral_identity_is_rejected(self):
         record = referral()
