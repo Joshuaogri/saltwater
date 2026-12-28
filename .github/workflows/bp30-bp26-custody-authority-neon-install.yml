@@ -144,14 +144,26 @@ jobs:
                   (SELECT count(*) FROM sw_governance.authority_grant WHERE scope_kind='custody'),
                   (SELECT count(*) FROM sw_governance.governance_decision WHERE scope_kind='custody')
               """).fetchone()
-              assert row[1:]==(20,17,2,7,2,1,4,0,0,0), row
+              assert row[1:4]==(20,17,2), row
+              assert row[5:8]==(2,1,4), row
+              if row[4]==7:
+                  assert row[8:]==(0,0), row
+                  install_needed="true"
+              elif row[4]==8:
+                  assert row[8:]==(2,2), row
+                  install_needed="false"
+              else:
+                  raise AssertionError(f"unexpected BP30 migration baseline: {row}")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+                  out.write("install_needed="+install_needed+"\\n")
               print({"database_bytes":row[0],"global":row[1],"bp42":row[2],
                      "bp39":row[3],"bp30":row[4],"bp26_contracts":row[5],
                      "facilities":row[6],"cells":row[7],"custody_records":row[8],
                      "existing_custody_grants":row[9],"existing_custody_decisions":row[10],
-                     "production_writes":False})
+                     "install_needed":install_needed,"production_writes":False})
           PY
       - name: Apply only approved BP30 migration 0008
+        if: steps.preflight.outputs.install_needed == 'true'
         run: |
           python scripts/migrate_bp30.py --apply --allow-production --expected-database neondb --approval-reference CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL --max-growth-bytes 1048576 --through-version 8
       - name: Verify BP30 v8 and BP26 authority decisions in production
