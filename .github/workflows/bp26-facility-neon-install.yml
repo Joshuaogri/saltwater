@@ -55,9 +55,10 @@ jobs:
           from pathlib import Path
           from scripts.fresh_migrate import discover
           migrations=discover(Path("db/migrations"),Path("db/schema-manifests"))
-          assert len(migrations)==19, len(migrations)
-          assert migrations[-1].filename=="0019_bp26_custody_facility_and_cells.sql"
-          print({"migration_count":len(migrations),"last_migration":migrations[-1].filename,
+          assert len(migrations)==20, len(migrations)
+          assert migrations[18].filename=="0019_bp26_custody_facility_and_cells.sql"
+          assert migrations[19].filename=="0020_bp26_custody_handover_offer_records.sql"
+          print({"migration_count":len(migrations),"through_19":migrations[18].filename,"latest_migration":migrations[-1].filename,
                  "artifact_bytes":migrations[-1].artifact_bytes})
           PY
       - name: Build minimal owner-backed fixture for BP26 facility migration
