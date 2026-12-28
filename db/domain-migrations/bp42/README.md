@@ -1,11 +1,11 @@
 # BP42 actor, session and permission foundation
 
 
-## Current production ledger — 2026-12-27
+## Current production ledger — 2026-12-28
 
-Neon production is at BP42 migration **13/14**. Migrations 0001–0013 are installed; migration 0014 (BP24) is pending its reviewed production installation.
+Neon production is at BP42 migration **18/18**. Migrations 0001–0018 are installed and checksum-verified. The latest owner migration is 0018 (BP27 Legal Processes).
 
-After BP23 production installation, the permission catalogue contains 158 active player allow grants, including 17 gameplay command grants. BP23 contributed 51 BP23-scoped grants, 8 BP38 canonical-record grants and 1 gameplay grant.
+BP27 migration 0018 contributes 31 scoped legal workflow/linked-reference grants, 8 BP38 canonical-record permissions and 1 player gameplay command grant. It grants no hidden-truth access and creates no production legal records.
 
 ### 0013 BP23 evidence permissions
 
@@ -28,6 +28,16 @@ Migration 0014 adds 59 rows in total:
 - 1 separate field-limited forensic output grant for the forensic_review purpose.
 
 Expected post-install inventory: 217 active player allow grants and 18 gameplay grants. The BP42 standalone-player postflight count is updated to 18. Production remains at 13/14 until the BP24 installation is explicitly approved and verified.
+
+### 0018 BP27 legal-process permissions
+
+Migration 0018 adds 40 BP27 player permission grants:
+
+- 31 scoped BP27 action and linked-record grants for referral creation/list/read, submission, NPC legal decision, disclosure, court filing, and the associated case/person/source/offence/court references.
+- 8 BP38 canonical-record create/correct/find/list/read/source/reference/field permissions for the restricted `legal.legal.referral` record type.
+- 1 player gameplay grant for the legal-process command.
+
+Production guarded workflow [52323798896](https://github.com/Joshuaogri/saltwater/actions/runs/52323798896) applied migration 0018 and verified BP42 ledger version 18, all 31 scoped BP27 grants, all 8 canonical-record permissions, the gameplay grant, and zero hidden-truth grants. No legal referral, charge or court record was seeded.
 
 ## Migrations
 
