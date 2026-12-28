@@ -56,9 +56,10 @@ class BP28CourtStoreTests(unittest.TestCase):
     def test_proceeding_progression_preserves_event_history_and_order_lookup(self):
         court = proceeding()
         self.store.save(court)
-        progressed = record_hearing(
-            court, outcome="ADJOURNED", actor_ref="npc-director:judge",
-            tick=6, event_id="COURT-1:adjourned", reason="Further hearing required",
+        progressed = issue_order(
+            court, order_ref="ORDER-2", order_type="BAIL",
+            actor_ref="npc-director:judge", tick=6,
+            event_id="COURT-1:second-order", reason="Second court order recorded",
         )
         self.store.save(progressed)
 
