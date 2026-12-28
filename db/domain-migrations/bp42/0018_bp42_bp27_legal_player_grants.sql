@@ -9,11 +9,29 @@ WITH grants(action,resource_pattern,purpose) AS (
  ('bp27.legal.decide','legal:*','bp27_legal:decide'),
  ('bp27.legal.disclose','legal:*','bp27_legal:disclose'),
  ('bp27.legal.file','legal:*','bp27_legal:file'),
- ('read','case:*','bp27_legal:linked_case'),
- ('read','person:*','bp27_legal:linked_person'),
- ('read','offence:*','bp27_legal:linked_offence'),
- ('read','source:*','bp27_legal:linked_source'),
- ('read','court:*','bp27_legal:linked_court'),
+ ('read','case:*','bp27_legal:list:case'),
+ ('read','person:*','bp27_legal:list:person'),
+ ('read','source:*','bp27_legal:list:source'),
+ ('read','case:*','bp27_legal:create:case'),
+ ('read','person:*','bp27_legal:create:person'),
+ ('read','source:*','bp27_legal:create:source'),
+ ('read','case:*','bp27_legal:show:case'),
+ ('read','person:*','bp27_legal:show:person'),
+ ('read','source:*','bp27_legal:show:source'),
+ ('read','case:*','bp27_legal:submit:case'),
+ ('read','person:*','bp27_legal:submit:person'),
+ ('read','source:*','bp27_legal:submit:source'),
+ ('read','case:*','bp27_legal:decide:case'),
+ ('read','person:*','bp27_legal:decide:person'),
+ ('read','source:*','bp27_legal:decide:source'),
+ ('read','case:*','bp27_legal:disclose:case'),
+ ('read','person:*','bp27_legal:disclose:person'),
+ ('read','source:*','bp27_legal:disclose:source'),
+ ('read','case:*','bp27_legal:file:case'),
+ ('read','person:*','bp27_legal:file:person'),
+ ('read','source:*','bp27_legal:file:source'),
+ ('read','offence:*','bp27_legal:create:offence'),
+ ('read','court:*','bp27_legal:file:court'),
  ('create','record-set:legal:legal.referral','canonical_record_create'),
  ('correct','record:legal:legal.referral:*','canonical_record_correct'),
  ('find','reference:bp27:legal-referral:*','canonical_record_lookup'),
@@ -42,7 +60,7 @@ BEGIN
  THEN RAISE EXCEPTION 'BP27 player legal command grant is missing'; END IF;
  IF (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
-   AND purpose LIKE 'bp27_legal:%') <> 12
+   AND purpose LIKE 'bp27_legal:%') <> 30
  THEN RAISE EXCEPTION 'BP27 scoped legal permission inventory is incomplete'; END IF;
  IF (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
