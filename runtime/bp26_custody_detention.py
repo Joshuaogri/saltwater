@@ -239,12 +239,12 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
-    if isinstance(control_kind, str) and control_kind.upper() == "CUSTODY_INCIDENT":
+    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING"}:
         if not isinstance(values, dict):
-            raise CustodyError("custody incident payload must be a JSON object")
+            raise CustodyError("custody incident, healthcare or safeguarding payload must be a JSON object")
         supplied_tick = values.get("tick", tick)
         if supplied_tick != tick or values.get("actor_ref") != actor_ref:
-            raise CustodyError("custody incident tick and actor must be runtime-attributed")
+            raise CustodyError("custody event tick and actor must be runtime-attributed")
         values["tick"] = tick
     if isinstance(control_kind, str) and control_kind.upper() == "SAFEGUARDING_ESCALATION":
         if not isinstance(values, dict):
