@@ -79,14 +79,17 @@ jobs:
           python scripts/fresh_migrate.py --preflight --through-version 25 | tee /tmp/bp34-bp36-preflight.log
           python - <<'PY'
           import json,os
-          lines=open("/tmp/bp34-bp36-preflight.log",encoding="utf-8").read().splitlines()
-          reports=[]
-          for line in lines:
-              try: value=json.loads(line)
+          raw=open("/tmp/bp34-bp36-preflight.log",encoding="utf-8").read()
+          decoder=json.JSONDecoder()
+          report=None
+          for index,char in enumerate(raw):
+              if char!="{": continue
+              try: value,end=decoder.raw_decode(raw[index:])
               except json.JSONDecodeError: continue
-              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": reports.append(value)
-          assert reports,"No PREFLIGHT_PASS report found"
-          report=reports[-1]
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS":
+                  report=value
+                  break
+          assert report is not None,"No PREFLIGHT_PASS report found"
           target=report["target"]
           expected={"project_id":"misty-breeze-20463094","branch_id":"br-still-cloud-bdvaw8u4",
                     "branch_name":"production","endpoint_id":"ep-rough-shadow-bdexbsy3",
