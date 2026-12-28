@@ -91,6 +91,7 @@ Focused BP26 evidence:
 - [Run 52287115778](https://github.com/Joshuaogri/saltwater/actions/runs/52287115778): **64/64 tests passed** across custody, safeguarding, booking corrections, BP28/BP29/BP30 owner bridges, BP12 incident integration and BP41 access notices.
 - [Run 52286803561](https://github.com/Joshuaogri/saltwater/actions/runs/52286803561): **63/63 tests passed** for the persistent custody-cell profile resolver and fail-closed placement path.
 - [Run 52287376305](https://github.com/Joshuaogri/saltwater/actions/runs/52287376305): **66/66 tests passed** for the trusted NPC Director handover decision port, including accepted/rejected/redirected outcomes.
+- [Run 52288802989](https://github.com/Joshuaogri/saltwater/actions/runs/52288802989): **68/68 tests passed** for BP42-protected custody shift handover, including incoming acceptance and rejected acknowledgement with outgoing custody retained.
 - [Run 52287061282](https://github.com/Joshuaogri/saltwater/actions/runs/52287061282): **63/63 tests passed**, including the post-escalation safeguarding-supervisor attribution regression.
 - [Run 52287692358](https://github.com/Joshuaogri/saltwater/actions/runs/52287692358): **full BP39 physical checkpoint restore passed**, including 14 technical gates and the BP26 owner-domain validator.
 - [Run 52280525282](https://github.com/Joshuaogri/saltwater/actions/runs/52280525282): earlier BP26-only physical PostgreSQL backup/restore and owner validation passed.
@@ -102,6 +103,6 @@ Focused BP26 evidence:
 2. **BP26-AT-02:** The trusted NPC Director accept/reject/redirect decision port is implemented and tested; durable rejected/redirected offer storage and production resolver composition remain.
 3. **BP26-AT-07/08/09/10:** BP12/BP41 owner handoffs require production host credentials, recipients and downstream acknowledgements/outcomes; BP23 exhibit linkage and incident closure remain.
 4. **BP26-AT-11:** BP28 and BP29 owner adapters exist; production BP29 durable resolver provisioning and hospital/court-attendance transfer workflows remain.
-5. **BP26-AT-12:** BP39 checkpoint-manifest and BP26 domain restore passed in disposable PostgreSQL. Existing production checkpoint history remains unqualified (eight older manifests, zero domain manifests and zero business rows); BP42 shift-handover integration and BP43 formal evidence remain.
+5. **BP26-AT-12:** BP39 checkpoint-manifest and BP26 domain restore passed in disposable PostgreSQL; BP42-protected custody shift handover is implemented and tested. Existing production checkpoint history remains unqualified (eight older manifests, zero domain manifests and zero business rows); BP43 formal evidence remains.
 
 Production Neon remains at global migration 18 and BP42 migration 17. No additional production migration or custody record seed was performed for these runtime-only integrations. The last read-only production audit reported database size 157,810,688 bytes and zero custody records.
