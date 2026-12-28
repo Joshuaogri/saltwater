@@ -7,7 +7,8 @@ const BP04_MAX_ALLOWED_GROWTH_BYTES = 2_147_483_648;
 const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
   "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
-  "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT"
+  "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
+  "bp27-production-install.yml": "DISPATCH_BP27_PRODUCTION_INSTALL"
 } as const;
 
 export type WorkflowId = keyof typeof WORKFLOWS;
