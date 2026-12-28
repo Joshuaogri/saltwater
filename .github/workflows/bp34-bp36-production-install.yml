@@ -103,7 +103,7 @@ jobs:
           assert os.environ["APPROVAL_REFERENCE"]=="APPROVED:"+report["plan_sha256"]
           print({"status":"BP34_BP36_PREFLIGHT_RECONFIRMED","target":target,
                  "plan_sha256":report["plan_sha256"],"database_bytes_before":report["database_bytes_before"],
-                 "artifact_bytes":report["artifact_bytes"],"pending":report["pending"],"writes":False})
+                 "artifact_bytes":report["artifact_bytes"],"pending":report["pending_migrations"],"writes":False})
           PY
       - name: Confirm no existing BP34 or BP36 records before installation
         run: |
