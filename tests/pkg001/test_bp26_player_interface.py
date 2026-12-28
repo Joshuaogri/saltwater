@@ -113,6 +113,65 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("CONTROL CLOCK | custody-clock", shown.message)
 
 
+
+    def test_canonical_tick_schedules_detention_review_due_and_expiry(self):
+        from dataclasses import asdict
+        from runtime.bp26_custody_controls import DetentionAuthority
+        from runtime.bp26_custody_detention import receive_handover, record_control
+        from runtime.bp26_custody_store import PostgresBP26CustodyStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        records = InMemoryRecordStore()
+        store = PostgresBP26CustodyStore(records)
+        self.interface.bp26_store = store
+        custody = receive_handover(
+            custody_id="CU-AUTH-SCHEDULE", case_ref="CASE-1",
+            arrest_ref="AR-AUTH-SCHEDULE", person_ref="PERSON-1",
+            facility_ref="FAC-1", cell_ref="CELL-1",
+            receiving_npc_ref="npc-director:detention-officer",
+            arrest_status="COMPLETED",
+            actor_ref="npc-director:booking-officer", tick=1,
+            event_id="CU-AUTH-SCHEDULE:received",
+        )
+        authority = DetentionAuthority(
+            authority_ref="AUTH-SCHEDULE-1",
+            decision_maker_ref="npc-director:custody-supervisor",
+            scope="custody:CU-AUTH-SCHEDULE",
+            conditions=("routine review",),
+            start_tick=1, review_due_tick=5, expiry_tick=10,
+        )
+        custody = record_control(
+            custody, control_kind="AUTHORITY", payload=asdict(authority),
+            actor_ref="npc-director:custody-supervisor", tick=2,
+            event_id="CU-AUTH-SCHEDULE:authority",
+        )
+        store.save(custody, actor_ref="player:player-1")
+
+        self.interface._process_bp26_safeguarding_escalations(4)
+        current = store.get("CU-AUTH-SCHEDULE", actor_ref="player:player-1")
+        statuses = [
+            item["value"]["status"] for item in current.control_records
+            if item["kind"] == "AUTHORITY"
+        ]
+        self.assertEqual(statuses, ["ACTIVE"])
+
+        self.interface._process_bp26_safeguarding_escalations(5)
+        self.interface._process_bp26_safeguarding_escalations(5)
+        current = store.get("CU-AUTH-SCHEDULE", actor_ref="player:player-1")
+        statuses = [
+            item["value"]["status"] for item in current.control_records
+            if item["kind"] == "AUTHORITY"
+        ]
+        self.assertEqual(statuses, ["ACTIVE", "REVIEW_DUE"])
+
+        self.interface._process_bp26_safeguarding_escalations(10)
+        current = store.get("CU-AUTH-SCHEDULE", actor_ref="player:player-1")
+        statuses = [
+            item["value"]["status"] for item in current.control_records
+            if item["kind"] == "AUTHORITY"
+        ]
+        self.assertEqual(statuses, ["ACTIVE", "REVIEW_DUE", "EXPIRED"])
+
     def test_safeguarding_review_deadline_is_visible_and_review_advances_it(self):
         self._completed_arrest("AR-SAFEGUARD")
         self.assertTrue(self.interface.execute(
