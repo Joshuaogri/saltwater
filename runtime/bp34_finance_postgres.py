@@ -116,6 +116,11 @@ class PostgresFinanceStore:
             authority_ref=authority_ref, effective_from_tick=effective_from_tick,
             effective_to_tick=effective_to_tick,
         )
+        existing = self.get_budget(budget_ref)
+        if existing is not None:
+            if existing == budget:
+                return existing
+            raise FinanceError("Budget reference conflicts with an existing canonical record.")
         payload = asdict(budget) | {"recorded_tick": recorded_tick}
         self._records.create_record(
             owner_domain="finance", record_type="budget", schema_version=1,
@@ -132,6 +137,17 @@ class PostgresFinanceStore:
         with self._budget_lock(
             budget_ref, action="create", purpose="bp34_finance:commit",
         ):
+            existing = self.get_commitment(commitment_ref)
+            if existing is not None:
+                if (
+                    existing.budget_ref == budget_ref
+                    and existing.amount_minor == amount_minor
+                    and existing.source_ref == source_ref
+                    and existing.authority_ref == authority_ref
+                    and existing.status == "OPEN"
+                ):
+                    return existing
+                raise FinanceError("Commitment reference conflicts with an existing canonical record.")
             budget = self.get_budget(budget_ref)
             if budget is None:
                 raise FinanceError("Budget not found.")
@@ -180,6 +196,10 @@ class PostgresFinanceStore:
                 raise FinanceError("Commitment not found.")
             current_payload = self._payload(current_record)
             current = self._commitment(current_payload)
+            if current.status == outcome:
+                if current_payload.get("closure_authority_ref") == authority_ref:
+                    return current
+                raise FinanceError("Commitment closure replay conflicts with its original authority.")
             updated = close_commitment(
                 current, outcome=outcome, authority_ref=authority_ref,
                 actor_ref=actor_ref,
@@ -206,6 +226,11 @@ class PostgresFinanceStore:
             authority_ref=authority_ref, tick=tick, lines=lines,
             actor_ref=actor_ref, reason=reason,
         )
+        existing = self.get_journal(journal_ref)
+        if existing is not None:
+            if existing == journal:
+                return existing
+            raise FinanceError("Journal reference conflicts with an existing canonical record.")
         payload = {
             "journal_ref": journal.journal_ref, "currency": journal.currency,
             "source_ref": journal.source_ref, "authority_ref": journal.authority_ref,
