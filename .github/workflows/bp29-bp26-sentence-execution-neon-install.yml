@@ -49,6 +49,13 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create Neon provider-role compatibility fixture
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as conn:
+              conn.execute("CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+          PY
       - name: Apply global foundation through BP02 geography migration 0004
         run: |
           python scripts/fresh_migrate.py --apply --disposable --through-version 4 --approval-reference BP29-BP26-DISPOSABLE-FOUNDATION
