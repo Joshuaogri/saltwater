@@ -104,6 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp35/0004_bp35_durable_event_work.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -c 'ALTER TABLE sw_runtime.event_work OWNER TO sw_runtime_owner; ALTER TABLE sw_runtime.event_work_prerequisite OWNER TO sw_runtime_owner; ALTER TABLE sw_runtime.event_work_attempt OWNER TO sw_runtime_owner;'
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;'
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp37/0001_bp37_temporal_configuration.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp39/0001_bp39_checkpoint_claim_recovery.sql
