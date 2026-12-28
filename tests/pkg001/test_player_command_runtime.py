@@ -182,6 +182,34 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         gateway.execute.assert_called_once_with("opaque-credential", "profile")
 
 
+    def test_authenticated_player_credential_is_scoped_into_bp36_bp12_adapters(self):
+        gateway = Mock()
+        gateway.execute.return_value = CommandResult(True, "custody")
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            return_value=object(),
+        ) as create_app, patch(
+            "runtime.player_command_runtime.bind_authorized_player_commands",
+            return_value=gateway,
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization
+            )
+            result = runtime.execute("opaque-credential", "custody list")
+
+        self.assertTrue(result.ok)
+        kwargs = create_app.call_args.kwargs
+        profile = create_app.call_args.args[1]
+        player_ref = f"player:{profile.player_id}"
+        bp36_credential = kwargs["bp36_credential_for_player"]
+        bp12_credential = kwargs["bp12_incident_credential_for_actor"]
+        self.assertEqual(bp36_credential(player_ref), "opaque-credential")
+        self.assertIsNone(bp36_credential("player:another-player"))
+        self.assertEqual(bp12_credential(player_ref), "opaque-credential")
+        self.assertIsNone(bp12_credential("npc-director:main"))
+        self.assertIs(kwargs["bp12_incident_authorization"], self.authorization)
+        self.assertEqual(kwargs["bp12_incident_principal_id"], self.session.principal_id)
+
     def test_authenticated_lookup_command_receives_lazy_shared_lookup_provider(self):
         lookup = Mock()
         gateway = Mock()
