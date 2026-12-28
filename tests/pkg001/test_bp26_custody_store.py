@@ -104,12 +104,25 @@ class BP26CanonicalStoreTests(unittest.TestCase):
             event_id="CU-BP39-RESTORE:clock-start",
         )
         self.store.save(record, actor_ref=self.actor)
+        rejected_offer = HandoverDecision(
+            offer_ref="OFFER-BP39-REJECT", arrest_ref="AR-BP39-REJECT",
+            status="OFFERED", offered_tick=1,
+        ).arrive(2).resolve(
+            outcome="REJECTED", tick=2,
+            officer_ref="npc-director:shift-custody-officer",
+            reason="Receiver declined the offer",
+        )
+        self.store.save_handover_offer(
+            rejected_offer, person_ref="PERSON-BP39-REJECT",
+            facility_ref="FAC-1", cell_ref="CELL-1", actor_ref=self.actor,
+        )
         report = {"gates": {"domain_record_manifest": {"status": "pass"}}}
         result = validate_bp26_checkpoint_records(
             self.records, report, actor_ref="npc-director:bp26-recovery-validator"
         )
         self.assertEqual(result["status"], "pass")
         self.assertEqual(result["custody_episode_count"], 1)
+        self.assertEqual(result["handover_offer_count"], 1)
         self.assertEqual(result["control_snapshot_count"], 1)
         blocked = validate_bp26_checkpoint_records(
             self.records, {"gates": {"domain_record_manifest": {"status": "fail"}}},
