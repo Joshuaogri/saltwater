@@ -221,6 +221,39 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP12 incident 914", result.message)
 
 
+    def test_corrections_transfer_command_uses_trusted_bp29_admission(self):
+        from runtime.bp29_corrections import receive_sentence, admit_custodial_sentence
+        execution = receive_sentence(
+            execution_id="EXEC-PLAYER-CORR", person_ref="PERSON-1",
+            proceeding_ref="COURT-PLAYER-CORR", court_sentence_ref="SENTENCE-PLAYER-CORR",
+            court_verdict="GUILTY", sentence_type="CUSTODIAL",
+            institution_ref="CORR-PLAYER-FAC",
+            actor_ref="npc-director:corrections-officer", tick=2,
+            event_id="CORR-PLAYER-E1", reason="Custodial sentence received",
+        )
+        execution = admit_custodial_sentence(
+            execution, admission_ref="ADMISSION-PLAYER-CORR",
+            receiving_acknowledged=True,
+            actor_ref="npc-director:corrections-officer", tick=3,
+            event_id="CORR-PLAYER-E2", reason="Corrections institution accepted",
+        )
+        self.interface.bp29_execution_resolver = (
+            lambda execution_ref: execution if execution_ref == execution.execution_id else None
+        )
+        self._completed_arrest("AR-PLAYER-CORR")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-PLAYER-CORR AR-PLAYER-CORR FAC-1 CELL-1"
+        ).ok)
+        result = self.interface.execute(
+            "custody corrections-transfer CU-PLAYER-CORR EXEC-PLAYER-CORR"
+        )
+        self.assertTrue(result.ok, result.message)
+        self.assertIn("CORR-PLAYER-FAC", result.message)
+        shown = self.interface.execute("custody show CU-PLAYER-CORR")
+        self.assertIn("TRANSFERRED", shown.message)
+        self.assertIn("External corrections destination: CORR-PLAYER-FAC", shown.message)
+
+
     def test_access_arrangement_notifies_bp41_recipient(self):
         from types import SimpleNamespace
         from uuid import uuid4
