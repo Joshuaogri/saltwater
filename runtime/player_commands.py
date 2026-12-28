@@ -973,7 +973,7 @@ def parse_player_command(
         if action == "check" and args[3] not in {"COMPLETED", "DECLINED"}:
             return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Welfare check must be COMPLETED or DECLINED.", supplied_token=supplied))
         if action == "control":
-            if args[2] not in {"HANDOVER", "BOOKING", "AUTHORITY", "PLACEMENT", "SAFEGUARDING", "SAFEGUARDING_REVIEW", "BOOKING_CORRECTION", "CUSTODY_INCIDENT", "HEALTHCARE", "ACCESS", "PROPERTY", "MOVEMENT", "CLOCK"}:
+            if args[2] not in {"HANDOVER", "BOOKING", "AUTHORITY", "PLACEMENT", "SAFEGUARDING", "SAFEGUARDING_REVIEW", "BOOKING_CORRECTION", "CUSTODY_INCIDENT", "HEALTHCARE", "ACCESS", "VISIT", "PROPERTY", "MOVEMENT", "CLOCK"}:
                 return CommandParseResult(error=CommandParseError(ParseErrorCode.INVALID_VALUE, "Unknown custody control kind.", supplied_token=supplied))
             try:
                 control_payload = json.loads(args[3])
