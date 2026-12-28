@@ -125,6 +125,7 @@ jobs:
                  "database":target["database"],"connection_mode":target["connection_mode"]})
           PY
       - name: Read-only BP30 and BP26 production preflight
+        id: preflight
         run: |
           set -euo pipefail
           python scripts/migrate_bp30.py
