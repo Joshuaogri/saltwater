@@ -44,6 +44,8 @@ class BP41MailboxTests(unittest.TestCase):
         directory = PostgresBP41PersonnelDirectory(lambda: connection)
         self.assertTrue(directory.exists("person:1001"))
         self.assertFalse(directory.exists("npc-director:main"))
+        self.assertTrue(directory.npc_exists("person:1002"))
+        self.assertFalse(directory.npc_exists("npc-director:main"))
         self.assertEqual(
             directory.list_recipients(),
             ({"person_ref": "person:1001", "display_name": "Test Officer"},),
