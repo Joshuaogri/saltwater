@@ -52,6 +52,36 @@ class SimulationDirectorTests(unittest.TestCase):
         self.event_calls.append((work.idempotency_key, world_tick))
         return HandlerReceipt(True, outcome_ref=f"npc-activity:{work.event_id}")
 
+    def test_bp26_custody_record_access_is_read_only_and_owner_scoped(self):
+        policy = self.director.game_access_policy
+        actor = self.director.director_actor
+        allowed = (
+            ("list", "record-set:custody:custody.episode", "canonical_record_list"),
+            ("read", "record:custody:custody.episode:record-1", "canonical_record_read"),
+            ("read_field", "record:custody:custody.episode:record-1/field/status", "canonical_record_field"),
+            ("find", "reference:bp26:custody:0123456789abcdef", "canonical_record_lookup"),
+            ("list", "record-set:custody:custody.handover_offer", "canonical_record_list"),
+            ("read", "record:custody:custody.handover_offer:offer-1", "canonical_record_read"),
+            ("read_field", "record:custody:custody.handover_offer:offer-1/field/status", "canonical_record_field"),
+            ("find", "reference:bp26:handover:0123456789abcdef", "canonical_record_lookup"),
+        )
+        for action, resource, purpose in allowed:
+            with self.subTest(action=action, resource=resource):
+                self.assertTrue(policy.decide(
+                    actor, action=action, resource=resource, purpose=purpose,
+                ).allowed)
+
+        denied = (
+            ("create", "record-set:custody:custody.episode", "canonical_record_create"),
+            ("correct", "record:custody:custody.episode:record-1", "canonical_record_correct"),
+            ("list", "record-set:investigations:case.record", "canonical_record_list"),
+        )
+        for action, resource, purpose in denied:
+            with self.subTest(action=action, resource=resource):
+                self.assertFalse(policy.decide(
+                    actor, action=action, resource=resource, purpose=purpose,
+                ).allowed)
+
     def test_one_director_cycle_runs_both_blueprint_activity_channels(self):
         self.start()
         schedule_id = self.scheduler.register(ScheduleDefinition(
