@@ -287,9 +287,43 @@ def validate_bp26_checkpoint_records(record_store, report: dict, *,
                 if normalized["kind"] == "CLOCK" and normalized["value"]["start_tick"] > max(ticks):
                     raise BP26StoreError("custody clock begins after the recorded episode history")
                 checked_controls += 1
+        offer_rows = record_store.list_records(
+            PostgresBP26CustodyStore.OWNER_DOMAIN,
+            PostgresBP26CustodyStore.HANDOVER_RECORD_TYPE,
+            actor_ref=actor_ref,
+        )
+        checked_offers = 0
+        for row in offer_rows:
+            if row.schema_version != 1:
+                raise BP26StoreError("handover offer has an unsupported schema version")
+            payload = row.payload()
+            required = (
+                "offer_ref", "arrest_ref", "person_ref", "facility_ref", "cell_ref",
+                "status", "offered_tick", "arrived_tick", "resolved_tick",
+                "receiving_officer_ref", "reason", "decision_actor_ref",
+            )
+            if any(not payload.get(field) for field in required):
+                raise BP26StoreError("handover offer attribution or source references are incomplete")
+            if payload["status"] not in {"ACCEPTED", "REJECTED", "REDIRECTED"}:
+                raise BP26StoreError("handover offer has an unsupported final decision")
+            if not payload["receiving_officer_ref"].startswith("npc-director:") or (
+                payload["decision_actor_ref"] != payload["receiving_officer_ref"]
+            ):
+                raise BP26StoreError("handover offer receiving officer attribution is invalid")
+            if not (
+                type(payload["offered_tick"]) is int
+                and type(payload["arrived_tick"]) is int
+                and type(payload["resolved_tick"]) is int
+                and payload["offered_tick"] <= payload["arrived_tick"] <= payload["resolved_tick"]
+            ):
+                raise BP26StoreError("handover offer tick chronology is invalid")
+            if payload["status"] == "REDIRECTED" and not payload.get("redirect_to_ref"):
+                raise BP26StoreError("redirected handover offer has no destination")
+            checked_offers += 1
         return {
             "status": "pass",
             "custody_episode_count": len(rows),
+            "handover_offer_count": checked_offers,
             "control_snapshot_count": checked_controls,
             "owner": "BP-26",
         }
