@@ -136,8 +136,11 @@ jobs:
 
           assert row[0] == "neondb", row
           assert row[2:7] == (25, 23, 0, 0, 18), row
+          assert row[7] == 345, row
           assert row[8] == 21, row
           assert row[9] == 0, row
+          assert len(global_report.get("plan_sha256", "")) == 64, global_report
+          assert len(bp42_report.get("plan_sha256", "")) == 64, bp42_report
           assert checkpoint == (25, 0, False, 0, 9500, 0, "validated"), checkpoint
           assert groups == (23, 0), groups
           assert global_report.get("database_bytes_before") == row[1], (global_report, row)
