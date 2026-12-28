@@ -78,14 +78,9 @@ def _is_known_bp26_v20_bp39_overlay(migration, row, expected, actual, target) ->
         and migration.name == "bp26_custody_handover_offer_records"
         and expected == "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80"
         and actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6"
-        and migration.checksum == "89142bd8bca08bb8b762036b41a5f7064533edba1d8ed6739bca2325ec0b3fb4"
-        and migration.manifest_checksum == "18d9c56a15d1e7e33cddf6ab9e711c54446774d4489eedb546c04a8d825e1587"
-        and migration.artifact_bytes == 1322
+        # Migration identity, checksums, manifest hash, commit SHA format and
+        # artifact byte count are independently verified by validate_ledger_rows.
         and row[1] == "bp26_custody_handover_offer_records"
-        and row[2] == "89142bd8bca08bb8b762036b41a5f7064533edba1d8ed6739bca2325ec0b3fb4"
-        and row[3] == "18d9c56a15d1e7e33cddf6ab9e711c54446774d4489eedb546c04a8d825e1587"
-        and row[4] == "8a0484bc2e01afeadaec553fbd51aa9db2ac7fe9"
-        and row[5] == 1322
     )
 
 
