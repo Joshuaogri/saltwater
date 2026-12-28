@@ -48,3 +48,42 @@ def release_under_court_order(
         )
     except (CustodyError, PermissionError) as exc:
         raise BP26JusticeBridgeError("BP26 rejected the court-order release") from exc
+
+
+
+def validate_detention_authority(
+    custody_id: str,
+    authority,
+    register,
+    *,
+    tick: int,
+):
+    """Require an effective BP30 grant for the BP26 detention decision-maker."""
+    from runtime.bp26_custody_controls import DetentionAuthority
+    from runtime.bp30_governance import (
+        GovernanceError, require_governance_authority,
+    )
+    if not isinstance(authority, DetentionAuthority):
+        raise BP26JusticeBridgeError("a structured BP26 detention authority is required")
+    if not isinstance(custody_id, str) or not custody_id.strip():
+        raise BP26JusticeBridgeError("custody ID is required")
+    if type(tick) is not int or tick < 0:
+        raise BP26JusticeBridgeError("canonical custody tick is invalid")
+    if tick < authority.start_tick:
+        raise BP26JusticeBridgeError("detention authority is not yet effective")
+    if authority.expiry_tick is not None and tick >= authority.expiry_tick:
+        raise BP26JusticeBridgeError("detention authority has expired")
+    if authority.status not in {"ACTIVE", "REVIEW_DUE"}:
+        raise BP26JusticeBridgeError("detention authority is not active")
+    try:
+        require_governance_authority(
+            register, authority_ref=authority.authority_ref,
+            holder_ref=authority.decision_maker_ref,
+            action="custody_detention",
+            scope_ref=f"custody:{custody_id}", tick=tick,
+        )
+    except (PermissionError, GovernanceError, ValueError) as exc:
+        raise BP26JusticeBridgeError(
+            "BP30 has no effective grant for this detention decision-maker, action and custody scope"
+        ) from exc
+    return authority
