@@ -445,7 +445,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     {
       description: "List the five most recent runs on main for an allowlisted production workflow across BP domains. Read-only.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp27-production-install.yml", "bp05-production-neon-install.yml"])
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp27-production-install.yml", "bp05-production-neon-install.yml", "bp30-bp26-custody-authority-neon-install.yml"])
       }
     },
     async ({ workflow }) => {
