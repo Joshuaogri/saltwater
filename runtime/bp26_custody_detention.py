@@ -239,16 +239,23 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
-    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK"}:
+    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION", "SHIFT_HANDOVER", "SHIFT_HANDOVER_ACK", "PROPERTY", "MOVEMENT"}:
         if not isinstance(values, dict):
-            raise CustodyError("custody incident, healthcare or safeguarding payload must be a JSON object")
-        supplied_tick = values.get("tick", tick)
-        actor_field = "outgoing_actor_ref" if control_kind.upper() == "SHIFT_HANDOVER" else (
-            "incoming_actor_ref" if control_kind.upper() == "SHIFT_HANDOVER_ACK" else "actor_ref"
-        )
-        if supplied_tick != tick or values.get(actor_field) != actor_ref:
-            raise CustodyError("custody event tick and actor must be runtime-attributed")
-        values["tick"] = tick
+            raise CustodyError("custody control payload must be a JSON object")
+        kind = control_kind.upper()
+        if kind == "PROPERTY":
+            supplied_tick = values.get("received_tick", tick)
+            if supplied_tick != tick:
+                raise CustodyError("custody property receipt tick must be runtime-attributed")
+            values["received_tick"] = tick
+        else:
+            supplied_tick = values.get("tick", tick)
+            actor_field = "outgoing_actor_ref" if kind == "SHIFT_HANDOVER" else (
+                "incoming_actor_ref" if kind == "SHIFT_HANDOVER_ACK" else "actor_ref"
+            )
+            if supplied_tick != tick or values.get(actor_field) != actor_ref:
+                raise CustodyError("custody event tick and actor must be runtime-attributed")
+            values["tick"] = tick
     if isinstance(control_kind, str) and control_kind.upper() == "SAFEGUARDING_ESCALATION":
         if not isinstance(values, dict):
             raise CustodyError("safeguarding escalation payload must be a JSON object")
@@ -328,6 +335,79 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                      reason=f"{control['kind']} control {control['reference']} recorded")
     return replace(record, control_records=record.control_records + (control,), events=events)
 
+
+
+def record_custody_movement(
+    record: CustodyRecord,
+    movement,
+    *,
+    authority,
+    authority_register,
+    cell_profile,
+    placement_requirements: dict,
+    actor_ref: str,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    """Move a held person between cells only under active detention authority."""
+    from dataclasses import asdict
+    from runtime.bp26_custody_controls import (
+        CustodyCellProfile, CustodyControlError, CustodyMovement,
+        DetentionAuthority,
+    )
+    from runtime.bp26_justice_bridge import (
+        BP26JusticeBridgeError, validate_detention_authority,
+    )
+    if not isinstance(record, CustodyRecord) or record.status != "HELD":
+        raise CustodyError("only a held custody episode can be moved between cells")
+    if not isinstance(movement, CustodyMovement):
+        raise CustodyError("a structured BP26 custody movement is required")
+    if not isinstance(authority, DetentionAuthority):
+        raise CustodyError("an active BP30-backed detention authority is required")
+    if not isinstance(cell_profile, CustodyCellProfile):
+        raise CustodyError("an authoritative destination cell profile is required")
+    if not isinstance(placement_requirements, dict):
+        raise CustodyError("source-backed placement requirements are required")
+    if movement.authority_ref != authority.authority_ref:
+        raise CustodyError("movement authority does not match the active detention authority")
+    if (movement.from_facility_ref, movement.from_cell_ref) != (
+        record.facility_ref, record.cell_ref,
+    ):
+        raise CustodyError("movement source does not match the current custody placement")
+    if movement.to_facility_ref != record.facility_ref:
+        raise CustodyError("inter-facility movement must use the acknowledged transfer workflow")
+    if movement.to_cell_ref == record.cell_ref:
+        raise CustodyError("movement destination must be a different cell")
+    if movement.tick != tick or movement.actor_ref != actor_ref:
+        raise CustodyError("movement actor and tick must be attributed by the runtime")
+    try:
+        validate_detention_authority(
+            record.custody_id, authority, authority_register, tick=tick,
+        )
+        required_accessibility = placement_requirements.get("required_accessibility", False)
+        prohibited_groups = placement_requirements.get("prohibited_separation_groups", ())
+        if (type(required_accessibility) is not bool
+                or not isinstance(prohibited_groups, (tuple, list))
+                or any(not isinstance(x, str) or not x.strip() for x in prohibited_groups)):
+            raise CustodyError("BP03 placement requirements are invalid")
+        cell_profile.validate_for_admission(
+            facility_ref=movement.to_facility_ref,
+            cell_ref=movement.to_cell_ref,
+            tick=tick,
+            required_accessibility=required_accessibility,
+            prohibited_separation_groups=tuple(prohibited_groups),
+        )
+    except BP26JusticeBridgeError as exc:
+        raise CustodyError("BP30 rejected the custody movement authority") from exc
+    except CustodyControlError as exc:
+        raise CustodyError(str(exc)) from exc
+    payload = asdict(movement)
+    updated = record_control(
+        record, control_kind="MOVEMENT", payload=payload,
+        actor_ref=actor_ref, tick=tick, event_id=event_id,
+    )
+    return replace(updated, facility_ref=movement.to_facility_ref,
+                   cell_ref=movement.to_cell_ref)
 
 
 def record_corrections_admission(
