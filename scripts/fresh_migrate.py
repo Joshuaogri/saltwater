@@ -315,6 +315,8 @@ def _verify_current_fingerprint(
         known_bp26_v20_overlay = _is_known_bp26_v20_bp39_overlay(
             migration, row, expected, actual, target,
         )
+        if migration.version == 20:
+            print({"bp26_overlay_attested": known_bp26_v20_overlay})
         if not (known_v12_overlay or known_bp26_v20_overlay):
             raise RuntimeError(
                 "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
