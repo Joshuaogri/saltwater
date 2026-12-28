@@ -584,6 +584,7 @@ def create_postgres_player_application(
     bp12_incident_principal_id: UUID | None = None,
     bp12_incident_credential_for_actor: Callable[[str], str | None] | None = None,
     bp29_execution_resolver: Callable[[str], Any | None] | None = None,
+    bp30_authority_register_resolver: Callable[[], Any] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -623,6 +624,8 @@ def create_postgres_player_application(
             raise TypeError("bp12_incident_credential_for_actor must be a trusted credential provider")
     if bp29_execution_resolver is not None and not callable(bp29_execution_resolver):
         raise TypeError("bp29_execution_resolver must be a trusted BP29 owner resolver")
+    if bp30_authority_register_resolver is not None and not callable(bp30_authority_register_resolver):
+        raise TypeError("bp30_authority_register_resolver must be a trusted BP30 authority resolver")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if hidden_truth_revealer is None:
@@ -1079,6 +1082,8 @@ def create_postgres_player_application(
         command_options["bp12_credential_provider"] = bp12_incident_credential_for_actor
     if bp29_execution_resolver is not None:
         command_options["bp29_execution_resolver"] = bp29_execution_resolver
+    if bp30_authority_register_resolver is not None:
+        command_options["bp30_authority_register_resolver"] = bp30_authority_register_resolver
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     mandatory_retirement = PostgresMandatoryRetirementService(
         connect, service_years, kernel
