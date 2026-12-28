@@ -25,6 +25,27 @@ test("BP30 custody-authority production install is visible in read-only history 
   assert.equal(isDispatchableWorkflow("bp30-bp26-custody-authority-neon-install.yml"), false);
 });
 
+test("BP33 production Neon installation is explicitly allowlisted", () => {
+  assert.equal(isAllowedWorkflow("bp33-production-neon-install.yml"), true);
+  assert.equal(isDispatchableWorkflow("bp33-production-neon-install.yml"), true);
+  assert.equal(confirmationFor("bp33-production-neon-install.yml"), "DISPATCH_BP33_PRODUCTION_INSTALL");
+});
+
+test("BP33 disposable validation and BP35-BP40 verification remain read-only in plugin history", () => {
+  for (const workflow of [
+    "bp33-owner-disposable.yml",
+    "bp34-postgres-focused.yml",
+    "bp35-focused.yml",
+    "bp37-production-verification.yml",
+    "bp38-02-neon-read-only-verification.yml",
+    "bp39-registered-record-types-neon-install.yml",
+    "bp40-focused.yml"
+  ]) {
+    assert.equal(isAllowedWorkflow(workflow), true, workflow);
+    assert.equal(isDispatchableWorkflow(workflow), false, workflow);
+  }
+});
+
 test("BP34 read-only production preflight is dispatchable through the explicit workflow guard", () => {
   assert.equal(isAllowedWorkflow("bp34-production-preflight.yml"), true);
   assert.equal(isDispatchableWorkflow("bp34-production-preflight.yml"), true);
