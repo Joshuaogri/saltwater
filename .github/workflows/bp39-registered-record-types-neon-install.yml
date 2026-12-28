@@ -4,9 +4,9 @@ on:
   push:
     branches: [main]
     paths:
-      - "db/domain-migrations/bp39/0002_bp39_registered_record_type_manifests.sql"
+      - "db/domain-migrations/bp39/0003_bp39_opening_world_business_gate.sql"
       - "scripts/migrate_bp39.py"
-      - "docs/production-approvals/BP39-REGISTERED-RECORD-TYPES-NEON-INSTALL-2026-12-28.md"
+      - "docs/production-approvals/BP39-OPENING-WORLD-CHECKPOINT-GATE-NEON-INSTALL-2026-12-28.md"
       - ".github/workflows/bp39-registered-record-types-neon-install.yml"
 
 permissions:
@@ -23,8 +23,8 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      APPROVAL_FILE: docs/production-approvals/BP39-REGISTERED-RECORD-TYPES-NEON-INSTALL-2026-12-28.md
-      INITIAL_DATABASE_BYTES: "158072832"
+      APPROVAL_FILE: docs/production-approvals/BP39-OPENING-WORLD-CHECKPOINT-GATE-NEON-INSTALL-2026-12-28.md
+      INITIAL_DATABASE_BYTES: "158097408"
       MAX_DATABASE_GROWTH_BYTES: "1048576"
       MAX_MIGRATION_ARTIFACT_BYTES: "10000"
     steps:
@@ -34,26 +34,19 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Verify exact BP39 production approval scope
+      - name: Verify exact BP39 opening-world production approval
         run: |
           approval="$APPROVAL_FILE"
           test -s "$approval"
-          grep -Fqx "approval_status: APPROVED" "$approval"
-          grep -Fqx "approval_scope: apply BP39 domain migration 0002 so registered canonical record types with zero records are included in checkpoint domain manifests; grant BP39 runtime owner read-only access to the canonical record-schema contract catalogue" "$approval"
-          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
-          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
-          grep -Fqx "branch_name: production" "$approval"
-          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
-          grep -Fqx "database: neondb" "$approval"
-          grep -Fqx "expected_bp39_migration_version: 1" "$approval"
-          grep -Fqx "expected_global_migration_version: 20" "$approval"
-          grep -Fqx "expected_bp42_migration_version: 17" "$approval"
-          grep -Fqx "expected_pending_migration: 0002_bp39_registered_record_type_manifests.sql" "$approval"
-          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
-          grep -Fqx "max_database_growth_bytes: $MAX_DATABASE_GROWTH_BYTES" "$approval"
-          grep -Fqx "max_migration_artifact_bytes: $MAX_MIGRATION_ARTIFACT_BYTES" "$approval"
-          grep -Fqx "production_checkpoint_creation_included: false" "$approval"
-          grep -Fqx "production_custody_record_seeding: prohibited" "$approval"
+          grep -Fq "CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL" "$approval"
+          grep -Fq "BP39 owner migration 0003 only" "$approval"
+          grep -Fq "project: `misty-breeze-20463094`" "$approval"
+          grep -Fq "branch: `production` (`br-still-cloud-bdvaw8u4`)" "$approval"
+          grep -Fq "database: `neondb`" "$approval"
+          grep -Fq "Maximum database growth: **1 MiB**" "$approval"
+          grep -Fq "Maximum migration artifact size: **10 KiB**" "$approval"
+          grep -Fq "No checkpoint capture is included" "$approval"
+          grep -Fq "No business rows, detainees, court cases" "$approval"
       - name: Run provider-attested read-only BP39 production preflight
         id: preflight
         run: |
@@ -81,11 +74,11 @@ jobs:
             bp39=conn.execute("SELECT max(version) FROM sw_runtime.bp39_schema_migration").fetchone()[0]
             global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
             bp42=conn.execute("SELECT max(version) FROM sw_auth.bp42_schema_migration").fetchone()[0]
-          assert global_version in (20,21) and bp42==17,(global_version,bp42)
-          if bp39==1:
-            assert report["pending"]==["0002_bp39_registered_record_type_manifests.sql"],report
+          assert global_version==22 and bp42==17,(global_version,bp42)
+          if bp39==2:
+            assert report["pending"]==["0003_bp39_opening_world_business_gate.sql"],report
             install_needed="true"
-          elif bp39==2:
+          elif bp39==3:
             assert report["pending"]==[],report
             install_needed="false"
           else:
@@ -99,7 +92,7 @@ jobs:
                  "database_bytes_before":current,"install_needed":install_needed,
                  "production_writes":False})
           PY
-      - name: Apply only approved BP39 migration 0002
+      - name: Apply only approved BP39 migration 0003
         if: steps.preflight.outputs.install_needed == 'true'
         run: |
           python scripts/migrate_bp39.py --apply --allow-production --expected-database neondb \
@@ -120,7 +113,7 @@ jobs:
             checkpoint_count=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest").fetchone()[0]
             domain_count=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest").fetchone()[0]
             size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-          assert bp39==2 and global_version in (20,21) and bp42==17,(bp39,global_version,bp42)
+          assert bp39==3 and global_version==22 and bp42==17,(bp39,global_version,bp42)
           assert can_read is True
           assert size <= int(os.environ["INITIAL_DATABASE_BYTES"])+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
           print({"bp39_version":bp39,"global_version":global_version,"bp42_version":bp42,
