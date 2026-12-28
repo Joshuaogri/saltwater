@@ -160,7 +160,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      INITIAL_DATABASE_BYTES: "157810688"
+      INITIAL_DATABASE_BYTES: "157827072"
     steps:
       - uses: actions/checkout@v4
         with:
