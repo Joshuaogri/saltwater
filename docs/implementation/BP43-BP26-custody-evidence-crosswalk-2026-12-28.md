@@ -23,7 +23,8 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | Evidence run | Scope | Result |
 |---|---|---|
 | [52295472720](https://github.com/Joshuaogri/saltwater/actions/runs/52295472720) | Guarded production Neon installation of global migrations 0019 and 0020; facility/cell seed, BP38 handover-offer contract, postflight | PASS — both migrations applied and production verification passed |
-| [52296836891](https://github.com/Joshuaogri/saltwater/actions/runs/52296836891) | Idempotent BP26 production verification after migrations 0019/0020 | PASS — disposable validation passed; production preflight passed; migration apply correctly skipped because version 20 was already installed |
+| [52296836891](https://github.com/Joshuaogri/saltwater/actions/runs/52296836891) | Idempotent BP26 production verification after migrations 0019/0020 | PASS — production preflight passed; migration apply correctly skipped because version 20 was already installed |
+| [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153) | Latest BP26 facility/cell/handover disposable validation and guarded production postflight | PASS — 74/74 BP26 tests; exact production target verified; migration 0020 correctly skipped; facility, four cells, staffing and zero custody episodes verified |
 | [52299129006](https://github.com/Joshuaogri/saltwater/actions/runs/52299129006) | BP26 production checkpoint and BP39 domain manifest capture/validation | PASS — checkpoint `3670609e-ac95-4634-bf74-19e2ca012f78`; both BP26 record types captured at count 0 |
 | [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963) | BP26 custody, safeguarding, handover and justice bridge regressions | PASS — 70/70 |
 | [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953) | BP30 governance durable resolver and authority policy regressions | PASS — 27/27 |
@@ -39,14 +40,14 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | AT-02 — Handover decision | Production application composes an NPC Director resolver that selects a serving officer from the assigned Custody Management roster. Accepted/rejected/redirected offers persist under BP38 record type `custody.handover_offer`; rejected/redirected offers do not create HELD episodes. | **PASS** — migration 0020, provider composition and 70/70 regressions verified. Production has no offers because there have been no custody intakes. |
 | AT-03 — Booking and identity | BP03-linked booking identity snapshot; BP30-authorised correction path. | **PARTIAL** — discrepancy-source reconciliation and an approved production custody authority grant remain. |
 | AT-04 — Detention authority | BP30 `PostgresBP30AuthorityResolver` is composed by default; `require_governance_authority` delegates to the trusted durable resolver for custody-scoped checks and fails closed. | **PARTIAL** — production currently has no custody-scoped BP30 grants; no authority is fabricated. |
-| AT-05 — Custody clock and reviews | BP37 canonical tick/pause remains authoritative. BP26 tick processing now appends REVIEW_DUE and EXPIRED authority snapshots at their canonical deadlines. | **PARTIAL** — scheduler and transition tests pass; full review/renewal workflow and BP41 notification remain. |
-| AT-06 — Capacity and placement | Migration 0019 installs one operational facility and four source-linked cell profiles. Production cell resolver uses current canonical tick, operational state, capacity, accessibility, separation groups and assigned serving staff. | **PARTIAL** — production query resolved the selected cell and 10 serving verified officers. Person-specific placement assessment source/resolver remains incomplete. |
-| AT-07 — Risk and safeguarding | Structured welfare checks, safeguarding events, overdue escalation and supervisor-attributed review. | **PARTIAL** — BP41 notifications and downstream follow-up lifecycle remain. |
+| AT-05 — Custody clock and reviews | BP37 canonical tick/pause remains authoritative. BP26 tick processing appends REVIEW_DUE and EXPIRED authority snapshots at canonical deadlines and emits BP41 review/expiry notices. | **PARTIAL** — scheduler and idempotent notification tests pass; no custody-scoped BP30 grant or production custody episode exists to exercise live authority review. |
+| AT-06 — Capacity and placement | Migration 0019 installs one operational facility and four source-linked cell profiles. The production cell resolver checks canonical tick, operational state, capacity, accessibility, separation groups and assigned serving staff. The default placement resolver reads BP03 observed/received knowledge and carries exact source refs. | **PARTIAL** — production has 1 facility, 4 cells and 10 serving verified staff; person-specific resolver and restriction tests pass in disposable PostgreSQL. No custody-specific BP03 knowledge facts or live custody episode exist in production. |
+| AT-07 — Risk and safeguarding | Structured welfare checks, safeguarding events, overdue escalation and supervisor-attributed review; BP41 reference-only notification calls are integrated. | **PARTIAL** — notification tests pass; player mailbox authorization/acknowledgement and downstream follow-up lifecycle remain. |
 | AT-08 — Healthcare and welfare | BP12 reference-only incident/referral route; no medical data is copied into custody records. | **PARTIAL** — responder dispatch acknowledgement and downstream outcome closure remain. |
-| AT-09 — Communication and access | BP41 reference-only notice interface. | **PARTIAL** — production mailbox authorization, recipient directory, durable delivery, visit execution and restriction lifecycle remain. |
+| AT-09 — Communication and access | BP41 mailbox service and production personnel directory are composed; custody notices carry references only. | **PARTIAL** — player mailbox read/send still depends on host BP36 player credentials/authorization; visit execution and restriction lifecycle remain. |
 | AT-10 — Property, incidents and movement | Property/movement snapshots, BP12 incident references and BP23 exhibit references. | **PARTIAL** — durable BP23 exhibit linkage and production incident acknowledgement/closure remain. |
 | AT-11 — Release and transfer | Authority-gated release; BP28 bail/release and BP29 corrections-transfer bridge. | **PARTIAL** — durable BP29 sentence-execution resolver and hospital/court attendance transfer workflows remain. |
-| AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migration 0001 and disposable physical restore tests. | **PARTIAL** — production has eight legacy checkpoint manifests but zero domain-record manifests; BP43 formal review remains. |
+| AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migrations 0001/0002, disposable physical restore tests and production domain-manifest capture. | **PARTIAL** — production has 9 technical checkpoint manifests and 14 domain groups, including 2 BP26 custody groups. Full BP39 technical validation and BP43 formal review remain. |
 
 ## 4. Production Neon evidence
 
@@ -57,6 +58,8 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | BP39 migration version | 2 |
 | BP26 custody episode contract | 1 |
 | BP26 handover-offer contract | 1 |
+| BP26 permission grants | 18 |
+| BP26 handover-offer contract | 1 |
 | Custody facility profiles | 1 |
 | Custody cell profiles | 4 |
 | Total custody capacity | 8 places |
@@ -66,7 +69,9 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | BP26 handover-offer records | 0 |
 | Existing checkpoint manifests | 9 |
 | Checkpoint domain-record manifests | 14 |
-| Database size at latest read-only inspection | 158,072,832 bytes (158.073 MB) |
+| BP26 custody domain groups | 2 |
+| BP30 custody authority grants / decisions | 0 / 0 |
+| Database size at latest read-only inspection | 158,089,216 bytes (158.089 MB) |
 
 Facility: Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), canonical BP02 parcel `SWP-000F036946B17757`, staffing unit `SWPS-UNIT-CUSTODY`.
 
@@ -81,12 +86,12 @@ The global core fingerprint remains core-owned. BP26 police-owned tables are ver
 ## 5. Remaining blockers
 
 1. No approved BP30 custody-scoped governance grants exist in production. The resolver is connected and fail-closed; an authority holder and scope must not be invented.
-2. No person-specific custody placement assessment source is installed.
-3. BP41 production mailbox/notification delivery and acknowledgement workflows remain.
+2. The BP03-backed person-specific placement resolver is now composed; a live source-attributed custody-specific knowledge sample remains absent, so no production person facts are fabricated.
+3. BP41 notification creation is integrated; player mailbox authorization/acknowledgement and visit workflows remain.
 4. BP12 responder dispatch acknowledgement and healthcare outcome closure remain.
 5. BP23 durable exhibit linkage and production incident acknowledgement remain.
 6. BP29 durable sentence-execution resolver and hospital/court attendance transfers remain.
 7. BP39 migration 0002 and production domain manifest are installed; full BP39 technical checkpoint validation remains blocked by the separate zero-business inventory gate.
 8. BP43 formal evidence review and approval remain outstanding.
 
-**Conclusion:** BP26 has two additional production migrations installed, an operational facility/cell inventory, a production-composed NPC Director handover resolver, durable BP38 handover-offer contracts, and canonical-tick review/expiry scheduling. AT-01 and AT-02 pass; AT-03 through AT-12 remain partial for the specific reasons above. BP26 is not yet fully accepted.
+**Conclusion:** BP26 has migrations 0018–0020 installed, an operational facility/cell inventory, a production-composed NPC Director handover resolver, durable BP38 handover-offer contracts, a BP03-backed placement resolver, and canonical-tick review/expiry scheduling with BP41 notification calls. AT-01 and AT-02 pass; AT-03 through AT-12 remain partial for the specific owner-integration and live-evidence gaps above. BP26 is not yet fully accepted.
