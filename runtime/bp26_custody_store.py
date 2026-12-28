@@ -7,7 +7,7 @@ import json
 from typing import Any
 
 from runtime.bp26_custody_detention import CustodyRecord, CustodyEvent, WelfareCheck
-from runtime.bp26_custody_controls import CustodyCellProfile
+from runtime.bp26_custody_controls import CustodyCellProfile, HandoverDecision
 
 
 class BP26StoreError(ValueError):
@@ -17,6 +17,7 @@ class BP26StoreError(ValueError):
 class PostgresBP26CustodyStore:
     OWNER_DOMAIN = "custody"
     RECORD_TYPE = "custody.episode"
+    HANDOVER_RECORD_TYPE = "custody.handover_offer"
 
     def __init__(self, record_store):
         required = ("create_record", "correct_record", "find_by_reference",
@@ -74,6 +75,72 @@ class PostgresBP26CustodyStore:
             idempotency_key=f"bp26:save:{sha256(record.custody_id.encode()).hexdigest()[:18]}:{latest.version + 1}",
         )
         return record
+
+    def save_handover_offer(self, decision: HandoverDecision, *, person_ref: str,
+                            facility_ref: str, cell_ref: str, actor_ref: str) -> dict[str, Any]:
+        """Persist the final attributed NPC decision for one BP25 handover offer.
+
+        The offer record is separate from a custody episode: REJECTED and
+        REDIRECTED outcomes are durable without creating a HELD person.
+        """
+        if not isinstance(decision, HandoverDecision):
+            raise BP26StoreError("a typed BP26 handover decision is required")
+        if decision.status not in {"ACCEPTED", "REJECTED", "REDIRECTED"}:
+            raise BP26StoreError("only a resolved handover offer can be persisted")
+        for value, field in (
+            (person_ref, "person_ref"), (facility_ref, "facility_ref"),
+            (cell_ref, "cell_ref"), (actor_ref, "actor_ref"),
+            (decision.receiving_officer_ref, "receiving_officer_ref"),
+            (decision.reason, "reason"),
+        ):
+            if not isinstance(value, str) or not value.strip():
+                raise BP26StoreError(f"{field} is required for a durable handover offer")
+        if not decision.receiving_officer_ref.startswith("npc-director:"):
+            raise BP26StoreError("handover decision must be attributed to an NPC Director officer")
+        if decision.status == "REDIRECTED" and not decision.redirect_to_ref:
+            raise BP26StoreError("redirected handover must identify its destination")
+
+        digest = sha256(decision.offer_ref.encode("utf-8")).hexdigest()[:32]
+        reference = f"bp26:handover:{digest}"
+        payload = {
+            "offer_ref": decision.offer_ref,
+            "arrest_ref": decision.arrest_ref,
+            "person_ref": person_ref.strip(),
+            "facility_ref": facility_ref.strip(),
+            "cell_ref": cell_ref.strip(),
+            "status": decision.status,
+            "offered_tick": decision.offered_tick,
+            "arrived_tick": decision.arrived_tick,
+            "resolved_tick": decision.resolved_tick,
+            "receiving_officer_ref": decision.receiving_officer_ref,
+            "reason": decision.reason,
+            "decision_actor_ref": decision.receiving_officer_ref,
+        }
+        if decision.redirect_to_ref:
+            payload["redirect_to_ref"] = decision.redirect_to_ref
+
+        matches = self._records.find_by_reference(reference, actor_ref=actor_ref)
+        if matches:
+            if len(matches) != 1:
+                raise BP26StoreError("duplicate canonical BP26 handover-offer records exist")
+            latest = self._records.get_record(matches[0].record_id, actor_ref=actor_ref)
+            if latest.payload() != payload:
+                raise BP26StoreError("a resolved BP26 handover offer is immutable")
+            return payload
+
+        self._records.create_record(
+            owner_domain=self.OWNER_DOMAIN,
+            record_type=self.HANDOVER_RECORD_TYPE,
+            schema_version=1,
+            payload=payload,
+            references=(reference,),
+            source_ref=reference,
+            actor_ref="player",
+            authorization_actor_ref=actor_ref,
+            recorded_tick=decision.resolved_tick,
+            idempotency_key=f"bp26:handover:{digest[:24]}",
+        )
+        return payload
 
     def get(self, custody_id: str, *, actor_ref: str) -> CustodyRecord | None:
         reference = self._reference(custody_id)
