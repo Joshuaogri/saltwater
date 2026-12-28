@@ -813,19 +813,19 @@ class PlayerCommandInterface:
                             f"{report.report_id} | {report.state.value.upper()} | "
                             f"{report.report_type}:{report.scope} | tick {report.generated_tick} | {report.period_label}"
                         )
-                    return CommandResult(True, "\\n".join(lines))
+                    return CommandResult(True, "\n".join(lines))
                 if len(arguments) != 2:
                     return CommandResult(False, "Use mail report <report-uuid>.")
                 from uuid import UUID
                 report = self.bp41_reports.get_report(UUID(arguments[1]), actor_ref=actor_ref)
                 return CommandResult(True,
-                    f"From: BP41 Reporting Service\\nSubject: {report.report_type} · {report.scope}"
-                    f"\\nTick: {report.generated_tick}\\nPeriod: {report.period_label}"
-                    f"\\nState: {report.state.value}\\nReconciliation: {report.reconciliation_state}"
-                    f"\\nSources: {', '.join(report.source_refs)}"
-                    f"\\nSource versions: {', '.join(report.source_versions) or 'Not supplied'}"
-                    f"\\nOutput SHA-256: {report.output_sha256}"
-                    f"\\nLimitations: {'; '.join(report.limitations) or 'None'}\\n\\n{report.content}")
+                    f"From: BP41 Reporting Service\nSubject: {report.report_type} · {report.scope}"
+                    f"\nTick: {report.generated_tick}\nPeriod: {report.period_label}"
+                    f"\nState: {report.state.value}\nReconciliation: {report.reconciliation_state}"
+                    f"\nSources: {', '.join(report.source_refs)}"
+                    f"\nSource versions: {', '.join(report.source_versions) or 'Not supplied'}"
+                    f"\nOutput SHA-256: {report.output_sha256}"
+                    f"\nLimitations: {'; '.join(report.limitations) or 'None'}\n\n{report.content}")
             except (BP41Error, ValueError) as exc:
                 return CommandResult(False, str(exc))
         if self.bp41_mailbox is None:
@@ -3626,7 +3626,7 @@ class PlayerCommandInterface:
                     "student_message": student_message,
                     "reply": reply,
                 })
-                return CommandResult(True, f"{profile}\\n{reply}")
+                return CommandResult(True, f"{profile}\n{reply}")
             if action == "graduation-summary":
                 summary = self._academy_graduation_summaries.get(arguments[1])
                 return CommandResult(summary is not None, summary or "No graduation summary is recorded for that cohort.")
@@ -4075,7 +4075,7 @@ class PlayerCommandInterface:
                 summary = graduation_conversation_summary(cohort.person_ref, conversation)
                 self._academy_graduation_summaries[cohort_id] = summary
                 self._save_recruit_cohort(cohort)
-                return CommandResult(True, show_recruit_cohort(cohort, self._training_records) + "\\nGRADUATION CONVERSATION SUMMARY\\n" + summary)
+                return CommandResult(True, show_recruit_cohort(cohort, self._training_records) + "\nGRADUATION CONVERSATION SUMMARY\n" + summary)
             return CommandResult(False, "Use academy, schools, school, curriculum, courses, course, cadres, mandatory, practicals, exercise, or recruit progression commands.")
         except (TrainingError, PermissionError, KernelError, ValueError) as exc:
             return CommandResult(False, str(exc))
