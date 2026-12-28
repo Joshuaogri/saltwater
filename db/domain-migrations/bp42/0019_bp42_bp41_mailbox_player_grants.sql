@@ -23,13 +23,19 @@ WITH grants(action,resource_pattern,purpose) AS (
     ('read','reference:npc-director:*','canonical_record_reference'),
     ('read','reference:event:*','canonical_record_reference'),
     ('read','source:incident:*','mailbox_source_read'),
+    ('read','source:bp12:incident:*','mailbox_source_read'),
     ('read','source:case:*','mailbox_source_read'),
     ('read','source:chief-term:*','mailbox_source_read'),
+    ('read','source:bp05:chief-term:*','mailbox_source_read'),
     ('read','source:bp16-task-overdue:*','mailbox_source_read'),
     ('read','source:deployment:*','mailbox_source_read'),
+    ('read','source:bp10:deployment:*','mailbox_source_read'),
     ('read','source:field-activity:*','mailbox_source_read'),
     ('read','source:command-handover:*','mailbox_source_read'),
-    ('read','source:custody:*','mailbox_source_read')
+    ('read','source:custody:*','mailbox_source_read'),
+    ('read','source:bp26:custody:*','mailbox_source_read'),
+    ('read','source:bp30:command-handover:*','mailbox_source_read'),
+    ('read','source:event:*','mailbox_source_read')
 )
 INSERT INTO sw_auth.permission_grant(
   action,resource_pattern,purpose,effect,principal_kind,policy_version,valid_from
