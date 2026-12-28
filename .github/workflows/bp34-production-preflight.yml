@@ -88,7 +88,7 @@ jobs:
               """).fetchone()
           assert row[1]==23,row
           assert row[2]==0 and row[3]==0 and row[4]==0 and row[5]==0,row
-          assert report.get("pending")==["0024_bp34_finance_record_contracts.sql","0025_bp36_social_context_record_contracts.sql"],report
+          assert report.get("pending_migrations")==["0024_bp34_finance_record_contracts.sql","0025_bp36_social_context_record_contracts.sql"],report
           print(json.dumps({
             "status":"BP34_BP36_PRODUCTION_PREFLIGHT_PASS",
             "target":target,
