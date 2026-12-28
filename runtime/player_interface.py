@@ -37,7 +37,7 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -136,7 +136,9 @@ class PlayerCommandInterface:
                  bp12_incident_service: Any | None = None,
                  bp12_credential_provider: Callable[[str], str] | None = None,
                  bp29_execution_resolver: Callable[[str], Any | None] | None = None,
-                 bp30_authority_register_resolver: Callable[[], Any] | None = None):
+                 bp30_authority_register_resolver: Callable[[], Any] | None = None,
+                 bp26_cell_profile_resolver: Callable[[str, str], Any | None] | None = None,
+                 bp26_placement_requirements_resolver: Callable[[str], dict] | None = None):
         self.kernel = kernel
         self.profile = profile
         self.recruitment = recruitment
@@ -172,6 +174,12 @@ class PlayerCommandInterface:
         if bp30_authority_register_resolver is not None and not callable(bp30_authority_register_resolver):
             raise TypeError("bp30_authority_register_resolver must be a trusted BP30 authority resolver")
         self.bp30_authority_register_resolver = bp30_authority_register_resolver
+        if bp26_cell_profile_resolver is not None and not callable(bp26_cell_profile_resolver):
+            raise TypeError("bp26_cell_profile_resolver must be a trusted BP04/BP26 cell source")
+        if bp26_placement_requirements_resolver is not None and not callable(bp26_placement_requirements_resolver):
+            raise TypeError("bp26_placement_requirements_resolver must be a trusted BP26 placement source")
+        self.bp26_cell_profile_resolver = bp26_cell_profile_resolver
+        self.bp26_placement_requirements_resolver = bp26_placement_requirements_resolver
         if bp03_person_exists is not None and not callable(bp03_person_exists):
             raise TypeError("bp03_person_exists must be a trusted BP03 canonical person resolver")
         self.bp03_person_exists = bp03_person_exists
@@ -2245,6 +2253,27 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"facility:{facility_ref}", "bp26_custody:intake:facility")
                 self._bp42_require("read", f"cell:{cell_ref}", "bp26_custody:intake:cell")
                 tick = self._advance_interview_tick()
+                if self.bp26_cell_profile_resolver is not None:
+                    profile = self.bp26_cell_profile_resolver(facility_ref, cell_ref)
+                    if not isinstance(profile, CustodyCellProfile):
+                        raise CustodyError("an authoritative BP26 cell profile is required for custody intake")
+                    requirements = {}
+                    if self.bp26_placement_requirements_resolver is not None:
+                        requirements = self.bp26_placement_requirements_resolver(arrest.person_ref)
+                    if not isinstance(requirements, dict):
+                        raise CustodyError("BP26 placement requirements must be a trusted structured result")
+                    try:
+                        profile.validate_for_admission(
+                            facility_ref=facility_ref, cell_ref=cell_ref, tick=tick,
+                            required_accessibility=bool(requirements.get("required_accessibility", False)),
+                            prohibited_separation_groups=tuple(requirements.get("prohibited_separation_groups", ())),
+                        )
+                    except (TypeError, ValueError) as exc:
+                        raise CustodyError("authoritative cell profile or placement requirements are invalid") from exc
+                    except Exception as exc:
+                        if isinstance(exc, CustodyError):
+                            raise
+                        raise CustodyError(str(exc)) from exc
                 record = receive_handover(
                     custody_id=custody_id, case_ref=arrest.case_ref,
                     arrest_ref=arrest.arrest_id, person_ref=arrest.person_ref,
