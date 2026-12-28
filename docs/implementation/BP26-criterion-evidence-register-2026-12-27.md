@@ -3,7 +3,7 @@
 **Blueprint:** BP-26 — Custody and Detention  
 **Repository:** `Joshuaogri/saltwater`, branch `main`  
 **Formal denominator:** 12 criteria from the BP17–BP44 Streamlined Acceptance Catalogue.  
-**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. BP26 global migration 0018 and BP42 migrations 0016–0017 are installed and read-only verified in production Neon. Structured lifecycle controls are connected to the player command and BP38 store; full formal acceptance is not claimed.
+**Current status:** Compact gameplay baseline and durable BP38 persistence are implemented and disposable-PostgreSQL validated. BP26 global migration 0018 and BP42 migrations 0016–0017 are installed and read-only verified in production Neon. BP26-AT-01 is passed; the other 11 formal criteria remain partial pending the integrations and evidence listed below.
 
 ## Reproducible evidence
 
@@ -25,7 +25,7 @@
 | BP26-AT-02 — Handover decision | Intake requires a completed BP25 arrest and records NPC custodian and event. | Partial. Structured offer/arrival/final-decision snapshots now persist and enforce state progression; compact intake still accepts directly rather than requiring the staged handover lifecycle. |
 | BP26-AT-03 — Booking and identity | Facility, cell, person, case, arrest, receiving custodian, received tick and chronology persist. | Partial. Booking identity, confidence, discrepancy references and original-belief-preserving corrections now persist; BP03 source resolution and correction authority remain. |
 | BP26-AT-04 — Detention authority | Release and transfer require explicit authority references. | Partial. Detention scope, conditions, start/expiry and review snapshots now persist; decision-maker authority/source validation and automatic enforcement remain. |
-| BP26-AT-05 — Custody clock and reviews | Events use monotonic simulation ticks. | Partial. Custody-clock snapshots and pause-aware elapsed-time logic are persisted/tested; binding to BP37's canonical clock and pause source remains. |
+| BP26-AT-05 — Custody clock and reviews | Events use monotonic simulation ticks. BP37 canonical runtime world tick and pause state now drive the custody clock; elapsed time freezes during pause and resumes from the canonical clock. Focused custody tests passed in run 52189144251. | Partial. Canonical BP37 clock/pause integration is implemented; detention-authority extension and suspension decisions still need end-to-end runtime enforcement and criterion-level evidence. |
 | BP26-AT-06 — Capacity and placement | Intake and transfer carry facility/cell references. | Partial. Placement snapshots validate capacity, staffing, accessibility, separation and unavailable state; live facility/cell occupancy and staffing data are not connected. |
 | BP26-AT-07 — Risk and safeguarding | Welfare checks record COMPLETED/DECLINED with actor, tick and note. | Partial. Structured safeguarding events, basis/action references and review deadlines now persist; scheduled review and escalation workflows remain. |
 | BP26-AT-08 — Healthcare and welfare | Welfare-check events are persisted without creating medical records. | Partial. Healthcare concerns, referrals, emergency-response flags and outcome references now persist; downstream service execution remains. |
