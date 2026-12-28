@@ -305,3 +305,64 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                      actor_ref=actor_ref, tick=tick,
                      reason=f"{control['kind']} control {control['reference']} recorded")
     return replace(record, control_records=record.control_records + (control,), events=events)
+
+
+
+def record_corrections_admission(
+    record: CustodyRecord,
+    execution,
+    *,
+    actor_ref: str,
+    tick: int,
+    event_id: str,
+) -> CustodyRecord:
+    """End BP26 detention only after the matching BP29 custodial admission is active."""
+    from runtime.bp26_custody_controls import CorrectionsAdmission
+    from runtime.bp29_corrections import SentenceExecution
+    if not isinstance(record, CustodyRecord) or not isinstance(execution, SentenceExecution):
+        raise CustodyError("canonical BP26 custody and BP29 sentence execution records are required")
+    if record.status != "HELD":
+        raise CustodyError("only a held BP26 custody episode can transfer to corrections")
+    if execution.person_ref != record.person_ref:
+        raise CustodyError("BP29 sentence execution belongs to a different person")
+    if execution.sentence_type != "CUSTODIAL" or execution.status != "ACTIVE":
+        raise CustodyError("BP29 custodial sentence must be active before BP26 transfer")
+    if not execution.institution_ref or not execution.admission_ref or not execution.court_sentence_ref:
+        raise CustodyError("BP29 admission, institution and court sentence references are required")
+    if not any(event.kind == "CUSTODY_ADMISSION_ACCEPTED" for event in execution.events):
+        raise CustodyError("BP29 receiving institution has not acknowledged admission")
+    admission = CorrectionsAdmission(
+        execution_ref=execution.execution_id,
+        institution_ref=execution.institution_ref,
+        admission_ref=execution.admission_ref,
+        court_sentence_ref=execution.court_sentence_ref,
+        accepted_tick=tick,
+        actor_ref=actor_ref,
+    )
+    updated = record_control(
+        record, control_kind="CORRECTIONS_ADMISSION",
+        payload={
+            "execution_ref": admission.execution_ref,
+            "institution_ref": admission.institution_ref,
+            "admission_ref": admission.admission_ref,
+            "court_sentence_ref": admission.court_sentence_ref,
+            "accepted_tick": admission.accepted_tick,
+            "actor_ref": admission.actor_ref,
+        },
+        actor_ref=actor_ref, tick=tick, event_id=f"{event_id}:control",
+    )
+    events = _append(
+        updated, event_id=f"{event_id}:transfer",
+        kind="CORRECTIONS_ADMISSION_ACCEPTED", actor_ref=actor_ref,
+        tick=tick,
+        reason=(
+            f"BP29 execution {execution.execution_id} admitted to "
+            f"{execution.institution_ref}; admission {execution.admission_ref}; "
+            f"court sentence {execution.court_sentence_ref}"
+        ),
+    )
+    return replace(
+        updated, status="TRANSFERRED",
+        external_destination_ref=execution.institution_ref,
+        events=events,
+    )
