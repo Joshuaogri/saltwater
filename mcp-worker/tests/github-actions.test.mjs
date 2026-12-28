@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { confirmationFor, isAllowedWorkflow } from "../.test-build/github-actions.js";
+import { confirmationFor, isAllowedWorkflow, isDispatchableWorkflow } from "../.test-build/github-actions.js";
 
-test("BP27 production installation is explicitly allowlisted", () => {
+test("BP27 production installation is visible in read-only run history but not dispatchable", () => {
   assert.equal(isAllowedWorkflow("bp27-production-install.yml"), true);
-  assert.equal(confirmationFor("bp27-production-install.yml"), "DISPATCH_BP27_PRODUCTION_INSTALL");
+  assert.equal(isDispatchableWorkflow("bp27-production-install.yml"), false);
 });
 
 test("BP04 typed production import is explicitly allowlisted", () => {
