@@ -368,6 +368,12 @@ def record_custody_movement(
         raise CustodyError("an authoritative destination cell profile is required")
     if not isinstance(placement_requirements, dict):
         raise CustodyError("source-backed placement requirements are required")
+    source_refs = placement_requirements.get("source_refs")
+    verified_tick = placement_requirements.get("verified_tick")
+    if (not isinstance(source_refs, (tuple, list)) or not source_refs
+            or any(not isinstance(ref, str) or not ref.strip() for ref in source_refs)
+            or verified_tick != tick):
+        raise CustodyError("movement requires source-attributed BP03 placement requirements verified on the canonical tick")
     if movement.authority_ref != authority.authority_ref:
         raise CustodyError("movement authority does not match the active detention authority")
     if (movement.from_facility_ref, movement.from_cell_ref) != (
