@@ -28,7 +28,9 @@ const READABLE_WORKFLOWS = new Set([
   "bp37-production-verification.yml",
   "bp38-02-neon-read-only-verification.yml",
   "bp39-registered-record-types-neon-install.yml",
-  "bp40-focused.yml"
+  "bp40-focused.yml",
+  "bp41-focused.yml",
+  "bp41-postgres-focused.yml"
 ]);
 
 export type WorkflowId = "bp08-production-install.yml"
@@ -51,7 +53,9 @@ export type ReadableWorkflowId = WorkflowId
   | "bp37-production-verification.yml"
   | "bp38-02-neon-read-only-verification.yml"
   | "bp39-registered-record-types-neon-install.yml"
-  | "bp40-focused.yml";
+  | "bp40-focused.yml"
+  | "bp41-focused.yml"
+  | "bp41-postgres-focused.yml";
 
 export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
   return READABLE_WORKFLOWS.has(value);
