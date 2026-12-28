@@ -1,0 +1,99 @@
+# Read-only verifier; no Neon writes or migration application.
+name: BP33 production Neon read-only verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp33-production-read-only-verify.yml"
+      - "scripts/migrate_bp33.py"
+      - "db/domain-migrations/bp33/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp33-production-read-only-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[VERIFY_BP33_PRODUCTION]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify production Neon target without writes
+        run: python scripts/neon_target_guard.py --read-only
+      - name: Verify BP33 owner migration checksums and prerequisites read-only
+        run: python scripts/migrate_bp33.py --through-version 16
+      - name: Verify installed civilian HR schema and unchanged opening cohort
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              ledger=conn.execute("SELECT count(*),max(version) FROM sw_hr.bp33_schema_migration").fetchone()
+              employment=conn.execute("SELECT count(*) FROM sw_hr.employment").fetchone()[0]
+              columns=conn.execute("""
+                SELECT count(*) FROM information_schema.columns
+                WHERE table_schema='sw_hr' AND table_name='employment'
+                  AND column_name IN (
+                    'occupation_id','specialisation','career_level','skill_ids',
+                    'qualification_refs','schedule_template_id','weekly_hours'
+                  )
+              """).fetchone()[0]
+              tables=conn.execute("""
+                SELECT count(*) FROM information_schema.tables
+                WHERE table_schema='sw_hr' AND table_name IN (
+                  'civilian_requisition','civilian_candidate_evidence',
+                  'employment_weekly_shift','employment_weekly_shift_event'
+                )
+              """).fetchone()[0]
+              functions=conn.execute("""
+                SELECT count(DISTINCT p.proname) FROM pg_proc p
+                JOIN pg_namespace n ON n.oid=p.pronamespace
+                WHERE n.nspname='sw_hr' AND p.proname IN (
+                  'start_civilian_employment','open_civilian_requisition',
+                  'fill_civilian_requisition','withdraw_civilian_requisition',
+                  'record_civilian_candidate_evidence','record_civilian_weekly_shift'
+                )
+              """).fetchone()[0]
+              activity=conn.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_hr.civilian_requisition),
+                  (SELECT count(*) FROM sw_hr.civilian_candidate_evidence),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift_event)
+              """).fetchone()
+          assert ledger==(16,16),ledger
+          assert employment==500,employment
+          assert columns==7,columns
+          assert tables==4,tables
+          assert functions==6,functions
+          assert activity==(0,0,0,0),activity
+          print(json.dumps({
+            "status":"BP33_PRODUCTION_READ_ONLY_VERIFIED",
+            "database_bytes":size,
+            "database_mb":round(size/1048576,3),
+            "bp33_migrations":ledger[0],
+            "latest_version":ledger[1],
+            "employment_rows":employment,
+            "assignment_attribute_columns":columns,
+            "civilian_tables":tables,
+            "civilian_writer_functions":functions,
+            "civilian_activity_rows":activity,
+            "production_writes":False
+          },sort_keys=True))
+          PY
