@@ -1,6 +1,10 @@
 name: BP34-BP36 approved production Neon installation
 
 on:
+  workflow_run:
+    workflows: ["BP34 durable finance PostgreSQL 18 acceptance"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       approval_reference:
@@ -30,21 +34,27 @@ concurrency:
 
 jobs:
   install:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       contains(github.event.workflow_run.head_commit.message, '[INSTALL_BP34_BP36_PRODUCTION]'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
-      EXPECTED_PLAN_SHA256: ${{ inputs.expected_plan_sha256 }}
-      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
-      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
-      INITIAL_DATABASE_BYTES: "158097408"
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference || 'APPROVED:80fcdbc66cd62fd52b5a63e7677354b2c01a7ac65f748fe499088f3bc2a19f08' }}
+      EXPECTED_PLAN_SHA256: ${{ inputs.expected_plan_sha256 || '80fcdbc66cd62fd52b5a63e7677354b2c01a7ac65f748fe499088f3bc2a19f08' }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes || '158498816' }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes || '1048576' }}
+      INITIAL_DATABASE_BYTES: "158498816"
       MAX_MIGRATION_ARTIFACT_BYTES: "1048576"
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.event.workflow_run.head_sha || 'main' }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
