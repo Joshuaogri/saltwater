@@ -1,10 +1,11 @@
 import unittest
 
-from runtime.bp26_custody_controls import CustodyControlError
+from runtime.bp26_custody_controls import CustodyControlError, HandoverDecision
 from runtime.bp26_custody_detention import receive_handover, release_person
 from runtime.bp26_custody_store import (
     PostgresBP26CellProfileResolver,
     PostgresBP26CustodyStore,
+    PostgresBP26NPCDirectorHandoverResolver,
 )
 from runtime.bp38_record_store import InMemoryRecordStore
 
@@ -131,6 +132,48 @@ class BP26CellProfileResolverTests(unittest.TestCase):
 
     def test_unknown_facility_or_cell_returns_no_profile(self):
         self.assertIsNone(self.resolver(None)(FACILITY, CELL))
+
+
+    def test_npc_director_selects_a_serving_assigned_custody_officer(self):
+        profile = self.resolver()(FACILITY, CELL)
+        provider = PostgresBP26NPCDirectorHandoverResolver(
+            lambda: FakeConnection(("6f224c4c-30fb-464c-92ac-985fd0945674",)),
+            lambda facility, cell: profile,
+        )
+        offer = HandoverDecision(
+            offer_ref="OFFER-NPC-1", arrest_ref="AR-NPC-1",
+            status="OFFERED", offered_tick=12,
+        )
+        decision = provider(offer, FACILITY, CELL, 12)
+        self.assertEqual(decision.status, "ACCEPTED")
+        self.assertEqual(
+            decision.receiving_officer_ref,
+            "npc-director:personnel:6f224c4c-30fb-464c-92ac-985fd0945674",
+        )
+
+    def test_npc_director_rejects_unavailable_cell_and_fails_without_officer(self):
+        profile = self.resolver()(FACILITY, CELL)
+        unavailable = type(profile)(
+            facility_ref=profile.facility_ref, cell_ref=profile.cell_ref,
+            capacity=profile.capacity, occupied=profile.capacity,
+            staffing_count=profile.staffing_count, accessible=profile.accessible,
+            separation_groups=profile.separation_groups, unavailable=False,
+            source_ref=profile.source_ref, verified_tick=profile.verified_tick,
+        )
+        provider = PostgresBP26NPCDirectorHandoverResolver(
+            lambda: FakeConnection(("6f224c4c-30fb-464c-92ac-985fd0945674",)),
+            lambda facility, cell: unavailable,
+        )
+        offer = HandoverDecision(
+            offer_ref="OFFER-NPC-2", arrest_ref="AR-NPC-2",
+            status="OFFERED", offered_tick=12,
+        )
+        self.assertEqual(provider(offer, FACILITY, CELL, 12).status, "REJECTED")
+        no_officer = PostgresBP26NPCDirectorHandoverResolver(
+            lambda: FakeConnection(None), lambda facility, cell: profile,
+        )
+        with self.assertRaises(Exception):
+            no_officer(offer, FACILITY, CELL, 12)
 
     def test_profile_future_tick_is_rejected(self):
         profile = self.resolver()("SW-CUSTODY-FAC-001", CELL)
