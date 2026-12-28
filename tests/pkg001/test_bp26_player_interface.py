@@ -145,7 +145,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
             "custody control CU-SAFEGUARD SAFEGUARDING_REVIEW "
             f"'{{\"review_ref\":\"REVIEW-1\",\"event_ref\":\"RISK-1\","
             f"\"decision\":\"MITIGATE\","
-            f"\"actor_ref\":\"npc-director:custody-controller\","
+            f"\"actor_ref\":\"npc-director:safeguarding-supervisor\","
             f"\"basis_ref\":\"review-basis-1\","
             f"\"action_ref\":\"mitigation-1\","
             f"\"next_review_due_tick\":{start_tick + 5}}}'"
