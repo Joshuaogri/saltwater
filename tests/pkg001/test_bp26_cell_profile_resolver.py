@@ -6,6 +6,7 @@ from runtime.bp26_custody_store import (
     PostgresBP26CellProfileResolver,
     PostgresBP26CustodyStore,
     PostgresBP26NPCDirectorHandoverResolver,
+    PostgresBP26PlacementRequirementsResolver,
 )
 from runtime.bp38_record_store import InMemoryRecordStore
 
@@ -46,6 +47,68 @@ class FakeConnection:
 
     def fetchone(self):
         return self.row
+
+
+
+class PlacementKnowledgeConnection:
+    def __init__(self, items):
+        self.items = items
+        self.current = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def execute(self, sql, _params):
+        if "SELECT world_tick" in sql:
+            self.current = (12,)
+        else:
+            self.current = self.items
+        return self
+
+    def fetchone(self):
+        return self.current
+
+    def fetchall(self):
+        return self.current
+
+
+class BP26PlacementRequirementsResolverTests(unittest.TestCase):
+    def resolver(self, items):
+        return PostgresBP26PlacementRequirementsResolver(
+            lambda: PlacementKnowledgeConnection(items),
+            lambda ref: 42 if ref == "npc:42" else None,
+        )
+
+    def test_unknown_requirements_are_explicitly_empty_not_invented(self):
+        result = self.resolver([])("npc:42")
+        self.assertFalse(result["required_accessibility"])
+        self.assertEqual(result["prohibited_separation_groups"], ())
+        self.assertEqual(result["source_refs"], ())
+        self.assertEqual(result["verified_tick"], 12)
+
+    def test_observed_bp03_facts_produce_person_specific_requirements(self):
+        items = [
+            ("observed","custody:accessibility_required=true","BP03:FACT:ACCESS",9,10,1.0),
+            ("received","custody:separation_prohibited:SEPARATION-A","BP03:FACT:SEPARATION",10,11,0.9),
+            ("inferred","custody:separation_prohibited:IGNORED","BP03:FACT:INFERRED",11,11,1.0),
+        ]
+        result = self.resolver(items)("npc:42")
+        self.assertTrue(result["required_accessibility"])
+        self.assertEqual(result["prohibited_separation_groups"], ("SEPARATION-A",))
+        self.assertEqual(
+            result["source_refs"],
+            ("BP03:FACT:ACCESS","BP03:FACT:SEPARATION"),
+        )
+
+    def test_unknown_or_player_identity_fails_closed(self):
+        resolver = self.resolver([])
+        with self.assertRaises(Exception):
+            resolver("npc:999")
+        with self.assertRaises(Exception):
+            resolver("player:1")
 
 
 class BP26CellProfileResolverTests(unittest.TestCase):
