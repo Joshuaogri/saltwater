@@ -221,6 +221,73 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP12 incident 914", result.message)
 
 
+    def test_booking_identity_correction_requires_bp03_and_bp30_owners(self):
+        import json
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        self.interface.bp03_person_exists = lambda person_ref: person_ref == "PERSON-1"
+        self._completed_arrest("AR-BOOKING-CORR")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-BOOKING-CORR AR-BOOKING-CORR FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="BOOKING-AUTH-1",
+            holder_ref="npc-director:booking-supervisor",
+            action="custody_booking_identity_correction",
+            scope_ref="custody:CU-BOOKING-CORR",
+            effective_from_tick=tick, expires_at_tick=tick + 10,
+            actor_ref="npc-director:governance-registrar", tick=tick,
+            event_id="GOV-BOOKING-1", reason="Booking correction authority granted",
+        )
+        self.interface.bp30_authority_register_resolver = lambda: register
+        payload = json.dumps({
+            "booking_ref": "CU-BOOKING-CORR:booking",
+            "correction_ref": "BOOKING-CORR-1",
+            "corrected_person_ref": "PERSON-1",
+            "corrected_belief": "Verified canonical person identity",
+            "authority_ref": "BOOKING-AUTH-1",
+            "reason_ref": "source-discrepancy-resolved",
+        })
+        result = self.interface.execute(
+            f"custody control CU-BOOKING-CORR BOOKING_CORRECTION '{payload}'"
+        )
+        self.assertTrue(result.ok, result.message)
+        self.assertIn("BOOKING-CORR-1", result.message)
+
+    def test_booking_identity_correction_cannot_change_canonical_person(self):
+        import json
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        self.interface.bp03_person_exists = lambda person_ref: True
+        self._completed_arrest("AR-BOOKING-WRONG")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-BOOKING-WRONG AR-BOOKING-WRONG FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="BOOKING-AUTH-2",
+            holder_ref="npc-director:booking-supervisor",
+            action="custody_booking_identity_correction",
+            scope_ref="custody:CU-BOOKING-WRONG",
+            effective_from_tick=tick, expires_at_tick=tick + 10,
+            actor_ref="npc-director:governance-registrar", tick=tick,
+            event_id="GOV-BOOKING-2", reason="Booking correction authority granted",
+        )
+        self.interface.bp30_authority_register_resolver = lambda: register
+        payload = json.dumps({
+            "booking_ref": "CU-BOOKING-WRONG:booking",
+            "correction_ref": "BOOKING-CORR-2",
+            "corrected_person_ref": "PERSON-OTHER",
+            "corrected_belief": "Different person",
+            "authority_ref": "BOOKING-AUTH-2",
+            "reason_ref": "attempted-person-substitution",
+        })
+        result = self.interface.execute(
+            f"custody control CU-BOOKING-WRONG BOOKING_CORRECTION '{payload}'"
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("cannot change the canonical", result.message)
+
+
     def test_detention_authority_control_requires_bp30_register(self):
         import json
         from runtime.bp30_governance import AuthorityRegister, grant_authority
