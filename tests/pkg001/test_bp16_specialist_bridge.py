@@ -775,7 +775,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             tick=4, access_policy=self.access_policy, operation="STATE",
             event_id="EV24-ACCEPT", new_status="ACCEPTED",
             examiner_ref="npc-director:document-examiner",
-            method_ref="METHOD:DOC-1", reason="Qualified examiner accepts scoped request")
+            method_ref="METHOD:DOC-1", method_version="1.0", reason="Qualified examiner accepts scoped request")
         registry, active = progress_bp24_examination(investigation, registry,
             request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
             tick=5, access_policy=self.access_policy, operation="STATE",
