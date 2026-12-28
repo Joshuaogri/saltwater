@@ -140,6 +140,13 @@ class BP34FinancePostgresTests(unittest.TestCase):
                 (budget_ref,),
             ).fetchone()[0]
             self.assertEqual(count, 1)
+            commitment_versions = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record "
+                "WHERE owner_domain='finance' AND record_type='commitment' "
+                "AND payload_json->>'budget_ref'=%s",
+                (budget_ref,),
+            ).fetchone()[0]
+            self.assertGreaterEqual(commitment_versions, 4)
             events = conn.execute(
                 "SELECT count(*) FROM sw_core.canonical_record_event e "
                 "JOIN sw_core.canonical_record r USING(record_id) "
