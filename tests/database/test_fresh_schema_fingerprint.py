@@ -1,8 +1,10 @@
 import json
 import tempfile
 import unittest
+from types import SimpleNamespace
 from pathlib import Path
 
+from scripts.fresh_migrate import _is_known_bp26_v20_bp39_overlay
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
@@ -14,6 +16,37 @@ from scripts.fresh_schema_fingerprint import (
 
 
 class FreshSchemaFingerprintTests(unittest.TestCase):
+
+    def test_bp26_v20_accepts_only_the_exact_production_bp39_overlay(self):
+        migration = SimpleNamespace(
+            version=20,
+            name="bp26_custody_handover_offer_records",
+        )
+        row = (
+            20,
+            "bp26_custody_handover_offer_records",
+            "89142bd8bca08bb8b762036b41a5f7064533edba1d8ed6739bca2325ec0b3fb4",
+            "18d9c56a15d1e7e33cddf6ab9e711c54446774d4489eedb546c04a8d825e1587",
+            "8a0484bc2e01afeadaec553fbd51aa9db2ac7fe9",
+            1322,
+            "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80",
+        )
+        target = {
+            "project_id": "misty-breeze-20463094",
+            "branch_id": "br-still-cloud-bdvaw8u4",
+            "database": "neondb",
+        }
+        self.assertTrue(_is_known_bp26_v20_bp39_overlay(
+            migration, row, row[6],
+            "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6",
+            target,
+        ))
+        self.assertFalse(_is_known_bp26_v20_bp39_overlay(
+            migration, row, row[6],
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            target,
+        ))
+
     def test_bp39_read_grants_are_normalized_only_for_exact_runtime_consumer(self):
         catalogue = {
             "schemas": [
