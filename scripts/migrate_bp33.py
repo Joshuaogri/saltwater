@@ -132,14 +132,21 @@ def main():
     ap.add_argument("--expected-database",default="saltwater_test")
     ap.add_argument("--approval-reference",default="")
     ap.add_argument("--max-growth-bytes",type=int)
+    ap.add_argument("--expected-database-bytes",type=int)
     ap.add_argument("--through-version",type=int)
     args=ap.parse_args()
     if args.apply and not args.approval_reference.strip(): raise SystemExit("--apply requires an approval reference")
     if args.apply and (args.allow_disposable==args.allow_production): raise SystemExit("choose exactly one apply target guard")
-    if args.allow_production and (args.expected_database!="neondb" or args.max_growth_bytes is None):
-      raise SystemExit("production requires exact neondb target and a storage-growth ceiling")
-    if not args.apply and (args.allow_disposable or args.allow_production or args.max_growth_bytes is not None):
-      raise SystemExit("apply guards and through-version require --apply")
+    if args.allow_production and (
+      args.expected_database!="neondb" or args.max_growth_bytes is None
+      or args.expected_database_bytes is None
+    ):
+      raise SystemExit("production requires exact neondb target, expected database bytes, and a storage-growth ceiling")
+    if not args.apply and (
+      args.allow_disposable or args.allow_production or args.max_growth_bytes is not None
+      or args.expected_database_bytes is not None
+    ):
+      raise SystemExit("apply guards and expected database bytes require --apply")
     dsn=os.environ.get("DATABASE_URL")
     if not dsn: raise SystemExit("DATABASE_URL is required")
     items=migration_files()
@@ -160,6 +167,10 @@ def main():
       if args.allow_disposable and database not in ("saltwater_test","saltwater_bp33_test","postgres"):
         raise SystemExit(f"refusing disposable apply to {database!r}")
       before=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+      if args.allow_production and before!=args.expected_database_bytes:
+        raise SystemExit(
+          f"production database size changed: expected {args.expected_database_bytes} bytes, found {before}"
+        )
       ensure_owner(conn,True)
       conn.execute("SET ROLE "+OWNER)
       prerequisites(conn,through)
