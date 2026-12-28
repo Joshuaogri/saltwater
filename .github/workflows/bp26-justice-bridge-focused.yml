@@ -8,6 +8,7 @@ on:
       - "runtime/bp26_custody_controls.py"
       - "runtime/bp26_custody_detention.py"
       - "runtime/player_interface.py"
+      - "runtime/player_commands.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp26_justice_bridge.py"
       - "tests/pkg001/test_bp26_custody_controls.py"
@@ -33,6 +34,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP26 custody runtime and owner bridges
-        run: python -m py_compile runtime/bp26_justice_bridge.py runtime/bp26_custody_controls.py runtime/bp26_custody_detention.py runtime/player_interface.py runtime/application.py runtime/bp28_courts_outcomes.py
+        run: python -m py_compile runtime/bp26_justice_bridge.py runtime/bp26_custody_controls.py runtime/bp26_custody_detention.py runtime/player_interface.py runtime/player_commands.py runtime/application.py runtime/bp28_courts_outcomes.py
       - name: Run BP26 custody, safeguarding and justice integration regressions
         run: python -m unittest tests.pkg001.test_bp26_custody_detention tests.pkg001.test_bp26_custody_controls tests.pkg001.test_bp26_player_interface tests.pkg001.test_bp26_justice_bridge -v
