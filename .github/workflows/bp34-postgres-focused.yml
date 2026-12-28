@@ -53,38 +53,15 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply fresh global migrations through BP03 population foundation
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 9 --approval-reference DISPOSABLE-BP34-PERSISTENCE-V9
-      - name: Recreate the existing BP02 release overlay in disposable PostgreSQL
+      - name: Apply isolated core bootstrap migrations to disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 3 --approval-reference DISPOSABLE-BP34-BP36-CORE
+      - name: Install the existing BP38 canonical record store and schema contracts
         run: |
-          python - <<'PY'
-          import os, psycopg
-          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
-              conn.execute("""
-                DO $role$
-                BEGIN
-                  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
-                    CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS;
-                  END IF;
-                END
-                $role$;
-                SET ROLE sw_geo_owner;
-                CREATE TABLE sw_geo.bp02_release (
-                  release_id text PRIMARY KEY,
-                  source_dataset text NOT NULL,
-                  package_sha256 char(64) NOT NULL,
-                  source_hashes jsonb NOT NULL,
-                  gameplay_release_accepted boolean NOT NULL,
-                  production_seed_approved boolean NOT NULL DEFAULT false,
-                  record_counts jsonb NOT NULL,
-                  imported_at timestamptz NOT NULL DEFAULT transaction_timestamp()
-                );
-                GRANT SELECT ON sw_geo.bp02_release TO
-                  sw_people_owner,sw_game_command,sw_game_readonly,sw_schema_verifier;
-                RESET ROLE;
-              """)
-          PY
-      - name: Apply remaining global migrations including BP34 finance contracts
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 25 --approval-reference DISPOSABLE-BP34-BP36-PERSISTENCE-V25
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+      - name: Install BP34 and BP36 canonical record contracts in disposable PostgreSQL
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0024_bp34_finance_record_contracts.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0025_bp36_social_context_record_contracts.sql
       - name: Run BP34 domain, interface and durable PostgreSQL acceptance
         run: python -m unittest tests.pkg001.test_bp34_finance tests.pkg001.test_bp34_player_interface tests.pkg001.test_bp34_finance_postgres tests.pkg001.test_bp36_canonical_records -v
