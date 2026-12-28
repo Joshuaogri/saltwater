@@ -70,6 +70,7 @@ class SimulationDirector:
         npc_action_supervisor: object | None = None,
         crime_generation_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
+        bp41_reports: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must expose the canonical runtime status interface")
@@ -134,6 +135,10 @@ class SimulationDirector:
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
+        if bp41_reports is not None and not all(callable(getattr(bp41_reports, name, None))
+                                                for name in ("issue_report", "list_reports", "get_report")):
+            raise SimulationDirectorError("bp41_reports must expose authorised report operations")
+        self.bp41_reports = bp41_reports
         self.max_schedules_per_cycle = max_schedules_per_cycle
         self.max_events_per_cycle = max_events_per_cycle
         if (game_access_policy is None) != (director_actor is None):
@@ -738,6 +743,25 @@ class SimulationDirector:
         return self.bp41_mailbox.receive_from_npc(
             sender_person_ref, subject, body, actor_ref=self.director_actor.ref
         )
+
+    def issue_report_snapshot(self, *, authorize, redact, **report_fields):
+        """Issue a redacted BP41 report through the Director's bounded report policy."""
+        if self.bp41_reports is None:
+            raise SimulationDirectorError("BP41 report service is not configured")
+        actor_ref = self.director_actor.actor_ref
+        try:
+            self.game_access_policy.require(
+                self.director_actor,
+                action="report.issue",
+                resource=report_fields.get("scope", ""),
+                purpose="report_generation",
+            )
+            return self.bp41_reports.issue_report(
+                **report_fields, actor_ref=actor_ref,
+                authorize=authorize, redact=redact,
+            )
+        except Exception as exc:
+            raise SimulationDirectorError("BP41 report issue was denied or unavailable") from exc
 
     def deliver_completed_event_notification(self, work, world_tick, receipt) -> None:
         """Persist an allow-listed event alert before its event work is committed."""
