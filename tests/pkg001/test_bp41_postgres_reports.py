@@ -75,7 +75,8 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
             rows = conn.execute(
                 "SELECT count(*),count(DISTINCT idempotency_key) "
                 "FROM sw_core.canonical_record WHERE owner_domain='bp41' "
-                "AND record_type='report_snapshot'"
+                "AND record_type='report_snapshot' AND payload_json->>'scope'=%s",
+                (self.scope,),
             ).fetchone()
         self.assertEqual(rows, (2, 2))
 
