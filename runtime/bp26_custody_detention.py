@@ -239,7 +239,7 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
-    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING"}:
+    if isinstance(control_kind, str) and control_kind.upper() in {"CUSTODY_INCIDENT", "HEALTHCARE", "SAFEGUARDING", "BOOKING_CORRECTION"}:
         if not isinstance(values, dict):
             raise CustodyError("custody incident, healthcare or safeguarding payload must be a JSON object")
         supplied_tick = values.get("tick", tick)
