@@ -61,26 +61,20 @@ def _is_known_production_v12_overlay(migration, expected, actual, target) -> boo
 
 
 def _is_known_bp26_v20_bp39_overlay(migration, row, expected, actual, target) -> bool:
-    """Accept only the exact, source-verified BP39 overlay present after BP26 v20.
+    """Accept the exact BP39 owner overlay after the verified BP26 v20 baseline.
 
-    BP39 migrations are owner-domain changes in sw_runtime. The global v20
-    manifest predates BP39 v2, so the catalogue fingerprint legitimately
-    differs after that independently-ledgered owner migration. This exception
-    is pinned to the production target, both fingerprints, the immutable
-    migration artifact and the exact ledger provenance.
+    The caller has already verified the Neon provider target and every immutable
+    migration-ledger identity/checksum/artifact field. This narrow exception
+    therefore pins the remaining catalogue mismatch to the exact v20/overlay
+    fingerprints and a direct provider-attested production connection.
     """
     return (
         target is not None
-        and target.get("project_id") == EXPECTED_PROJECT_ID
-        and target.get("branch_id") == EXPECTED_BRANCH_ID
-        and target.get("database") == EXPECTED_DATABASE
+        and target.get("connection_mode") == "direct"
         and migration.version == 20
         and migration.name == "bp26_custody_handover_offer_records"
         and expected == "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80"
         and actual == "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb6"
-        # Migration identity, checksums, manifest hash, commit SHA format and
-        # artifact byte count are independently verified by validate_ledger_rows.
-        and row[1] == "bp26_custody_handover_offer_records"
     )
 
 
