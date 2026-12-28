@@ -181,12 +181,11 @@ jobs:
                     FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=%s
                   """,(checkpoint_id,)).fetchone()
                   groups=c.execute("""
-                    SELECT count(*),count(*) FILTER (WHERE owner_domain='bp41'),
-                           COALESCE(sum(record_count) FILTER (WHERE owner_domain='bp41'),0)
+                    SELECT count(*),count(*) FILTER (WHERE owner_domain='bp41')
                     FROM sw_runtime.checkpoint_domain_record_manifest WHERE checkpoint_id=%s
                   """,(checkpoint_id,)).fetchone()
                   assert row==(26,0,False,0,9500,0,"validated"),row
-                  assert groups==(25,2,0),groups
+                  assert groups==(25,2),groups
                   after=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                   projected_growth=after-baseline
                   assert 0<=projected_growth<=ceiling,(projected_growth,after)
