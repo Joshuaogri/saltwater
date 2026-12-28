@@ -1,4 +1,4 @@
-name: BP34 durable finance PostgreSQL acceptance
+name: BP34 durable finance PostgreSQL 18 acceptance
 
 on:
   push:
