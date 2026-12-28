@@ -88,3 +88,31 @@ decision or grant.
 - Production status at this change: BP30 ledger 6/6; 0007 is committed on
   `main` but is not installed in Neon production.
 - Production authority grants and decisions are unchanged by this migration.
+
+
+## 0008 BP26 custody authority delegation
+
+Migration 0008 extends `decision_authorises(...)` so a wildcard BP30 decision/grant
+is accepted only for concrete `custody:<id>` scopes. No other scope kind or
+action receives wildcard matching.
+
+It records two opening-world decisions for the existing `npc-director:main`
+Simulation Director actor, delegated by `player:world-creator`:
+
+- `custody_detention`
+- `custody_booking_identity_correction`
+
+Both are non-subdelegable and effective from canonical tick 0. The booking
+correction grant remains constrained by BP26 runtime checks: the canonical
+BP03 person cannot change and an existing booking snapshot is required.
+No release or transfer authority is granted. BP28 court orders remain the
+release authority.
+
+The grant and decision rows are immutable BP30 records. The migration verifies
+exact identity, action, scope, actor, provenance and idempotency. Game-command
+and read-only roles receive no direct governance-table access.
+
+- Migration: `0008_bp30_bp26_custody_authority_delegation.sql`.
+- Approval: `docs/production-approvals/BP26-BP30-CUSTODY-AUTHORITY-DELEGATION-2026-12-28.md`.
+- Approval reference: `CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL`.
+- Production installation is guarded, limited to BP30 ledger version 8 and a 1 MiB database-growth ceiling.
