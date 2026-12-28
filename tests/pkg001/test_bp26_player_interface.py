@@ -221,6 +221,16 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP12 incident 914", result.message)
 
 
+    def test_persistent_custody_intake_fails_closed_without_authoritative_placement_owners(self):
+        self._completed_arrest("AR-PROD-CELL-GATE")
+        self.interface.bp26_store = object()
+        result = self.interface.execute(
+            "custody intake CU-PROD-CELL-GATE AR-PROD-CELL-GATE FAC-1 CELL-1"
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("Production custody intake is blocked", result.message)
+        self.assertIsNone(self.interface._bp26_get("CU-PROD-CELL-GATE"))
+
     def test_custody_intake_requires_authoritative_cell_profile_when_configured(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
         self._completed_arrest("AR-CELL-PROFILE")
