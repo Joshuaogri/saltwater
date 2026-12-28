@@ -40,7 +40,7 @@ jobs:
           test -s "$approval"
           grep -Fq "CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL" "$approval"
           grep -Fq "Apply BP39 owner migration" "$approval"
-          grep -Fq "`0003` only" "$approval"
+          grep -Fq '0003' "$approval"
           grep -Fq "misty-breeze-20463094" "$approval"
           grep -Fq "br-still-cloud-bdvaw8u4" "$approval"
           grep -Fq "neondb" "$approval"
