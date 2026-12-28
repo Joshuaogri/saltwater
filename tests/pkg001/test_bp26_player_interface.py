@@ -221,6 +221,56 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP12 incident 914", result.message)
 
 
+    def test_detention_authority_control_requires_bp30_register(self):
+        import json
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        self._completed_arrest("AR-AUTHORITY")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-AUTHORITY AR-AUTHORITY FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="DET-AUTH-PLAYER",
+            holder_ref="npc-director:command-authority",
+            action="custody_detention", scope_ref="custody:CU-AUTHORITY",
+            effective_from_tick=tick, expires_at_tick=tick + 10,
+            actor_ref="npc-director:governance-registrar", tick=tick,
+            event_id="GOV-PLAYER-AUTH", reason="Custody authority granted",
+        )
+        self.interface.bp30_authority_register_resolver = lambda: register
+        payload = json.dumps({
+            "authority_ref": "DET-AUTH-PLAYER",
+            "decision_maker_ref": "npc-director:command-authority",
+            "scope": "custody:CU-AUTHORITY", "conditions": ["review-regularly"],
+            "start_tick": tick, "review_due_tick": tick + 5,
+            "expiry_tick": tick + 10, "status": "ACTIVE",
+        })
+        result = self.interface.execute(
+            f"custody control CU-AUTHORITY AUTHORITY '{payload}'"
+        )
+        self.assertTrue(result.ok, result.message)
+        self.assertIn("AUTHORITY control recorded", result.message)
+
+    def test_detention_authority_control_fails_closed_without_bp30_register(self):
+        import json
+        self._completed_arrest("AR-AUTHORITY-NO-REG")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-AUTHORITY-NO-REG AR-AUTHORITY-NO-REG FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        payload = json.dumps({
+            "authority_ref": "DET-AUTH-NO-REG",
+            "decision_maker_ref": "npc-director:command-authority",
+            "scope": "custody:CU-AUTHORITY-NO-REG", "conditions": [],
+            "start_tick": tick, "review_due_tick": tick + 5,
+            "expiry_tick": tick + 10, "status": "ACTIVE",
+        })
+        result = self.interface.execute(
+            f"custody control CU-AUTHORITY-NO-REG AUTHORITY '{payload}'"
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("BP30 authority registry is not connected", result.message)
+
     def test_corrections_transfer_command_uses_trusted_bp29_admission(self):
         from runtime.bp29_corrections import receive_sentence, admit_custodial_sentence
         execution = receive_sentence(
