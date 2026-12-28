@@ -485,18 +485,14 @@ def _verify_bp26_custody_overlay(conn, latest_version: int) -> None:
         raise RuntimeError(f"BP26 custody source parcel or serving-unit staffing is invalid: parcel={parcel!r}, staffing={staffing}")
 
     if latest_version >= 20:
-        conn.execute("SET ROLE sw_core_owner")
-        try:
-            contract = conn.execute("""
-                SELECT owning_blueprint,sensitivity,max_payload_bytes,source_required,
-                       required_payload_fields
-                FROM sw_core.record_schema_contract
-                WHERE owner_domain='custody'
-                  AND record_type='custody.handover_offer'
-                  AND schema_version=1
-            """).fetchone()
-        finally:
-            conn.execute("RESET ROLE")
+        contract = conn.execute("""
+            SELECT owning_blueprint,sensitivity,max_payload_bytes,source_required,
+                   required_payload_fields
+            FROM sw_core.record_schema_contract
+            WHERE owner_domain='custody'
+              AND record_type='custody.handover_offer'
+              AND schema_version=1
+        """).fetchone()
         expected_fields = [
             "offer_ref","arrest_ref","person_ref","facility_ref","cell_ref",
             "status","offered_tick","arrived_tick","resolved_tick",
