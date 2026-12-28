@@ -2289,6 +2289,47 @@ class PlayerCommandInterface:
                         raise CustodyError(str(exc)) from exc
                     except (TypeError, ValueError) as exc:
                         raise CustodyError("authoritative cell profile or placement requirements are invalid") from exc
+                offer_ref = f"{custody_id}:handover"
+                offer = HandoverDecision(
+                    offer_ref, arrest.arrest_id, "OFFERED", tick,
+                )
+                if self.bp26_handover_decision_resolver is not None:
+                    try:
+                        handover_decision = self.bp26_handover_decision_resolver(
+                            offer, facility_ref, cell_ref, tick,
+                        )
+                    except Exception as exc:
+                        raise CustodyError("NPC Director handover decision provider failed") from exc
+                else:
+                    handover_decision = offer.arrive(tick).resolve(
+                        outcome="ACCEPTED", tick=tick,
+                        officer_ref="npc-director:detention-officer",
+                        reason="NPC custody officer accepted the completed BP25 arrest handover",
+                    )
+                if not isinstance(handover_decision, HandoverDecision):
+                    raise CustodyError("trusted NPC Director must return a typed handover decision")
+                if (
+                    handover_decision.offer_ref != offer_ref
+                    or handover_decision.arrest_ref != arrest.arrest_id
+                    or handover_decision.offered_tick != tick
+                    or handover_decision.status not in {"ACCEPTED", "REJECTED", "REDIRECTED"}
+                    or handover_decision.arrived_tick is None
+                    or handover_decision.resolved_tick is None
+                    or handover_decision.resolved_tick > tick
+                    or handover_decision.receiving_officer_ref is None
+                    or not handover_decision.receiving_officer_ref.startswith("npc-director:")
+                ):
+                    raise CustodyError("NPC Director handover decision does not match the current arrest offer")
+                if handover_decision.status != "ACCEPTED":
+                    if handover_decision.status == "REDIRECTED":
+                        return CommandResult(
+                            False,
+                            f"NPC receiving officer redirected handover to {handover_decision.redirect_to_ref}; no custody admission occurred.",
+                        )
+                    return CommandResult(
+                        False,
+                        f"NPC receiving officer rejected custody handover: {handover_decision.reason}",
+                    )
                 record = receive_handover(
                     custody_id=custody_id, case_ref=arrest.case_ref,
                     arrest_ref=arrest.arrest_id, person_ref=arrest.person_ref,
@@ -2311,18 +2352,28 @@ class PlayerCommandInterface:
                     actor_ref="npc-director:booking-officer", tick=tick,
                     event_id=f"{custody_id}:booking:initial",
                 )
-                # Preserve the NPC Director's staged custody handover decision
-                # as three append-only controls rather than a single implied accept.
-                offer_ref = f"{custody_id}:handover"
+                # Preserve the provider's real staged NPC decision as append-only controls.
                 handover_steps = (
-                    ("OFFERED", {"offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
-                     "status": "OFFERED", "offered_tick": tick}),
-                    ("ARRIVED", {"offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
-                     "status": "ARRIVED", "offered_tick": tick, "arrived_tick": tick}),
-                    ("ACCEPTED", {"offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
-                     "status": "ACCEPTED", "offered_tick": tick, "arrived_tick": tick,
-                     "resolved_tick": tick, "receiving_officer_ref": "npc-director:detention-officer",
-                     "reason": "NPC custody officer accepted the completed BP25 arrest handover"}),
+                    ("OFFERED", {
+                        "offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
+                        "status": "OFFERED", "offered_tick": handover_decision.offered_tick,
+                    }),
+                    ("ARRIVED", {
+                        "offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
+                        "status": "ARRIVED", "offered_tick": handover_decision.offered_tick,
+                        "arrived_tick": handover_decision.arrived_tick,
+                    }),
+                    (handover_decision.status, {
+                        "offer_ref": offer_ref, "arrest_ref": arrest.arrest_id,
+                        "status": handover_decision.status,
+                        "offered_tick": handover_decision.offered_tick,
+                        "arrived_tick": handover_decision.arrived_tick,
+                        "resolved_tick": handover_decision.resolved_tick,
+                        "receiving_officer_ref": handover_decision.receiving_officer_ref,
+                        "reason": handover_decision.reason,
+                        **({"redirect_to_ref": handover_decision.redirect_to_ref}
+                           if handover_decision.redirect_to_ref else {}),
+                    }),
                 )
                 for step, payload in handover_steps:
                     record = record_control(
