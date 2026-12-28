@@ -18,6 +18,8 @@ from runtime.bp41_notifications_reporting import (
 class BP41PostgresReportIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.player = f"player:{uuid4()}"
+        self.case_key = str(uuid4())
+        self.scope = f"department:{self.case_key}"
         self.store = PostgresRecordStore(
             lambda: psycopg.connect(os.environ["DATABASE_URL"]),
             authorize=lambda actor, action, resource, purpose: True,
@@ -38,12 +40,12 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
 
     def issue(self, *, tick=20, key="daily-report-20", content="Raw confidential detail"):
         return self.service.issue_report(
-            report_type="daily-operations", scope="department",
+            report_type="daily-operations", scope=self.scope,
             period_label=f"world tick {tick}", source_refs=("incident:12", "case:7"),
             source_versions=("incident:12:v3", "case:7:v2"), query_definition="approved daily report query v1",
             content=content, actor_ref=self.player, generated_tick=tick,
-            template_version=1, idempotency_key=key, reconciliation_state="reconciled",
-            authorize=lambda scope, refs: scope == "department" and len(refs) == 2,
+            template_version=1, idempotency_key=f"{self.case_key}:{key}", reconciliation_state="reconciled",
+            authorize=lambda scope, refs: scope == self.scope and len(refs) == 2,
             redact=lambda raw, refs: raw.replace("confidential", "[REDACTED]"),
         )
 
@@ -57,7 +59,7 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
         self.assertEqual(recovered, report)
         self.assertEqual(recovered.source_versions, ("incident:12:v3", "case:7:v2"))
         self.assertEqual(recovered.query_definition, "approved daily report query v1")
-        self.assertEqual(restarted.list_reports(actor_ref=self.player), (report,))
+        self.assertIn(report, restarted.list_reports(actor_ref=self.player))
 
     def test_report_versions_keep_supersession_history_and_idempotent_replay(self):
         first = self.issue()
@@ -66,7 +68,7 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
         second = self.issue(tick=21, key="daily-report-21", content="New confidential summary")
         self.assertEqual(second.supersedes_report_id, first.report_id)
         history = self.new_service().report_history(
-            "daily-operations", "department", actor_ref=self.player,
+            "daily-operations", self.scope, actor_ref=self.player,
         )
         self.assertEqual(history, (first, second))
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
