@@ -358,6 +358,156 @@ def _pre_0012_domain_overlay_present(conn, manifest: dict) -> bool:
     )
 
 
+def _verify_bp26_custody_overlay(conn, latest_version: int) -> None:
+    """Verify BP26 police-owned objects outside the global core fingerprint."""
+    if latest_version < 19:
+        return
+
+    owners = conn.execute("""
+        SELECT c.relname,pg_get_userbyid(c.relowner)
+        FROM pg_class c
+        JOIN pg_namespace n ON n.oid=c.relnamespace
+        WHERE n.nspname='sw_police'
+          AND c.relname IN (
+            'bp26_custody_facility_profile',
+            'bp26_custody_cell_profile'
+          )
+          AND c.relkind IN ('r','p')
+        ORDER BY c.relname
+    """).fetchall()
+    expected_owners = [
+        ("bp26_custody_cell_profile", "sw_police_owner"),
+        ("bp26_custody_facility_profile", "sw_police_owner"),
+    ]
+    if owners != expected_owners:
+        raise RuntimeError(f"BP26 custody table ownership drift: {owners!r}")
+
+    columns = conn.execute("""
+        SELECT table_name,column_name,data_type
+        FROM information_schema.columns
+        WHERE table_schema='sw_police'
+          AND table_name IN (
+            'bp26_custody_facility_profile',
+            'bp26_custody_cell_profile'
+          )
+        ORDER BY table_name,ordinal_position
+    """).fetchall()
+    expected_columns = [
+        ("bp26_custody_cell_profile","cell_id","text"),
+        ("bp26_custody_cell_profile","facility_id","text"),
+        ("bp26_custody_cell_profile","cell_code","text"),
+        ("bp26_custody_cell_profile","capacity","smallint"),
+        ("bp26_custody_cell_profile","accessible","boolean"),
+        ("bp26_custody_cell_profile","separation_groups","ARRAY"),
+        ("bp26_custody_cell_profile","operational_state","text"),
+        ("bp26_custody_cell_profile","source_ref","text"),
+        ("bp26_custody_cell_profile","created_tick","bigint"),
+        ("bp26_custody_facility_profile","facility_id","text"),
+        ("bp26_custody_facility_profile","facility_code","text"),
+        ("bp26_custody_facility_profile","facility_name","text"),
+        ("bp26_custody_facility_profile","location_ref","text"),
+        ("bp26_custody_facility_profile","owner_component_id","text"),
+        ("bp26_custody_facility_profile","staffing_unit_id","text"),
+        ("bp26_custody_facility_profile","capacity","integer"),
+        ("bp26_custody_facility_profile","minimum_staffing_count","smallint"),
+        ("bp26_custody_facility_profile","operational_state","text"),
+        ("bp26_custody_facility_profile","source_ref","text"),
+        ("bp26_custody_facility_profile","created_tick","bigint"),
+    ]
+    if columns != expected_columns:
+        raise RuntimeError(f"BP26 custody table column contract drift: {columns!r}")
+
+    membership = conn.execute("""
+        SELECT EXISTS(
+          SELECT 1
+          FROM pg_auth_members am
+          JOIN pg_roles granted ON granted.oid=am.roleid
+          JOIN pg_roles member ON member.oid=am.member
+          WHERE granted.rolname='sw_police_owner'
+            AND member.rolname='sw_migration_executor'
+            AND am.set_option=true
+            AND am.inherit_option=false
+        )
+    """).fetchone()[0]
+    parcel_grants = conn.execute("""
+        SELECT has_table_privilege('sw_police_owner','sw_geo.bp02_parcel','SELECT'),
+               has_table_privilege('sw_police_owner','sw_geo.bp02_parcel','REFERENCES')
+    """).fetchone()
+    if not membership or tuple(parcel_grants) != (True, True):
+        raise RuntimeError("BP26 police owner role or canonical BP02 parcel reference grants are incomplete")
+
+    conn.execute("SET ROLE sw_police_owner")
+    try:
+        facility = conn.execute("""
+            SELECT facility_id,facility_code,facility_name,location_ref,
+                   owner_component_id,staffing_unit_id,capacity,
+                   minimum_staffing_count,operational_state,source_ref,created_tick
+            FROM sw_police.bp26_custody_facility_profile
+            ORDER BY facility_id
+        """).fetchall()
+        cells = conn.execute("""
+            SELECT cell_id,cell_code,capacity,accessible,separation_groups,
+                   operational_state,source_ref,created_tick
+            FROM sw_police.bp26_custody_cell_profile
+            ORDER BY cell_code
+        """).fetchall()
+        parcel = conn.execute("""
+            SELECT operational_status,record->>'canonical',record->>'identity_status'
+            FROM sw_geo.bp02_parcel
+            WHERE source_id='SWP-000F036946B17757'
+        """).fetchone()
+        staffing = conn.execute("""
+            SELECT count(*)
+            FROM sw_police.unit_membership m
+            JOIN sw_police.personnel p USING(personnel_id)
+            WHERE m.unit_id='SWPS-UNIT-CUSTODY'
+              AND m.actual_end_tick IS NULL
+              AND p.dossier_state='serving'
+              AND p.identity_link_state='verified'
+        """).fetchone()[0]
+    finally:
+        conn.execute("RESET ROLE")
+
+    expected_facility = [(
+        "SW-CUSTODY-FAC-001","SWCUST-001","Saltwater Central Custody Centre",
+        "SWP-000F036946B17757","SWPS-UNIT-CUSTODY","SWPS-UNIT-CUSTODY",
+        8,1,"operational","BP26:CANONICAL:CUSTODY-FACILITY:001",0,
+    )]
+    expected_cells = [
+        ("SW-CUSTODY-CELL-001","CELL-A01",2,True,["STANDARD"],"operational","BP26:CANONICAL:CUSTODY-CELL:001",0),
+        ("SW-CUSTODY-CELL-002","CELL-A02",2,False,["STANDARD"],"operational","BP26:CANONICAL:CUSTODY-CELL:002",0),
+        ("SW-CUSTODY-CELL-003","CELL-B01",2,False,["SEPARATION-A"],"operational","BP26:CANONICAL:CUSTODY-CELL:003",0),
+        ("SW-CUSTODY-CELL-004","CELL-B02",2,False,["SEPARATION-B"],"operational","BP26:CANONICAL:CUSTODY-CELL:004",0),
+    ]
+    if facility != expected_facility or cells != expected_cells:
+        raise RuntimeError(f"BP26 custody facility/cell seed drift: facility={facility!r}, cells={cells!r}")
+    if parcel != ("ACTIVE_IN_GAME","true","CANONICAL") or staffing < 1:
+        raise RuntimeError(f"BP26 custody source parcel or serving-unit staffing is invalid: parcel={parcel!r}, staffing={staffing}")
+
+    if latest_version >= 20:
+        conn.execute("SET ROLE sw_core_owner")
+        try:
+            contract = conn.execute("""
+                SELECT owning_blueprint,sensitivity,max_payload_bytes,source_required,
+                       required_payload_fields
+                FROM sw_core.record_schema_contract
+                WHERE owner_domain='custody'
+                  AND record_type='custody.handover_offer'
+                  AND schema_version=1
+            """).fetchone()
+        finally:
+            conn.execute("RESET ROLE")
+        expected_fields = [
+            "offer_ref","arrest_ref","person_ref","facility_ref","cell_ref",
+            "status","offered_tick","arrived_tick","resolved_tick",
+            "receiving_officer_ref","reason","decision_actor_ref",
+        ]
+        if contract is None or (
+            contract[0],contract[1],contract[2],contract[3],list(contract[4])
+        ) != ("BP-26","restricted",16384,True,expected_fields):
+            raise RuntimeError(f"BP26 durable handover-offer record contract drift: {contract!r}")
+
+
 def verify(
     conn, migrations: list[Migration], allow_pending: bool = False,
     target: dict | None = None,
@@ -401,10 +551,15 @@ def verify(
         normalize_pre_0012_domain_overlay=allow_bp05_bp07_0012_transition,
         target=target,
     )
+    _verify_bp26_custody_overlay(conn, latest_version)
     if allow_bp03_0011_transition:
         print("Recognized only the legacy neondb_owner EXECUTE grant on sw_names.record_generation_batch; migration 0011 will record it.")
     if allow_bp05_bp07_0012_transition:
         print("Verified the exact reviewed BP04/BP05/BP06/BP07/BP30/BP37/BP42 domain overlay under the global core-owned fingerprint projection.")
+    if latest_version >= 19:
+        print("Verified BP26 police-owned custody facility, four-cell inventory, BP02 parcel grant and serving custody staffing overlay.")
+    if latest_version >= 20:
+        print("Verified BP26 durable handover-offer record contract.")
     pending = [migration.filename for migration in migrations if migration.version not in seen]
     if pending and not allow_pending:
         raise RuntimeError("Pending migrations: " + ", ".join(pending))
