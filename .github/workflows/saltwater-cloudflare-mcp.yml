@@ -139,13 +139,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID || secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler deploy --config wrangler.jsonc
   deploy-bp27-mcp:
-    name: Deploy BP27-enabled Saltwater MCP Worker (no database provisioning)
+    name: Deploy extended Saltwater MCP Worker (no database provisioning)
     runs-on: ubuntu-latest
     needs: typecheck
     if: >-
       github.event_name == 'push' &&
       github.ref == 'refs/heads/main' &&
-      contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP27]')
+      (contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP27]') ||
+       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP28_32]'))
     permissions:
       contents: read
     defaults:
