@@ -5,6 +5,7 @@
 **Implementation:** COMPACT_EXECUTABLE_BASELINE  
 **Status:** COMPLETE — compact single-player gameplay scope
 **Automated verification:** PASSED — BP34 finance domain and player-interface tests, plus compile, in GitHub Actions run `48558137996`
+**Production Neon persistence (2026-12-28):** BP34 migrations 0024 and 0025 are installed through the BP38 canonical record store. Three restricted finance record types are registered; `PostgresFinanceStore` is composed into the authenticated player command runtime. Guarded installation and BP39 checkpoint workflow `52339767866` passed. No finance records were seeded.
 
 ## Simple operating model
 
@@ -38,7 +39,7 @@ BP34 provides the basic financial ledger and budget controls. It records balance
 - Payroll, tax, procurement approvals and payments consume authoritative source decisions; BP34 does not invent employment, court or governance authority.
 - BP34 does not change physical inventory or asset custody.
 - All actions are attributable to the player or NPC Director; no off-screen progression or hidden-truth access.
-- No Neon writes, migrations, imports or uploads. Durable persistence remains within later canonical records work.
+- Finance records now persist through BP38's production canonical record store under the BP34 finance contracts. The three finance record types are installed; no sample budgets, commitments or journals were seeded.
 
 
 ---
@@ -62,4 +63,4 @@ The existing BP34 runtime is connected to the text-first player interface throug
 
 Amounts are integer minor units. Commitments must fit the active budget and match its currency. Open and settled commitments consume budget; cancelled commitments release the reservation. A journal is recorded only when its debit and credit totals balance. Every journal retains its source, authority, actor and simulation tick. BP34 does not alter physical inventory or asset custody.
 
-Focused verification run `48558137996` passed compilation and both BP34 domain/player-interface suites. Finance records remain in-session only; no Neon write or durable restart persistence is claimed.
+Focused verification run `48558137996` passed compilation and both BP34 domain/player-interface suites. Production canonical-store contracts were installed and verified in run `52339767866`; no finance records were seeded.
