@@ -54,6 +54,13 @@ class PostgresFinanceStore:
             conn.close()
 
     @staticmethod
+    def _source_ref(value: str, prefix: str = "bp34") -> str:
+        if not isinstance(value, str) or not value.strip():
+            raise FinanceError("source_ref is required")
+        value = value.strip()
+        return value if value.startswith("source:") else f"source:{prefix}:{value}"
+
+    @staticmethod
     def _payload(record) -> dict:
         value = record.payload()
         if not isinstance(value, dict):
@@ -125,7 +132,7 @@ class PostgresFinanceStore:
         self._records.create_record(
             owner_domain="finance", record_type="budget", schema_version=1,
             payload=payload, references=(f"bp34:budget:{budget_ref}",),
-            source_ref=authority_ref, actor_ref=actor_ref,
+            source_ref=self._source_ref(authority_ref, "budget-authority"), actor_ref=actor_ref,
             authorization_actor_ref=self._authorization_actor_ref,
             recorded_tick=recorded_tick, idempotency_key=f"bp34:budget:{budget_ref}",
         )
@@ -166,7 +173,7 @@ class PostgresFinanceStore:
                 owner_domain="finance", record_type="commitment", schema_version=1,
                 payload=payload,
                 references=(f"bp34:budget:{budget_ref}",),
-                source_ref=source_ref, actor_ref=actor_ref,
+                source_ref=self._source_ref(source_ref), actor_ref=actor_ref,
                 authorization_actor_ref=self._authorization_actor_ref,
                 recorded_tick=tick,
                 idempotency_key=f"bp34:commitment:{commitment_ref}",
