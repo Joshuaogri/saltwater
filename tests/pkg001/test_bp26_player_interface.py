@@ -252,7 +252,7 @@ class BP26PlayerCommandTests(unittest.TestCase):
         from runtime.bp26_custody_controls import CustodyCellProfile
         self._completed_arrest("AR-CELL-UNAVAILABLE")
         self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
-            facility, cell, capacity=2, occupied=2, staffing_count=0,
+            facility, cell, capacity=2, occupied=2, staffing_count=1,
             accessible=True, separation_groups=(),
             unavailable=False, source_ref="bp04-cell-register:rev-2",
             verified_tick=0,
