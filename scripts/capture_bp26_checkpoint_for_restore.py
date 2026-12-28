@@ -1,6 +1,6 @@
 """Capture a BP39 checkpoint for the BP26-only disposable backup/restore acceptance.
 
-This helper only connects to the workflow-provided disposable PostgreSQL DSN.\nThe BP37 pgcrypto dependency is installed only in that disposable service.
+This helper only connects to the workflow-provided disposable PostgreSQL DSN.\nThe BP37 pgcrypto dependency and BP35 owner handoff are prepared only in that disposable service.
 """
 from pathlib import Path
 import os
