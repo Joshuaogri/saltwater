@@ -587,6 +587,7 @@ def create_postgres_player_application(
     bp30_authority_register_resolver: Callable[[], Any] | None = None,
     bp26_cell_profile_resolver: Callable[[str, str], Any | None] | None = None,
     bp26_placement_requirements_resolver: Callable[[str], dict] | None = None,
+    bp26_handover_decision_resolver: Callable[[Any, str, str, int], Any] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -632,6 +633,8 @@ def create_postgres_player_application(
         raise TypeError("bp26_cell_profile_resolver must be a trusted cell profile resolver")
     if bp26_placement_requirements_resolver is not None and not callable(bp26_placement_requirements_resolver):
         raise TypeError("bp26_placement_requirements_resolver must be a trusted placement requirements resolver")
+    if bp26_handover_decision_resolver is not None and not callable(bp26_handover_decision_resolver):
+        raise TypeError("bp26_handover_decision_resolver must be a trusted NPC Director decision resolver")
     if hidden_truth_revealer is not None and not callable(hidden_truth_revealer):
         raise TypeError("hidden_truth_revealer must be a trusted callable")
     if hidden_truth_revealer is None:
@@ -1094,6 +1097,8 @@ def create_postgres_player_application(
         command_options["bp26_cell_profile_resolver"] = bp26_cell_profile_resolver
     if bp26_placement_requirements_resolver is not None:
         command_options["bp26_placement_requirements_resolver"] = bp26_placement_requirements_resolver
+    if bp26_handover_decision_resolver is not None:
+        command_options["bp26_handover_decision_resolver"] = bp26_handover_decision_resolver
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
     mandatory_retirement = PostgresMandatoryRetirementService(
         connect, service_years, kernel
