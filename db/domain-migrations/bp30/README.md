@@ -16,8 +16,7 @@ The tables are not directly readable or writable by game-command or
 read-only roles. The reader function is executable by `sw_game_command` and, after migration
 0003, the BP07 career owner. Record insertion remains BP30-owner controlled;
 BP07 receives no direct table or sequence privileges.
-No production authority grants or governance decisions are seeded by this
-migration.
+Migrations 0001–0007 establish the empty authority foundation; BP30 migration 0008 later adds the two BP26-scoped opening-world delegations.
 
 ## 0003 BP07 career-owner reader grant
 
@@ -53,12 +52,13 @@ access, and read-only/PUBLIC cannot execute the reader.
 - BP30 ledger in production at last audit: 2/2; migration 0003 is proposed and not yet applied.
 - BP30 2/2. Database size at the latest full BP07 verification: 131,432,448 bytes.
 - Observed BP30 growth from its initial preflight baseline: 401,408 bytes (0.3828125 MiB); migration 0002 added 8,192 bytes (0.0078125 MiB).
+At the initial BP30 v1 baseline (before migration 0008):
 - Authority grants: 0.
 - Governance decisions: 0.
 - Authority grant lifecycle events: 0.
 - Unknown decision references return false.
 
-BP37 runtime has execute-only access to the BP30 decision reader so temporal registration and activation can validate exact actor/action/scope/tick. This remains a read-only authority foundation, not a live delegation workflow.
+BP37 runtime has execute-only access to the BP30 decision reader so temporal registration and activation can validate exact actor/action/scope/tick. Migrations 0001–0007 provide the read-only authority foundation; migration 0008 adds the limited BP26 custody delegation without granting general BP30 write access to game roles.
 Trusted BP30 record writers remain blocked pending BP42 session-scoped actor
 identity and permission integration. No authority has been invented or seeded.
 
