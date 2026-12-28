@@ -1,4 +1,7 @@
-"""Capture a BP39 checkpoint for the BP26-only disposable backup/restore acceptance."""
+"""Capture a BP39 checkpoint for the BP26-only disposable backup/restore acceptance.
+
+This helper only connects to the workflow-provided disposable PostgreSQL DSN.
+"""
 from pathlib import Path
 import os
 import psycopg
