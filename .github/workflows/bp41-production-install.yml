@@ -149,7 +149,7 @@ jobs:
           growth_before_bp42 = size - int(os.environ["ORIGINAL_DATABASE_BYTES"])
           assert 0 <= growth_before_bp42 <= int(os.environ["MAX_GROWTH_BYTES"]), growth_before_bp42
           with open(os.environ["GITHUB_ENV"], "a") as f:
-              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\\n")
+              f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\n")
           print({"global_version":version,"global_migration":"already_applied","database_bytes":size,"prior_approved_growth_bytes":growth_before_bp42,"bp41_contracts":bp41_contracts,"bp41_records":bp41_records,"production_writes":False})
           PY
       - name: Apply BP42 player mailbox grants using remaining growth allowance
@@ -177,7 +177,7 @@ jobs:
           PY
           BP41_REMAINING_AFTER_BP42="$(python - <<'PY'
           import os
-          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["EXPECTED_DATABASE_BYTES"]))
+          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["ORIGINAL_DATABASE_BYTES"]))
           assert remaining>=0,remaining
           print(remaining)
           PY
