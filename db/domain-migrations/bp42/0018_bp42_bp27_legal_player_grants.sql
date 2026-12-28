@@ -32,6 +32,7 @@ WITH grants(action,resource_pattern,purpose) AS (
  ('read','source:*','bp27_legal:file:source'),
  ('read','offence:*','bp27_legal:create:offence'),
  ('read','court:*','bp27_legal:file:court'),
+ ('read','court:*','bp27_legal:show:court'),
  ('create','record-set:legal:legal.referral','canonical_record_create'),
  ('correct','record:legal:legal.referral:*','canonical_record_correct'),
  ('find','reference:bp27:legal-referral:*','canonical_record_lookup'),
@@ -60,7 +61,7 @@ BEGIN
  THEN RAISE EXCEPTION 'BP27 player legal command grant is missing'; END IF;
  IF (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
-   AND purpose LIKE 'bp27_legal:%') <> 30
+   AND purpose LIKE 'bp27_legal:%') <> 31
  THEN RAISE EXCEPTION 'BP27 scoped legal permission inventory is incomplete'; END IF;
  IF (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
