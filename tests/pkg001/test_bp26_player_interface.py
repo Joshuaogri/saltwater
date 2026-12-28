@@ -105,6 +105,43 @@ class BP26PlayerCommandTests(unittest.TestCase):
             tick=base_tick, event_id="COURT-CU-2:hearing-held",
             reason="Hearing completed",
         )
+        from runtime.bp28_court_store import PostgresBP28CourtStore
+        from runtime.bp38_record_store import InMemoryRecordStore
+        court_records = InMemoryRecordStore()
+        self.interface.court_store = PostgresBP28CourtStore(
+            court_records, actor_ref="npc-director:main",
+        )
+        self.interface._court_save(proceeding)
+        class FakeAuthorityRegister:
+            def require_authority(self, **kwargs):
+                return True
+        self.interface.bp30_authority_register_resolver = lambda: FakeAuthorityRegister()
+        authority_tick = self.kernel.status().world_tick + 1
+        authority_payload = {
+            "authority_ref": "AUTH-CU-2",
+            "decision_maker_ref": "npc-director:main",
+            "scope": "custody:CU-2",
+            "conditions": [],
+            "start_tick": 0,
+            "review_due_tick": authority_tick + 100,
+            "expiry_tick": None,
+            "status": "ACTIVE",
+        }
+        authority_result = self.interface.execute(
+            "custody control CU-2 AUTHORITY " + json.dumps(json.dumps(authority_payload))
+        )
+        self.assertTrue(authority_result.ok, authority_result.message)
+        attendance = self.interface.execute(
+            "custody control CU-2 ATTENDANCE " + json.dumps(json.dumps({
+                "attendance_ref": "ATT-COURT-CU-2",
+                "attendance_kind": "COURT",
+                "source_ref": "COURT-CU-2",
+                "hearing_ref": "HEARING-CU-2",
+                "authority_ref": "AUTH-CU-2",
+            }))
+        )
+        self.assertTrue(attendance.ok, attendance.message)
+        self.assertIn("IN_ATTENDANCE", self.interface.execute("custody show CU-2").message)
         proceeding = record_verdict(
             proceeding, verdict="NOT_GUILTY", judicial_decision_ref="JUDGMENT-CU-2",
             actor_ref="npc-director:judge", tick=base_tick,
@@ -115,14 +152,30 @@ class BP26PlayerCommandTests(unittest.TestCase):
             actor_ref="npc-director:judge", tick=base_tick,
             event_id="COURT-CU-2:release-order", reason="Court ordered release",
         )
-        from runtime.bp28_court_store import PostgresBP28CourtStore
-        from runtime.bp38_record_store import InMemoryRecordStore
-        court_records = InMemoryRecordStore()
-        self.interface.court_store = PostgresBP28CourtStore(
-            court_records, actor_ref="npc-director:main",
-        )
         self.interface._court_save(proceeding)
         self.interface._court_proceedings.clear()
+        return_tick = self.kernel.status().world_tick + 1
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility_ref=facility, cell_ref=cell, capacity=2, occupied=0,
+            staffing_count=1, accessible=True, separation_groups=(),
+            unavailable=False, source_ref="BP04:CELL:" + cell,
+            verified_tick=return_tick,
+        )
+        self.interface.bp26_placement_requirements_resolver = lambda person: {
+            "required_accessibility": False,
+            "prohibited_separation_groups": (),
+            "source_refs": ("BP03:PERSON:PERSON-1",),
+            "verified_tick": return_tick,
+        }
+        returned = self.interface.execute(
+            "custody control CU-2 ATTENDANCE_RETURN " + json.dumps(json.dumps({
+                "attendance_ref": "ATT-COURT-CU-2",
+                "return_cell_ref": "CELL-3",
+            }))
+        )
+        self.assertTrue(returned.ok, returned.message)
+        self.assertIn("HELD", self.interface.execute("custody show CU-2").message)
         released = self.interface.execute(
             'custody release CU-2 RELEASE-AUTH "Court order received"'
         )
