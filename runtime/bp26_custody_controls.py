@@ -249,6 +249,50 @@ class Placement:
 
 
 @dataclass(frozen=True, slots=True)
+class CustodyShiftHandover:
+    handover_ref: str
+    outgoing_actor_ref: str
+    incoming_actor_ref: str
+    tick: int
+    pending_safeguarding_refs: tuple[str, ...] = ()
+    pending_review_refs: tuple[str, ...] = ()
+    pending_transfer_refs: tuple[str, ...] = ()
+    pending_access_refs: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        for field in ("handover_ref", "outgoing_actor_ref", "incoming_actor_ref"):
+            _required(getattr(self, field), field)
+        if self.outgoing_actor_ref == self.incoming_actor_ref:
+            raise CustodyControlError("shift handover requires a different incoming custodian")
+        _tick(self.tick)
+        for field in ("pending_safeguarding_refs", "pending_review_refs",
+                      "pending_transfer_refs", "pending_access_refs"):
+            values = getattr(self, field)
+            if not isinstance(values, tuple) or any(not isinstance(v, str) or not v.strip() for v in values):
+                raise CustodyControlError(f"{field} must be a tuple of non-empty references")
+
+
+@dataclass(frozen=True, slots=True)
+class CustodyShiftHandoverAck:
+    handover_ref: str
+    incoming_actor_ref: str
+    tick: int
+    accepted: bool
+    exception_ref: str | None = None
+
+    def __post_init__(self):
+        _required(self.handover_ref, "handover_ref")
+        _required(self.incoming_actor_ref, "incoming_actor_ref")
+        _tick(self.tick)
+        if type(self.accepted) is not bool:
+            raise CustodyControlError("handover acceptance must be boolean")
+        if not self.accepted:
+            _required(self.exception_ref or "", "exception_ref")
+        elif self.exception_ref is not None:
+            raise CustodyControlError("accepted handover cannot carry a rejection exception")
+
+
+@dataclass(frozen=True, slots=True)
 class SafeguardingEvent:
     event_ref: str
     kind: str
@@ -462,7 +506,8 @@ def validate_owner_links(*, person_ref: str, arrest_ref: str, case_ref: str,
 
 
 CONTROL_RECORD_TYPES = {
-    "HANDOVER": HandoverDecision, "BOOKING": BookingIdentity,
+    "HANDOVER": HandoverDecision, "SHIFT_HANDOVER": CustodyShiftHandover,
+    "SHIFT_HANDOVER_ACK": CustodyShiftHandoverAck, "BOOKING": BookingIdentity,
     "BOOKING_CORRECTION": BookingIdentityCorrection,
     "AUTHORITY": DetentionAuthority, "PLACEMENT": Placement,
     "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview,
@@ -491,7 +536,8 @@ def validate_control_record(kind: str, payload: dict) -> dict:
     except (TypeError, ValueError) as exc:
         raise CustodyControlError(f"invalid {kind.lower()} control record: {exc}") from exc
     reference_fields = {
-        "HANDOVER": "offer_ref", "BOOKING": "booking_ref",
+        "HANDOVER": "offer_ref", "SHIFT_HANDOVER": "handover_ref",
+        "SHIFT_HANDOVER_ACK": "handover_ref", "BOOKING": "booking_ref",
         "BOOKING_CORRECTION": "correction_ref",
         "AUTHORITY": "authority_ref", "SAFEGUARDING": "event_ref", "SAFEGUARDING_REVIEW": "review_ref",
         "SAFEGUARDING_ESCALATION": "escalation_ref", "CUSTODY_INCIDENT": "event_ref",
