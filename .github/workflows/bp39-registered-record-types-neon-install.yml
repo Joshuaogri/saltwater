@@ -113,11 +113,16 @@ jobs:
             checkpoint_count=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_manifest").fetchone()[0]
             domain_count=conn.execute("SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest").fetchone()[0]
             size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            definition=conn.execute("SELECT pg_get_functiondef('sw_runtime.validate_checkpoint_manifest(uuid)'::regprocedure)").fetchone()[0]
+            command_exec=conn.execute("SELECT has_function_privilege('sw_game_command','sw_runtime.validate_checkpoint_manifest(uuid)','EXECUTE')").fetchone()[0]
+            readonly_exec=conn.execute("SELECT has_function_privilege('sw_game_readonly','sw_runtime.validate_checkpoint_manifest(uuid)','EXECUTE')").fetchone()[0]
           assert bp39==3 and global_version==22 and bp42==17,(bp39,global_version,bp42)
+          assert "business_now=0" in definition and "m.population_count>=9500" in definition
+          assert command_exec is False and readonly_exec is False,(command_exec,readonly_exec)
           assert can_read is True
           assert size <= int(os.environ["INITIAL_DATABASE_BYTES"])+int(os.environ["MAX_DATABASE_GROWTH_BYTES"]),size
           print({"bp39_version":bp39,"global_version":global_version,"bp42_version":bp42,
-                 "runtime_owner_can_read_record_contracts":can_read,
+                 "runtime_owner_can_read_record_contracts":can_read,\n                 "opening_world_zero_business_gate":True,"game_roles_cannot_execute_validator":True,
                  "existing_checkpoints":checkpoint_count,"domain_manifests_before_new_checkpoint":domain_count,
                  "database_bytes_after":size,"production_checkpoint_created":False})
           PY
