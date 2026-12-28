@@ -61,6 +61,7 @@ class CustodyRecord:
     contact_refs: tuple[str, ...]
     events: tuple[CustodyEvent, ...]
     control_records: tuple[dict, ...] = field(default_factory=tuple)
+    external_destination_ref: str | None = None
 
 
 def _append(record: CustodyRecord, *, event_id: str, kind: str,
