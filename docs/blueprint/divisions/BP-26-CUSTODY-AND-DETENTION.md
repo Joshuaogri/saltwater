@@ -88,7 +88,8 @@ The compact baseline and BP38 persistence remain complete. The formal 12-criteri
 - Persistent custody intake also requires a trusted NPC Director handover decision resolver. The returned typed decision must match the current arrest offer, receiving officer and canonical tick; accepted decisions are persisted with the actual officer/reason, while rejected/redirected outcomes do not create a held episode. Focused BP26 run [52287376305](https://github.com/Joshuaogri/saltwater/actions/runs/52287376305) passed 66/66 tests. Durable rejected/redirected offer storage and production resolver composition remain.
 
 Focused BP26 evidence:
-- [Run 52285673901](https://github.com/Joshuaogri/saltwater/actions/runs/52285673901): **58/58 tests passed** across custody, safeguarding, booking corrections, BP28/BP29/BP30 owner bridges, BP12 incident integration and BP41 access notices.
+- [Run 52287115778](https://github.com/Joshuaogri/saltwater/actions/runs/52287115778): **64/64 tests passed** across custody, fail-closed cell placement, safeguarding, booking corrections, BP28/BP29/BP30 owner bridges, BP12 incident integration and BP41 access notices.
+- [Run 52287061282](https://github.com/Joshuaogri/saltwater/actions/runs/52287061282): **63/63 tests passed**, including the post-escalation safeguarding-supervisor attribution regression.
 - [Run 52280525282](https://github.com/Joshuaogri/saltwater/actions/runs/52280525282): physical PostgreSQL backup/restore and post-restore BP26 owner validation passed.
 - [Run 52281227204](https://github.com/Joshuaogri/saltwater/actions/runs/52281227204): automatic safeguarding escalation regression passed 32/32 tests.
 
