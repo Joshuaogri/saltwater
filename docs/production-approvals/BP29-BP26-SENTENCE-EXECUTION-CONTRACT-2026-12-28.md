@@ -30,3 +30,16 @@ Apply `db/migrations/0021_bp29_sentence_execution_record_contract.sql`:
 - No Vercel or Render operation is authorized or required.
 
 This is fictional game data only.
+
+
+## Installation result — verified
+
+- GitHub Actions run `52309387769` passed both disposable PostgreSQL validation and guarded production installation.
+- Global migration ledger advanced from 20 to **21**; migration `0021_bp29_sentence_execution_record_contract.sql` is recorded.
+- Production database operation: `sw_core.database_operation.operation_id=24`, outcome `succeeded`.
+- Recorded approval plan: `APPROVED:b8dd64004945acb0aa624b4728d8ed32cfdc75d71e5b519b86dda36e672b7f4b`.
+- Database size before and after: 158,097,408 bytes; measured growth **0 bytes**.
+- BP30 remains version 8; BP42 remains version 17; BP39 remains version 2.
+- BP26 record contracts: 2; BP29 sentence-execution contracts: 1.
+- Contract fields, BP-29 ownership, restricted sensitivity, 64 KiB ceiling and source requirement verified directly in production Neon.
+- No custody episodes, corrections executions, court sentences or person records were seeded.
