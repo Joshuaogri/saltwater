@@ -132,3 +132,35 @@ def create_healthcare_emergency_incident(
     if type(incident_id) is not int or incident_id < 1:
         raise BP26JusticeBridgeError("BP12 returned an invalid incident identity")
     return incident_id
+
+
+
+def notify_custody_access_arrangement(mailbox, arrangement, *, actor_ref: str) -> str:
+    """Send a reference-only BP41 notice for an authorised custody access arrangement."""
+    from runtime.bp26_custody_controls import AccessArrangement
+    if not isinstance(arrangement, AccessArrangement):
+        raise BP26JusticeBridgeError("a structured BP26 access arrangement is required")
+    if not arrangement.recipient_ref:
+        raise BP26JusticeBridgeError("BP26 access arrangement requires a notification recipient")
+    send = getattr(mailbox, "send", None)
+    if not callable(send):
+        raise BP26JusticeBridgeError("a trusted BP41 mailbox service is required")
+    subject = f"Custody access arrangement {arrangement.status.lower()}"
+    body = (
+        f"Arrangement reference: {arrangement.arrangement_ref}\n"
+        f"Type: {arrangement.kind}\n"
+        f"Status: {arrangement.status}\n"
+        f"Effective from tick: {arrangement.effective_from_tick}\n"
+        f"Effective until tick: {arrangement.effective_until_tick if arrangement.effective_until_tick is not None else 'open'}\n"
+        f"Authority reference: {arrangement.authority_ref}"
+    )
+    try:
+        message = send(
+            arrangement.recipient_ref, subject, body, actor_ref=actor_ref,
+        )
+    except Exception as exc:
+        raise BP26JusticeBridgeError("BP41 could not deliver the custody access notice") from exc
+    message_id = getattr(message, "message_id", None)
+    if message_id is None:
+        raise BP26JusticeBridgeError("BP41 returned no durable message identity")
+    return str(message_id)
