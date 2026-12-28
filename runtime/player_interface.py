@@ -36,7 +36,8 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction)
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction,
+    record_custody_shift_handover, acknowledge_custody_shift_handover)
 from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
@@ -2393,10 +2394,10 @@ class PlayerCommandInterface:
                 self._bp26_save(record)
                 return CommandResult(True, f"Arrest {arrest_id} accepted into custody as {custody_id}.")
             custody_id = arguments[1]
-            access_action = "transfer" if action == "corrections-transfer" else action
+            access_action = "transfer" if action == "corrections-transfer" else "control" if action in {"handover", "handover-ack"} else action
             if action == "show":
                 self._bp42_require("read", f"custody:{custody_id}", "bp26_custody:show")
-            elif action in {"check", "contact", "release", "transfer", "resolve", "control", "corrections-transfer"}:
+            elif action in {"check", "contact", "release", "transfer", "resolve", "control", "corrections-transfer", "handover", "handover-ack"}:
                 self._bp42_require(
                     f"bp26.custody.{access_action}", f"custody:{custody_id}",
                     f"bp26_custody:{access_action}",
@@ -2508,6 +2509,36 @@ class PlayerCommandInterface:
                 )
                 lines.extend(f"{e.event_id} | {e.kind} | {e.actor_ref} | tick {e.tick} | {e.reason}" for e in record.events)
                 return CommandResult(True, "\n".join(lines))
+            if action == "handover":
+                tick = self._advance_interview_tick()
+                record = self._bp26_get(custody_id)
+                if record is None:
+                    raise CustodyError("custody record disappeared during tick processing")
+                updated = record_custody_shift_handover(
+                    record, handover_ref=arguments[2],
+                    incoming_actor_ref=arguments[3], tick=tick,
+                    event_id=f"{custody_id}:shift-handover:{arguments[2]}",
+                )
+                self._bp26_save(updated)
+                return CommandResult(
+                    True, f"Custody shift handover {arguments[2]} offered to {arguments[3]}; incoming acknowledgement required.",
+                )
+            if action == "handover-ack":
+                tick = self._advance_interview_tick()
+                record = self._bp26_get(custody_id)
+                if record is None:
+                    raise CustodyError("custody record disappeared during tick processing")
+                accepted = arguments[3] == "ACCEPTED"
+                exception_ref = None if arguments[4] == "-" else arguments[4]
+                updated = acknowledge_custody_shift_handover(
+                    record, handover_ref=arguments[2], accepted=accepted,
+                    exception_ref=exception_ref, tick=tick,
+                    event_id=f"{custody_id}:shift-handover-ack:{arguments[2]}",
+                )
+                self._bp26_save(updated)
+                if accepted:
+                    return CommandResult(True, f"Custody shift handover {arguments[2]} accepted by {updated.receiving_npc_ref}.")
+                return CommandResult(True, f"Custody shift handover {arguments[2]} rejected; outgoing custodian retained. Exception {exception_ref}.")
             if action == "corrections-transfer":
                 execution_ref = arguments[2]
                 if self.bp29_execution_resolver is None:
