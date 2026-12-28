@@ -125,6 +125,7 @@ class PlayerCommandInterface:
                  intelligence_store: Any | None = None,
                  scene_store: Any | None = None,
                  training_record_store: Any | None = None,
+                 finance_store: Any | None = None,
                  bp41_mailbox: BP41MailboxService | None = None,
                  case_port: Any | None = None,
                  road_navigation: Any | None = None,
@@ -213,6 +214,12 @@ class PlayerCommandInterface:
         self.evidence_actor_ref = f"player:{profile.player_id}"
         self.intelligence_actor_ref = f"player:{profile.player_id}"
         self.training_record_store = training_record_store if training_record_store is not None else InMemoryRecordStore()
+        if finance_store is not None and any(
+            not callable(getattr(finance_store, name, None))
+            for name in ("list_budgets", "list_commitments", "list_journals", "create_budget", "create_commitment", "close_commitment", "post_journal")
+        ):
+            raise TypeError("finance_store must provide durable BP34 finance operations")
+        self.finance_store = finance_store
         self.bp41_mailbox = bp41_mailbox
         self.case_port = case_port
         self.road_navigation = road_navigation
@@ -3103,6 +3110,10 @@ class PlayerCommandInterface:
         """Simple BP34 budget, commitment and balanced-journal workflow."""
         action = arguments[0]
         try:
+            if self.finance_store is not None:
+                self._finance_budgets = {x.budget_ref: x for x in self.finance_store.list_budgets()}
+                self._finance_commitments = {x.commitment_ref: x for x in self.finance_store.list_commitments()}
+                self._finance_journals = {x.journal_ref: x for x in self.finance_store.list_journals()}
             if action == "list":
                 self._bp42_require("list", "finance:register", "bp34_finance:list")
                 lines = []
@@ -3139,13 +3150,21 @@ class PlayerCommandInterface:
                 self._bp42_require("read", f"authority:{authority}", "bp34_finance:budget:authority")
                 if budget_ref in self._finance_budgets:
                     return CommandResult(False, "That budget reference already exists.")
-                self._advance_interview_tick()
+                tick = self._advance_interview_tick()
                 budget = create_budget(
                     budget_ref=budget_ref, currency=currency,
                     approved_minor=int(amount), authority_ref=authority,
                     effective_from_tick=int(start),
                     effective_to_tick=None if end == "-" else int(end),
                 )
+                if self.finance_store is not None:
+                    budget = self.finance_store.create_budget(
+                        budget_ref=budget_ref, currency=currency,
+                        approved_minor=int(amount), authority_ref=authority,
+                        effective_from_tick=int(start),
+                        effective_to_tick=None if end == "-" else int(end),
+                        recorded_tick=tick,
+                    )
                 self._finance_budgets[budget_ref] = budget
                 return CommandResult(True, f"Budget {budget_ref} registered: {budget.currency} {budget.approved_minor} minor units.")
             if action == "budget-show":
@@ -3183,13 +3202,20 @@ class PlayerCommandInterface:
                     x.amount_minor for x in self._finance_commitments.values()
                     if x.budget_ref == budget_ref and x.status in {"OPEN", "SETTLED"}
                 )
-                commitment = create_commitment(
-                    commitment_ref=commitment_ref, budget=budget,
-                    amount_minor=int(amount), currency=currency,
-                    already_committed_minor=already, source_ref=source,
-                    authority_ref=authority, actor_ref="npc-director:finance",
-                    tick=tick,
-                )
+                if self.finance_store is not None:
+                    commitment = self.finance_store.create_commitment(
+                        commitment_ref=commitment_ref, budget_ref=budget_ref,
+                        amount_minor=int(amount), currency=currency,
+                        source_ref=source, authority_ref=authority, tick=tick,
+                    )
+                else:
+                    commitment = create_commitment(
+                        commitment_ref=commitment_ref, budget=budget,
+                        amount_minor=int(amount), currency=currency,
+                        already_committed_minor=already, source_ref=source,
+                        authority_ref=authority, actor_ref="npc-director:finance",
+                        tick=tick,
+                    )
                 self._finance_commitments[commitment_ref] = commitment
                 return CommandResult(True, f"Commitment {commitment_ref} opened for {commitment.amount_minor} minor units.")
             if action == "commit-show":
@@ -3213,11 +3239,17 @@ class PlayerCommandInterface:
                     return CommandResult(False, "Commitment not found.")
                 self._bp42_require("read", f"budget:{commitment.budget_ref}", "bp34_finance:close:budget")
                 self._bp42_require("read", f"authority:{authority}", "bp34_finance:close:authority")
-                self._advance_interview_tick()
-                updated = close_commitment(
-                    commitment, outcome=outcome, authority_ref=authority,
-                    actor_ref="npc-director:finance",
-                )
+                tick = self._advance_interview_tick()
+                if self.finance_store is not None:
+                    updated = self.finance_store.close_commitment(
+                        commitment_ref, outcome=outcome, authority_ref=authority,
+                        tick=tick,
+                    )
+                else:
+                    updated = close_commitment(
+                        commitment, outcome=outcome, authority_ref=authority,
+                        actor_ref="npc-director:finance",
+                    )
                 self._finance_commitments[commitment_ref] = updated
                 return CommandResult(True, f"Commitment {commitment_ref} closed as {outcome}.")
             if action == "journal":
@@ -3233,11 +3265,18 @@ class PlayerCommandInterface:
                     self._bp42_require("read", f"account:{account}", "bp34_finance:journal:account")
                     lines.append(JournalLine(account, int(debit), int(credit)))
                 tick = self._advance_interview_tick()
-                journal = post_journal(
-                    journal_ref=journal_ref, currency=currency,
-                    source_ref=source, authority_ref=authority, tick=tick,
-                    lines=lines, actor_ref="npc-director:finance", reason=reason,
-                )
+                if self.finance_store is not None:
+                    journal = self.finance_store.post_journal(
+                        journal_ref=journal_ref, currency=currency,
+                        source_ref=source, authority_ref=authority, tick=tick,
+                        lines=lines, reason=reason,
+                    )
+                else:
+                    journal = post_journal(
+                        journal_ref=journal_ref, currency=currency,
+                        source_ref=source, authority_ref=authority, tick=tick,
+                        lines=lines, actor_ref="npc-director:finance", reason=reason,
+                    )
                 self._finance_journals[journal_ref] = journal
                 return CommandResult(True, f"Balanced journal {journal_ref} posted.")
             if action == "journal-show":
