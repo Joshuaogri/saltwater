@@ -124,17 +124,23 @@ jobs:
             "database":"neondb",
           }
           assert report["status"]=="PREFLIGHT_PASS", report
-          assert report["applied_version"]==16, report
-          assert report["pending"]==["0017_bp42_bp26_custody_expansion_grant.sql"], report
+          assert report["applied_version"] in (16,17), report
+          if report["applied_version"]==16:
+              assert report["pending"]==["0017_bp42_bp26_custody_expansion_grant.sql"], report
+              install_needed="true"
+          else:
+              assert report["pending"]==[], report
+              install_needed="false"
           assert report["database_bytes_before"]==int(os.environ["INITIAL_DATABASE_BYTES"]), report
           for key,value in expected_target.items():
               assert report["target"].get(key)==value, report["target"]
           with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
               global_version=conn.execute("SELECT max(version) FROM sw_core.schema_migration").fetchone()[0]
-          assert global_version==18, global_version
+          assert global_version>=18, global_version
           with open(os.environ["GITHUB_OUTPUT"],"a") as out:
               out.write("plan_sha256="+report["plan_sha256"]+"\n")
               out.write("database_bytes="+str(report["database_bytes_before"])+"\n")
+              out.write("install_needed="+install_needed+"\n")
           print({"status":report["status"],"target":report["target"],
                  "global_version":global_version,"pending":report["pending"],
                  "plan_sha256":report["plan_sha256"],
@@ -142,6 +148,7 @@ jobs:
                  "no_database_writes":True})
           PY
       - name: Apply only the approved BP42 expansion migration
+        if: steps.preflight.outputs.install_needed == 'true'
         run: |
           python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
             --approval-reference "APPROVED:${{ steps.preflight.outputs.plan_sha256 }}" \
@@ -168,7 +175,7 @@ jobs:
               """).fetchone()[0]
               records=conn.execute("SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'").fetchone()[0]
               size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
-              assert global_version==18, global_version
+              assert global_version>=18, global_version
               assert row and row[0]==17 and row[1]=="bp42_bp26_custody_expansion_grant", row
               assert grant==1, grant
               assert records==0, records
