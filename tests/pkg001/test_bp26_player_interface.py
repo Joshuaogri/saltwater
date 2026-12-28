@@ -1024,13 +1024,47 @@ class BP26PlayerCommandTests(unittest.TestCase):
             "corrected_person_ref": "PERSON-1",
             "corrected_belief": "Verified canonical person identity",
             "authority_ref": "BOOKING-AUTH-1",
-            "reason_ref": "source-discrepancy-resolved",
+            "reason_ref": "BP03:PERSON:PERSON-1",
         })
         result = self.interface.execute(
             f"custody control CU-BOOKING-CORR BOOKING_CORRECTION '{payload}'"
         )
         self.assertTrue(result.ok, result.message)
         self.assertIn("BOOKING-CORR-1", result.message)
+
+    def test_booking_identity_correction_requires_exact_bp03_source_reference(self):
+        import json
+        from runtime.bp30_governance import AuthorityRegister, grant_authority
+        self.interface.bp03_person_exists = lambda person_ref: person_ref == "PERSON-1"
+        self._completed_arrest("AR-BOOKING-SOURCE")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-BOOKING-SOURCE AR-BOOKING-SOURCE FAC-1 CELL-1"
+        ).ok)
+        tick = self.kernel.status().world_tick + 1
+        register = grant_authority(
+            AuthorityRegister(), authority_ref="BOOKING-AUTH-SOURCE",
+            holder_ref="npc-director:booking-supervisor",
+            action="custody_booking_identity_correction",
+            scope_ref="custody:CU-BOOKING-SOURCE",
+            effective_from_tick=tick, expires_at_tick=tick + 10,
+            actor_ref="npc-director:governance-registrar", tick=tick,
+            event_id="GOV-BOOKING-SOURCE", reason="Booking correction authority granted",
+        )
+        self.interface.bp30_authority_register_resolver = lambda: register
+        payload = json.dumps({
+            "booking_ref": "CU-BOOKING-SOURCE:booking",
+            "correction_ref": "BOOKING-CORR-SOURCE",
+            "corrected_person_ref": "PERSON-1",
+            "corrected_belief": "Verified canonical person identity",
+            "authority_ref": "BOOKING-AUTH-SOURCE",
+            "reason_ref": "unverified-free-text-source",
+        })
+        result = self.interface.execute(
+            f"custody control CU-BOOKING-SOURCE BOOKING_CORRECTION '{payload}'"
+        )
+        self.assertFalse(result.ok)
+        self.assertIn("exact BP03 canonical-person source reference", result.message)
+
 
     def test_booking_identity_correction_cannot_change_canonical_person(self):
         import json
