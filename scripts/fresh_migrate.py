@@ -64,7 +64,7 @@ def _is_known_bp20_bp39_overlay(migration, row, expected, actual, target) -> boo
     """Accept only the exact BP39 owner overlay for the unchanged v20/v21 schema.
 
     The caller has already verified the provider target and every immutable
-    migration-ledger identity/checksum/artifact field. Migrations 0020 and 0021
+    migration-ledger identity/checksum/artifact field. Migrations 0020, 0021 and 0022
     are data-only record-contract registrations, so the approved schema
     fingerprint remains unchanged. This exception is limited to those exact
     migration names, hashes and a direct provider-attested production target.
@@ -72,6 +72,7 @@ def _is_known_bp20_bp39_overlay(migration, row, expected, actual, target) -> boo
     known_migrations = {
         (20, "bp26_custody_handover_offer_records"),
         (21, "bp29_sentence_execution_record_contract"),
+        (22, "bp28_court_proceeding_record_contract"),
     }
     return (
         target is not None
