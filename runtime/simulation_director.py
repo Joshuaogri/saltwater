@@ -424,6 +424,57 @@ class SimulationDirector:
                     "reference:*",
                     "canonical_record_reference",
                 ),
+                # BP26 custody occupancy and handover review are read-only
+                # NPC Director responsibilities. Player writes remain BP36/BP42
+                # session-authorized through the durable BP38 record store.
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "list",
+                    "record-set:custody:custody.episode",
+                    "canonical_record_list",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:custody:custody.episode:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read_field",
+                    "record:custody:custody.episode:*/field/*",
+                    "canonical_record_field",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "find",
+                    "reference:bp26:custody:*",
+                    "canonical_record_lookup",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "list",
+                    "record-set:custody:custody.handover_offer",
+                    "canonical_record_list",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:custody:custody.handover_offer:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read_field",
+                    "record:custody:custody.handover_offer:*/field/*",
+                    "canonical_record_field",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "find",
+                    "reference:bp26:handover:*",
+                    "canonical_record_lookup",
+                ),
             ),
             self.game_access_audit,
             policy_version="bp42-director-baseline-6",
