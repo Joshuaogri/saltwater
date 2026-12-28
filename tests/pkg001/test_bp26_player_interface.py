@@ -173,13 +173,14 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertTrue(self.interface.execute(
             "custody intake CU-ACCESS AR-ACCESS FAC-1 CELL-1"
         ).ok)
-        command = (
-            "custody control CU-ACCESS ACCESS "
-            """'{"arrangement_ref":"ACCESS-LEGAL-1","kind":"LEGAL","
-            "\"authority_ref\":\"ACCESS-AUTH-1\",\"status\":\"APPROVED\","
-            "\"effective_from_tick\":5,\"effective_until_tick\":10,"
-            "\"recipient_ref\":\"person:legal-representative\"}'"""
-        )
+        import json
+        payload = json.dumps({
+            "arrangement_ref": "ACCESS-LEGAL-1", "kind": "LEGAL",
+            "authority_ref": "ACCESS-AUTH-1", "status": "APPROVED",
+            "effective_from_tick": 5, "effective_until_tick": 10,
+            "recipient_ref": "person:legal-representative",
+        })
+        command = f"custody control CU-ACCESS ACCESS '{payload}'"
         result = self.interface.execute(command)
         self.assertTrue(result.ok, result.message)
         recipient, subject, body, actor = mailbox.call
