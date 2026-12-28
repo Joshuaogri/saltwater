@@ -56,6 +56,7 @@ from runtime.bp31_professional_standards import (StandardsError, create_matter, 
 from runtime.bp32_training import (TrainingError, Course, LearnerRecord, TrainingEvent, register_course, enrol, record_attendance, complete_course, assess, award_qualification, qualification_is_valid, withdraw_enrolment, change_qualification_status)
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp41_mailbox import BP41MailboxService, MailboxError
+from runtime.bp41_notifications_reporting import NotificationReportService, BP41Error
 from runtime.bp32_academy import academy_overview, list_schools, describe_school
 from runtime.bp32_academy_instructors import build_student_profile, instructor_reply, graduation_conversation_summary, normalise_activity
 from runtime.bp32_academy_expansion import (academy_expansion_summary, list_skill_families, describe_skill, list_skill_scenarios, fitness_catalogue, university_timetable, academy_governance, FITNESS_PROGRAMMES, describe_skill_course)
@@ -127,6 +128,7 @@ class PlayerCommandInterface:
                  training_record_store: Any | None = None,
                  finance_store: Any | None = None,
                  bp41_mailbox: BP41MailboxService | None = None,
+                 bp41_reports: NotificationReportService | None = None,
                  case_port: Any | None = None,
                  road_navigation: Any | None = None,
                  road_travel: Any | None = None,
@@ -221,6 +223,7 @@ class PlayerCommandInterface:
             raise TypeError("finance_store must provide durable BP34 finance operations")
         self.finance_store = finance_store
         self.bp41_mailbox = bp41_mailbox
+        self.bp41_reports = bp41_reports
         self.case_port = case_port
         self.road_navigation = road_navigation
         self.road_travel = road_travel
@@ -794,10 +797,39 @@ class PlayerCommandInterface:
             return CommandResult(False, "Dispatcher console is unavailable.")
 
     def _mail(self, arguments: tuple[str, ...] = ()) -> CommandResult:
-        if self.bp41_mailbox is None:
-            return CommandResult(False, "BP41 mailbox is not connected to the authoritative personnel directory.")
         action = arguments[0] if arguments else "inbox"
         actor_ref = f"player:{self.profile.player_id}"
+        if action in {"reports", "report"}:
+            if self.bp41_reports is None:
+                return CommandResult(False, "BP41 reporting is not connected to the canonical report store.")
+            try:
+                if action == "reports":
+                    reports = self.bp41_reports.list_reports(actor_ref=actor_ref)
+                    if not reports:
+                        return CommandResult(True, "No issued reports are available to this player.")
+                    lines = [f"Reports · {len(reports)}"]
+                    for report in reports:
+                        lines.append(
+                            f"{report.report_id} | {report.state.value.upper()} | "
+                            f"{report.report_type}:{report.scope} | tick {report.generated_tick} | {report.period_label}"
+                        )
+                    return CommandResult(True, "\\n".join(lines))
+                if len(arguments) != 2:
+                    return CommandResult(False, "Use mail report <report-uuid>.")
+                from uuid import UUID
+                report = self.bp41_reports.get_report(UUID(arguments[1]), actor_ref=actor_ref)
+                return CommandResult(True,
+                    f"From: BP41 Reporting Service\\nSubject: {report.report_type} · {report.scope}"
+                    f"\\nTick: {report.generated_tick}\\nPeriod: {report.period_label}"
+                    f"\\nState: {report.state.value}\\nReconciliation: {report.reconciliation_state}"
+                    f"\\nSources: {', '.join(report.source_refs)}"
+                    f"\\nSource versions: {', '.join(report.source_versions) or 'Not supplied'}"
+                    f"\\nOutput SHA-256: {report.output_sha256}"
+                    f"\\nLimitations: {'; '.join(report.limitations) or 'None'}\\n\\n{report.content}")
+            except (BP41Error, ValueError) as exc:
+                return CommandResult(False, str(exc))
+        if self.bp41_mailbox is None:
+            return CommandResult(False, "BP41 mailbox is not connected to the authoritative personnel directory.")
         try:
             if action == "directory":
                 rows = self.bp41_mailbox.list_recipients(
@@ -831,7 +863,7 @@ class PlayerCommandInterface:
                 from uuid import UUID
                 item = self.bp41_mailbox.archive(UUID(arguments[1]), actor_ref=actor_ref)
                 return CommandResult(True, f"Message {item.message_id} archived.")
-            return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
+            return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail reports, mail report <report-uuid>, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
             return CommandResult(False, "Mailbox action unavailable.")
 
