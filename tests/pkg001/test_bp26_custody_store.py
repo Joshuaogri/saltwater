@@ -1,5 +1,7 @@
 import unittest
 
+from runtime.bp26_custody_controls import HandoverDecision
+
 from runtime.bp26_custody_detention import (
     receive_handover, record_welfare_check, record_contact, record_control,
     begin_transfer, resolve_transfer, release_person,
@@ -114,6 +116,65 @@ class BP26CanonicalStoreTests(unittest.TestCase):
             actor_ref="npc-director:bp26-recovery-validator",
         )
         self.assertEqual(blocked["status"], "fail")
+
+    def test_rejected_and_redirected_handover_offers_are_durable_without_custody(self):
+        rejected = HandoverDecision(
+            offer_ref="OFFER-REJECT", arrest_ref="AR-REJECT",
+            status="OFFERED", offered_tick=1,
+        ).arrive(2).resolve(
+            outcome="REJECTED", tick=3,
+            officer_ref="npc-director:shift-custody-officer",
+            reason="No available custody place",
+        )
+        payload = self.store.save_handover_offer(
+            rejected, person_ref="PERSON-REJECT",
+            facility_ref="FAC-1", cell_ref="CELL-1", actor_ref=self.actor,
+        )
+        self.assertEqual(payload["status"], "REJECTED")
+        self.assertEqual(payload["decision_actor_ref"], "npc-director:shift-custody-officer")
+        self.assertEqual(self.store.list(actor_ref=self.actor), ())
+        rows = self.records.list_records(
+            "custody", "custody.handover_offer", actor_ref=self.actor,
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0].payload()["reason"], "No available custody place")
+
+        # Retrying the same decision is idempotent; changing the final outcome is forbidden.
+        self.store.save_handover_offer(
+            rejected, person_ref="PERSON-REJECT",
+            facility_ref="FAC-1", cell_ref="CELL-1", actor_ref=self.actor,
+        )
+        changed = HandoverDecision(
+            offer_ref="OFFER-REJECT", arrest_ref="AR-REJECT",
+            status="OFFERED", offered_tick=1,
+        ).arrive(2).resolve(
+            outcome="ACCEPTED", tick=3,
+            officer_ref="npc-director:shift-custody-officer",
+            reason="Conflicting second decision",
+        )
+        with self.assertRaises(BP26StoreError):
+            self.store.save_handover_offer(
+                changed, person_ref="PERSON-REJECT",
+                facility_ref="FAC-1", cell_ref="CELL-1", actor_ref=self.actor,
+            )
+
+        redirected = HandoverDecision(
+            offer_ref="OFFER-REDIRECT", arrest_ref="AR-REDIRECT",
+            status="OFFERED", offered_tick=4,
+        ).arrive(5).resolve(
+            outcome="REDIRECTED", tick=6,
+            officer_ref="npc-director:shift-custody-officer",
+            reason="Alternative receiving facility selected",
+            redirect_to_ref="FAC-2/CELL-2",
+        )
+        redirected_payload = self.store.save_handover_offer(
+            redirected, person_ref="PERSON-REDIRECT",
+            facility_ref="FAC-1", cell_ref="CELL-1", actor_ref=self.actor,
+        )
+        self.assertEqual(redirected_payload["redirect_to_ref"], "FAC-2/CELL-2")
+        self.assertEqual(len(self.records.list_records(
+            "custody", "custody.handover_offer", actor_ref=self.actor,
+        )), 2)
 
     def test_missing_and_wrong_type(self):
         self.assertIsNone(self.store.get("MISSING", actor_ref=self.actor))
