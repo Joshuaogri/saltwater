@@ -130,10 +130,20 @@ jobs:
                       'DEC-BP30-TEST','Revoked','BP30-TEST:REVOKE')
                   """)
                   assert check("npc:chief","promote","SWP-TEST-0001",12) is False
-                  assert c.execute("SELECT count(*) FROM sw_governance.authority_grant").fetchone()[0]==1
-                  assert c.execute("SELECT count(*) FROM sw_governance.governance_decision").fetchone()[0]==1
+                  assert c.execute("SELECT count(*) FROM sw_governance.authority_grant").fetchone()[0]==3
+                  assert c.execute("SELECT count(*) FROM sw_governance.governance_decision").fetchone()[0]==3
                   assert c.execute("SELECT count(*) FROM sw_governance.authority_grant_event").fetchone()[0]==3
-                  assert c.execute("SELECT count(*) FROM sw_governance.bp30_schema_migration").fetchone()[0]==7
+                  assert c.execute(
+                    "SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)",
+                    ("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main",
+                     "custody_detention","custody","custody:CU-BP30-TEST",0)
+                  ).fetchone()[0] is True
+                  assert c.execute(
+                    "SELECT sw_governance.decision_authorises(%s,%s,%s,%s,%s,%s)",
+                    ("BP30-DECISION-BP26-CUSTODY-DETENTION-V1","npc-director:main",
+                     "custody_release","custody","custody:CU-BP30-TEST",0)
+                  ).fetchone()[0] is False
+                  assert c.execute("SELECT count(*) FROM sw_governance.bp30_schema_migration").fetchone()[0]==8
                   assert c.execute("SELECT has_schema_privilege('sw_game_command','sw_governance','USAGE')").fetchone()[0]
                   assert c.execute("SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','SELECT')").fetchone()[0] is False
                   assert c.execute("SELECT has_table_privilege('sw_game_command','sw_governance.authority_grant','INSERT')").fetchone()[0] is False
