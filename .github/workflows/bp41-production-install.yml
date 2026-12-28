@@ -170,9 +170,18 @@ jobs:
           assert b["database_bytes_before"]==int(os.environ["BP41_BYTES_AFTER_GLOBAL"]),b
           remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["EXPECTED_DATABASE_BYTES"]))
           assert remaining>=0,remaining
-          with open(os.environ["GITHUB_ENV"],"a") as f: f.write(f"BP41_REMAINING_AFTER_BP42={remaining}\n")
-          print({"bp42_plan":b["plan_sha256"],"database_bytes_before":b["database_bytes_before"],"remaining_growth_bytes":remaining})
+          print(remaining)
           PY
+          BP41_REMAINING_AFTER_BP42="$(python - <<'PY'
+          import os
+          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["EXPECTED_DATABASE_BYTES"]))
+          assert remaining>=0,remaining
+          print(remaining)
+          PY
+          )"
+          export BP41_REMAINING_AFTER_BP42
+          echo "BP41_REMAINING_AFTER_BP42=$BP41_REMAINING_AFTER_BP42" >> "$GITHUB_ENV"
+          echo "Remaining BP41 growth allowance: $BP41_REMAINING_AFTER_BP42 bytes"
           python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
             --approval-reference "APPROVED:62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" \
             --expected-plan-sha256 "62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" \
