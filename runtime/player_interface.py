@@ -2350,7 +2350,7 @@ class PlayerCommandInterface:
                     custody_id=custody_id, case_ref=arrest.case_ref,
                     arrest_ref=arrest.arrest_id, person_ref=arrest.person_ref,
                     facility_ref=facility_ref, cell_ref=cell_ref,
-                    receiving_npc_ref="npc-director:detention-officer",
+                    receiving_npc_ref=handover_decision.receiving_officer_ref,
                     arrest_status=arrest.status, actor_ref="npc-director:booking-officer",
                     tick=tick, event_id=f"{custody_id}:received",
                 )
