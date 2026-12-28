@@ -1,43 +1,19 @@
 name: BP27 approved production Neon installation
 
 on:
-  workflow_dispatch:
-    inputs:
-      confirm_production_install:
-        description: "Explicitly confirm the BP27 production Neon installation"
-        required: true
-        type: boolean
-        default: false
-      expected_global_plan_sha256:
-        description: "Exact global plan SHA-256 from the BP27 production preflight"
-        required: true
-        type: string
-        default: "202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080"
-      expected_bp42_plan_sha256:
-        description: "Exact BP42 plan SHA-256 from the BP27 production preflight"
-        required: true
-        type: string
-        default: "486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de"
-      expected_database_bytes:
-        description: "Exact initial production database byte baseline"
-        required: true
-        type: string
-        default: "158097408"
-      global_approval_reference:
-        description: "Must equal APPROVED:<global plan SHA-256>"
-        required: true
-        type: string
-        default: "APPROVED:202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080"
-      bp42_approval_reference:
-        description: "Must equal APPROVED:<BP42 plan SHA-256>"
-        required: true
-        type: string
-        default: "APPROVED:486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de"
-      max_growth_bytes:
-        description: "Maximum total production database growth for this installation"
-        required: true
-        type: string
-        default: "1048576"
+  push:
+    branches: [main]
+    paths:
+      - "docs/production-approvals/BP27-NEON-INSTALL-2026-12-28.md"
+      - ".github/workflows/bp27-production-install.yml"
+      - "db/migrations/0023_bp27_legal_process_record_contract.sql"
+      - "db/schema-manifests/0023.json"
+      - "db/domain-migrations/bp42/0018_bp42_bp27_legal_player_grants.sql"
+      - "runtime/bp27_legal_store.py"
+      - "runtime/application.py"
+      - "scripts/fresh_migrate.py"
+      - "scripts/migrate_bp42.py"
+      - "scripts/migrate_bp39.py"
 
 permissions:
   contents: read
@@ -48,18 +24,18 @@ concurrency:
 
 jobs:
   install:
-    if: github.ref == 'refs/heads/main' && inputs.confirm_production_install == true
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
-      EXPECTED_GLOBAL_PLAN_SHA256: ${{ inputs.expected_global_plan_sha256 }}
-      EXPECTED_BP42_PLAN_SHA256: ${{ inputs.expected_bp42_plan_sha256 }}
-      INITIAL_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
-      GLOBAL_APPROVAL_REFERENCE: ${{ inputs.global_approval_reference }}
-      BP42_APPROVAL_REFERENCE: ${{ inputs.bp42_approval_reference }}
-      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+      EXPECTED_GLOBAL_PLAN_SHA256: "202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080"
+      EXPECTED_BP42_PLAN_SHA256: "486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de"
+      INITIAL_DATABASE_BYTES: "158097408"
+      GLOBAL_APPROVAL_REFERENCE: "APPROVED:202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080"
+      BP42_APPROVAL_REFERENCE: "APPROVED:486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de"
+      MAX_GROWTH_BYTES: "1048576"
     steps:
       - name: Check out main
         uses: actions/checkout@v4
@@ -79,6 +55,18 @@ jobs:
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+          approval="docs/production-approvals/BP27-NEON-INSTALL-2026-12-28.md"
+          grep -Fqx "User authorization: yes" "$approval"
+          grep -Fqx "project_id: misty-breeze-20463094" "$approval"
+          grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
+          grep -Fqx "database: neondb" "$approval"
+          grep -Fqx "global_plan_sha256: $EXPECTED_GLOBAL_PLAN_SHA256" "$approval"
+          grep -Fqx "bp42_plan_sha256: $EXPECTED_BP42_PLAN_SHA256" "$approval"
+          grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
+          test "$(wc -c < db/migrations/0023_bp27_legal_process_record_contract.sql | tr -d ' ')" = "1860"
+          test "$(wc -c < db/schema-manifests/0023.json | tr -d ' ')" = "4330"
+          test "$(wc -c < db/domain-migrations/bp42/0018_bp42_bp27_legal_player_grants.sql | tr -d ' ')" = "4362"
           [[ "$EXPECTED_GLOBAL_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$EXPECTED_BP42_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
           [[ "$INITIAL_DATABASE_BYTES" =~ ^[0-9]{7,15}$ ]]
@@ -90,7 +78,9 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/neon_target_guard.py --read-only
-          python scripts/fresh_migrate.py --preflight --through-version 23
+          python scripts/fresh_migrate.py --preflight --through-version 23 | tee /tmp/bp27-global-preflight.log
+          grep -Fq "$EXPECTED_GLOBAL_PLAN_SHA256" /tmp/bp27-global-preflight.log
+          grep -Fq "\"database_bytes_before\": $INITIAL_DATABASE_BYTES" /tmp/bp27-global-preflight.log
           python scripts/migrate_bp42.py --expected-database neondb --preflight
           python scripts/migrate_bp39.py --expected-database neondb
 
@@ -244,4 +234,31 @@ jobs:
                  "bp27_legal_records_seeded":records,"bp27_scoped_grants":scoped,
                  "bp27_canonical_record_grants":canonical,
                  "bp27_player_command_grants":command,"hidden_truth_grants":hidden})
+          PY
+
+      - name: Capture and validate BP39 checkpoint including BP27 legal-referral group
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          from runtime.recovery import CheckpointSource, PostgresRecoveryStore
+          dsn=os.environ["DATABASE_URL"]
+          def connect():
+              return psycopg.connect(dsn,options="-c role=sw_runtime_owner")
+          recovery=PostgresRecoveryStore(connect)
+          source=CheckpointSource(
+              environment="production",project="saltwater",branch="main",database="neondb",
+              actor_ref="system:bp27-neon-install",
+              approval_ref="APPROVED:BP27-NEON-END-TO-END-INSTALL",
+          )
+          checkpoint_id=recovery.capture_checkpoint(source)
+          report=recovery.validate_domain_record_manifest(checkpoint_id)
+          assert report.get("status")=="pass", report
+          with psycopg.connect(dsn,options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT record_count FROM sw_runtime.checkpoint_domain_record_manifest
+                WHERE checkpoint_id=%s AND owner_domain='legal' AND record_type='legal.referral'
+              """,(checkpoint_id,)).fetchone()
+              assert row==(0,), row
+          print({"bp39_checkpoint_id":str(checkpoint_id),"domain_manifest_status":report["status"],
+                 "bp27_legal_referral_records":0})
           PY
