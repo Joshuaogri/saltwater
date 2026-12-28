@@ -945,6 +945,7 @@ def parse_player_command(
             "release": (4, 'custody release <custody-id> <authority-ref> "<reason>"'),
             "transfer": (5, 'custody transfer <custody-id> <destination-ref> <authority-ref> "<reason>"'),
             "resolve": (7, 'custody resolve <custody-id> <ACCEPTED|REJECTED> <facility-ref|-> <cell-ref|-> <authority-ref> "<reason>"'),
+            # BP26 incident controls are dispatched through the BP12 owner adapter.
             "control": (4, 'custody control <custody-id> <HANDOVER|BOOKING|AUTHORITY|PLACEMENT|SAFEGUARDING|SAFEGUARDING_REVIEW|CUSTODY_INCIDENT|HEALTHCARE|ACCESS|PROPERTY|MOVEMENT|CLOCK> "<JSON object>'),
         }
         if action not in expected:
