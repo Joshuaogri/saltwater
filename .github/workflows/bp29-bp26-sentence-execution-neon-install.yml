@@ -62,6 +62,18 @@ jobs:
       - name: Apply BP02 owner foundation through operational geography migration 0002
         run: |
           python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+      - name: Verify BP02 owner prerequisites before global migration 0010
+        run: |
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT to_regclass('sw_geo.bp02_release') IS NOT NULL,
+                       (SELECT max(version) FROM sw_geo.bp02_schema_migration)
+              """).fetchone()
+          assert row==(True,2),row
+          print({"bp02_release_present":row[0],"bp02_owner_version":row[1]})
+          PY
       - name: Apply remaining global migration stream through 0021
         run: |
           python scripts/fresh_migrate.py --apply --disposable --through-version 21 --approval-reference BP29-BP26-DISPOSABLE-VALIDATION
