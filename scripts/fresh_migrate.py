@@ -302,7 +302,7 @@ def _verify_current_fingerprint(
         known_bp20_bp39_overlay = _is_known_bp20_bp39_overlay(
             migration, row, expected, actual, target,
         )
-        if not (known_v12_overlay or known_bp26_v20_overlay):
+        if not (known_v12_overlay or known_bp20_bp39_overlay):
             raise RuntimeError(
                 "Live schema drift detected: PostgreSQL catalogue fingerprint differs from the ledger; "
                 f"migration={migration.version:04d} expected={expected} actual={actual} components={components}"
@@ -324,7 +324,7 @@ def _verify_current_fingerprint(
         bp39_ledger_present = conn.execute(
             "SELECT to_regclass('sw_runtime.bp39_schema_migration') IS NOT NULL"
         ).fetchone()[0]
-        if known_bp26_v20_overlay and not bp39_ledger_present:
+        if known_bp20_bp39_overlay and not bp39_ledger_present:
             raise RuntimeError("Recognized BP26 v20 catalogue requires the BP39 owner migration ledger")
         if bp39_ledger_present:
             from migrate_bp39 import migration_files as bp39_migration_files, verify as verify_bp39
@@ -342,7 +342,7 @@ def _verify_current_fingerprint(
             finally:
                 conn.execute("RESET ROLE")
             print(f"BP39 v{bp39_version} owner ledger and source hashes verified.")
-        if known_bp26_v20_overlay:
+        if known_bp20_bp39_overlay:
             bp42_version = conn.execute(
                 "SELECT max(version) FROM sw_auth.bp42_schema_migration"
             ).fetchone()[0]
