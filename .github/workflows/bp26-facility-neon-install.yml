@@ -247,7 +247,20 @@ jobs:
           python - <<'PY'
           import json, os, psycopg
           raw=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read()
-          report,_=json.JSONDecoder().raw_decode(raw[raw.index("{"):])
+          decoder=json.JSONDecoder()
+          report=None
+          for index,char in enumerate(raw):
+            if char!="{":
+              continue
+            try:
+              candidate,_=decoder.raw_decode(raw,index)
+            except json.JSONDecodeError:
+              continue
+            if isinstance(candidate,dict) and candidate.get("status")=="PREFLIGHT_PASS":
+              report=candidate
+              break
+          if report is None:
+            raise SystemExit(f"No PREFLIGHT_PASS JSON report in migration preflight output: {raw!r}")
           target={
             "project_id":"misty-breeze-20463094",
             "branch_id":"br-still-cloud-bdvaw8u4",
