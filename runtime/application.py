@@ -57,6 +57,7 @@ from runtime.bp23_evidence_store import PostgresBP23EvidenceStore
 from runtime.bp24_forensic_store import PostgresBP24ForensicStore
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore
 from runtime.bp26_custody_store import PostgresBP26CustodyStore, PostgresBP26CellProfileResolver, PostgresBP26NPCDirectorHandoverResolver, PostgresBP26PlacementRequirementsResolver
+from runtime.bp29_execution_store import PostgresBP29ExecutionResolver
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.postgres_investigation_port import (
@@ -889,6 +890,10 @@ def create_postgres_player_application(
         )
 
     bp38_records = PostgresRecordStore(connect, authorize_bp38_record)
+    if bp29_execution_resolver is None:
+        bp29_execution_resolver = PostgresBP29ExecutionResolver(
+            bp38_records, actor_ref=director_knowledge_actor_ref,
+        )
     if academy_recruitment_supervisor is None:
         academy_repository = PostgresAcademyRecruitmentRepository(
             bp38_records,
