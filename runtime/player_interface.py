@@ -2260,7 +2260,7 @@ class PlayerCommandInterface:
                         "booking_ref": booking_ref,
                         "booking_officer_ref": "npc-director:booking-officer",
                         "booked_tick": tick, "source_ref": arrest.arrest_id,
-                        "confidence": "VERIFIED",
+                        "confidence": "HIGH",
                         "original_belief": arrest.person_ref,
                         "current_belief": arrest.person_ref,
                     },
