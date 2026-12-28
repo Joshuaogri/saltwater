@@ -45,10 +45,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: mcp-worker/package-lock.json
-      - name: Type-check Saltwater MCP worker
-        run: npm ci --prefix mcp-worker && npm run check --prefix mcp-worker
+      - name: Install Saltwater MCP worker dependencies and type-check
+        run: npm install --no-audit --no-fund --prefix mcp-worker && npm run check --prefix mcp-worker
       - name: Run Saltwater MCP worker tests
         run: npm run test:parser --prefix mcp-worker
       - uses: actions/setup-python@v5
