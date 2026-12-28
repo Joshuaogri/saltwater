@@ -257,6 +257,37 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertTrue(accepted.ok, accepted.message)
         self.assertIsNotNone(self.interface._bp26_get("CU-CELL-PROFILE"))
 
+    def test_custody_transfer_requires_available_receiving_cell_profile(self):
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        self._completed_arrest("AR-TRANSFER-CELL")
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility, cell, capacity=3, occupied=0, staffing_count=1,
+            accessible=True, separation_groups=("GENERAL",),
+            unavailable=False, source_ref="bp04-cell-register:rev-3", verified_tick=0,
+        )
+        self.interface.bp26_placement_requirements_resolver = lambda person_ref: {
+            "required_accessibility": False, "prohibited_separation_groups": (),
+        }
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-TRANSFER-CELL AR-TRANSFER-CELL FAC-1 CELL-1"
+        ).ok)
+        self.assertTrue(self.interface.execute(
+            'custody transfer CU-TRANSFER-CELL FAC-2 AUTH-TRANSFER "Move to receiving cell"'
+        ).ok)
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility, cell, capacity=1, occupied=1, staffing_count=1,
+            accessible=True, separation_groups=("GENERAL",),
+            unavailable=False, source_ref="bp04-cell-register:rev-4", verified_tick=0,
+        )
+        rejected = self.interface.execute(
+            'custody resolve CU-TRANSFER-CELL ACCEPTED FAC-2 CELL-2 AUTH-TRANSFER "Receiver checked"'
+        )
+        self.assertFalse(rejected.ok)
+        self.assertIn("no remaining capacity", rejected.message)
+        self.assertIn("TRANSFER_PENDING", self.interface.execute(
+            "custody show CU-TRANSFER-CELL"
+        ).message)
+
     def test_custody_intake_rejects_full_or_unstaffed_authoritative_cell(self):
         from runtime.bp26_custody_controls import CustodyCellProfile
         self._completed_arrest("AR-CELL-UNAVAILABLE")
