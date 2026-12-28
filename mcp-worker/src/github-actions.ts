@@ -9,7 +9,8 @@ const WORKFLOWS = {
   "bp08-production-materialise.yml": "DISPATCH_BP08_PRODUCTION_MATERIALISE",
   "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
   "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT",
-  "bp41-production-preflight.yml": "RUN_BP41_PRODUCTION_PREFLIGHT"
+  "bp41-production-preflight.yml": "RUN_BP41_PRODUCTION_PREFLIGHT",
+  "bp41-production-install.yml": "DISPATCH_BP41_PRODUCTION_INSTALL"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -32,14 +33,16 @@ const READABLE_WORKFLOWS = new Set([
   "bp40-focused.yml",
   "bp41-focused.yml",
   "bp41-postgres-focused.yml",
-  "bp41-production-preflight.yml"
+  "bp41-production-preflight.yml",
+  "bp41-production-install.yml"
 ]);
 
 export type WorkflowId = "bp08-production-install.yml"
   | "bp08-production-materialise.yml"
   | "bp04-production-typed-import.yml"
   | "bp34-production-preflight.yml"
-  | "bp41-production-preflight.yml";
+  | "bp41-production-preflight.yml"
+  | "bp41-production-install.yml";
 export type ReadableWorkflowId = WorkflowId
   | "bp27-production-install.yml"
   | "bp05-production-neon-install.yml"
@@ -58,7 +61,8 @@ export type ReadableWorkflowId = WorkflowId
   | "bp39-registered-record-types-neon-install.yml"
   | "bp40-focused.yml"
   | "bp41-focused.yml"
-  | "bp41-postgres-focused.yml";
+  | "bp41-postgres-focused.yml"
+  | "bp41-production-install.yml";
 
 export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
   return READABLE_WORKFLOWS.has(value);
@@ -145,6 +149,21 @@ export async function dispatchWorkflow(
   }
 
   if (workflow === "bp08-production-install.yml") inputs.apply = "true";
+
+  if (workflow === "bp41-production-install.yml") {
+    if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL") {
+      throw new Error("BP41 production installation requires the exact explicit chat authorization reference.");
+    }
+    if (expectedDatabaseBytes !== "158597120") {
+      throw new Error("BP41 installation requires the exact read-only preflight database baseline of 158597120 bytes.");
+    }
+    if (maxGrowthBytes !== "1048576") {
+      throw new Error("BP41 installation growth ceiling must be exactly 1048576 bytes (1 MiB).");
+    }
+    inputs.apply = "true";
+    inputs.expected_database_bytes = expectedDatabaseBytes;
+    inputs.max_growth_bytes = maxGrowthBytes;
+  }
 
   const token = configuredToken(tokenValue);
   if (workflow === "bp04-production-typed-import.yml") {
