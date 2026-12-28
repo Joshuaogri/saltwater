@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "migration_version": 26,
-  "purpose": "BP41 Notifications and Reporting: register restricted durable mailbox message records and player/NPC Director/event reference namespaces",
+  "purpose": "BP41 Notifications and Reporting: register restricted mailbox messages, redacted report snapshots, and player/NPC Director/event reference namespaces",
   "schemas": [
     "public",
     "sw_core",
