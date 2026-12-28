@@ -120,7 +120,7 @@ class BP41PostgresMailboxIntegrationTests(unittest.TestCase):
                     "'message:bad','player',0,%s,repeat('a',64))",
                     (f"bp41:invalid:{uuid4().hex}",),
                 )
-                conn.rollback()
+            conn.rollback()
 
 
 if __name__ == "__main__":
