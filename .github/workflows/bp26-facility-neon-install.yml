@@ -8,8 +8,10 @@ on:
       - "db/schema-manifests/0019.json"
       - "runtime/bp26_custody_store.py"
       - "runtime/application.py"
+      - "runtime/player_interface.py"
       - "tests/pkg001/test_bp26_cell_profile_resolver.py"
       - "tests/pkg001/test_bp26_custody_store.py"
+      - "tests/pkg001/test_bp26_player_interface.py"
       - "docs/production-approvals/BP26-CUSTODY-FACILITY-CELLS-NEON-INSTALL-2026-12-28.md"
       - ".github/workflows/bp26-facility-neon-install.yml"
 
