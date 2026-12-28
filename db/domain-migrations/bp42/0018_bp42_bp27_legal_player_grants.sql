@@ -65,7 +65,7 @@ BEGIN
  THEN RAISE EXCEPTION 'BP27 scoped legal permission inventory is incomplete'; END IF;
  IF (SELECT count(*) FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
-   AND purpose LIKE 'canonical_record_%' AND resource_pattern LIKE 'record%legal.referral%') <> 4
+   AND purpose LIKE 'canonical_record_%' AND resource_pattern IN ('record-set:legal:legal.referral','record:legal:legal.referral:*','reference:bp27:legal-referral:*','source:bp27:legal-referral:*','record:legal:legal.referral:*/field/*')) <> 8
  THEN RAISE EXCEPTION 'BP27 canonical-record grants are incomplete'; END IF;
  IF EXISTS (SELECT 1 FROM sw_auth.permission_grant WHERE policy_version='BP42-PLAYER-BASELINE-V1'
    AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
