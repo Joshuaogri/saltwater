@@ -56,7 +56,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 
 | Item | Verified value |
 |---|---:|
-| Global migration version | 21 |
+| Global migration version | 22 |
 | BP30 migration version | 8 |
 | BP42 migration version | 17 |
 | BP39 migration version | 2 |
