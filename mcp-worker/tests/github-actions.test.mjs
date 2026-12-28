@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { confirmationFor, isAllowedWorkflow, isDispatchableWorkflow } from "../.test-build/github-actions.js";
 
 // The BP33-BP40 workflow allowlist extension is deployed by the guarded Cloudflare MCP job.
+// Completed production installs stay in read-only history and cannot be re-dispatched.
 
 test("BP27 production installation is visible in read-only run history but not dispatchable", () => {
   assert.equal(isAllowedWorkflow("bp27-production-install.yml"), true);
