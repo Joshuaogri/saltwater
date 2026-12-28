@@ -1420,6 +1420,7 @@ def create_postgres_player_application(
         npc_action_game_state_store=npc_action_game_state_store,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
+        bp41_reports=bp41_reports,
         bp13_classification=bp13_classification,
         simulation_director=simulation_director,
         event_engine=event_engine,
