@@ -68,7 +68,7 @@ class BP28CourtStoreTests(unittest.TestCase):
         self.assertEqual(
             [event.kind for event in loaded.events],
             ["FILING_RECEIVED", "HEARING_LISTED", "HEARING_HELD",
-             "VERDICT_NOT_GUILTY", "COURT_ORDER_RELEASE", "HEARING_ADJOURNED"],
+             "VERDICT_NOT_GUILTY", "COURT_ORDER_RELEASE", "COURT_ORDER_BAIL"],
         )
         self.assertEqual(self.store.resolve_order("ORDER-1"), progressed)
 
