@@ -64,6 +64,10 @@ class SimulationDirectorTests(unittest.TestCase):
             ("read", "record:custody:custody.handover_offer:offer-1", "canonical_record_read"),
             ("read_field", "record:custody:custody.handover_offer:offer-1/field/status", "canonical_record_field"),
             ("find", "reference:bp26:handover:0123456789abcdef", "canonical_record_lookup"),
+            ("find", "reference:bp29:sentence-execution:EXEC-1", "canonical_record_lookup"),
+            ("read", "record:corrections:sentence.execution:record-1", "canonical_record_read"),
+            ("read_field", "record:corrections:sentence.execution:record-1/field/status", "canonical_record_field"),
+            ("list", "record-set:corrections:sentence.execution", "canonical_record_list"),
         )
         for action, resource, purpose in allowed:
             with self.subTest(action=action, resource=resource):
