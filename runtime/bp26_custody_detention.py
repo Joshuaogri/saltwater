@@ -227,6 +227,17 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
             raise CustodyError("safeguarding review must reference an existing safeguarding event")
         if tick < safeguarding["value"]["tick"]:
             raise CustodyError("safeguarding review cannot precede the safeguarding event")
+        prior_reviews = [
+            item for item in record.control_records
+            if item.get("kind") == "SAFEGUARDING_REVIEW"
+            and item.get("value", {}).get("event_ref") == values.get("event_ref")
+        ]
+        if prior_reviews:
+            latest = prior_reviews[-1]["value"]
+            if latest.get("decision") == "CLOSE":
+                raise CustodyError("a closed safeguarding event cannot receive further reviews")
+            if tick <= latest.get("reviewed_tick", -1):
+                raise CustodyError("safeguarding review ticks must advance monotonically")
     try:
         control = validate_control_record(control_kind, values)
     except CustodyControlError as exc:
