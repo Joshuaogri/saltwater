@@ -68,11 +68,14 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE sw_migration_executor NOLOGIN;
           CREATE ROLE sw_police_owner NOLOGIN;
+          CREATE ROLE sw_geo_owner NOLOGIN;
+          GRANT sw_geo_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
           CREATE ROLE sw_game_command NOLOGIN;
           CREATE ROLE sw_game_readonly NOLOGIN;
           CREATE SCHEMA sw_police AUTHORIZATION sw_police_owner;
-          CREATE SCHEMA sw_geo;
+          CREATE SCHEMA sw_geo AUTHORIZATION sw_geo_owner;
           CREATE SCHEMA sw_runtime;
+          SET ROLE sw_geo_owner;
           CREATE TABLE sw_geo.bp02_parcel(
             source_id text PRIMARY KEY,
             operational_status text NOT NULL,
@@ -82,8 +85,8 @@ jobs:
             'SWP-000F036946B17757','ACTIVE_IN_GAME',
             '{"canonical":true,"identity_status":"CANONICAL"}'::jsonb
           );
+          RESET ROLE;
           GRANT USAGE ON SCHEMA sw_geo TO sw_police_owner;
-          GRANT SELECT,REFERENCES ON sw_geo.bp02_parcel TO sw_police_owner;
           CREATE TABLE sw_runtime.state(
             singleton smallint PRIMARY KEY CHECK(singleton=1),
             world_tick bigint NOT NULL
