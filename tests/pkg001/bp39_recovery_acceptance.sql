@@ -126,6 +126,21 @@ BEGIN
   IF report->>'status'<>'pass' THEN
     RAISE EXCEPTION 'BP38 canonical record manifest did not validate: %',report;
   END IF;
+  IF EXISTS (
+      SELECT 1 FROM sw_core.record_schema_contract
+      WHERE owner_domain='custody'
+        AND record_type IN ('custody.episode','custody.handover_offer')
+    ) AND (
+      SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest
+      WHERE checkpoint_id=v_checkpoint_id AND owner_domain='custody'
+        AND record_type IN ('custody.episode','custody.handover_offer')
+    ) <> (
+      SELECT count(DISTINCT record_type) FROM sw_core.record_schema_contract
+      WHERE owner_domain='custody'
+        AND record_type IN ('custody.episode','custody.handover_offer')
+    ) THEN
+    RAISE EXCEPTION 'BP39 checkpoint omitted a registered BP26 custody record type with zero records';
+  END IF;
   PERFORM sw_runtime.register_temporal_configuration(
     'bp39-fixture-calendar',2,
     jsonb_set(temporal_fixture,'{configuration_version}','2'::jsonb),
