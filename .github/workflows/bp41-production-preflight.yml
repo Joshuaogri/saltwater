@@ -1,0 +1,171 @@
+name: BP41 production Neon read-only preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp41-production-preflight.yml"
+      - "db/migrations/0026_bp41_mailbox_record_contract.sql"
+      - "db/schema-manifests/0026.json"
+      - "db/domain-migrations/bp42/0019_bp42_bp41_mailbox_player_grants.sql"
+      - "scripts/fresh_migrate.py"
+      - "scripts/migrate_bp42.py"
+      - "scripts/neon_target_guard.py"
+  workflow_dispatch:
+    inputs:
+      approval_reference:
+        description: "Reference for the user-authorised BP41 read-only preflight only"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp41-production-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify exact production target without writes
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$NEON_API_KEY"
+          python scripts/neon_target_guard.py --read-only
+      - name: Preflight global migration 0026 and BP42 migration 0019
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 26 | tee /tmp/bp41-global-preflight.log
+          python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-preflight.log
+          python - <<'PY'
+          import json, os, psycopg
+
+          def read_report(path, status):
+              raw = open(path, encoding="utf-8").read()
+              decoder = json.JSONDecoder()
+              reports = []
+              for index, char in enumerate(raw):
+                  if char != "{":
+                      continue
+                  try:
+                      value, _ = decoder.raw_decode(raw[index:])
+                  except json.JSONDecodeError:
+                      continue
+                  if isinstance(value, dict) and value.get("status") == status:
+                      reports.append(value)
+              assert reports, f"No {status} report found in {path}"
+              return reports[-1]
+
+          global_report = read_report("/tmp/bp41-global-preflight.log", "PREFLIGHT_PASS")
+          bp42_report = read_report("/tmp/bp41-bp42-preflight.log", "PREFLIGHT_PASS")
+          expected_target = {
+              "project_id": "misty-breeze-20463094",
+              "branch_id": "br-still-cloud-bdvaw8u4",
+              "branch_name": "production",
+              "database": "neondb",
+              "connection_mode": "direct",
+          }
+          for report in (global_report, bp42_report):
+              target = report.get("target", {})
+              for key, value in expected_target.items():
+                  assert target.get(key) == value, (key, target)
+
+          assert global_report.get("pending_migrations") == [
+              "0026_bp41_mailbox_record_contract.sql"
+          ], global_report
+          assert bp42_report.get("pending") == [
+              "0019_bp42_bp41_mailbox_player_grants.sql"
+          ], bp42_report
+
+          with psycopg.connect(
+              os.environ["DATABASE_URL"],
+              options="-c default_transaction_read_only=on",
+          ) as conn:
+              row = conn.execute("""
+                SELECT
+                  current_database(),
+                  pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='bp41'),
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='bp41'),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND action LIKE 'player.command.%'
+                      AND effect='allow' AND revoked_at IS NULL),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+                      AND (action='player.command.mail' OR action LIKE 'mailbox.%'
+                           OR action LIKE 'report.%' OR resource_pattern LIKE '%bp41:%'
+                           OR resource_pattern='source:report:*')),
+                  (SELECT checkpoint_id FROM sw_runtime.checkpoint_manifest
+                    WHERE schema_watermark=25 AND validation_state='validated'
+                    ORDER BY created_at DESC LIMIT 1)
+              """).fetchone()
+              checkpoint = conn.execute("""
+                SELECT schema_watermark,runtime_state,player_present,world_tick,
+                       population_count,business_count,validation_state
+                FROM sw_runtime.checkpoint_manifest WHERE checkpoint_id=%s
+              """, (row[10],)).fetchone()
+              groups = conn.execute("""
+                SELECT count(*),
+                       count(*) FILTER (WHERE owner_domain='bp41')
+                FROM sw_runtime.checkpoint_domain_record_manifest
+                WHERE checkpoint_id=%s
+              """, (row[10],)).fetchone()
+
+          assert row[0] == "neondb", row
+          assert row[2:7] == (25, 23, 0, 0, 18), row
+          assert row[8] == 21, row
+          assert row[9] == 0, row
+          assert checkpoint == (25, 0, False, 0, 9500, 0, "validated"), checkpoint
+          assert groups == (23, 0), groups
+          assert global_report.get("database_bytes_before") == row[1], (global_report, row)
+          assert bp42_report.get("database_bytes_before") == row[1], (bp42_report, row)
+
+          print(json.dumps({
+              "status": "BP41_PRODUCTION_PREFLIGHT_PASS",
+              "target": expected_target,
+              "database_bytes_before": row[1],
+              "database_mib_before": round(row[1] / 1048576, 3),
+              "global_version_before": row[2],
+              "bp42_version_before": row[6],
+              "canonical_record_contracts_before": row[3],
+              "bp41_contracts_before": row[4],
+              "bp41_records_before": row[5],
+              "active_player_grants_before": row[7],
+              "player_command_grants_before": row[8],
+              "bp41_player_grants_before": row[9],
+              "global_plan_sha256": global_report["plan_sha256"],
+              "global_artifact_bytes": global_report["artifact_bytes"],
+              "bp42_plan_sha256": bp42_report["plan_sha256"],
+              "bp42_artifact_bytes": bp42_report["artifact_bytes"],
+              "checkpoint_id": str(row[10]),
+              "checkpoint_state": checkpoint,
+              "checkpoint_record_groups": groups,
+              "pending_global": global_report["pending_migrations"],
+              "pending_bp42": bp42_report["pending"],
+              "maximum_growth_bytes_if_later_approved": 1048576,
+              "production_writes": False,
+          }, sort_keys=True))
+          PY
