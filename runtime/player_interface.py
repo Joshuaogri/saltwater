@@ -2402,6 +2402,36 @@ class PlayerCommandInterface:
                         True,
                         f"Access arrangement recorded and BP41 notice {message_id} sent.",
                     )
+                if control_kind.upper() == "CUSTODY_INCIDENT" or (
+                    control_kind.upper() == "HEALTHCARE" and payload.get("emergency")
+                ):
+                    if self.bp12_incident_service is None or self.bp12_credential_provider is None:
+                        return CommandResult(
+                            False,
+                            f"{control_kind} control stored; BP12 incident service is not configured.",
+                        )
+                    try:
+                        incident_actor = "npc-director:custody-controller"
+                        credential = self.bp12_credential_provider(incident_actor)
+                        if control_kind.upper() == "CUSTODY_INCIDENT":
+                            incident_id = create_custody_incident_report(
+                                self.bp12_incident_service, credential, custody_id,
+                                CustodyIncident(**payload),
+                            )
+                        else:
+                            incident_id = create_healthcare_emergency_incident(
+                                self.bp12_incident_service, credential, custody_id,
+                                HealthcareEvent(**payload),
+                            )
+                    except Exception as exc:
+                        return CommandResult(
+                            False,
+                            f"{control_kind} control stored; BP12 incident handoff failed: {exc}",
+                        )
+                    return CommandResult(
+                        True,
+                        f"{control_kind} control recorded; BP12 incident {incident_id} created.",
+                    )
                 return CommandResult(True, f"{control_kind} control recorded for custody {custody_id}.")
             tick = self._advance_interview_tick()
             record = self._bp26_get(custody_id)
