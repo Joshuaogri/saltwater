@@ -238,6 +238,32 @@ def record_control(record: CustodyRecord, *, control_kind: str, payload: dict,
                 raise CustodyError("a closed safeguarding event cannot receive further reviews")
             if tick <= latest.get("reviewed_tick", -1):
                 raise CustodyError("safeguarding review ticks must advance monotonically")
+    if isinstance(control_kind, str) and control_kind.upper() == "SAFEGUARDING_ESCALATION":
+        if not isinstance(values, dict):
+            raise CustodyError("safeguarding escalation payload must be a JSON object")
+        if values.get("escalated_tick") != tick or values.get("actor_ref") != actor_ref:
+            raise CustodyError("safeguarding escalation tick and actor must be runtime-attributed")
+        safeguarding = next(
+            (item for item in reversed(record.control_records)
+             if item.get("kind") == "SAFEGUARDING"
+             and item.get("reference") == values.get("event_ref")),
+            None,
+        )
+        if safeguarding is None:
+            raise CustodyError("safeguarding escalation must reference an existing event")
+        reviews = [
+            item for item in record.control_records
+            if item.get("kind") == "SAFEGUARDING_REVIEW"
+            and item.get("value", {}).get("event_ref") == values.get("event_ref")
+        ]
+        if reviews and reviews[-1]["value"].get("decision") == "CLOSE":
+            raise CustodyError("a closed safeguarding event cannot be escalated")
+        due_tick = (
+            reviews[-1]["value"].get("next_review_due_tick")
+            if reviews else safeguarding["value"].get("review_due_tick")
+        )
+        if due_tick is None or values.get("due_tick") != due_tick or tick < due_tick:
+            raise CustodyError("safeguarding escalation requires the current overdue review deadline")
     try:
         control = validate_control_record(control_kind, values)
     except CustodyControlError as exc:
