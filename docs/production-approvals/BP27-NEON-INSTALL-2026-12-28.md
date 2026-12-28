@@ -39,3 +39,20 @@ initial_database_bytes: 158097408
 - Stop if total database growth exceeds 1 MiB.
 - No Render or Vercel operations.
 - No production legal or court records are seeded.
+
+
+## Installation result — PASS
+
+- Production workflow: [52323798896](https://github.com/Joshuaogri/saltwater/actions/runs/52323798896)
+- Global migration: **0023** — `bp27_legal_process_record_contract`, ledger verified.
+- BP42 migration: **0018** — `bp42_bp27_legal_player_grants`, ledger verified.
+- BP27 restricted canonical record contracts: **1**.
+- BP27 scoped player permissions: **31**.
+- BP38 canonical-record permissions: **8**.
+- BP27 player command permissions: **1**.
+- Hidden-truth grants: **0**.
+- Production legal-referral records seeded: **0**.
+- Database size before and after installation: **158,097,408 bytes**; measured growth **0 bytes**.
+- BP39 checkpoint: `d2d52e8f-4834-46ca-8239-a286df1c5c88`; domain-record manifest validation **PASS**; BP27 `legal.legal.referral` group captured at zero records.
+
+The installation is complete. The production BP27 owner store is ready to persist actual in-game referrals and their later decisions, disclosure references and BP28 filings. No synthetic legal matter was created.
