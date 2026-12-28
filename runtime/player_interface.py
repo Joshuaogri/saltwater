@@ -37,7 +37,8 @@ from runtime.bp24_forensic_examination import (ForensicError, request_examinatio
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
 from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control)
-from runtime.bp26_custody_controls import CustodyClock, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyClock, validate_owner_links
+from runtime.bp26_justice_bridge import notify_custody_access_arrangement
 from runtime.bp26_custody_store import BP26StoreError
 from runtime.bp27_legal_processes import (LegalProcessError, create_referral, submit_referral, decide_referral, add_disclosure_reference, file_with_court)
 from runtime.bp28_courts_outcomes import (CourtError, receive_filing, list_hearing, record_hearing, receive_material, record_verdict, issue_order)
@@ -2376,6 +2377,21 @@ class PlayerCommandInterface:
                     event_id=f"{custody_id}:control:{tick}",
                 )
                 self._bp26_save(updated)
+                if control_kind.upper() == "ACCESS" and payload.get("recipient_ref"):
+                    try:
+                        message_id = notify_custody_access_arrangement(
+                            self.bp41_mailbox, AccessArrangement(**payload),
+                            actor_ref=self.bp26_actor_ref,
+                        )
+                    except Exception as exc:
+                        return CommandResult(
+                            False,
+                            f"Access arrangement stored, but BP41 notification failed: {exc}",
+                        )
+                    return CommandResult(
+                        True,
+                        f"Access arrangement recorded and BP41 notice {message_id} sent.",
+                    )
                 return CommandResult(True, f"{control_kind} control recorded for custody {custody_id}.")
             tick = self._advance_interview_tick()
             record = self._bp26_get(custody_id)
