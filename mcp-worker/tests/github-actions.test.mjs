@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { confirmationFor, isAllowedWorkflow, isDispatchableWorkflow } from "../.test-build/github-actions.js";
 
-// The BP33-BP40 workflow allowlist extension is deployed by the guarded Cloudflare MCP job.
+// BP33-BP41 workflow history is exposed read-only by the guarded Cloudflare MCP job.
 // Completed production installs stay in read-only history and cannot be re-dispatched.
 
 test("BP27 production installation is visible in read-only run history but not dispatchable", () => {
@@ -44,7 +44,9 @@ test("BP33 disposable validation and BP35-BP40 verification remain read-only in 
     "bp37-production-verification.yml",
     "bp38-02-neon-read-only-verification.yml",
     "bp39-registered-record-types-neon-install.yml",
-    "bp40-focused.yml"
+    "bp40-focused.yml",
+    "bp41-focused.yml",
+    "bp41-postgres-focused.yml"
   ]) {
     assert.equal(isAllowedWorkflow(workflow), true, workflow);
     assert.equal(isDispatchableWorkflow(workflow), false, workflow);
@@ -71,4 +73,12 @@ test("unlisted production workflows remain blocked", () => {
   assert.equal(isAllowedWorkflow("bp04-production-restore.yml"), false);
   assert.equal(isAllowedWorkflow("bp03-production-civilian-import-v2.yml"), false);
   assert.equal(isAllowedWorkflow("arbitrary.yml"), false);
+});
+
+
+test("BP41 focused and PostgreSQL acceptance workflows are read-only in plugin history", () => {
+  for (const workflow of ["bp41-focused.yml", "bp41-postgres-focused.yml"]) {
+    assert.equal(isAllowedWorkflow(workflow), true, workflow);
+    assert.equal(isDispatchableWorkflow(workflow), false, workflow);
+  }
 });
