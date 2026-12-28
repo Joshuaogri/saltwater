@@ -150,7 +150,7 @@ export async function dispatchWorkflow(
 
   if (workflow === "bp08-production-install.yml") inputs.apply = "true";
 
-  if (workflow === "bp41-production-install.yml") {
+  // BP41 production writes are pinned to the reviewed target, exact baseline, and 1 MiB ceiling.\n  if (workflow === "bp41-production-install.yml") {
     if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL") {
       throw new Error("BP41 production installation requires the exact explicit chat authorization reference.");
     }
