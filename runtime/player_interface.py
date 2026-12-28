@@ -2234,6 +2234,14 @@ class PlayerCommandInterface:
                 return CommandResult(True, "\n".join(visible) if visible else "No accessible custody records.")
             if action == "intake":
                 self._bp42_require("bp26.custody.intake", "custody:register", "bp26_custody:intake")
+                if self.bp26_store is not None and (
+                    self.bp26_cell_profile_resolver is None
+                    or self.bp26_placement_requirements_resolver is None
+                ):
+                    return CommandResult(
+                        False,
+                        "Production custody intake is blocked until authoritative facility/cell profiles and person-specific placement requirements are connected.",
+                    )
                 custody_id, arrest_id, facility_ref, cell_ref = arguments[1:]
                 self._bp42_require("read", f"arrest:{arrest_id}", "bp26_custody:intake:arrest")
                 if self._bp26_get(custody_id) is not None:
