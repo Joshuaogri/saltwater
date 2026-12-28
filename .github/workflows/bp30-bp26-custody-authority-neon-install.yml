@@ -128,7 +128,7 @@ jobs:
         id: preflight
         run: |
           set -euo pipefail
-          python scripts/migrate_bp30.py
+          python scripts/migrate_bp30.py --expected-database neondb
           python - <<'PY'
           import os, psycopg
           with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
