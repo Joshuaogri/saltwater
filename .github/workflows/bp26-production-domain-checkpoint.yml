@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      DATABASE_URL: \${{ secrets.DATABASE_URL }}
-      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       BP26_CHECKPOINT_ACTOR_REF: npc-director:bp26-production-checkpoint
       BP26_CHECKPOINT_APPROVAL_REF: BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28
       INITIAL_DATABASE_BYTES: "158072832"
