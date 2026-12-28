@@ -4,7 +4,7 @@
 **Owning division:** BP26 — Custody and Detention  
 **Evidence owner:** BP43 — Testing and Quality Assurance  
 **Repository:** `Joshuaogri/saltwater`, branch `main`  
-**Evidence disposition:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021, BP28 global migration 0022, BP42 migration 0017 and BP39 migrations 0001–0003 are installed and verified. AT-01 through AT-11 PASS. AT-12 remains partial only for BP43's independent formal acceptance review.
+**Evidence disposition:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021, BP28 global migration 0022, BP42 migration 0017 and BP39 migrations 0001–0003 are installed and verified. AT-01 through AT-12 PASS. BP43's independent QA review records 12/12 PASS and a release-ready gate.
 
 ## 1. Evidence scope and method
 
@@ -40,6 +40,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | [52317808888](https://github.com/Joshuaogri/saltwater/actions/runs/52317808888) | BP26 current-schema production checkpoint, BP39 domain manifest and full technical checkpoint validation | PASS — schema watermark 22, 16 record-type groups, both BP26 groups present at zero records, all 14 technical gates passed |
 | [52316321260](https://github.com/Joshuaogri/saltwater/actions/runs/52316321260) | Guarded BP26 facility/cell/handover production installation | PASS — idempotent install and postflight verified one facility, four cells, staffing and zero custody records |
 | [52316363578](https://github.com/Joshuaogri/saltwater/actions/runs/52316363578) | Guarded BP30 custody authority production verification | PASS — BP30 migration 0008, two scoped custody grants and decisions verified |
+| [52318555444](https://github.com/Joshuaogri/saltwater/actions/runs/52318555444) | BP43 independent evidence-backed QA review of BP26 AT-01 through AT-12 | PASS — 12/12 criteria passed; zero failed/partial/blocked/incomplete; release-ready=true |
 | [52287061282](https://github.com/Joshuaogri/saltwater/actions/runs/52287061282) | Safeguarding escalation and supervisor-attributed review | PASS — 63/63 |
 
 ## 3. BP26 acceptance traceability
@@ -57,7 +58,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | AT-09 — Communication and access | BP41 mailbox and personnel directory use the authenticated player credential. BP26 access arrangements support approval, restriction, revocation and expiry; visit records enforce recipient, time window and restriction state, with BP41 mailbox acknowledgement available. | **PASS** — access-arrangement notification and visit/restriction lifecycle regressions pass. |
 | AT-10 — Property, incidents and movement | BP25 personal-property refs are verified against the originating arrest; BP23 exhibits are verified against the exact SHA-256 source version; internal movement requires active BP30 detention authority plus current BP03/BP04 placement evidence. BP12 incident links, dispatch acknowledgements and outcomes are also source-resolved and persisted. | **PASS** — BP25/BP23/BP12 provenance and movement integration tests pass. |
 | AT-11 — Release and transfer | BP26 release requires a unique matching BP28-issued bail/release order. BP29 sentence execution is durable. Hospital attendance requires BP12 acknowledgement; court attendance requires a BP28 hearing acknowledgement. Return requires a BP12 resolved/closed outcome or BP28 final court outcome, active BP30 authority and current BP03/BP04 return-cell assessment. | **PASS** — hospital and court attendance/return regressions pass. |
-| AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migrations 0001–0003, disposable physical restore, current-schema production checkpoint, 16 registered record-type groups and all 14 BP39 technical gates. | **PARTIAL** — BP39 domain manifest and physical restore are PASS; only BP43 independent formal evidence review and acceptance remain. |
+| AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migrations 0001–0003, disposable physical restore, current-schema production checkpoint, 16 registered record-type groups and all 14 BP39 technical gates. | **PASS** — BP39 domain manifest, physical restore and all technical gates pass; BP43 QA review [52318555444](https://github.com/Joshuaogri/saltwater/actions/runs/52318555444) records all 12 BP26 criteria PASS and release-ready=true. |
 
 ## 4. Production Neon evidence
 
@@ -96,8 +97,8 @@ Cells:
 
 Production guarded workflows installed global migrations 0021 and 0022. BP39 migrations 0001–0003 are installed. Current-schema checkpoint `c0eff86f-fecc-4539-8840-14526cf81a44` is `validated` at schema watermark 22 and contains 16 registered record-type groups; its BP26 custody, BP28 court and BP29 sentence groups are present with zero records. All 14 technical gates pass. Database size is 158,097,408 bytes; no BP26 custody episodes, BP28 court proceedings or BP29 sentence-execution records were seeded. The global core fingerprint remains core-owned. BP26 police-owned tables are verified through the separate BP26 domain overlay in `scripts/fresh_migrate.py`, including owner, columns, BP02 parcel grants, facility/cell contents and staffing.
 
-## 5. Remaining blockers
+## 5. Final QA disposition
 
-1. BP43 must complete the independent formal evidence review and record acceptance. All 12 criterion evidence packs are assembled; AT-01 through AT-11 pass, and AT-12's BP39 recovery evidence passes.
+BP43's independent review is recorded in `docs/implementation/BP43-BP26-QA-REVIEW-2026-12-28.md`. All 12 BP26 acceptance criteria pass. No outstanding BP26 technical, production-installation or recovery blocker remains.
 
-**Conclusion:** BP26 migrations 0018–0020, BP29 global migration 0021, BP28 global migration 0022, BP30 migration 0008, BP42 migration 0017 and BP39 migrations 0001–0003 are installed and verified in production Neon. AT-01 through AT-11 pass. AT-12 is partial only because BP43's independent formal acceptance review has not yet been recorded. BP26's production installation, owner integrations, facility/cell inventory and recovery evidence are complete.
+**Conclusion:** BP26 migrations 0018–0020, BP29 global migration 0021, BP28 global migration 0022, BP30 migration 0008, BP42 migration 0017 and BP39 migrations 0001–0003 are installed and verified in production Neon. AT-01 through AT-12 pass. BP43's independent QA review is recorded and the release-ready gate is true. BP26's production installation, owner integrations, facility/cell inventory and recovery evidence are complete.
