@@ -6,6 +6,8 @@ records only; it never creates incidents, cases, tasks, findings or personnel ac
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import hashlib
+import json
 from enum import Enum
 from threading import RLock
 from typing import Callable
@@ -102,6 +104,11 @@ class ReportSnapshot:
     actor_ref: str
     generated_tick: int
     supersedes_report_id: UUID | None = None
+    idempotency_key: str = ""
+    source_versions: tuple[str, ...] = ()
+    query_definition: str = ""
+    output_sha256: str = ""
+    reconciliation_state: str = "unverified"
 
 
 class NotificationReportService:
@@ -111,14 +118,126 @@ class NotificationReportService:
         self,
         authorize: Callable[[str, str, str, str], bool] | None = None,
         authorize_service: Callable[[str, str, str], bool] | None = None,
+        record_store=None,
     ) -> None:
         self._authorize = authorize
         self._authorize_service = authorize_service
+        self._record_store = record_store
         self._lock = RLock()
         self._notifications: dict[UUID, Notification] = {}
         self._notification_keys: dict[str, UUID] = {}
         self._reports: dict[UUID, ReportSnapshot] = {}
         self._latest_report: dict[tuple[str, str], UUID] = {}
+
+    @staticmethod
+    def _store_actor(actor_ref: str) -> str:
+        if actor_ref.startswith("player:"):
+            return "player"
+        if actor_ref.startswith("npc-director:"):
+            return actor_ref
+        # Named BP42 services are audited through the NPC Director's
+        # bounded reporting authority; the original service remains in payload.
+        return "npc-director:main"
+
+    @staticmethod
+    def _store_authority_actor(actor_ref: str) -> str:
+        return actor_ref if actor_ref.startswith(("player:", "npc-director:")) else "npc-director:main"
+
+    @staticmethod
+    def _record_idempotency_key(value: str) -> str:
+        return "bp41-report:" + hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _report_payload(item: ReportSnapshot) -> dict:
+        return {
+            "report_id": str(item.report_id),
+            "report_type": item.report_type,
+            "scope": item.scope,
+            "period_label": item.period_label,
+            "source_refs": list(item.source_refs),
+            "source_versions": list(item.source_versions),
+            "query_definition": item.query_definition,
+            "content": item.content,
+            "state": item.state.value,
+            "limitations": list(item.limitations),
+            "template_version": item.template_version,
+            "actor_ref": item.actor_ref,
+            "generated_tick": item.generated_tick,
+            "supersedes_report_id": str(item.supersedes_report_id) if item.supersedes_report_id else None,
+            "idempotency_key": item.idempotency_key,
+            "output_sha256": item.output_sha256,
+            "reconciliation_state": item.reconciliation_state,
+        }
+
+    @staticmethod
+    def _report_from_payload(payload: dict) -> ReportSnapshot:
+        try:
+            return ReportSnapshot(
+                UUID(payload["report_id"]), payload["report_type"], payload["scope"],
+                payload["period_label"], tuple(payload["source_refs"]), payload["content"],
+                ReportState(payload["state"]), tuple(payload["limitations"]),
+                int(payload["template_version"]), payload["actor_ref"],
+                int(payload["generated_tick"]),
+                UUID(payload["supersedes_report_id"]) if payload.get("supersedes_report_id") else None,
+                payload["idempotency_key"], tuple(payload.get("source_versions", ())),
+                payload.get("query_definition", ""), payload["output_sha256"],
+                payload.get("reconciliation_state", "unverified"),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise BP41Error("stored report snapshot is malformed") from exc
+
+    def _load_reports(self, actor_ref: str) -> None:
+        if self._record_store is None:
+            return
+        authority_actor = self._store_authority_actor(actor_ref)
+        try:
+            records = self._record_store.list_records(
+                "bp41", "report_snapshot", actor_ref=authority_actor,
+            )
+            decoded = [self._report_from_payload(record.payload()) for record in records]
+        except Exception as exc:
+            raise BP41Error("durable report store is unavailable") from exc
+        with self._lock:
+            for item in decoded:
+                self._reports[item.report_id] = item
+                key = (item.report_type, item.scope)
+                current_id = self._latest_report.get(key)
+                current = self._reports.get(current_id) if current_id else None
+                if current is None or (item.generated_tick, str(item.report_id)) > (current.generated_tick, str(current.report_id)):
+                    self._latest_report[key] = item.report_id
+
+    def _persist_report(self, item: ReportSnapshot) -> None:
+        if self._record_store is None:
+            return
+        try:
+            self._record_store.create_record(
+                owner_domain="bp41", record_type="report_snapshot", schema_version=1,
+                payload=self._report_payload(item), references=(),
+                source_ref=f"report:{item.report_id}",
+                actor_ref=self._store_actor(item.actor_ref),
+                recorded_tick=item.generated_tick,
+                idempotency_key=self._record_idempotency_key(item.idempotency_key),
+                authorization_actor_ref=self._store_authority_actor(item.actor_ref),
+            )
+        except Exception as exc:
+            raise BP41Error("report snapshot could not be persisted") from exc
+
+    def list_reports(self, *, actor_ref: str) -> tuple[ReportSnapshot, ...]:
+        self._require_access(actor_ref, "report.list", "reports:all", "report_access")
+        self._load_reports(actor_ref)
+        with self._lock:
+            items = tuple(sorted(self._reports.values(),
+                                 key=lambda item: (item.generated_tick, str(item.report_id)),
+                                 reverse=True))
+        visible = []
+        for item in items:
+            try:
+                self._require_access(actor_ref, "report.read", f"report:{item.report_id}", "report_access")
+                self._require_report_sources(item, actor_ref, "report_access")
+            except BP41Error:
+                continue
+            visible.append(item)
+        return tuple(visible)
 
     def _require_access(self, actor_ref: str, action: str, resource: str, purpose: str) -> None:
         actor_ref = _actor(actor_ref)
@@ -260,6 +379,10 @@ class NotificationReportService:
         limitations: tuple[str, ...] = (), partial: bool = False,
         authorize: Callable[[str, tuple[str, ...]], bool],
         redact: Callable[[str, tuple[str, ...]], str],
+        idempotency_key: str | None = None,
+        source_versions: tuple[str, ...] = (),
+        query_definition: str = "",
+        reconciliation_state: str = "unverified",
     ) -> ReportSnapshot:
         report_type = _required(report_type, "report type", 80)
         scope = _required(scope, "report scope", 200)
@@ -285,14 +408,56 @@ class NotificationReportService:
             raise BP41Error("approved redaction function is required")
         safe_content = redact(content, tuple(source_refs))
         safe_content = _required(safe_content, "redacted report content", 50000)
+        source_versions = tuple(_required(x, "source version", 200) for x in source_versions)
+        if len(source_versions) not in (0, len(source_refs)):
+            raise BP41Error("source versions must be omitted or align one-to-one with source references")
+        query_definition = query_definition.strip() if isinstance(query_definition, str) else ""
+        if len(query_definition) > 2000:
+            raise BP41Error("report query definition is too long")
+        reconciliation_state = _required(reconciliation_state, "reconciliation state", 40)
+        if reconciliation_state not in {"unverified", "reconciled", "partial"}:
+            raise BP41Error("invalid report reconciliation state")
+        stable_key = _required(
+            idempotency_key or hashlib.sha256(json.dumps(
+                [report_type, scope, period_label, source_refs, generated_tick, template_version],
+                sort_keys=True, separators=(",", ":"),
+            ).encode("utf-8")).hexdigest(),
+            "report idempotency key", 200,
+        )
+        digest_payload = json.dumps(
+            [report_type, scope, period_label, source_refs, source_versions,
+             safe_content, template_version, limitations, query_definition,
+             reconciliation_state],
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+        )
+        output_sha256 = hashlib.sha256(digest_payload.encode("utf-8")).hexdigest()
         key = (report_type, scope)
+        self._load_reports(actor_ref)
         with self._lock:
+            existing = next((item for item in self._reports.values()
+                             if item.idempotency_key == stable_key), None)
+            if existing is not None:
+                if self._report_payload(existing) | {} != self._report_payload(existing):
+                    raise BP41Error("report idempotency conflict")
+                expected = (report_type, scope, period_label, tuple(source_refs), safe_content,
+                            template_version, tuple(limitations), source_versions,
+                            query_definition, reconciliation_state, output_sha256)
+                actual = (existing.report_type, existing.scope, existing.period_label,
+                          existing.source_refs, existing.content, existing.template_version,
+                          existing.limitations, existing.source_versions, existing.query_definition,
+                          existing.reconciliation_state, existing.output_sha256)
+                if actual != expected:
+                    raise BP41Error("report idempotency key conflicts with existing snapshot")
+                return existing
             prior = self._latest_report.get(key)
-            item = ReportSnapshot(uuid4(), report_type, scope, period_label,
-                                  tuple(source_refs), safe_content,
-                                  ReportState.PARTIAL if partial else ReportState.ISSUED,
-                                  tuple(_required(x, "limitation", 500) for x in limitations),
-                                  template_version, actor_ref, generated_tick, prior)
+            item = ReportSnapshot(
+                uuid4(), report_type, scope, period_label, tuple(source_refs), safe_content,
+                ReportState.PARTIAL if partial else ReportState.ISSUED,
+                tuple(_required(x, "limitation", 500) for x in limitations),
+                template_version, actor_ref, generated_tick, prior, stable_key,
+                source_versions, query_definition, output_sha256, reconciliation_state,
+            )
+            self._persist_report(item)
             self._reports[item.report_id] = item
             self._latest_report[key] = item.report_id
             return item
@@ -303,6 +468,7 @@ class NotificationReportService:
 
     def get_report(self, report_id: UUID, *, actor_ref: str) -> ReportSnapshot:
         self._require_access(actor_ref, "report.read", f"report:{report_id}", "report_access")
+        self._load_reports(actor_ref)
         with self._lock:
             try:
                 item = self._reports[report_id]
@@ -322,10 +488,13 @@ class NotificationReportService:
 
     def report_history(self, report_type: str, scope: str, *, actor_ref: str) -> tuple[ReportSnapshot, ...]:
         self._require_access(actor_ref, "report.history", f"{report_type}:{scope}", "report_access")
+        self._load_reports(actor_ref)
         with self._lock:
             current = self._latest_report.get((report_type, scope))
             chain: list[ReportSnapshot] = []
-            while current is not None:
+            seen: set[UUID] = set()
+            while current is not None and current not in seen:
+                seen.add(current)
                 item = self._reports[current]
                 chain.append(item)
                 current = item.supersedes_report_id
