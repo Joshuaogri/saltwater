@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 
 from runtime.bp26_custody_controls import (
-    AccessArrangement, BookingIdentity, CustodyClock, CustodyControlError,
+    AccessArrangement, BookingIdentity, CustodyCellProfile, CustodyClock, CustodyControlError,
     CustodyMovement, DetentionAuthority, HandoverDecision, HealthcareEvent,
     Placement, PropertyEntry, SafeguardingEvent, SafeguardingReview, validate_owner_links,
 )
@@ -70,6 +70,43 @@ class BP26BookingAndAuthorityTests(unittest.TestCase):
         with self.assertRaises(CustodyControlError):
             place.validate(required_accessibility=True,
                            prohibited_separation_groups=("group-A",))
+
+
+class BP26AuthoritativeCellProfileTests(unittest.TestCase):
+    def test_cell_profile_requires_source_capacity_staff_and_tick(self):
+        profile = CustodyCellProfile(
+            "FAC-1", "CELL-1", 4, 2, 1, True, ("GENERAL",),
+            False, "bp04-facility-cell-register:rev-12", 20,
+        )
+        profile.validate_for_admission(
+            facility_ref="FAC-1", cell_ref="CELL-1", tick=21,
+            required_accessibility=True,
+            prohibited_separation_groups=("HIGH-RISK-SEPARATION",),
+        )
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref="FAC-2", cell_ref="CELL-1", tick=21,
+            )
+        with self.assertRaises(CustodyControlError):
+            profile.validate_for_admission(
+                facility_ref="FAC-1", cell_ref="CELL-1", tick=19,
+            )
+
+    def test_cell_profile_fails_closed_for_full_unstaffed_or_inaccessible_cells(self):
+        cases = (
+            CustodyCellProfile("F", "C", 1, 1, 1, True, (), False, "src", 1),
+            CustodyCellProfile("F", "C", 2, 0, 0, True, (), False, "src", 1),
+            CustodyCellProfile("F", "C", 2, 0, 1, False, (), False, "src", 1),
+            CustodyCellProfile("F", "C", 2, 0, 1, True, ("SEPARATE",), True, "src", 1),
+        )
+        for profile in cases:
+            with self.subTest(profile=profile):
+                with self.assertRaises(CustodyControlError):
+                    profile.validate_for_admission(
+                        facility_ref="F", cell_ref="C", tick=2,
+                        required_accessibility=not profile.accessible,
+                        prohibited_separation_groups=("SEPARATE",),
+                    )
 
 
 class BP26SafeguardAndWelfareTests(unittest.TestCase):
