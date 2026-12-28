@@ -941,7 +941,7 @@ def create_postgres_player_application(
     if mailbox_recipient_exists is None:
         mailbox_directory = PostgresBP41PersonnelDirectory(connect)
         mailbox_recipient_exists = mailbox_directory.exists
-        mailbox_npc_exists = mailbox_directory.exists
+        mailbox_npc_exists = mailbox_directory.npc_exists
         mailbox_recipient_lister = mailbox_directory.list_recipients
     else:
         mailbox_recipient_lister = None
