@@ -5,7 +5,8 @@ from uuid import uuid4
 
 import psycopg
 
-from runtime.bp26_custody_detention import receive_handover, record_welfare_check
+from runtime.bp26_custody_detention import receive_handover, record_welfare_check, record_control
+from runtime.bp26_custody_store import validate_bp26_checkpoint_records
 from runtime.bp26_custody_store import PostgresBP26CustodyStore
 from runtime.bp38_record_store import PostgresRecordStore
 
@@ -32,6 +33,11 @@ class BP26PostgresIntegrationTests(unittest.TestCase):
             record,check_id=f"WC-{suffix}",status="COMPLETED",
             actor_ref="npc-director:detention-officer",tick=2,
             event_id=f"{custody_id}:check",note="Routine welfare check")
+        record = record_control(
+            record, control_kind="CLOCK", payload={"start_tick": 1},
+            actor_ref="npc-director:detention-officer", tick=2,
+            event_id=f"{custody_id}:clock",
+        )
         first.save(record,actor_ref=actor)
         restored=PostgresBP26CustodyStore(PostgresRecordStore(connect,lambda *_: True))
         self.assertEqual(restored.get(custody_id,actor_ref=actor),record)
@@ -43,6 +49,14 @@ class BP26PostgresIntegrationTests(unittest.TestCase):
                 AND references_json ? %s
             """,(first._reference(custody_id),)).fetchone()
         self.assertEqual(row,(2,2))
+        owner_gate = validate_bp26_checkpoint_records(
+            PostgresRecordStore(connect,lambda *_: True),
+            {"gates":{"domain_record_manifest":{"status":"pass"}}},
+            actor_ref=actor,
+        )
+        self.assertEqual(owner_gate["status"], "pass", owner_gate)
+        self.assertEqual(owner_gate["custody_episode_count"], 1)
+        self.assertEqual(owner_gate["control_snapshot_count"], 1)
 
 
 if __name__ == "__main__":
