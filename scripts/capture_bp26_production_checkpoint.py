@@ -29,7 +29,7 @@ def main() -> int:
         ),
         approval_ref=os.environ.get(
             "BP26_CHECKPOINT_APPROVAL_REF",
-            "BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28",
+            "BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28-V2",
         ),
     )
     source.validate()
@@ -84,6 +84,20 @@ def main() -> int:
                 domain_report = json.loads(domain_report)
             if not isinstance(domain_report, dict) or domain_report.get("status") != "pass":
                 raise RuntimeError(f"BP39 domain-record manifest did not validate: {domain_report!r}")
+            technical_report = conn.execute(
+                "SELECT sw_runtime.validate_checkpoint_manifest(%s)",
+                (checkpoint_id,),
+            ).fetchone()[0]
+            if isinstance(technical_report, str):
+                technical_report = json.loads(technical_report)
+            if not isinstance(technical_report, dict) or technical_report.get("valid") is not True:
+                raise RuntimeError(f"BP39 technical checkpoint gates did not validate: {technical_report!r}")
+            group_count = conn.execute(
+                "SELECT count(*) FROM sw_runtime.checkpoint_domain_record_manifest WHERE checkpoint_id=%s",
+                (checkpoint_id,),
+            ).fetchone()[0]
+            if group_count != 16:
+                raise RuntimeError(f"expected 16 registered record-type groups, found {group_count}")
             bp26_rows = conn.execute(
                 """
                 SELECT record_type,record_count,content_digest
@@ -100,6 +114,29 @@ def main() -> int:
             ]
             if bp26_rows != expected:
                 raise RuntimeError(f"BP26 checkpoint record groups differ from expected empty state: {bp26_rows!r}")
+            bp28_rows = conn.execute(
+                """
+                SELECT record_type,record_count,content_digest
+                FROM sw_runtime.checkpoint_domain_record_manifest
+                WHERE checkpoint_id=%s AND owner_domain='courts'
+                  AND record_type='court.proceeding'
+                """,
+                (checkpoint_id,),
+            ).fetchall()
+            bp29_rows = conn.execute(
+                """
+                SELECT record_type,record_count,content_digest
+                FROM sw_runtime.checkpoint_domain_record_manifest
+                WHERE checkpoint_id=%s AND owner_domain='corrections'
+                  AND record_type='sentence.execution'
+                """,
+                (checkpoint_id,),
+            ).fetchall()
+            empty_digest = "d41d8cd98f00b204e9800998ecf8427e"
+            if bp28_rows != [("court.proceeding", 0, empty_digest)]:
+                raise RuntimeError(f"BP28 court checkpoint group differs from expected empty state: {bp28_rows!r}")
+            if bp29_rows != [("sentence.execution", 0, empty_digest)]:
+                raise RuntimeError(f"BP29 sentence checkpoint group differs from expected empty state: {bp29_rows!r}")
             meta = conn.execute(
                 """
                 SELECT source_environment,source_project,source_branch,source_database,
@@ -112,10 +149,18 @@ def main() -> int:
             custody_records = conn.execute(
                 "SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='custody'"
             ).fetchone()[0]
-            if custody_records != 0:
-                raise RuntimeError("production custody records appeared during the empty-state checkpoint")
+            court_records = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='courts'"
+            ).fetchone()[0]
+            sentence_records = conn.execute(
+                "SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='corrections'"
+            ).fetchone()[0]
+            if custody_records != 0 or court_records != 0 or sentence_records != 0:
+                raise RuntimeError("production custody, court or sentence records appeared during the empty-state checkpoint")
             if meta is None or meta[0:4] != ("production","saltwater","production","neondb"):
                 raise RuntimeError(f"checkpoint source identity mismatch: {meta!r}")
+            if meta[4:10] != (22,0,False,0,9500,0) or meta[10] != "validated":
+                raise RuntimeError(f"opening-world checkpoint did not validate at schema 22: {meta!r}")
 
     print(json.dumps({
         "status": "pass",
@@ -123,11 +168,15 @@ def main() -> int:
         "reused_existing_checkpoint": reused,
         "capture_report": capture_report,
         "domain_manifest_report": domain_report,
+        "technical_checkpoint_report": technical_report,
+        "registered_record_type_groups": group_count,
         "bp26_record_groups": [
             {"record_type": row[0], "record_count": row[1], "content_digest": row[2]}
             for row in bp26_rows
         ],
         "custody_records": custody_records,
+        "court_records": court_records,
+        "sentence_execution_records": sentence_records,
         "checkpoint_source": {
             "environment": meta[0], "project": meta[1], "branch": meta[2],
             "database": meta[3], "schema_watermark": meta[4],
@@ -136,7 +185,7 @@ def main() -> int:
             "business_count": meta[9], "validation_state": meta[10],
             "actor_ref": meta[11], "approval_ref": meta[12],
         },
-        "full_bp39_technical_checkpoint_validation": "not_run",
+        "full_bp39_technical_checkpoint_validation": "pass",
     }, sort_keys=True))
     return 0
 
