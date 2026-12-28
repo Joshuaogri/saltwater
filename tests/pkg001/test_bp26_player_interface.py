@@ -83,11 +83,60 @@ class BP26PlayerCommandTests(unittest.TestCase):
 
         self._completed_arrest("AR-CU-2")
         self.assertTrue(self.interface.execute("custody intake CU-2 AR-CU-2 FAC-1 CELL-3").ok)
-        self.assertTrue(self.interface.execute('custody release CU-2 RELEASE-AUTH "NPC supervisor approved release"').ok)
+        from runtime.bp28_courts_outcomes import (
+            receive_filing, list_hearing, record_hearing, record_verdict, issue_order,
+        )
+        base_tick = self.kernel.status().world_tick
+        proceeding = receive_filing(
+            proceeding_id="COURT-CU-2", court_ref="COURT-1",
+            legal_filing_ref="FILING-CU-2", legal_status="FILED",
+            charge_ref="CHARGE-CU-2", case_ref="CASE-1", person_ref="PERSON-1",
+            actor_ref="npc-director:court-clerk", tick=base_tick,
+            event_id="COURT-CU-2:received", reason="Fictional BP27 filing received",
+        )
+        proceeding = list_hearing(
+            proceeding, hearing_ref="HEARING-CU-2",
+            actor_ref="npc-director:court-clerk", tick=base_tick+1,
+            event_id="COURT-CU-2:hearing-listed", reason="Court listed hearing",
+        )
+        proceeding = record_hearing(
+            proceeding, outcome="HELD", actor_ref="npc-director:judge",
+            tick=base_tick+2, event_id="COURT-CU-2:hearing-held",
+            reason="Hearing completed",
+        )
+        proceeding = record_verdict(
+            proceeding, verdict="NOT_GUILTY", judicial_decision_ref="JUDGMENT-CU-2",
+            actor_ref="npc-director:judge", tick=base_tick+3,
+            event_id="COURT-CU-2:verdict", reason="Court recorded acquittal",
+        )
+        proceeding = issue_order(
+            proceeding, order_ref="RELEASE-AUTH", order_type="RELEASE",
+            actor_ref="npc-director:judge", tick=base_tick+4,
+            event_id="COURT-CU-2:release-order", reason="Court ordered release",
+        )
+        self.interface._court_proceedings[proceeding.proceeding_id] = proceeding
+        self.assertTrue(self.interface.execute(
+            'custody release CU-2 RELEASE-AUTH "Court order received"'
+        ).ok)
         self.assertIn("RELEASED", self.interface.execute("custody show CU-2").message)
         listing = self.interface.execute("custody list")
         self.assertIn("CU-1", listing.message)
         self.assertIn("CU-2", listing.message)
+
+
+    def test_custody_release_rejects_arbitrary_authority_reference(self):
+        self._completed_arrest("AR-RELEASE-ORDER")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-RELEASE-ORDER AR-RELEASE-ORDER FAC-1 CELL-1"
+        ).ok)
+        denied = self.interface.execute(
+            'custody release CU-RELEASE-ORDER RELEASE-AUTH "Unverified release authority"'
+        )
+        self.assertFalse(denied.ok)
+        self.assertIn("BP28 issued bail or release order is required", denied.message)
+        self.assertIn("HELD", self.interface.execute(
+            "custody show CU-RELEASE-ORDER"
+        ).message)
 
 
     def test_structured_custody_controls_are_validated_and_persisted(self):
