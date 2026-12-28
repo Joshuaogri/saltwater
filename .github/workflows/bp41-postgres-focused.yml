@@ -10,8 +10,10 @@ on:
       - "db/domain-migrations/bp42/0019_bp42_bp41_mailbox_player_grants.sql"
       - "tests/pkg001/test_bp41_bp42_grants.py"
       - "runtime/bp41_mailbox.py"
+      - "runtime/bp41_notifications_reporting.py"
       - "runtime/bp38_record_store.py"
       - "tests/pkg001/test_bp41_postgres_integration.py"
+      - "tests/pkg001/test_bp41_postgres_reports.py"
       - ".github/workflows/bp41-postgres-focused.yml"
   pull_request:
     branches:
@@ -76,3 +78,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp41_bp42_grants -v
       - name: Verify durable BP41 send, NPC delivery, event alerts, read/archive and idempotency
         run: python -m unittest tests.pkg001.test_bp41_postgres_integration -v
+      - name: Verify durable BP41 redacted report snapshots, provenance and history
+        run: python -m unittest tests.pkg001.test_bp41_postgres_reports -v
