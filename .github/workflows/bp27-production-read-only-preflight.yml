@@ -1,0 +1,66 @@
+name: BP27 production Neon read-only preflight
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp27-production-read-only-preflight.yml"
+      - "db/migrations/0023_bp27_legal_process_record_contract.sql"
+      - "db/schema-manifests/0023.json"
+      - "db/domain-migrations/bp42/0018_bp42_bp27_legal_player_grants.sql"
+      - "scripts/fresh_migrate.py"
+      - "scripts/fresh_schema_fingerprint.py"
+      - "scripts/neon_target_guard.py"
+      - "scripts/migrate_bp42.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp27-production-read-only-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify provider-attested production target and global migration plan
+        run: python scripts/fresh_migrate.py --preflight --through-version 23
+      - name: Verify BP42 production migration plan
+        run: python scripts/migrate_bp42.py --expected-database neondb --preflight
+      - name: Verify BP39 and BP38 owner ledgers without writes
+        run: |
+          python scripts/migrate_bp39.py --expected-database neondb
+          python scripts/migrate_bp42.py --expected-database neondb
+      - name: Confirm BP27 install boundary and production record inventory
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT current_database(),pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract WHERE owning_blueprint='BP-27'),
+                  (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='legal')
+              """).fetchone()
+              assert row[0]=="neondb", row
+              assert row[2]==22 and row[3]==17, f"unexpected migration baseline: {row}"
+              assert row[4]==0 and row[5]==0, f"BP27 contracts/records already exist unexpectedly: {row}"
+              print({"database":row[0],"database_bytes":row[1],"global_version":row[2],
+                     "bp42_version":row[3],"bp27_contracts":row[4],"bp27_records":row[5],
+                     "no_database_writes":True})
+          PY
