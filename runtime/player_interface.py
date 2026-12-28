@@ -38,9 +38,9 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction, record_custody_movement, record_access_visit,
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction, record_custody_movement, record_access_visit, record_custody_attendance, record_custody_attendance_return,
     record_custody_shift_handover, acknowledge_custody_shift_handover)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, AccessVisit, BP12IncidentLink, BP12IncidentAcknowledgement, BP12IncidentOutcome, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, AccessVisit, BP12IncidentLink, BP12IncidentAcknowledgement, BP12IncidentOutcome, CustodyAttendance, CustodyAttendanceReturn, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -2654,6 +2654,190 @@ class PlayerCommandInterface:
                     return CommandResult(
                         True,
                         f"BP12 healthcare/incident outcome recorded as {outcome.final_status} ({outcome.resolution_code}).",
+                    )
+                if control_kind.upper() == "ATTENDANCE":
+                    if self.bp30_authority_register_resolver is None:
+                        raise CustodyError("BP30 detention authority resolver is required for attendance")
+                    authority_entry = next((
+                        item for item in reversed(record.control_records)
+                        if item.get("kind") == "AUTHORITY"
+                    ), None)
+                    if authority_entry is None:
+                        raise CustodyError("hospital/court attendance requires an active detention authority")
+                    authority = DetentionAuthority(**authority_entry["value"])
+                    if authority.status != "ACTIVE":
+                        raise CustodyError("hospital/court attendance requires ACTIVE detention authority")
+                    attendance_kind = payload.get("attendance_kind")
+                    source_ref = payload.get("source_ref")
+                    acknowledgement_ref = None
+                    receiving_actor_ref = None
+                    destination_ref = None
+                    if attendance_kind == "HOSPITAL":
+                        if self.bp12_incident_service is None or self.bp12_credential_provider is None:
+                            raise CustodyError("BP12 healthcare service and credential provider are required")
+                        link = next((
+                            item for item in reversed(record.control_records)
+                            if item.get("kind") == "BP12_INCIDENT_LINK"
+                            and item.get("reference") == source_ref
+                            and item.get("value", {}).get("source_kind") == "HEALTHCARE"
+                        ), None)
+                        if link is None:
+                            raise CustodyError("hospital attendance requires a linked BP12 healthcare incident")
+                        credential = self.bp12_credential_provider(control_actor_ref)
+                        incident = self.bp12_incident_service.inspect(
+                            credential, link["value"]["incident_id"],
+                        )
+                        if incident is None or incident.get("status") not in {
+                            "ATTENDED", "ACTIVE_MANAGEMENT", "MONITORING", "RESOLVED", "CLOSED",
+                        }:
+                            raise CustodyError("BP12 has not acknowledged healthcare attendance")
+                        personnel_ref = incident.get("incident_owner_personnel_id") or incident.get("commander_personnel_id")
+                        if not personnel_ref:
+                            raise CustodyError("BP12 healthcare acknowledgement has no attributed receiving officer")
+                        receiving_actor_ref = (
+                            personnel_ref if str(personnel_ref).startswith("npc-director:")
+                            else f"npc-director:personnel:{personnel_ref}"
+                        )
+                        acknowledgement_ref = (
+                            f"BP12:INCIDENT:{link['value']['incident_id']}:"
+                            f"{incident['status']}:{incident.get('updated_tick', tick)}"
+                        )
+                        destination_ref = f"BP12:HEALTHCARE:{link['value']['incident_id']}"
+                    elif attendance_kind == "COURT":
+                        if self.court_store is None:
+                            raise CustodyError("durable BP28 court proceeding resolver is required")
+                        proceeding = self._court_get(source_ref)
+                        hearing_ref = payload.get("hearing_ref")
+                        if (proceeding is None or proceeding.person_ref != record.person_ref
+                                or proceeding.case_ref != record.case_ref
+                                or not hearing_ref or not proceeding.hearing_refs
+                                or proceeding.hearing_refs[-1] != hearing_ref
+                                or proceeding.status not in {"HEARD", "DECIDED", "SENTENCED"}):
+                            raise CustodyError("BP28 has not acknowledged the matching person's scheduled court hearing")
+                        hearing_event = next((
+                            event for event in reversed(proceeding.events)
+                            if event.kind == "HEARING_HELD"
+                        ), None)
+                        if hearing_event is None or not hearing_event.actor_ref.startswith("npc-director:"):
+                            raise CustodyError("BP28 hearing acknowledgement is not NPC Director attributed")
+                        receiving_actor_ref = hearing_event.actor_ref
+                        acknowledgement_ref = (
+                            f"BP28:HEARING:{proceeding.proceeding_id}:"
+                            f"{hearing_ref}:{hearing_event.event_id}"
+                        )
+                        destination_ref = proceeding.court_ref
+                    else:
+                        raise CustodyError("attendance kind must be HOSPITAL or COURT")
+                    attendance = CustodyAttendance(
+                        attendance_ref=payload["attendance_ref"],
+                        attendance_kind=attendance_kind,
+                        source_ref=source_ref,
+                        destination_ref=destination_ref,
+                        acknowledgement_ref=acknowledgement_ref,
+                        receiving_actor_ref=receiving_actor_ref,
+                        authority_ref=authority.authority_ref,
+                        tick=tick,
+                        actor_ref=control_actor_ref,
+                    )
+                    updated = record_custody_attendance(
+                        record, attendance, authority=authority,
+                        authority_register=self.bp30_authority_register_resolver(),
+                        actor_ref=control_actor_ref, tick=tick,
+                        event_id=f"{custody_id}:attendance:{attendance.attendance_ref}:{tick}",
+                    )
+                    self._bp26_save(updated)
+                    return CommandResult(
+                        True,
+                        f"{attendance.attendance_kind} attendance {attendance.attendance_ref} accepted by {attendance.receiving_actor_ref}; custody remains active.",
+                    )
+                if control_kind.upper() == "ATTENDANCE_RETURN":
+                    attendance_ref = payload.get("attendance_ref")
+                    attendance_entry = next((
+                        item for item in reversed(record.control_records)
+                        if item.get("kind") == "ATTENDANCE"
+                        and item.get("reference") == attendance_ref
+                    ), None)
+                    if attendance_entry is None:
+                        raise CustodyError("attendance return requires a matching active attendance")
+                    attendance_value = attendance_entry["value"]
+                    authority_entry = next((
+                        item for item in reversed(record.control_records)
+                        if item.get("kind") == "AUTHORITY"
+                    ), None)
+                    if authority_entry is None:
+                        raise CustodyError("attendance return requires active detention authority")
+                    authority = DetentionAuthority(**authority_entry["value"])
+                    if authority.status != "ACTIVE" or authority.authority_ref != attendance_value["authority_ref"]:
+                        raise CustodyError("attendance return requires the original ACTIVE detention authority")
+                    outcome_ref = None
+                    if attendance_value["attendance_kind"] == "HOSPITAL":
+                        if self.bp12_incident_service is None or self.bp12_credential_provider is None:
+                            raise CustodyError("BP12 healthcare service is required to verify hospital return")
+                        link = next((
+                            item for item in reversed(record.control_records)
+                            if item.get("kind") == "BP12_INCIDENT_LINK"
+                            and item.get("reference") == attendance_value["source_ref"]
+                        ), None)
+                        if link is None:
+                            raise CustodyError("hospital return cannot resolve its BP12 incident")
+                        incident = self.bp12_incident_service.inspect(
+                            self.bp12_credential_provider(control_actor_ref),
+                            link["value"]["incident_id"],
+                        )
+                        if incident is None or incident.get("status") not in {"RESOLVED", "CLOSED"}:
+                            raise CustodyError("BP12 healthcare outcome must be resolved or closed before return")
+                        outcome_control = next((
+                            item for item in reversed(record.control_records)
+                            if item.get("kind") == "BP12_INCIDENT_OUTCOME"
+                            and item.get("reference") == attendance_value["source_ref"]
+                        ), None)
+                        if outcome_control is None:
+                            raise CustodyError("BP12 healthcare outcome must be recorded before return")
+                        outcome_ref = (
+                            f"BP12:INCIDENT:{link['value']['incident_id']}:"
+                            f"{incident.get('resolution_code')}"
+                        )
+                    else:
+                        if self.court_store is None:
+                            raise CustodyError("BP28 court proceeding resolver is required to verify court return")
+                        proceeding = self._court_get(attendance_value["source_ref"])
+                        if proceeding is None or proceeding.status not in {"DECIDED", "SENTENCED"}:
+                            raise CustodyError("BP28 court proceeding must record its decision before return")
+                        final_event = next((
+                            event for event in reversed(proceeding.events)
+                            if event.kind.startswith("VERDICT_") or event.kind.startswith("COURT_ORDER_")
+                        ), None)
+                        if final_event is None:
+                            raise CustodyError("BP28 final court outcome is not recorded")
+                        outcome_ref = f"BP28:COURT:{proceeding.proceeding_id}:{final_event.event_id}"
+                    if (self.bp26_cell_profile_resolver is None
+                            or self.bp26_placement_requirements_resolver is None):
+                        raise CustodyError("authoritative return cell and BP03 placement resolvers are required")
+                    return_cell_ref = payload.get("return_cell_ref")
+                    profile = self.bp26_cell_profile_resolver(record.facility_ref, return_cell_ref)
+                    requirements = self.bp26_placement_requirements_resolver(record.person_ref)
+                    if not isinstance(requirements, dict):
+                        raise CustodyError("BP03 return placement requirements are unavailable")
+                    attendance_return = CustodyAttendanceReturn(
+                        attendance_ref=attendance_ref,
+                        return_cell_ref=return_cell_ref,
+                        authority_ref=authority.authority_ref,
+                        outcome_ref=outcome_ref,
+                        placement_source_refs=tuple(requirements.get("source_refs", ())),
+                        tick=tick,
+                        actor_ref=control_actor_ref,
+                    )
+                    updated = record_custody_attendance_return(
+                        record, attendance_return, authority=authority,
+                        authority_register=self.bp30_authority_register_resolver(),
+                        cell_profile=profile, placement_requirements=requirements,
+                        actor_ref=control_actor_ref, tick=tick,
+                        event_id=f"{custody_id}:attendance-return:{attendance_ref}:{tick}",
+                    )
+                    self._bp26_save(updated)
+                    return CommandResult(
+                        True,
+                        f"Custody returned from attendance {attendance_ref} to {updated.facility_ref}/{updated.cell_ref}.",
                     )
                 if control_kind.upper() == "BOOKING_CORRECTION":
                     if self.bp03_person_exists is None or self.bp30_authority_register_resolver is None:
