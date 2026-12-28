@@ -234,7 +234,7 @@ class PostgresPlayerApplication:
     civilian_employment_supervisor: Any | None = None
     npc_action_population_reader: PostgresNPCActionPopulationReader | None = None
     npc_action_game_state_store: InMemoryNPCActionGameStateStore | None = None
-    social_context: BP36PostgresWriter | None = None
+    social_context: BP36CanonicalRecordWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
     bp13_classification: PostgresBP13ClassificationService | None = None
 
