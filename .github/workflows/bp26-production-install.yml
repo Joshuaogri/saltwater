@@ -57,7 +57,7 @@ jobs:
               cells=conn.execute("SELECT count(*) FROM sw_police.bp26_custody_cell_profile").fetchone()[0]
               staff=conn.execute("SELECT count(*) FROM sw_police.unit_membership WHERE unit_id='SWPS-UNIT-CUSTODY' AND actual_end_tick IS NULL").fetchone()[0]
               assert row[0]=="neondb" and row[2:7]==(22,17,2,0,18), row
-              assert row[7:9]==(8,2) and row[9]==1, row
+              assert row[7:9]==(8,3) and row[9]==1, row
               assert (facility,cells,staff)==(1,4,10), (facility,cells,staff)
               print({"database":row[0],"database_bytes":row[1],"global_version":row[2],
                      "bp42_version":row[3],"bp26_contracts":row[4],
