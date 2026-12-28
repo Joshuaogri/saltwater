@@ -1009,6 +1009,10 @@ def create_postgres_player_application(
         )
     if not callable(bp26_handover_decision_resolver):
         raise TypeError("bp26_handover_decision_resolver must be a trusted NPC Director callable")
+    if bp30_authority_register_resolver is None:
+        bp30_authority_register_resolver = lambda: PostgresBP30AuthorityResolver(connect)
+    if not callable(bp30_authority_register_resolver):
+        raise TypeError("bp30_authority_register_resolver must be a trusted BP30 resolver factory")
     command_options = {
         "bp03_person_exists": lambda person_ref: bp03_person_id_for_npc(person_ref) is not None,
         "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
