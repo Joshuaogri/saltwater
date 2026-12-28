@@ -3,6 +3,7 @@ import unittest
 from runtime.bp26_custody_detention import receive_handover
 from runtime.bp26_justice_bridge import (
     BP26JusticeBridgeError, release_under_court_order, validate_detention_authority,
+    create_healthcare_emergency_incident,
 )
 from runtime.bp28_courts_outcomes import (
     receive_filing, list_hearing, record_hearing, issue_order,
@@ -192,6 +193,46 @@ class BP26CourtOrderBridgeTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(BP26JusticeBridgeError, "before its deadline"):
             validate_detention_authority("CU-COURT", due_authority, register, tick=9)
+
+
+    def test_emergency_healthcare_event_routes_reference_only_to_bp12(self):
+        from runtime.bp26_custody_controls import HealthcareEvent
+        class IncidentService:
+            def __init__(self):
+                self.call = None
+            def create(self, credential, **kwargs):
+                self.call = (credential, kwargs)
+                return 812
+        service = IncidentService()
+        event = HealthcareEvent(
+            event_ref="HEALTH-1", concern_ref="CONCERN-1",
+            actor_ref="npc-director:healthcare-officer", tick=7,
+            response="urgent assessment required",
+            referral_ref="REFERRAL-1", emergency=True,
+        )
+        incident_id = create_healthcare_emergency_incident(
+            service, "bp12-test-credential", "CU-HEALTH-1", event,
+        )
+        self.assertEqual(incident_id, 812)
+        credential, args = service.call
+        self.assertEqual(credential, "bp12-test-credential")
+        self.assertEqual(args["source_type"], "system")
+        self.assertEqual(args["source_record_id"], "bp26:CU-HEALTH-1:HEALTH-1")
+        self.assertEqual(args["severity_code"], "high")
+        self.assertNotIn("urgent assessment required", args["narrative"])
+        self.assertIn("referral_ref=REFERRAL-1", args["narrative"])
+
+    def test_non_emergency_healthcare_event_cannot_create_bp12_incident(self):
+        from runtime.bp26_custody_controls import HealthcareEvent
+        event = HealthcareEvent(
+            event_ref="HEALTH-2", concern_ref="CONCERN-2",
+            actor_ref="npc-director:healthcare-officer", tick=8,
+            response="routine referral", emergency=False,
+        )
+        with self.assertRaisesRegex(BP26JusticeBridgeError, "only an emergency"):
+            create_healthcare_emergency_incident(
+                object(), "credential", "CU-HEALTH-2", event,
+            )
 
 
 if __name__ == "__main__":
