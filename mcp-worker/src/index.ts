@@ -419,13 +419,14 @@ function createSaltwaterMcpServer(env: Env): McpServer {
       description:
         "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import is a consequential production Neon write and requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, and a measured disposable-import growth ceiling. The workflow performs independent preflight, package-integrity, rollback, and postflight checks.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp34-bp36-production-install.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp34-bp36-production-install.yml", "bp33-production-neon-install.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
           "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
           "RUN_BP34_PRODUCTION_PREFLIGHT",
-          "DISPATCH_BP34_BP36_PRODUCTION_INSTALL"
+          "DISPATCH_BP34_BP36_PRODUCTION_INSTALL",
+          "DISPATCH_BP33_PRODUCTION_INSTALL"
         ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
@@ -447,7 +448,24 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     {
       description: "List the five most recent runs on main for an allowlisted production workflow across BP domains. Read-only.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp34-bp36-production-install.yml", "bp27-production-install.yml", "bp05-production-neon-install.yml", "bp30-bp26-custody-authority-neon-install.yml"])
+        workflow: z.enum([
+          "bp08-production-install.yml",
+          "bp08-production-materialise.yml",
+          "bp04-production-typed-import.yml",
+          "bp34-production-preflight.yml",
+          "bp34-bp36-production-install.yml",
+          "bp33-production-neon-install.yml",
+          "bp33-owner-disposable.yml",
+          "bp34-postgres-focused.yml",
+          "bp35-focused.yml",
+          "bp37-production-verification.yml",
+          "bp38-02-neon-read-only-verification.yml",
+          "bp39-registered-record-types-neon-install.yml",
+          "bp40-focused.yml",
+          "bp27-production-install.yml",
+          "bp05-production-neon-install.yml",
+          "bp30-bp26-custody-authority-neon-install.yml"
+        ])
       }
     },
     async ({ workflow }) => {
