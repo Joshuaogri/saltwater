@@ -71,3 +71,32 @@ The formal sign-off catalogue for BP26 is the consolidated [BP17–BP44 Streamli
 ## Expansion installation evidence — 2026-12-28
 
 Guarded expansion workflow [52186883246](https://github.com/Joshuaogri/saltwater/actions/runs/52186883246) passed: 59/59 disposable tests and production Neon postflight. BP42 migration 0017 (`bp42_bp26_custody_expansion_grant`) is installed; global migration 18 remains unchanged and BP42 ledger is now version 17. The BP26 control permission is present once. Production custody records remain at zero and database size is unchanged at 157,810,688 bytes. The expanded formal acceptance remains partial pending the external owner, clock, facility, recovery and evidence integrations listed in the criterion register.
+
+
+## Owner integration and formal acceptance progress — 2026-12-28
+
+The compact baseline and BP38 persistence remain complete. The formal 12-criterion acceptance is **not complete**. The following implementation work has since been added without introducing another BP26 schema migration:
+
+- Intake records a BP03-linked booking identity snapshot and append-only OFFERED → ARRIVED → ACCEPTED NPC handover snapshots.
+- Booking corrections require the same canonical BP03 person and a matching BP30 custody_booking_identity_correction authority. Original belief and correction references remain auditable.
+- Detention-authority controls fail closed unless a trusted BP30 authority-register resolver confirms the holder, custody_detention action, exact custody scope, effective dates and review state.
+- BP37 canonical world ticks and pause state drive custody elapsed time. Overdue safeguarding reviews create a unique persisted NPC-supervisor escalation on the next canonical tick advance.
+- Emergency healthcare and complaint/injury/force controls can create BP12 incidents through host-supplied authorization and credential providers. Only custody/event/source/referral references are sent; health-response text is not copied.
+- Access arrangements can send reference-only BP41 notices to an explicit recipient.
+- BP28 bail/release orders are validated against the custody case/person. custody corrections-transfer can end detention only after a trusted BP29 resolver returns a matching active custodial sentence with receiving-institution acknowledgement.
+- The BP26 owner validator passed after an actual disposable PostgreSQL pg_dump/pg_restore into a fresh database. This is physical BP26 record restore evidence, not a claim that the full BP39 checkpoint-manifest pipeline has passed.
+
+Focused BP26 evidence:
+- [Run 52285673901](https://github.com/Joshuaogri/saltwater/actions/runs/52285673901): **58/58 tests passed** across custody, safeguarding, booking corrections, BP28/BP29/BP30 owner bridges, BP12 incident integration and BP41 access notices.
+- [Run 52280525282](https://github.com/Joshuaogri/saltwater/actions/runs/52280525282): physical PostgreSQL backup/restore and post-restore BP26 owner validation passed.
+- [Run 52281227204](https://github.com/Joshuaogri/saltwater/actions/runs/52281227204): automatic safeguarding escalation regression passed 32/32 tests.
+
+### Remaining formal blockers
+
+1. **BP26-AT-06:** Production has no authoritative property facility or facility operational-state rows, no police resource-facility profiles/readiness rows, and no cell registry. Capacity, occupancy, staffing, accessibility, separation and unavailable-space checks cannot be certified or fabricated.
+2. **BP26-AT-02:** Runtime records the accepted staged handover; an authoritative NPC accept/reject/redirect decision provider and durable rejected/redirected offer records remain.
+3. **BP26-AT-07/08/09/10:** BP12/BP41 owner handoffs require production host credentials, recipients and downstream acknowledgements/outcomes; BP23 exhibit linkage and incident closure remain.
+4. **BP26-AT-11:** BP28 and BP29 owner adapters exist; production BP29 durable resolver provisioning and hospital/court-attendance transfer workflows remain.
+5. **BP26-AT-12:** Full BP39 checkpoint-manifest validation with BP26 domain validator, BP42 shift-handover integration and BP43 formal evidence remain.
+
+Production Neon remains at global migration 18 and BP42 migration 17. No additional production migration or custody record seed was performed for these runtime-only integrations. The last read-only production audit reported database size 157,810,688 bytes and zero custody records.
