@@ -4,7 +4,7 @@ import unittest
 from types import SimpleNamespace
 from pathlib import Path
 
-from scripts.fresh_migrate import _is_known_bp26_v20_bp39_overlay
+from scripts.fresh_migrate import _is_known_bp20_bp39_overlay
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
     _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
@@ -18,6 +18,43 @@ from scripts.fresh_schema_fingerprint import (
 class FreshSchemaFingerprintTests(unittest.TestCase):
 
     def test_bp26_v20_accepts_only_the_exact_production_bp39_overlay(self):
+
+    def test_bp29_v21_accepts_only_the_same_exact_production_bp39_overlay(self):
+        migration = SimpleNamespace(
+            version=21,
+            name="bp29_sentence_execution_record_contract",
+        )
+        row = (
+            21,
+            "bp29_sentence_execution_record_contract",
+            "placeholder-checksum-validated-by-ledger",
+            "placeholder-manifest-validated-by-ledger",
+            "0123456789012345678901234567890123456789",
+            1500,
+            "03d728e2a3aebec10442fa70a9bceaca580b65a639c790e82fb345d46ce58e80",
+        )
+        target = {
+            "project_id": "misty-breeze-20463094",
+            "branch_id": "br-still-cloud-bdvaw8u4",
+            "database": "neondb",
+            "connection_mode": "direct",
+        }
+        self.assertTrue(_is_known_bp20_bp39_overlay(
+            migration, row, row[6],
+            "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb0",
+            target,
+        ))
+        self.assertFalse(_is_known_bp20_bp39_overlay(
+            migration, row, row[6],
+            "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            target,
+        ))
+        self.assertFalse(_is_known_bp20_bp39_overlay(
+            migration, row, row[6],
+            "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb0",
+            {**target, "connection_mode": "pooled"},
+        ))
+
         migration = SimpleNamespace(
             version=20,
             name="bp26_custody_handover_offer_records",
@@ -37,7 +74,7 @@ class FreshSchemaFingerprintTests(unittest.TestCase):
             "database": "neondb",
             "connection_mode": "direct",
         }
-        self.assertTrue(_is_known_bp26_v20_bp39_overlay(
+        self.assertTrue(_is_known_bp20_bp39_overlay(
             migration, row, row[6],
             "2efda9a05611a063240e44cc355ac430db747858a7e7501e434a97a49737beb0",
             target,
