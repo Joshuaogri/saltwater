@@ -417,15 +417,14 @@ function createSaltwaterMcpServer(env: Env): McpServer {
     "saltwater_dispatch_workflow",
     {
       description:
-        "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import remains a guarded production Neon write. BP33's civilian HR migrations are installed and exposed only through read-only workflow history. BP34/BP36 contract installation requires explicit user instruction, the exact confirmation value, an approval reference, the exact current database byte baseline, the exact read-only preflight plan SHA-256, and a measured growth ceiling. The workflow performs independent target, checksum, rollback, and postflight checks.",
+        "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import remains a guarded production Neon write. BP33's civilian HR migrations are installed and exposed only through read-only workflow history. BP34/BP36 contract installation is complete and remains available in read-only workflow history; its production dispatch is locked. The workflow performs independent target, checksum, rollback, and postflight checks.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp34-bp36-production-install.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
           "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
           "RUN_BP34_PRODUCTION_PREFLIGHT",
-          "DISPATCH_BP34_BP36_PRODUCTION_INSTALL",
         ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
