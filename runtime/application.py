@@ -56,7 +56,7 @@ from runtime.bp22_crime_scene_store import PostgresBP22CrimeSceneStore
 from runtime.bp23_evidence_store import PostgresBP23EvidenceStore
 from runtime.bp24_forensic_store import PostgresBP24ForensicStore
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore
-from runtime.bp26_custody_store import PostgresBP26CustodyStore
+from runtime.bp26_custody_store import PostgresBP26CustodyStore, PostgresBP26CellProfileResolver
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.postgres_investigation_port import (
@@ -996,6 +996,13 @@ def create_postgres_player_application(
 
     if bp03_person_id_for_npc is None:
         bp03_person_id_for_npc = PostgresBP03NPCPersonResolver(connect)
+    bp26_store = PostgresBP26CustodyStore(bp38_records)
+    if bp26_cell_profile_resolver is None:
+        bp26_cell_profile_resolver = PostgresBP26CellProfileResolver(
+            connect, bp26_store, actor_ref=director_knowledge_actor_ref,
+        )
+    if not callable(bp26_cell_profile_resolver):
+        raise TypeError("bp26_cell_profile_resolver must be a trusted callable")
     command_options = {
         "bp03_person_exists": lambda person_ref: bp03_person_id_for_npc(person_ref) is not None,
         "road_navigation": BP02PlayerRoadNavigation.postgres(connect),
@@ -1011,7 +1018,7 @@ def create_postgres_player_application(
         "evidence_store": PostgresBP23EvidenceStore(bp38_records),
         "forensic_store": PostgresBP24ForensicStore(bp38_records),
         "bp25_store": PostgresBP25ArrestStore(bp38_records),
-        "bp26_store": PostgresBP26CustodyStore(bp38_records),
+        "bp26_store": bp26_store,
     }
     # BP33 roster inspection uses the separately supplied restricted read role.
     # The player command never receives the roster writer or command connection.
