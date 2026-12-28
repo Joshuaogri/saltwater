@@ -44,3 +44,14 @@ The wildcard is restricted in the BP30 decision function to `scope_kind='custody
 - Grantor/proposer: `player:world-creator`
 
 This is fictional game-world governance data only.
+
+
+## Installation result — verified
+
+- BP30 migration 0008 installed on the production Neon target.
+- Applied in workflow run `52305183976`; corrected idempotent postflight passed in run `52305411612`.
+- Read-only Neon verification: BP30 version 8; exactly two custody grants and two custody decisions; both approved actions resolve true for `npc-director:main`; release and non-custody scopes resolve false.
+- Database size before: 158,089,216 bytes.
+- Database size after: 158,097,408 bytes.
+- Actual growth: 8,192 bytes.
+- No custody episodes or custody records were seeded.
