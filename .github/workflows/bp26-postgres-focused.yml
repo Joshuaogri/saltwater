@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp26_test
+      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_test
       BP26_POSTGRES_INTEGRATION: "1"
     services:
       postgres:
@@ -41,11 +41,11 @@ jobs:
         env:
           POSTGRES_USER: saltwater
           POSTGRES_PASSWORD: disposable-only-password
-          POSTGRES_DB: saltwater_bp26_test
+          POSTGRES_DB: saltwater_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U saltwater -d saltwater_bp26_test"
+          --health-cmd "pg_isready -U saltwater -d saltwater_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
@@ -61,12 +61,12 @@ jobs:
           PGPASSWORD: disposable-only-password
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0001_database_bootstrap.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0002_sw_uns_registry_storage.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0003_sw_uns_registry_routines.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0004_bp02_geography.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0001_database_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0002_sw_uns_registry_storage.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0003_sw_uns_registry_routines.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0004_bp02_geography.sql
           python scripts/fresh_schema_fingerprint.py --manifest db/schema-manifests/0004.json > /tmp/global-v4-before-bp02-domain.json
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test <<'SQL'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test <<'SQL'
           SET ROLE sw_geo_owner;
           \i db/domain-migrations/bp02/0001_source_archive.sql
           \i db/domain-migrations/bp02/0002_operational_geography.sql
@@ -80,39 +80,39 @@ jobs:
           after = json.loads(Path("/tmp/global-v4-after-bp02-domain.json").read_text())
           assert before["sha256"] == after["sha256"], "BP02 domain migrations changed the global fingerprint"
           PY
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0005_bp38_canonical_record_store.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0007_bp20_surveillance_record_contract.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0009_bp03_person_population_foundation.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0007_bp20_surveillance_record_contract.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0009_bp03_person_population_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
       - name: Create upstream BP24 and BP42 owner roles
         env:
           PGPASSWORD: disposable-only-password
-        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f tests/database/bp26_owner_role_fixture.sql
+        run: psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f tests/database/bp26_owner_role_fixture.sql
       - name: Apply BP24, BP25 and BP26 canonical contracts
         env:
           PGPASSWORD: disposable-only-password
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/migrations/0018_bp26_custody_record_contracts.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0018_bp26_custody_record_contracts.sql
       - name: Apply BP35, BP37 and BP39 recovery owner migrations
         env:
           PGPASSWORD: disposable-only-password
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp35/0004_bp35_durable_event_work.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -c 'ALTER TABLE sw_runtime.event_work OWNER TO sw_runtime_owner; ALTER TABLE sw_runtime.event_work_prerequisite OWNER TO sw_runtime_owner; ALTER TABLE sw_runtime.event_work_attempt OWNER TO sw_runtime_owner;'
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;'
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp37/0001_bp37_temporal_configuration.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test -f db/domain-migrations/bp39/0001_bp39_checkpoint_claim_recovery.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/domain-migrations/bp35/0004_bp35_durable_event_work.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c 'ALTER TABLE sw_runtime.event_work OWNER TO sw_runtime_owner; ALTER TABLE sw_runtime.event_work_prerequisite OWNER TO sw_runtime_owner; ALTER TABLE sw_runtime.event_work_attempt OWNER TO sw_runtime_owner;'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA public;'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/domain-migrations/bp37/0001_bp37_temporal_configuration.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/domain-migrations/bp39/0001_bp39_checkpoint_claim_recovery.sql
       - name: Provide a synthetic business-count view for the generic BP39 disposable gate
         env:
           PGPASSWORD: disposable-only-password
         run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp26_test <<'SQL'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test <<'SQL'
           DO $bp26$
           BEGIN
             IF to_regclass('sw_property.business') IS NULL THEN
@@ -123,7 +123,7 @@ jobs:
           GRANT SELECT ON sw_property.business TO sw_runtime_owner;
           SQL
       - name: Apply BP42 grants to disposable PostgreSQL
-        run: python scripts/migrate_bp42.py --expected-database saltwater_bp26_test --apply --allow-disposable --approval-reference BP26-BP39-DISPOSABLE
+        run: python scripts/migrate_bp42.py --expected-database saltwater_test --apply --allow-disposable --approval-reference BP26-BP39-DISPOSABLE
       - name: Run BP26 PostgreSQL restart and owner recovery gate
         run: python -m unittest tests.pkg001.test_bp26_custody_postgres -v
       - name: Capture BP39 checkpoint and BP26 domain manifest
