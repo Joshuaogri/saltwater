@@ -19,7 +19,7 @@ def main() -> None:
         environment="disposable",
         project="saltwater",
         branch="bp26-bp39-owner-restore",
-        database="saltwater_bp26_test",
+        database="saltwater_test",
         actor_ref="npc-director:bp39-bp26-test",
         approval_ref="BP26-BP39-DISPOSABLE-RESTORE",
     )
