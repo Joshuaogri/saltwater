@@ -1,5 +1,6 @@
 # Read-only verifier; no Neon writes or migration application.
 # Triggered after the approved BP33 owner chain; all checks are read-only.
+# Uses server-enforced transaction_read_only=on for every production query.
 name: BP33 production Neon read-only verification
 
 on:
