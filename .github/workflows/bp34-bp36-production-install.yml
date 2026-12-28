@@ -1,0 +1,169 @@
+name: BP34-BP36 approved production Neon installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_reference:
+        description: "Exact APPROVED:<plan SHA-256> reference from the reviewed production preflight"
+        required: true
+        type: string
+      expected_plan_sha256:
+        description: "Exact plan SHA-256 from the read-only production preflight"
+        required: true
+        type: string
+      expected_database_bytes:
+        description: "Exact production database byte baseline from the read-only preflight"
+        required: true
+        type: string
+      max_growth_bytes:
+        description: "Maximum permitted database growth in bytes (no more than 1 MiB)"
+        required: true
+        default: "1048576"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp34-bp36-production-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: \${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      APPROVAL_REFERENCE: \${{ inputs.approval_reference }}
+      EXPECTED_PLAN_SHA256: \${{ inputs.expected_plan_sha256 }}
+      EXPECTED_DATABASE_BYTES: \${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: \${{ inputs.max_growth_bytes }}
+      INITIAL_DATABASE_BYTES: "158097408"
+      MAX_MIGRATION_ARTIFACT_BYTES: "1048576"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate explicit authorization and exact target
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$NEON_API_KEY"
+          test "$APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_PLAN_SHA256"
+          [[ "$EXPECTED_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EXPECTED_DATABASE_BYTES" =~ ^[0-9]{7,15}$ ]]
+          [[ "$MAX_GROWTH_BYTES" =~ ^[0-9]{1,10}$ ]]
+          test "$MAX_GROWTH_BYTES" -gt 0
+          test "$MAX_GROWTH_BYTES" -le 1048576
+          approval="docs/production-approvals/BP34-BP36-NEON-INSTALL-2026-12-28.md"
+          test -f "$approval"
+          grep -Fxq "User authorization: yes" "$approval"
+          grep -Fxq "project_id: misty-breeze-20463094" "$approval"
+          grep -Fxq "branch_id: br-still-cloud-bdvaw8u4" "$approval"
+          grep -Fxq "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
+          grep -Fxq "database: neondb" "$approval"
+          grep -Fxq "through_version: 25" "$approval"
+          grep -Fxq "global_plan_sha256: $EXPECTED_PLAN_SHA256" "$approval"
+          grep -Fxq "initial_database_bytes: $EXPECTED_DATABASE_BYTES" "$approval"
+          grep -Fxq "max_database_growth_bytes: $MAX_GROWTH_BYTES" "$approval"
+          python scripts/neon_target_guard.py --read-only
+      - name: Re-run exact read-only production preflight
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --preflight --through-version 25 | tee /tmp/bp34-bp36-preflight.log
+          python - <<'PY'
+          import json,os
+          lines=open("/tmp/bp34-bp36-preflight.log",encoding="utf-8").read().splitlines()
+          reports=[]
+          for line in lines:
+              try: value=json.loads(line)
+              except json.JSONDecodeError: continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS": reports.append(value)
+          assert reports,"No PREFLIGHT_PASS report found"
+          report=reports[-1]
+          target=report["target"]
+          expected={"project_id":"misty-breeze-20463094","branch_id":"br-still-cloud-bdvaw8u4",
+                    "branch_name":"production","endpoint_id":"ep-rough-shadow-bdexbsy3",
+                    "database":"neondb","connection_mode":"direct"}
+          for key,value in expected.items(): assert target.get(key)==value,(key,target)
+          assert report["applied_version"]==23,report
+          assert report["pending"]==["0024_bp34_finance_record_contracts.sql",
+                                     "0025_bp36_social_context_record_contracts.sql"],report
+          assert report["plan_sha256"]==os.environ["EXPECTED_PLAN_SHA256"],report
+          assert report["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),report
+          assert report["artifact_bytes"]<=int(os.environ["MAX_MIGRATION_ARTIFACT_BYTES"]),report
+          assert os.environ["APPROVAL_REFERENCE"]=="APPROVED:"+report["plan_sha256"]
+          print({"status":"BP34_BP36_PREFLIGHT_RECONFIRMED","target":target,
+                 "plan_sha256":report["plan_sha256"],"database_bytes_before":report["database_bytes_before"],
+                 "artifact_bytes":report["artifact_bytes"],"pending":report["pending"],"writes":False})
+          PY
+      - name: Confirm no existing BP34 or BP36 records before installation
+        run: |
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+            row=conn.execute("""
+              SELECT pg_database_size(current_database()),
+                (SELECT max(version) FROM sw_core.schema_migration),
+                (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='finance'),
+                (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='finance'),
+                (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='social_context'),
+                (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='social_context')
+            """).fetchone()
+          assert row==(int(os.environ["EXPECTED_DATABASE_BYTES"]),23,0,0,0,0),row
+          print({"database_bytes_before":row[0],"global_version":row[1],
+                 "finance_contracts":row[2],"finance_records":row[3],
+                 "social_context_contracts":row[4],"social_context_records":row[5],
+                 "no_existing_records":True})
+          PY
+      - name: Apply only reviewed global migrations 0024 and 0025
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --apply --through-version 25 \
+            --approval-reference "$APPROVAL_REFERENCE" \
+            --expected-plan-sha256 "$EXPECTED_PLAN_SHA256" \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --git-commit-sha "$GITHUB_SHA"
+      - name: Verify global ledger, BP34/BP36 contracts, audit and storage ceiling
+        run: |
+          set -euo pipefail
+          python scripts/neon_target_guard.py --read-only
+          python scripts/fresh_migrate.py
+          python scripts/migrate_bp37.py --expected-database neondb
+          python scripts/migrate_bp39.py --expected-database neondb
+          python - <<'PY'
+          import os,psycopg
+          initial=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
+            row=conn.execute("""
+              SELECT pg_database_size(current_database()),
+                (SELECT max(version) FROM sw_core.schema_migration),
+                (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='finance'
+                  AND owning_blueprint='BP-34' AND schema_version=1 AND sensitivity='restricted'
+                  AND max_payload_bytes=65536 AND source_required),
+                (SELECT count(*) FROM sw_core.record_schema_contract WHERE owner_domain='social_context'
+                  AND owning_blueprint='BP-36' AND schema_version=1 AND sensitivity='restricted'
+                  AND max_payload_bytes=65536 AND source_required),
+                (SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain IN ('finance','social_context')),
+                (SELECT count(*) FROM sw_core.database_operation
+                  WHERE operation_kind='migration' AND database_name='neondb'
+                    AND approval_reference=%s AND outcome='succeeded')
+            """,(os.environ["APPROVAL_REFERENCE"],)).fetchone()
+          size,version,finance,social,records,audits=row
+          growth=size-initial
+          assert version==25 and finance==3 and social==3 and records==0 and audits==2,row
+          assert 0<=growth<=ceiling,(growth,ceiling)
+          print({"status":"BP34_BP36_PRODUCTION_INSTALL_VERIFIED",
+                 "global_migration_version":version,"finance_contracts":finance,
+                 "social_context_contracts":social,"finance_and_social_records_seeded":records,
+                 "migration_audit_rows":audits,"database_bytes_before":initial,
+                 "database_bytes_after":size,"database_growth_bytes":growth,
+                 "database_growth_mb":round(growth/1048576,4)})
+          PY
