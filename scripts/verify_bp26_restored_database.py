@@ -1,4 +1,7 @@
-"""Verify BP26 canonical custody records and owner gate after physical pg_dump/restore."""
+"""Verify BP26 canonical custody records and owner gate after physical pg_dump/restore.
+
+This is a disposable-only recovery acceptance helper; it never writes production data.
+"""
 import os
 import psycopg
 
