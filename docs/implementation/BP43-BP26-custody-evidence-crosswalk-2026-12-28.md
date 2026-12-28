@@ -63,7 +63,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | BP26 custody episode contract | 1 |
 | BP26 handover-offer contract | 1 |
 | BP26 permission grants | 18 |
-| BP26 handover-offer contract | 1 |
+
 | Custody facility profiles | 1 |
 | Custody cell profiles | 4 |
 | Total custody capacity | 8 places |
