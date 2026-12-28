@@ -2280,21 +2280,24 @@ class PlayerCommandInterface:
                 self._bp26_save(record)
                 return CommandResult(True, f"Arrest {arrest_id} accepted into custody as {custody_id}.")
             custody_id = arguments[1]
+            access_action = "transfer" if action == "corrections-transfer" else action
             if action == "show":
                 self._bp42_require("read", f"custody:{custody_id}", "bp26_custody:show")
-            elif action in {"check", "contact", "release", "transfer", "resolve", "control"}:
+            elif action in {"check", "contact", "release", "transfer", "resolve", "control", "corrections-transfer"}:
                 self._bp42_require(
-                    f"bp26.custody.{action}", f"custody:{custody_id}",
-                    f"bp26_custody:{action}",
+                    f"bp26.custody.{access_action}", f"custody:{custody_id}",
+                    f"bp26_custody:{access_action}",
                 )
             else:
                 return CommandResult(False, "Unsupported custody action.")
             record = self._bp26_get(custody_id)
             if record is None:
                 return CommandResult(False, "Custody record not found.")
-            self._bp42_require("read", f"case:{record.case_ref}", f"bp26_custody:{action}:case")
-            self._bp42_require("read", f"person:{record.person_ref}", f"bp26_custody:{action}:person")
-            self._bp42_require("read", f"arrest:{record.arrest_ref}", f"bp26_custody:{action}:arrest")
+            # These BP03/BP25 references are read under the existing custody-view grant;
+            # the action itself remains separately authorized above.
+            self._bp42_require("read", f"case:{record.case_ref}", "bp26_custody:show:case")
+            self._bp42_require("read", f"person:{record.person_ref}", "bp26_custody:show:person")
+            self._bp42_require("read", f"arrest:{record.arrest_ref}", "bp26_custody:show:arrest")
             if action == "show":
                 lines = [
                     f"Custody: {record.custody_id} | {record.status}",
