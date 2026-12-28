@@ -28,6 +28,9 @@ production_custody_episode_seeding: prohibited
 ## Validation note
 - Disposable PostgreSQL fixture grants schema USAGE on BP02 geography to the BP26 police owner, matching the production privilege boundary.
 
+
+- Disposable validation also exercises the production-composed NPC Director handover provider and BP38 durable rejected/redirected offer persistence.
+
 ## Guardrails
 - Apply only migration 0019 after an exact read-only production preflight.
 - Require the migration plan SHA-256 and exact database byte baseline to match immediately before apply.
