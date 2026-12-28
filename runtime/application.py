@@ -170,7 +170,7 @@ from runtime.bp05_organisation_command_handover_handler import (
 )
 from runtime.npc_deployment_progression_scheduler import register_npc_deployment_progression_schedule
 from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
-from runtime.bp36_postgres import BP36PostgresWriter
+from runtime.bp36_canonical_records import BP36CanonicalRecordWriter
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp36_social_context import create_bp03_npc_source_authorizer
 from runtime.bp33_civilian_employment_composition import create_postgres_bp33_civilian_employment_supervisor
@@ -1382,12 +1382,9 @@ def create_postgres_player_application(
             actor_ref=f"player:{profile.player_id}",
         )
     social_context = None
-    if bp36_credential_for_player is not None:
-        social_context = BP36PostgresWriter(
-            connect,
-            create_bp36_postgres_authorizer(
-                connect, bp36_credential_for_player, bp36_credential_for_npc_director,
-            ),
+    if bp36_record_authorizer is not None:
+        social_context = BP36CanonicalRecordWriter(
+            bp38_records, bp36_record_authorizer, director_knowledge_actor_ref,
         )
     return PostgresPlayerApplication(
         kernel=kernel,
