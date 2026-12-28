@@ -85,7 +85,7 @@ jobs:
           )
           reference=PostgresBP29ExecutionResolver.reference(execution.execution_id)
           references=(
-              reference,"person:PERSON-DISPOSABLE-1",
+              reference,"bp03:person:PERSON-DISPOSABLE-1",
               "bp28:proceeding:PROCEEDING-DISPOSABLE-1",
               "bp28:court-sentence:SENTENCE-DISPOSABLE-1",
               "bp29:institution:FACILITY-DISPOSABLE-1",
