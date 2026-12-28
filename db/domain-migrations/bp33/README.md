@@ -1,6 +1,6 @@
 # BP33-owned employment and HR migrations
 
-BP33 owns employment episodes, employment event history, leave decisions/cancellations, actual attendance and work/rest policy. BP03 owns people; BP04 owns employers/establishments; BP35 owns the shared event log; BP37 owns the canonical simulation tick; BP08 owns duty rosters.
+BP33 owns employment episodes, employment event history, leave decisions/cancellations, actual attendance, work/rest policy, civilian requisitions, candidate evidence and recurring employee shifts. BP03 owns people; BP04 owns employers/establishments; BP35 owns the shared event log; BP37 owns the canonical simulation tick; BP08 owns police duty rosters; BP34 consumes verified attendance as a payroll input.
 
 ## Current owner chain
 
@@ -11,8 +11,17 @@ BP33 owns employment episodes, employment event history, leave decisions/cancell
 5. `0005` — BP33-owned read-only employment/leave/attendance/work-rest contracts for BP08.
 6. `0006` — controlled, idempotent tick-zero materialiser for the existing 500 active NPC police employment episodes. It creates no people, personnel, careers, posts or ranks and requires the canonical BP05 Chief term.
 7. `0007` — Chief-approved tick-zero opening work/rest policy (eight-hour shift, eleven-hour minimum rest and 96 hours per fourteen-day rolling window). It creates no attendance history.
+8. `0008` — BP08 exact work/rest policy reference grant; REFERENCES only, no write privileges.
+9. `0009` — canonical Chief appointment and opening cohort scope refinement.
+10. `0010` — offline opening HR materialisation for the existing police cohort; no people or personnel are created.
+11. `0011` — offline opening Chief work/rest policy materialisation.
+12. `0012` — civilian assignment attributes on existing BP33 employment rows: occupation, specialisation, career level, skills, qualifications, schedule template and contracted weekly hours.
+13. `0013` — controlled civilian employment-start writer with BP03/BP04 reference checks, event provenance and idempotent creation.
+14. `0014` — one-seat civilian requisition register with controlled open/fill/withdraw lifecycle.
+15. `0015` — append-only civilian candidate experience/qualification evidence with NPC Director verification decisions.
+16. `0016` — explicit recurring weekly employee shifts with effective ticks, overlap checks and contracted-hours enforcement.
 
-The later source proposals for civilian hiring/weekly shifts remain preserved in `source-proposals/`; they are not yet part of this executable owner chain.
+The original 0285–0289 source proposals remain preserved for traceability; their reviewed owner-clean versions are now executable migrations 0012–0016.
 
 ## Provider-owned prerequisites
 
