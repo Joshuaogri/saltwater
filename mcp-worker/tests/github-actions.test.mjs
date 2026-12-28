@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { confirmationFor, isAllowedWorkflow, isDispatchableWorkflow } from "../.test-build/github-actions.js";
 
-// BP33-BP41 workflow history is exposed read-only by the guarded Cloudflare MCP job.
-// Completed production installs stay in read-only history and cannot be re-dispatched.
+// Completed production installs and focused validations stay read-only in workflow history.
+// BP41's production preflight is dispatchable but itself performs no production writes.
 
 test("BP27 production installation is visible in read-only run history but not dispatchable", () => {
   assert.equal(isAllowedWorkflow("bp27-production-install.yml"), true);
