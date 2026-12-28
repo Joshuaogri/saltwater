@@ -303,6 +303,22 @@ class PropertyEntry:
 
 
 @dataclass(frozen=True, slots=True)
+class CorrectionsAdmission:
+    execution_ref: str
+    institution_ref: str
+    admission_ref: str
+    court_sentence_ref: str
+    accepted_tick: int
+    actor_ref: str
+
+    def __post_init__(self):
+        for field in ("execution_ref", "institution_ref", "admission_ref",
+                      "court_sentence_ref", "actor_ref"):
+            _required(getattr(self, field), field)
+        _tick(self.accepted_tick, "accepted_tick")
+
+
+@dataclass(frozen=True, slots=True)
 class CustodyMovement:
     movement_ref: str
     from_facility_ref: str
@@ -367,7 +383,7 @@ CONTROL_RECORD_TYPES = {
     "SAFEGUARDING": SafeguardingEvent, "SAFEGUARDING_REVIEW": SafeguardingReview,
     "SAFEGUARDING_ESCALATION": SafeguardingEscalation, "HEALTHCARE": HealthcareEvent,
     "ACCESS": AccessArrangement, "PROPERTY": PropertyEntry,
-    "MOVEMENT": CustodyMovement, "CLOCK": CustodyClock,
+    "MOVEMENT": CustodyMovement, "CORRECTIONS_ADMISSION": CorrectionsAdmission, "CLOCK": CustodyClock,
 }
 
 
@@ -394,6 +410,7 @@ def validate_control_record(kind: str, payload: dict) -> dict:
         "SAFEGUARDING_ESCALATION": "escalation_ref",
         "HEALTHCARE": "event_ref", "ACCESS": "arrangement_ref",
         "PROPERTY": "property_ref", "MOVEMENT": "movement_ref",
+        "CORRECTIONS_ADMISSION": "execution_ref",
     }
     if kind == "PLACEMENT":
         reference = f"{record.facility_ref}/{record.cell_ref}"
