@@ -36,13 +36,20 @@ class PostgresBP29ExecutionResolver:
         matches = self.records.find_by_reference(
             reference, actor_ref=self.actor_ref,
         )
+        matches = [
+            item for item in matches
+            if item.owner_domain == "corrections"
+            and item.record_type == "sentence.execution"
+            and item.schema_version == 1
+        ]
         if not matches:
             return None
 
-        latest_ref = max(
-            matches,
-            key=lambda item: (item.version, item.recorded_tick, str(item.record_id)),
-        )
+        latest_version = max(item.version for item in matches)
+        latest_candidates = [item for item in matches if item.version == latest_version]
+        if len(latest_candidates) != 1:
+            raise BP29ExecutionStoreError("BP29 execution reference has an ambiguous version head")
+        latest_ref = latest_candidates[0]
         record = self.records.get_record(
             latest_ref.record_id, actor_ref=self.actor_ref,
         )
