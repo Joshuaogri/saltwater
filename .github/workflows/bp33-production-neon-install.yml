@@ -1,0 +1,133 @@
+name: BP33 production Neon installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      approval_reference:
+        description: "User authorization reference for BP33 migrations 0012-0016"
+        required: true
+        type: string
+      expected_database_bytes:
+        description: "Exact read-only production database size immediately before install"
+        required: true
+        type: number
+      max_growth_bytes:
+        description: "Maximum permitted database growth in bytes"
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp33-production-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify production target and explicit approval reference
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$NEON_API_KEY"
+          test -n "$APPROVAL_REFERENCE"
+          test "$EXPECTED_DATABASE_BYTES" -gt 0
+          test "$MAX_GROWTH_BYTES" -gt 0
+          python scripts/neon_target_guard.py --read-only
+      - name: Capture pre-install BP33 baseline without writes
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              rows=conn.execute("SELECT count(*),max(version) FROM sw_hr.bp33_schema_migration").fetchone()
+              employment=conn.execute("SELECT count(*) FROM sw_hr.employment").fetchone()[0]
+              new_tables=conn.execute("""
+                SELECT count(*) FROM information_schema.tables
+                WHERE table_schema='sw_hr' AND table_name IN (
+                  'civilian_requisition','civilian_candidate_evidence',
+                  'employment_weekly_shift','employment_weekly_shift_event'
+                )
+              """).fetchone()[0]
+          expected=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          assert size==expected, f"database size changed: expected {expected}, found {size}"
+          assert rows==(11,11), f"expected BP33 v11 before install, found {rows}"
+          assert new_tables==0, f"BP33 civilian tables unexpectedly already exist: {new_tables}"
+          print(json.dumps({
+            "status":"BP33_PRODUCTION_PREFLIGHT_PASS",
+            "database_bytes":size,
+            "database_mb":round(size/1048576,2),
+            "bp33_migrations_applied":rows[0],
+            "bp33_latest_version":rows[1],
+            "employment_rows_before":employment,
+            "civilian_tables_before":new_tables,
+            "approval_reference":os.environ["APPROVAL_REFERENCE"],
+            "max_growth_bytes":int(os.environ["MAX_GROWTH_BYTES"]),
+            "production_writes":False
+          },sort_keys=True))
+          PY
+      - name: Apply BP33 owner migrations 0012-0016 in one guarded transaction
+        run: |
+          python scripts/migrate_bp33.py --apply --allow-production \
+            --expected-database neondb \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
+            --through-version 16 \
+            --approval-reference "$APPROVAL_REFERENCE"
+      - name: Verify BP33 owner ledger, schema and unchanged opening employment
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp33.py --through-version 16
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              ledger=conn.execute("SELECT count(*),max(version) FROM sw_hr.bp33_schema_migration").fetchone()
+              employment=conn.execute("SELECT count(*) FROM sw_hr.employment").fetchone()[0]
+              objects=conn.execute("""
+                SELECT
+                  to_regclass('sw_hr.civilian_requisition') IS NOT NULL,
+                  to_regclass('sw_hr.civilian_candidate_evidence') IS NOT NULL,
+                  to_regclass('sw_hr.employment_weekly_shift') IS NOT NULL,
+                  to_regclass('sw_hr.employment_weekly_shift_event') IS NOT NULL,
+                  to_regprocedure('sw_hr.start_civilian_employment(text,integer,text,text,text,text,text,text,integer,text,text,text,text,integer)') IS NOT NULL,
+                  to_regprocedure('sw_hr.record_civilian_candidate_evidence(text,integer,text,text,text,text,text,text,text)') IS NOT NULL,
+                  to_regprocedure('sw_hr.record_civilian_weekly_shift(text,text,integer,text,text,text,text,text,text,bigint,bigint,integer,text,text,text)') IS NOT NULL
+              """).fetchone()
+              new_counts=conn.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_hr.civilian_requisition),
+                  (SELECT count(*) FROM sw_hr.civilian_candidate_evidence),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift_event)
+              """).fetchone()
+          assert ledger==(16,16),ledger
+          assert employment==500, f"opening employment baseline changed: {employment}"
+          assert all(objects),objects
+          assert new_counts==(0,0,0,0),f"installation must not seed civilian activity: {new_counts}"
+          print(json.dumps({
+            "status":"BP33_PRODUCTION_INSTALL_PASS",
+            "bp33_migrations":ledger[0],
+            "latest_version":ledger[1],
+            "opening_employment_rows_unchanged":employment,
+            "civilian_schema_objects":objects,
+            "civilian_activity_rows":new_counts
+          },sort_keys=True))
+          PY
