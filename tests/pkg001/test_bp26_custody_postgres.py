@@ -1,4 +1,4 @@
-"""Disposable PostgreSQL restart integration for BP26 custody episodes and owner validation."""
+"""Disposable PostgreSQL restart integration for BP26 custody episodes and owner validation and physical restore."""
 import os
 import unittest
 from uuid import uuid4
