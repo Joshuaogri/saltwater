@@ -253,6 +253,19 @@ class PostgresPlayerCommandRuntime:
             context = self._resolver.resolve(
                 session.principal_id, session.active_person_id
             )
+            player_actor_ref = f"player:{context.profile.player_id}"
+
+            # Reuse the credential that authenticated this exact HTTP command.
+            # This composes BP36/BP38 player record access, BP41 mailbox access
+            # and BP12 incident referrals without storing or minting another
+            # credential. The callback is session-scoped and fails closed for
+            # every other actor.
+            def bp36_credential_for_player(actor_ref: str) -> str | None:
+                return credential if actor_ref == player_actor_ref else None
+
+            def bp12_incident_credential_for_actor(actor_ref: str) -> str | None:
+                return credential if actor_ref == player_actor_ref else None
+
             application = create_postgres_player_application(
                 self._connect, context.profile, bp04_lookup=self._get_bp04_lookup,
                 hidden_truth_revealer=self._hidden_truth_revealer,
@@ -265,6 +278,10 @@ class PostgresPlayerCommandRuntime:
                 npc_source_authorizer=self._npc_source_authorizer,
                 training_record_store=self._bp32_training_record_store,
                 bp14_crime_candidate_provider=self._bp14_crime_candidate_provider,
+                bp36_credential_for_player=bp36_credential_for_player,
+                bp12_incident_authorization=self._authorization,
+                bp12_incident_principal_id=session.principal_id,
+                bp12_incident_credential_for_actor=bp12_incident_credential_for_actor,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id
