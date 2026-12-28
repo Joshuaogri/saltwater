@@ -36,7 +36,7 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission)
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction)
 from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
@@ -2426,6 +2426,22 @@ class PlayerCommandInterface:
                 record = self._bp26_get(custody_id)
                 if record is None:
                     raise CustodyError("custody record disappeared during tick processing")
+                if control_kind.upper() == "BOOKING_CORRECTION":
+                    if self.bp03_person_exists is None or self.bp30_authority_register_resolver is None:
+                        raise CustodyError("BP03 person resolver and BP30 authority registry are required for booking correction")
+                    updated = record_booking_identity_correction(
+                        record, booking_ref=payload["booking_ref"],
+                        correction_ref=payload["correction_ref"],
+                        corrected_person_ref=payload["corrected_person_ref"],
+                        corrected_belief=payload["corrected_belief"],
+                        authority_ref=payload["authority_ref"], reason_ref=payload["reason_ref"],
+                        actor_ref="npc-director:booking-supervisor", tick=tick,
+                        bp03_person_exists=self.bp03_person_exists,
+                        bp30_authority_register=self.bp30_authority_register_resolver(),
+                        event_id=f"{custody_id}:booking-correction:{payload['correction_ref']}",
+                    )
+                    self._bp26_save(updated)
+                    return CommandResult(True, f"Booking identity correction {payload['correction_ref']} recorded under BP30 authority.")
                 if control_kind.upper() == "AUTHORITY":
                     if self.bp30_authority_register_resolver is None:
                         raise CustodyError("BP30 authority registry is not connected")
