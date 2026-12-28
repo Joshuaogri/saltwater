@@ -8,6 +8,8 @@
 ## Reproducible evidence
 
 - Compact gameplay baseline: GitHub Actions run [48549382571](https://github.com/Joshuaogri/saltwater/actions/runs/48549382571), 12/12 focused tests.
+- BP03/BP25 owner-link intake regression: focused custody job in GitHub Actions run [52189622396](https://github.com/Joshuaogri/saltwater/actions/runs/52189622396), 24/24 tests passed.
+- Safeguarding review command/parser and pause-aware custody regression: focused `fast-custody-detention` job in run [52274834266](https://github.com/Joshuaogri/saltwater/actions/runs/52274834266), 38/38 tests passed; the run's separate investigation job has an unrelated BP24 method-version failure.
 - Durable persistence and BP25 integration: GitHub Actions run [52182761671](https://github.com/Joshuaogri/saltwater/actions/runs/52182761671), **45/45 tests passed**.
 - Global migration: `db/migrations/0018_bp26_custody_record_contracts.sql`; manifest `db/schema-manifests/0018.json`.
 - BP42 migration: `db/domain-migrations/bp42/0016_bp42_bp26_custody_player_grants.sql`.
@@ -19,7 +21,7 @@
 
 | Criterion | Current evidence | Assessment / remaining work |
 |---|---|---|
-| BP26-AT-01 — Custody episode | Stable custody ID links case, person and originating BP25 arrest; BP38 canonical record store and typed namespace are tested. | Partial. Add owner-backed BP03/BP25 existence and relationship checks at the domain boundary. |
+| BP26-AT-01 — Custody episode | Stable custody ID links case, person and originating BP25 arrest; BP38 canonical record store and typed namespace are tested. BP03 canonical-person existence and BP25 arrest/person/case relationships are checked at live intake; regression tests passed 24/24 in run 52189622396. | **PASS.** The live intake boundary resolves the canonical BP03 person and rejects missing or mismatched BP25 ownership. |
 | BP26-AT-02 — Handover decision | Intake requires a completed BP25 arrest and records NPC custodian and event. | Partial. Structured offer/arrival/final-decision snapshots now persist and enforce state progression; compact intake still accepts directly rather than requiring the staged handover lifecycle. |
 | BP26-AT-03 — Booking and identity | Facility, cell, person, case, arrest, receiving custodian, received tick and chronology persist. | Partial. Booking identity, confidence, discrepancy references and original-belief-preserving corrections now persist; BP03 source resolution and correction authority remain. |
 | BP26-AT-04 — Detention authority | Release and transfer require explicit authority references. | Partial. Detention scope, conditions, start/expiry and review snapshots now persist; decision-maker authority/source validation and automatic enforcement remain. |
