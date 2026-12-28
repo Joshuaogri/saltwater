@@ -6,7 +6,7 @@
 
 ## Production installation
 
-- Global migration 0018 remains installed and contains the original BP26 custody-episode record contract. Global migration **0021** is now installed and registers the BP29-owned `corrections/sentence.execution` contract consumed by BP26.
+- Global migration 0018 remains installed and contains the original BP26 custody-episode record contract. Global migrations **0021** and **0022** are installed: 0021 registers the BP29-owned `corrections/sentence.execution` contract, and 0022 registers the BP28-owned durable `courts.court.proceeding` contract consumed by BP26 release and BP29 sentence execution.
 - BP42 migrations 0016 and 0017 remain installed. BP39 domain migration 0002 is installed. BP30 owner migration **0008** is installed with the two player-authorized, narrowly scoped custody decisions for the Simulation Director.
 - Global migration **0019** is installed. It creates the BP26-owned custody facility and cell-profile tables, seeds one fictional facility and four cells, and grants only the BP02 parcel access required by the BP26 owner.
 - Global migration **0020** is installed. It registers the restricted BP26 `custody.handover_offer` record contract in the canonical BP38 record store. BP39 migration **0002** is installed and includes registered record types with zero current records in checkpoint domain manifests.
@@ -17,7 +17,7 @@
 
 | Item | Neon result |
 |---|---:|
-| Global migration | 21 |
+| Global migration | 22 |
 | BP30 migration | 8 |
 | BP42 migration | 17 |
 | BP39 migration | 2 |
@@ -49,7 +49,7 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 
 ## Test evidence
 
-- Latest BP26/BP29 disposable validation: **31/31 passed** across BP26 player-interface and BP29 resolver tests; BP29 migration and PostgreSQL create/read/version-progression validation passed, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769). Earlier full BP26 custody/cell/placement suite: **74/74 passed**, workflow [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153).
+- BP26/BP29 disposable validation: **31/31 passed** across BP26 player-interface and BP29 resolver tests; BP29 migration and PostgreSQL create/read/version-progression validation passed, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769).\n- BP28 durable court-order persistence plus BP26 court-release regression: disposable PostgreSQL migration, create/read/order lookup/version-history validation and guarded production migration 0022/postflight passed, workflow [52311156655](https://github.com/Joshuaogri/saltwater/actions/runs/52311156655).\n- BP26 custody, safeguarding, placement and court-order release focused suite: [52311239923](https://github.com/Joshuaogri/saltwater/actions/runs/52311239923) (verification run recorded separately).
 - BP30 governance focused suite: **27/27 passed**, workflow [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953). Guarded production authority verification: PASS, workflow [52305411612](https://github.com/Joshuaogri/saltwater/actions/runs/52305411612); migration 0008 was already installed and the idempotent postflight passed.
 - BP29 production contract installation: PASS, workflow [52309387769](https://github.com/Joshuaogri/saltwater/actions/runs/52309387769); database operation 24 records global migration 0021 success with zero measured database-size growth.
 - BP39 registered-record-type manifest validation: PASS in disposable PostgreSQL, workflow [52298059478](https://github.com/Joshuaogri/saltwater/actions/runs/52298059478).
@@ -81,7 +81,7 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 2. Exercise the BP03-backed person-specific placement resolver with actual source-attributed knowledge in a disposable custody intake; do not invent production person facts.
 3. Complete BP41 notification acknowledgement/follow-up and visit workflows; the durable mailbox and session-scoped authorization path are now composed.
 4. Complete BP12 responder dispatch acknowledgement and healthcare outcome closure.
-5. Complete BP23 exhibit linkage and BP26 hospital/court attendance transfer workflows with receiving acknowledgements.
+5. Complete BP23 exhibit linkage and BP26 hospital/court attendance transfers with receiving acknowledgements.
 6. Resolve the separate BP39 business-minimum gate and run full technical checkpoint validation; BP26 domain-record capture itself is now installed and validated.
 7. Complete BP43 formal evidence review and acceptance.
 
