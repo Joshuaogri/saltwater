@@ -2253,6 +2253,20 @@ class PlayerCommandInterface:
                     arrest_status=arrest.status, actor_ref="npc-director:booking-officer",
                     tick=tick, event_id=f"{custody_id}:received",
                 )
+                booking_ref = f"{custody_id}:booking"
+                record = record_control(
+                    record, control_kind="BOOKING",
+                    payload={
+                        "booking_ref": booking_ref,
+                        "booking_officer_ref": "npc-director:booking-officer",
+                        "booked_tick": tick, "source_ref": arrest.arrest_id,
+                        "confidence": "VERIFIED",
+                        "original_belief": arrest.person_ref,
+                        "current_belief": arrest.person_ref,
+                    },
+                    actor_ref="npc-director:booking-officer", tick=tick,
+                    event_id=f"{custody_id}:booking:initial",
+                )
                 # Preserve the NPC Director's staged custody handover decision
                 # as three append-only controls rather than a single implied accept.
                 offer_ref = f"{custody_id}:handover"
