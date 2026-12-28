@@ -70,7 +70,12 @@ class BP36CanonicalRecordWriter:
     def _idempotent(self, record_type, key, field="created_idempotency_key"):
         for record in self._list(record_type):
             payload = self._payload(record)
-            if payload.get(field) == key or payload.get("last_transition_idempotency_key") == key:
+            history = payload.get("transition_history", [])
+            if (
+                payload.get(field) == key
+                or payload.get("last_transition_idempotency_key") == key
+                or any(item.get("idempotency_key") == key for item in history if isinstance(item, dict))
+            ):
                 return record
         return None
 
@@ -179,7 +184,12 @@ class BP36CanonicalRecordWriter:
         if record is None:
             raise SocialContextError("relationship does not exist")
         payload = self._payload(record)
-        if payload.get("last_transition_idempotency_key") == idempotency_key:
+        if (
+            payload.get("last_transition_idempotency_key") == idempotency_key
+            or any(item.get("idempotency_key") == idempotency_key
+                   for item in payload.get("transition_history", [])
+                   if isinstance(item, dict))
+        ):
             return relationship_id
         allowed = {
             "ASSERTED": {"ACTIVE", "DISPUTED", "ENDED", "SUPERSEDED"},
@@ -306,6 +316,7 @@ class BP36CanonicalRecordWriter:
             "end_tick": None, "supersedes_membership_id": None,
             "created_idempotency_key": idempotency_key,
             "last_transition_idempotency_key": None,
+            "transition_history": [],
         }
         refs = (
             f"bp36:household:{household_id}", f"bp03:person:{person_id}",
@@ -337,7 +348,12 @@ class BP36CanonicalRecordWriter:
         if record is None:
             raise SocialContextError("membership does not exist")
         payload = self._payload(record)
-        if payload.get("last_transition_idempotency_key") == idempotency_key:
+        if (
+            payload.get("last_transition_idempotency_key") == idempotency_key
+            or any(item.get("idempotency_key") == idempotency_key
+                   for item in payload.get("transition_history", [])
+                   if isinstance(item, dict))
+        ):
             return membership_id
         if payload.get("status") != "ACTIVE":
             raise SocialContextError("active membership does not exist")
@@ -349,6 +365,11 @@ class BP36CanonicalRecordWriter:
             "source_ref": self._source(source_ref),
             "end_reason": reason,
             "last_transition_idempotency_key": idempotency_key,
+            "transition_history": list(payload.get("transition_history", [])) + [{
+                "status": "ENDED", "effective_tick": tick, "actor_ref": actor_ref,
+                "source_ref": self._source(source_ref), "reason": reason,
+                "idempotency_key": idempotency_key,
+            }],
         })
         refs = tuple(dict.fromkeys((*record.references, f"bp36:idempotency:{idempotency_key}")))
         self._records.correct_record(
