@@ -11,6 +11,7 @@ from runtime.bp38_record_store import InMemoryRecordStore
 
 FACILITY = "SW-CUSTODY-FAC-001"
 CELL = "SW-CUSTODY-CELL-001"
+MISSING = object()
 
 
 def held(custody_id):
@@ -57,9 +58,9 @@ class BP26CellProfileResolverTests(unittest.TestCase):
             12,
         )
 
-    def resolver(self, row=None):
+    def resolver(self, row=MISSING):
         return PostgresBP26CellProfileResolver(
-            lambda: FakeConnection(self.row if row is None else row),
+            lambda: FakeConnection(self.row if row is MISSING else row),
             self.store,
             actor_ref=self.actor,
         )
@@ -129,7 +130,7 @@ class BP26CellProfileResolverTests(unittest.TestCase):
         self.assertEqual(profile.occupied, 0)
 
     def test_unknown_facility_or_cell_returns_no_profile(self):
-        self.assertIsNone(self.resolver(None)("MISSING", CELL))
+        self.assertIsNone(self.resolver(None)(FACILITY, CELL))
 
     def test_profile_future_tick_is_rejected(self):
         profile = self.resolver()("SW-CUSTODY-FAC-001", CELL)
