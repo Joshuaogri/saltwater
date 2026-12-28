@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "scripts/capture_bp26_production_checkpoint.py"
-      - "docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28-V2-V2.md"
+      - "docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28-V2.md"
       - ".github/workflows/bp26-production-domain-checkpoint.yml"
 
 permissions:
@@ -23,10 +23,10 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       BP26_CHECKPOINT_ACTOR_REF: npc-director:bp26-production-checkpoint
-      BP26_CHECKPOINT_APPROVAL_REF: BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28
+      BP26_CHECKPOINT_APPROVAL_REF: BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28-V2
       INITIAL_DATABASE_BYTES: "158097408"
       MAX_DATABASE_GROWTH_BYTES: "1048576"
-      APPROVAL_FILE: docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28.md
+      APPROVAL_FILE: docs/production-approvals/BP26-BP39-DOMAIN-CHECKPOINT-2026-12-28-V2.md
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
