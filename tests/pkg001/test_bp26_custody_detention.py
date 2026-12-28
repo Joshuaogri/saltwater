@@ -2,7 +2,7 @@ import unittest
 from runtime.bp26_custody_detention import (
     CustodyError, receive_handover, record_welfare_check, record_contact,
     release_person, begin_transfer, resolve_transfer,
-    prepare_custody_output, BP26AccessError,
+    prepare_custody_output, BP26AccessError, record_corrections_admission,
 )
 
 
@@ -92,6 +92,47 @@ class BP26CustodyTests(unittest.TestCase):
         with self.assertRaises(CustodyError):
             release_person(r, authority_ref="RULE-1", actor_ref="player",
                 tick=3, event_id="E3", reason="Duplicate release")
+
+    def test_corrections_transfer_requires_matching_bp29_admission(self):
+        from runtime.bp29_corrections import receive_sentence, admit_custodial_sentence
+        execution = receive_sentence(
+            execution_id="EXEC-CU1", person_ref="PERSON1",
+            proceeding_ref="COURT-P1", court_sentence_ref="SENTENCE-1",
+            court_verdict="GUILTY", sentence_type="CUSTODIAL",
+            institution_ref="CORR-FAC-1",
+            actor_ref="npc-director:corrections-officer", tick=2,
+            event_id="CORR-E1", reason="Sentence received",
+        )
+        execution = admit_custodial_sentence(
+            execution, admission_ref="ADMISSION-1",
+            receiving_acknowledged=True,
+            actor_ref="npc-director:corrections-officer", tick=3,
+            event_id="CORR-E2", reason="Receiving institution accepted",
+        )
+        transferred = record_corrections_admission(
+            held(), execution, actor_ref="npc-director:detention-supervisor",
+            tick=4, event_id="CU-CORR-1",
+        )
+        self.assertEqual(transferred.status, "TRANSFERRED")
+        self.assertEqual(transferred.external_destination_ref, "CORR-FAC-1")
+        self.assertEqual(transferred.events[-1].kind, "CORRECTIONS_ADMISSION_ACCEPTED")
+        self.assertEqual(transferred.control_records[-1]["kind"], "CORRECTIONS_ADMISSION")
+
+    def test_corrections_transfer_rejects_wrong_person_or_unaccepted_sentence(self):
+        from runtime.bp29_corrections import receive_sentence
+        execution = receive_sentence(
+            execution_id="EXEC-CU2", person_ref="PERSON-OTHER",
+            proceeding_ref="COURT-P2", court_sentence_ref="SENTENCE-2",
+            court_verdict="GUILTY", sentence_type="CUSTODIAL",
+            institution_ref="CORR-FAC-2",
+            actor_ref="npc-director:corrections-officer", tick=2,
+            event_id="CORR-E3", reason="Sentence received",
+        )
+        with self.assertRaisesRegex(CustodyError, "different person"):
+            record_corrections_admission(
+                held(), execution, actor_ref="npc-director:detention-supervisor",
+                tick=3, event_id="CU-CORR-2",
+            )
 
     def test_transfer_only_completes_on_receiving_acknowledgement(self):
         r = begin_transfer(held(), destination_ref="FAC2", authority_ref="TRANSFER-RULE",
