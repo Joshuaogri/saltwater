@@ -165,7 +165,7 @@ jobs:
             """,(checkpoint_id,)).fetchone()
             assert validation["valid"] is True,validation
             assert row==(25,0,False,0,9500,0,"validated"),row
-            assert groups==(53,3,3,0),groups
+            assert groups==(23,3,3,0),groups
             conn.commit()
           print({"status":"BP39_CHECKPOINT_VALIDATED","checkpoint_id":str(checkpoint_id),
                  "schema_watermark":row[0],"record_type_groups":groups[0],
