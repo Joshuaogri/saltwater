@@ -99,6 +99,9 @@ jobs:
       - name: Verify registered zero-count BP26 types and nonzero canonical types
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          SELECT sw_runtime.capture_domain_record_manifest(
+            'f3a0f73d-48e4-4b74-9c5f-b84a9ec5e9d1'
+          );
           DO $verify$
           DECLARE
             episode_count bigint;
