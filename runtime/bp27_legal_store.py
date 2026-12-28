@@ -63,16 +63,8 @@ class PostgresBP27LegalStore:
             f"case:{process.case_ref}",
             f"person:{process.person_ref}",
         }
-        if process.court_ref:
-            refs.add(self.filing_reference(process.court_ref))
-        # A filing reference is carried by the FILED event's reason/reference
-        # contract; the explicit court reference remains an independent BP28 link.
-        for event in process.events:
-            if event.kind == "FILED":
-                parts = event.reason.split()
-                for value in parts:
-                    if value.startswith("filing:"):
-                        refs.add(self.filing_reference(value[7:]))
+        if process.filing_ref:
+            refs.add(self.filing_reference(process.filing_ref))
         return tuple(sorted(refs))
 
     def save(self, process: LegalProcess, *, actor_ref: str) -> LegalProcess:
