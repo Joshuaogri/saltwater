@@ -1031,6 +1031,20 @@ class BP26PlayerCommandTests(unittest.TestCase):
         )
         self.assertTrue(result.ok, result.message)
         self.assertIn("BOOKING-CORR-1", result.message)
+        corrected = self.interface._bp26_get("CU-BOOKING-CORR")
+        booking_snapshots = [
+            item for item in corrected.control_records
+            if item.get("kind") == "BOOKING"
+            and item.get("reference") == "CU-BOOKING-CORR:booking"
+        ]
+        self.assertEqual(len(booking_snapshots), 2)
+        latest_booking = booking_snapshots[-1]["value"]
+        self.assertEqual(latest_booking["original_belief"], "PERSON-1")
+        self.assertEqual(latest_booking["current_belief"], "Verified canonical person identity")
+        self.assertEqual(latest_booking["corrections"], (
+            ("BOOKING-CORR-1", "BP03:PERSON:PERSON-1", tick),
+        ))
+        self.assertEqual(corrected.person_ref, "PERSON-1")
 
     def test_booking_identity_correction_requires_exact_bp03_source_reference(self):
         import json
