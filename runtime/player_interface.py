@@ -2287,6 +2287,7 @@ class PlayerCommandInterface:
                     f"Custody: {record.custody_id} | {record.status}",
                     f"Case / arrest / person: {record.case_ref} / {record.arrest_ref} / {record.person_ref}",
                     f"Facility / cell / receiving NPC: {record.facility_ref} / {record.cell_ref} / {record.receiving_npc_ref}",
+                    f"External corrections destination: {record.external_destination_ref}" if record.external_destination_ref else "External corrections destination: None",
                     f"Welfare checks: " + (", ".join(f"{x.check_id}:{x.status}" for x in record.checks) or "None"),
                     f"Contact references: " + (", ".join(record.contact_refs) or "None"),
                     f"Structured control records: {len(record.control_records)}",
