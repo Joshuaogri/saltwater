@@ -419,12 +419,13 @@ function createSaltwaterMcpServer(env: Env): McpServer {
       description:
         "Start one explicitly allowlisted production workflow in Joshuaogri/saltwater on main. The single saltwater:production-workflows authorization covers guarded production workflows across all BP domains; adding a BP workflow does not require another OAuth authorization. BP04 typed import remains a guarded production Neon write. BP33's civilian HR migrations are installed and exposed only through read-only workflow history. BP34/BP36 contract installation is complete and remains available in read-only workflow history; its production dispatch is locked. The workflow performs independent target, checksum, rollback, and postflight checks.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp41-production-preflight.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
           "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
           "RUN_BP34_PRODUCTION_PREFLIGHT",
+          "RUN_BP41_PRODUCTION_PREFLIGHT",
         ]),
         approval_reference: z.string().min(1).max(120),
         expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
@@ -464,6 +465,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "bp40-focused.yml",
           "bp41-focused.yml",
           "bp41-postgres-focused.yml",
+          "bp41-production-preflight.yml",
           "bp27-production-install.yml",
           "bp05-production-neon-install.yml",
           "bp30-bp26-custody-authority-neon-install.yml"
