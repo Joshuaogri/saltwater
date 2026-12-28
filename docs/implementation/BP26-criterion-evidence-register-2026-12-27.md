@@ -20,6 +20,8 @@
 | Global migration | 20 |
 | BP42 migration | 17 |
 | BP39 migration | 2 |
+| BP26 record-schema contracts | 2 |
+| BP26 permission grants | 18 |
 | BP26 custody facility profiles | 1 |
 | BP26 cell profiles | 4 |
 | Facility capacity | 8 places |
@@ -29,6 +31,8 @@
 | BP26 handover-offer records | 0 |
 | BP39 checkpoint manifests | 9 |
 | BP39 domain-record manifests | 14 |
+| BP39 custody domain groups | 2 |
+| BP30 custody authority grants / decisions | 0 / 0 |
 | Database size at latest read-only check | 158,089,216 bytes (158.089 MB) |
 
 **Facility:** Saltwater Central Custody Centre (`SW-CUSTODY-FAC-001`), linked to canonical BP02 parcel `SWP-000F036946B17757` and unit `SWPS-UNIT-CUSTODY`.
@@ -43,7 +47,7 @@ No detainees, custody episodes, or handover offers were fabricated or seeded.
 
 ## Test evidence
 
-- BP26 custody, safeguarding and justice bridge: **70/70 passed**, workflow [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963).
+- Latest BP26 disposable migration, persistence, cell-profile and placement-resolver suite: **74/74 passed**, workflow [52302250153](https://github.com/Joshuaogri/saltwater/actions/runs/52302250153). Earlier BP26 custody, safeguarding and justice bridge suite: **70/70 passed**, workflow [52296728963](https://github.com/Joshuaogri/saltwater/actions/runs/52296728963).
 - BP30 governance focused suite: **27/27 passed**, workflow [52296569953](https://github.com/Joshuaogri/saltwater/actions/runs/52296569953).
 - BP39 registered-record-type manifest validation: PASS in disposable PostgreSQL, workflow [52298059478](https://github.com/Joshuaogri/saltwater/actions/runs/52298059478).
 - BP39 guarded production migration 0002: PASS, workflow [52298474800](https://github.com/Joshuaogri/saltwater/actions/runs/52298474800).
