@@ -18,6 +18,7 @@ max_migration_artifact_bytes: 1048576
 - Apply only global migrations 0024 (BP34 finance record contracts) and 0025 (BP36 social-context record contracts).
 - Preserve the existing BP38 canonical record store and BP39 checkpoint/recovery implementation.
 - Register exactly three BP34 record types and three BP36 record types.
+- Capture and validate exactly one BP39 checkpoint at schema watermark 25, including all six newly registered BP34/BP36 record types with zero records.
 - Do not seed finance journals, budgets, commitments, relationships, households or memberships.
 - Do not import, materialise, reset or delete any gameplay records.
 - Require exact plan-hash and database-byte revalidation immediately before apply.
