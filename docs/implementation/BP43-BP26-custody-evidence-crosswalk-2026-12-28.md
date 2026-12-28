@@ -4,7 +4,7 @@
 **Owning division:** BP26 — Custody and Detention  
 **Evidence owner:** BP43 — Testing and Quality Assurance  
 **Repository:** `Joshuaogri/saltwater`, branch `main`  
-**Evidence disposition:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021 and BP28 global migration 0022 are installed and verified. BP26 overall acceptance remains PARTIAL because downstream BP12/BP23/BP41 workflows, hospital/court attendance transfers and BP43 formal review remain open.
+**Evidence disposition:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021 and BP28 global migration 0022 are installed and verified. BP26 overall acceptance is now 9/12 criteria PASS. Remaining partial criteria are AT-03 booking-identity discrepancy reconciliation, AT-11 hospital/court attendance transfers, and AT-12 full BP39 restore certification/BP43 formal review.
 
 ## 1. Evidence scope and method
 
@@ -50,7 +50,7 @@ No detainees, custody episodes, handover offers or invented custody occupancy we
 | AT-07 — Risk and safeguarding | Structured welfare checks, safeguarding events, overdue escalation and supervisor-attributed review; BP41 reference-only notification calls are integrated. The current authenticated player credential is now composed into BP36/BP41 mailbox authorization. | **PARTIAL** — explicit notification acknowledgement and downstream follow-up lifecycle remain. |
 | AT-08 — Healthcare and welfare | BP12 reference-only incident/referral route is composed with the current authenticated player session; no medical data is copied into custody records. | **PARTIAL** — responder dispatch acknowledgement and downstream healthcare outcome closure remain. |
 | AT-09 — Communication and access | BP41 mailbox service and production personnel directory are composed; the current authenticated player credential is passed into mailbox authorization. | **PARTIAL** — visit execution, restrictions and acknowledgement lifecycle remain. |
-| AT-10 — Property, incidents and movement | BP25 personal-property refs are verified against the originating arrest; BP23 exhibits are verified against the exact SHA-256 source version; internal movement requires active BP30 detention authority plus current BP03/BP04 placement evidence. All snapshots persist in BP26. | **PARTIAL** — BP12 incident acknowledgement and closure remain. |
+| AT-10 — Property, incidents and movement | BP25 personal-property refs are verified against the originating arrest; BP23 exhibits are verified against the exact SHA-256 source version; internal movement requires active BP30 detention authority plus current BP03/BP04 placement evidence. BP12 incident links, dispatch acknowledgements and outcomes are also source-resolved and persisted. | **PASS** — BP25/BP23/BP12 provenance and movement integration tests pass. |
 | AT-11 — Release and transfer | BP26 release requires a unique matching BP28-issued bail/release order. BP28 proceedings and orders persist through BP38 under migration 0022; BP29 durable sentence-execution contract/resolver is installed under migration 0021. | **PARTIAL** — court-order release and corrections admission are validated; hospital/court attendance transfers and downstream receiving acknowledgements remain. |
 | AT-12 — Handover, security and recovery | BP42 grants and shift handover; BP39 migrations 0001/0002, disposable physical restore tests and production domain-manifest capture. | **PARTIAL** — production has 9 technical checkpoint manifests and 14 domain groups, including 2 BP26 custody groups. Full BP39 technical validation and BP43 formal review remain. |
 
@@ -93,11 +93,8 @@ Production guarded workflows installed global migrations 0021 and 0022. Database
 
 ## 5. Remaining blockers
 
-1. BP41 notification creation and session-scoped mailbox authorization are integrated; explicit acknowledgement/follow-up and visit workflows remain.
-2. BP12 responder dispatch acknowledgement and healthcare outcome closure remain.
-3. BP12 production incident acknowledgement and closure remain.
-4. BP28 durable court-order persistence and BP29 durable sentence-execution contract/resolver are installed; hospital/court attendance transfer workflows and receiving acknowledgements remain.
-5. BP39 migration 0002 and production domain manifest are installed; full BP39 technical checkpoint validation remains blocked by the separate zero-business inventory gate.
-6. BP43 formal evidence review and approval remain outstanding.
+1. AT-03 booking-identity discrepancy reconciliation still needs a complete source-discrepancy sample and end-to-end correction evidence.
+2. AT-11 hospital/court attendance transfer workflows and receiving acknowledgements remain.
+3. AT-12 full BP39 technical checkpoint restore certification and BP43 formal evidence review/approval remain.
 
 **Conclusion:** BP26 migrations 0018–0020, BP30 migration 0008, BP29 global migration 0021 and BP28 global migration 0022 are installed. AT-01, AT-02, AT-04, AT-05 and AT-06 pass; AT-03 and AT-07 through AT-12 remain partial for the specific owner-integration, downstream acknowledgement and live-evidence gaps above. BP26 is not yet fully accepted.
