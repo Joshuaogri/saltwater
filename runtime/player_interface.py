@@ -38,9 +38,9 @@ from runtime.bp23_evidence_management import (
 from runtime.bp24_forensic_examination import (ForensicError, request_examination, set_status as set_forensic_status, add_finding, record_sample, link_exhibit_version, record_quality_review, issue_report, add_report_addendum, correct_report)
 from runtime.bp25_arrests_warrants import (ActionError, consider_arrest, decide_arrest, record_arrest_execution, record_arrest_safeguards, record_arrest_execution_detail, record_personal_property, create_warrant, decide_warrant, submit_warrant, record_warrant_service, record_warrant_execution, update_warrant, create_search, update_search, record_seizure)
 from runtime.bp25_arrests_store import BP25StoreError
-from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction,
+from runtime.bp26_custody_detention import (CustodyError, receive_handover, record_welfare_check, record_contact, release_person, begin_transfer, resolve_transfer as resolve_custody_transfer, record_control, record_corrections_admission, record_booking_identity_correction, record_custody_movement,
     record_custody_shift_handover, acknowledge_custody_shift_handover)
-from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, validate_owner_links
+from runtime.bp26_custody_controls import AccessArrangement, CustodyIncident, HealthcareEvent, CustodyClock, CustodyCellProfile, CustodyControlError, HandoverDecision, PropertyEntry, CustodyMovement, DetentionAuthority, validate_owner_links
 from runtime.bp26_justice_bridge import (
     notify_custody_access_arrangement, create_healthcare_emergency_incident,
     create_custody_incident_report, validate_detention_authority,
@@ -2615,12 +2615,66 @@ class PlayerCommandInterface:
                 if control_kind.upper() == "AUTHORITY":
                     if self.bp30_authority_register_resolver is None:
                         raise CustodyError("BP30 authority registry is not connected")
-                    from runtime.bp26_custody_controls import DetentionAuthority
                     validate_detention_authority(
                         custody_id, DetentionAuthority(**payload),
                         self.bp30_authority_register_resolver(), tick=tick,
                     )
                 control_actor_ref = "npc-director:custody-controller"
+                if control_kind.upper() == "PROPERTY":
+                    entry = PropertyEntry(**payload)
+                    if entry.received_tick != tick:
+                        raise CustodyError("property receipt tick must match the canonical runtime tick")
+                    if entry.kind == "PERSONAL":
+                        arrest = self._bp25_get("arrest", record.arrest_ref)
+                        if arrest is None or entry.property_ref not in arrest.personal_property_refs:
+                            raise CustodyError("personal property must resolve to the originating BP25 arrest record")
+                        if entry.description_ref != entry.property_ref:
+                            raise CustodyError("personal property description must remain a BP25 reference")
+                    elif entry.kind == "EXHIBIT_REFERENCE":
+                        if self.evidence_store is None or not entry.description_ref.startswith("BP23:EXHIBIT-"):
+                            raise CustodyError("exhibit property must reference a BP23-owned exhibit")
+                        exhibit_id = entry.description_ref[len("BP23:EXHIBIT-"):]
+                        exhibit = self.evidence_store.get_exhibit(
+                            exhibit_id, actor_ref=self.evidence_actor_ref,
+                        )
+                        exact_version = source_version_for_ref(
+                            entry.description_ref,
+                            exhibit_lookup=lambda candidate: exhibit if candidate == exhibit_id else None,
+                        )
+                        if exhibit is None or exact_version is None or entry.sealed_or_exhibit_ref != exact_version:
+                            raise CustodyError("BP23 exhibit reference must resolve to its exact current source version")
+                        self._bp42_require("read", f"exhibit:{exhibit_id}", "bp26_custody:property:exhibit")
+                    payload = asdict(entry)
+                if control_kind.upper() == "MOVEMENT":
+                    if (self.bp30_authority_register_resolver is None
+                            or self.bp26_cell_profile_resolver is None
+                            or self.bp26_placement_requirements_resolver is None):
+                        raise CustodyError("BP30 authority and authoritative BP26 placement owners are required for movement")
+                    movement = CustodyMovement(**payload)
+                    if movement.actor_ref != control_actor_ref or movement.tick != tick:
+                        raise CustodyError("movement actor and tick must match the runtime")
+                    authority_entry = next((
+                        item for item in reversed(record.control_records)
+                        if item.get("kind") == "AUTHORITY"
+                    ), None)
+                    if authority_entry is None:
+                        raise CustodyError("custody movement requires an active BP30-backed detention authority")
+                    authority = DetentionAuthority(**authority_entry["value"])
+                    if authority.status != "ACTIVE":
+                        raise CustodyError("custody movement requires detention authority in ACTIVE status")
+                    profile = self.bp26_cell_profile_resolver(
+                        movement.to_facility_ref, movement.to_cell_ref,
+                    )
+                    requirements = self.bp26_placement_requirements_resolver(record.person_ref)
+                    updated = record_custody_movement(
+                        record, movement, authority=authority,
+                        authority_register=self.bp30_authority_register_resolver(),
+                        cell_profile=profile, placement_requirements=requirements,
+                        actor_ref=control_actor_ref, tick=tick,
+                        event_id=f"{custody_id}:movement:{movement.movement_ref}",
+                    )
+                    self._bp26_save(updated)
+                    return CommandResult(True, f"Custody movement {movement.movement_ref} recorded; current cell is {updated.cell_ref}.")
                 if control_kind.upper() == "SAFEGUARDING_REVIEW":
                     event_ref = payload.get("event_ref")
                     if any(
