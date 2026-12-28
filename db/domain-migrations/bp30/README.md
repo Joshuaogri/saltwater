@@ -116,3 +116,20 @@ and read-only roles receive no direct governance-table access.
 - Approval: `docs/production-approvals/BP26-BP30-CUSTODY-AUTHORITY-DELEGATION-2026-12-28.md`.
 - Approval reference: `CHAT-AUTHORIZATION-2026-12-28-BP26-COMPLETE-INSTALL`.
 - Production installation is guarded, limited to BP30 ledger version 8 and a 1 MiB database-growth ceiling.
+
+
+## Production installation status — 28 December 2026
+
+BP30 owner migration 0008 is installed and verified in the Saltwater production Neon database.
+
+- BP30 migration ledger: version 8.
+- Global migration ledger: version 20 at the time of BP30 installation.
+- BP42 migration ledger: version 17.
+- BP39 migration ledger: version 2.
+- Custody authority grants: exactly 2.
+- Custody governance decisions: exactly 2.
+- Both decisions authorize only `npc-director:main` for `custody_detention` and `custody_booking_identity_correction` on concrete `custody:<id>` scopes.
+- Release and non-custody actions return denied.
+- No custody episode or custody canonical record was seeded.
+
+The migration was applied by GitHub Actions run `52305183976`; the corrected idempotent production postflight passed in run `52305411612`. Neon read-only verification confirmed the decision function returns true for the two approved actions and false for release and non-custody scope. The database grew by 8,192 bytes for the two grants, two decisions and migration ledger entry.
