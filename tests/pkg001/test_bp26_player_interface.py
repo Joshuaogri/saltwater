@@ -220,6 +220,66 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP12_INCIDENT_OUTCOME", kinds)
 
 
+    def test_healthcare_emergency_requires_bp12_dispatch_and_closed_outcome(self):
+        class FakeBP12IncidentService:
+            status = "RECEIVED"
+            resolution_code = None
+            closure_reason = None
+
+            def create(self, credential, **kwargs):
+                return 73
+
+            def inspect(self, credential, incident_id):
+                self.asserted = (credential, incident_id)
+                return {
+                    "incident_id": incident_id,
+                    "status": self.status,
+                    "resolution_code": self.resolution_code,
+                    "closure_reason": self.closure_reason,
+                }
+
+        self._completed_arrest("AR-HEALTHCARE")
+        self.assertTrue(self.interface.execute(
+            "custody intake CU-HEALTHCARE AR-HEALTHCARE FAC-1 CELL-1"
+        ).ok)
+        service = FakeBP12IncidentService()
+        self.interface.bp12_incident_service = service
+        self.interface.bp12_credential_provider = lambda actor: "bp12-healthcare-credential"
+        event_tick = self.kernel.status().world_tick + 1
+        event = {
+            "event_ref": "HEALTHCARE-EVENT-1",
+            "concern_ref": "BP03:PERSON:PERSON-1",
+            "actor_ref": "npc-director:custody-controller",
+            "tick": event_tick,
+            "response": "Emergency healthcare response requested",
+            "referral_ref": "BP12:REFERRAL:HEALTHCARE-1",
+            "outcome_ref": None,
+            "emergency": True,
+        }
+        created = self.interface.execute(
+            "custody control CU-HEALTHCARE HEALTHCARE " + json.dumps(json.dumps(event))
+        )
+        self.assertTrue(created.ok, created.message)
+        service.status = "RESPONDING"
+        ack = self.interface.execute(
+            'custody control CU-HEALTHCARE BP12_ACK "{\\"event_ref\\":\\"HEALTHCARE-EVENT-1\\"}"'
+        )
+        self.assertTrue(ack.ok, ack.message)
+        service.status = "CLOSED"
+        service.resolution_code = "HEALTHCARE_COMPLETE"
+        service.closure_reason = "Healthcare referral completed"
+        outcome = self.interface.execute(
+            'custody control CU-HEALTHCARE BP12_OUTCOME "{\\"event_ref\\":\\"HEALTHCARE-EVENT-1\\"}"'
+        )
+        self.assertTrue(outcome.ok, outcome.message)
+        stored = self.interface._bp26_get("CU-HEALTHCARE")
+        self.assertTrue(any(
+            item.get("kind") == "BP12_INCIDENT_OUTCOME"
+            and item.get("value", {}).get("resolution_code") == "HEALTHCARE_COMPLETE"
+            for item in stored.control_records
+        ))
+
+
     def test_access_visit_lifecycle_respects_approved_arrangement_and_restriction(self):
         self._completed_arrest("AR-VISIT")
         self.assertTrue(self.interface.execute(
