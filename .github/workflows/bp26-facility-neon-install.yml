@@ -150,8 +150,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DATABASE_URL: \${{ secrets.DATABASE_URL }}
-      NEON_API_KEY: \${{ secrets.NEON_API_KEY }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       INITIAL_DATABASE_BYTES: "157810688"
     steps:
       - uses: actions/checkout@v4
@@ -181,7 +181,7 @@ jobs:
         id: preflight
         run: |
           set -euo pipefail
-          python scripts/fresh_migrate.py --expected-database neondb --preflight --through-version 19 > /tmp/bp26-facility-preflight.log
+          python scripts/fresh_migrate.py --preflight --through-version 19 > /tmp/bp26-facility-preflight.log
           python - <<'PY'
           import json, os
           lines=open("/tmp/bp26-facility-preflight.log",encoding="utf-8").read().splitlines()
@@ -209,13 +209,13 @@ jobs:
           PY
       - name: Apply only approved global migration 0019
         run: |
-          python scripts/fresh_migrate.py --expected-database neondb --apply --through-version 19 \
-            --approval-reference "APPROVED:\${{ steps.preflight.outputs.plan_sha256 }}" \
-            --expected-plan-sha256 "\${{ steps.preflight.outputs.plan_sha256 }}" \
-            --expected-database-bytes "\${{ steps.preflight.outputs.database_bytes }}"
+          python scripts/fresh_migrate.py --apply --through-version 19 \
+            --approval-reference "APPROVED:${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-plan-sha256 "${{ steps.preflight.outputs.plan_sha256 }}" \
+            --expected-database-bytes "${{ steps.preflight.outputs.database_bytes }}"
       - name: Verify production migration, facility, cells, staffing and zero custody episodes
         run: |
-          python scripts/fresh_migrate.py --expected-database neondb
+          python scripts/fresh_migrate.py
           python - <<'PY'
           import os, psycopg
           with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
