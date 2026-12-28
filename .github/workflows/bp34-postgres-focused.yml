@@ -48,7 +48,31 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Apply current global migration chain to disposable PostgreSQL
-        run: python scripts/fresh_migrate.py --apply --disposable --through-version 24 --approval-reference DISPOSABLE-BP34-PERSISTENCE
+      - name: Apply fresh global migrations through BP03 population foundation
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 9 --approval-reference DISPOSABLE-BP34-PERSISTENCE-V9
+      - name: Recreate the existing BP02 release overlay in disposable PostgreSQL
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as conn:
+              conn.execute("""
+                SET ROLE sw_geo_owner;
+                CREATE TABLE sw_geo.bp02_release (
+                  release_id text PRIMARY KEY,
+                  source_dataset text NOT NULL,
+                  package_sha256 char(64) NOT NULL,
+                  source_hashes jsonb NOT NULL,
+                  gameplay_release_accepted boolean NOT NULL,
+                  production_seed_approved boolean NOT NULL DEFAULT false,
+                  record_counts jsonb NOT NULL,
+                  imported_at timestamptz NOT NULL DEFAULT transaction_timestamp()
+                );
+                GRANT SELECT ON sw_geo.bp02_release TO
+                  sw_people_owner,sw_game_command,sw_game_readonly,sw_schema_verifier;
+                RESET ROLE;
+              """)
+          PY
+      - name: Apply remaining global migrations including BP34 finance contracts
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 24 --approval-reference DISPOSABLE-BP34-PERSISTENCE-V24
       - name: Run BP34 domain, interface and durable PostgreSQL acceptance
         run: python -m unittest tests.pkg001.test_bp34_finance tests.pkg001.test_bp34_player_interface tests.pkg001.test_bp34_finance_postgres -v
