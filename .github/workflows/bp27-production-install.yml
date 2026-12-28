@@ -1,0 +1,247 @@
+name: BP27 approved production Neon installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production_install:
+        description: "Explicitly confirm the BP27 production Neon installation"
+        required: true
+        type: boolean
+        default: false
+      expected_global_plan_sha256:
+        description: "Exact global plan SHA-256 from the BP27 production preflight"
+        required: true
+        type: string
+        default: "202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080"
+      expected_bp42_plan_sha256:
+        description: "Exact BP42 plan SHA-256 from the BP27 production preflight"
+        required: true
+        type: string
+        default: "486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de"
+      expected_database_bytes:
+        description: "Exact initial production database byte baseline"
+        required: true
+        type: string
+        default: "158097408"
+      global_approval_reference:
+        description: "Must equal APPROVED:<global plan SHA-256>"
+        required: true
+        type: string
+        default: "APPROVED:202c4b02b304873884cb240cb5b45a7c29a2093db357774a54fa7d2d2fd62080"
+      bp42_approval_reference:
+        description: "Must equal APPROVED:<BP42 plan SHA-256>"
+        required: true
+        type: string
+        default: "APPROVED:486af731dfb3c6d102d8e9f83eb5f20fea9cb052c643901457144d885fbef6de"
+      max_growth_bytes:
+        description: "Maximum total production database growth for this installation"
+        required: true
+        type: string
+        default: "1048576"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp27-production-neon-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    if: github.ref == 'refs/heads/main' && inputs.confirm_production_install == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      EXPECTED_GLOBAL_PLAN_SHA256: ${{ inputs.expected_global_plan_sha256 }}
+      EXPECTED_BP42_PLAN_SHA256: ${{ inputs.expected_bp42_plan_sha256 }}
+      INITIAL_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      GLOBAL_APPROVAL_REFERENCE: ${{ inputs.global_approval_reference }}
+      BP42_APPROVAL_REFERENCE: ${{ inputs.bp42_approval_reference }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Validate explicit approval and exact preflight inputs
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+          [[ "$EXPECTED_GLOBAL_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$EXPECTED_BP42_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$INITIAL_DATABASE_BYTES" =~ ^[0-9]{7,15}$ ]]
+          [[ "$MAX_GROWTH_BYTES" =~ ^[0-9]{7,10}$ ]]
+          test "$GLOBAL_APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_GLOBAL_PLAN_SHA256"
+          test "$BP42_APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_BP42_PLAN_SHA256"
+
+      - name: Re-run both read-only production preflights
+        run: |
+          set -euo pipefail
+          python scripts/neon_target_guard.py --read-only
+          python scripts/fresh_migrate.py --preflight --through-version 23
+          python scripts/migrate_bp42.py --expected-database neondb --preflight
+          python scripts/migrate_bp39.py --expected-database neondb
+
+      - name: Confirm exact production baseline before any write
+        run: |
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT current_database(),pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract
+                    WHERE owner_domain='legal' AND record_type='legal.referral'),
+                  (SELECT count(*) FROM sw_core.canonical_record
+                    WHERE owner_domain='legal' AND record_type='legal.referral')
+              """).fetchone()
+          expected_bytes=int(os.environ["INITIAL_DATABASE_BYTES"])
+          assert row[0]=="neondb", row
+          assert row[1]==expected_bytes, f"database byte baseline changed: {row[1]} != {expected_bytes}"
+          assert row[2]==22 and row[3]==17, f"migration baseline changed: {row}"
+          assert row[4]==0 and row[5]==0, f"BP27 production records/contracts already exist: {row}"
+          print({"target_database":row[0],"database_bytes":row[1],
+                 "global_version":row[2],"bp42_version":row[3],
+                 "existing_bp27_contracts":row[4],"existing_bp27_records":row[5],
+                 "no_writes":True})
+          PY
+
+      - name: Apply exact reviewed global migration 0023
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py --apply \
+            --through-version 23 \
+            --approval-reference "$GLOBAL_APPROVAL_REFERENCE" \
+            --expected-plan-sha256 "$EXPECTED_GLOBAL_PLAN_SHA256" \
+            --expected-database-bytes "$INITIAL_DATABASE_BYTES" \
+            --git-commit-sha "$GITHUB_SHA"
+
+      - name: Verify global migration ledger and schema fingerprint
+        run: python scripts/fresh_migrate.py
+
+      - name: Re-preflight and apply exact BP42 migration 0018
+        run: |
+          python - <<'PY'
+          import json, os, subprocess, sys
+
+          def run(args):
+              result=subprocess.run(args,text=True,capture_output=True)
+              if result.stdout:
+                  print(result.stdout,end="")
+              if result.stderr:
+                  print(result.stderr,file=sys.stderr,end="")
+              if result.returncode:
+                  raise SystemExit(result.returncode)
+              return result.stdout
+
+          output=run([sys.executable,"scripts/migrate_bp42.py",
+                      "--expected-database","neondb","--preflight"])
+          report=None
+          for line in reversed(output.splitlines()):
+              try:
+                  value=json.loads(line)
+              except json.JSONDecodeError:
+                  continue
+              if isinstance(value,dict) and value.get("status")=="PREFLIGHT_PASS":
+                  report=value
+                  break
+          if report is None:
+              raise SystemExit("BP42 read-only preflight report was not found")
+          if report.get("plan_sha256") != os.environ["EXPECTED_BP42_PLAN_SHA256"]:
+              raise SystemExit("BP42 migration plan changed after the reviewed preflight")
+          if report.get("applied_version") != 17:
+              raise SystemExit(f"BP42 ledger baseline changed: {report.get('applied_version')}")
+          if report.get("pending") != ["0018_bp42_bp27_legal_player_grants.sql"]:
+              raise SystemExit(f"Unexpected BP42 pending migration set: {report.get('pending')}")
+          initial=int(os.environ["INITIAL_DATABASE_BYTES"])
+          current=int(report["database_bytes_before"])
+          ceiling=int(os.environ["MAX_GROWTH_BYTES"])
+          spent=current-initial
+          remaining=ceiling-spent
+          if spent < 0 or remaining < 0:
+              raise SystemExit(f"Global migration exceeded the total growth ceiling: {spent} bytes")
+          run([
+              sys.executable,"scripts/migrate_bp42.py",
+              "--apply","--allow-production","--expected-database","neondb",
+              "--approval-reference",os.environ["BP42_APPROVAL_REFERENCE"],
+              "--expected-plan-sha256",report["plan_sha256"],
+              "--expected-database-bytes",str(current),
+              "--max-growth-bytes",str(remaining),
+          ])
+          PY
+
+      - name: Verify both migration ledgers and BP27 permission inventory
+        run: |
+          set -euo pipefail
+          python scripts/neon_target_guard.py --read-only
+          python scripts/fresh_migrate.py
+          python scripts/migrate_bp42.py --expected-database neondb
+          python - <<'PY'
+          import os, psycopg
+          initial=int(os.environ["INITIAL_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration),
+                  (SELECT count(*) FROM sw_core.record_schema_contract
+                    WHERE owner_domain='legal' AND record_type='legal.referral'
+                      AND schema_version=1 AND owning_blueprint='BP-27'
+                      AND sensitivity='restricted' AND max_payload_bytes=65536
+                      AND source_required),
+                  (SELECT count(*) FROM sw_core.canonical_record
+                    WHERE owner_domain='legal' AND record_type='legal.referral'),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+                      AND purpose LIKE 'bp27_legal:%'),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+                      AND purpose LIKE 'canonical_record_%'
+                      AND resource_pattern IN (
+                        'record-set:legal:legal.referral',
+                        'record:legal:legal.referral:*',
+                        'reference:bp27:legal-referral:*',
+                        'source:bp27:legal-referral:*',
+                        'record:legal:legal.referral:*/field/*')),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+                      AND action='player.command.legal' AND purpose='gameplay'
+                      AND resource_pattern='player:*'),
+                  (SELECT count(*) FROM sw_auth.permission_grant
+                    WHERE policy_version='BP42-PLAYER-BASELINE-V1'
+                      AND principal_kind='player' AND effect='allow' AND revoked_at IS NULL
+                      AND purpose LIKE 'bp27_legal:%'
+                      AND (resource_pattern ILIKE '%hidden_truth%'
+                           OR resource_pattern ILIKE '%hidden-truth%'))
+              """).fetchone()
+          size,global_v,bp42_v,contracts,records,scoped,canonical,command,hidden=row
+          growth=size-initial
+          assert global_v==23 and bp42_v==18, row
+          assert contracts==1 and records==0, row
+          assert scoped==31 and canonical==8 and command==1 and hidden==0, row
+          assert 0 <= growth <= ceiling, f"production database growth {growth} exceeds {ceiling}"
+          print({"status":"BP27_PRODUCTION_INSTALL_VERIFIED",
+                 "database_bytes_before":initial,"database_bytes_after":size,
+                 "database_growth_bytes":growth,"global_migration_version":global_v,
+                 "bp42_migration_version":bp42_v,"bp27_contracts":contracts,
+                 "bp27_legal_records_seeded":records,"bp27_scoped_grants":scoped,
+                 "bp27_canonical_record_grants":canonical,
+                 "bp27_player_command_grants":command,"hidden_truth_grants":hidden})
+          PY
