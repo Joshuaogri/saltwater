@@ -1,0 +1,81 @@
+# Read-only BP35 owner-ledger verification; no production writes.
+name: BP35 production Neon read-only verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bp35-production-read-only-verify.yml"
+      - "scripts/migrate_bp35.py"
+      - "db/domain-migrations/bp35/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp35-production-read-only-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[VERIFY_BP35_PRODUCTION]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PGOPTIONS: "-c default_transaction_read_only=on"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify BP35 migration checksums and owner grants read-only
+        run: python scripts/migrate_bp35.py --expected-database neondb
+      - name: Verify production engine relations and event work functions read-only
+        run: |
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              row=conn.execute("""
+                SELECT current_database(),pg_database_size(current_database()),
+                  (SELECT count(*) FROM sw_core.bp35_schema_migration),
+                  (SELECT max(version) FROM sw_core.bp35_schema_migration),
+                  (SELECT count(*) FROM sw_core.simulation_event),
+                  (SELECT count(*) FROM sw_runtime.event_work),
+                  (SELECT count(*) FROM sw_runtime.event_work_attempt)
+              """).fetchone()
+              objects=conn.execute("""
+                SELECT
+                  to_regclass('sw_core.event_type') IS NOT NULL,
+                  to_regclass('sw_core.simulation_event') IS NOT NULL,
+                  to_regclass('sw_runtime.event_work') IS NOT NULL,
+                  to_regclass('sw_runtime.event_work_prerequisite') IS NOT NULL,
+                  to_regclass('sw_runtime.event_work_attempt') IS NOT NULL,
+                  (SELECT count(DISTINCT p.proname)=4 FROM pg_proc p
+                   JOIN pg_namespace n ON n.oid=p.pronamespace
+                   WHERE n.nspname='sw_runtime' AND p.proname IN (
+                     'submit_event_work','add_event_prerequisite',
+                     'claim_due_event_work','finish_event_work'
+                   ))
+              """).fetchone()
+          assert row[0]=="neondb",row
+          assert row[2:4]==(9,9),row
+          assert all(objects),objects
+          print(json.dumps({
+            "status":"BP35_PRODUCTION_READ_ONLY_VERIFIED",
+            "database":row[0],
+            "database_bytes":row[1],
+            "bp35_migrations":row[2],
+            "latest_version":row[3],
+            "simulation_events":row[4],
+            "event_work_rows":row[5],
+            "event_work_attempt_rows":row[6],
+            "required_engine_objects":objects,
+            "production_writes":False
+          },sort_keys=True))
+          PY
