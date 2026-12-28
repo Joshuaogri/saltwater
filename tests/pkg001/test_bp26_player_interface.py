@@ -221,6 +221,49 @@ class BP26PlayerCommandTests(unittest.TestCase):
         self.assertIn("BP12 incident 914", result.message)
 
 
+    def test_custody_intake_requires_authoritative_cell_profile_when_configured(self):
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        self._completed_arrest("AR-CELL-PROFILE")
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: None
+        rejected = self.interface.execute(
+            "custody intake CU-CELL-PROFILE AR-CELL-PROFILE FAC-1 CELL-1"
+        )
+        self.assertFalse(rejected.ok)
+        self.assertIn("authoritative BP26 cell profile", rejected.message)
+        self.assertIsNone(self.interface._bp26_get("CU-CELL-PROFILE"))
+
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility, cell, capacity=4, occupied=3, staffing_count=1,
+            accessible=True, separation_groups=("GENERAL",),
+            unavailable=False, source_ref="bp04-cell-register:rev-1",
+            verified_tick=0,
+        )
+        self.interface.bp26_placement_requirements_resolver = lambda person_ref: {
+            "required_accessibility": True,
+            "prohibited_separation_groups": ("HIGH-RISK-SEPARATION",),
+        }
+        accepted = self.interface.execute(
+            "custody intake CU-CELL-PROFILE AR-CELL-PROFILE FAC-1 CELL-1"
+        )
+        self.assertTrue(accepted.ok, accepted.message)
+        self.assertIsNotNone(self.interface._bp26_get("CU-CELL-PROFILE"))
+
+    def test_custody_intake_rejects_full_or_unstaffed_authoritative_cell(self):
+        from runtime.bp26_custody_controls import CustodyCellProfile
+        self._completed_arrest("AR-CELL-UNAVAILABLE")
+        self.interface.bp26_cell_profile_resolver = lambda facility, cell: CustodyCellProfile(
+            facility, cell, capacity=2, occupied=2, staffing_count=0,
+            accessible=True, separation_groups=(),
+            unavailable=False, source_ref="bp04-cell-register:rev-2",
+            verified_tick=0,
+        )
+        rejected = self.interface.execute(
+            "custody intake CU-CELL-UNAVAILABLE AR-CELL-UNAVAILABLE FAC-1 CELL-1"
+        )
+        self.assertFalse(rejected.ok)
+        self.assertIn("no remaining capacity", rejected.message)
+        self.assertIsNone(self.interface._bp26_get("CU-CELL-UNAVAILABLE"))
+
     def test_booking_identity_correction_requires_bp03_and_bp30_owners(self):
         import json
         from runtime.bp30_governance import AuthorityRegister, grant_authority
