@@ -96,7 +96,7 @@ jobs:
             "database_bytes_before":row[0],
             "database_mb_before":round(row[0]/1048576,2),
             "global_version_before":row[1],
-            "pending":report["pending"],
+            "pending":report["pending_migrations"],
             "existing_finance_contracts":row[2],
             "existing_finance_records":row[3],
             "existing_social_context_contracts":row[4],
