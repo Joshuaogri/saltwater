@@ -27,12 +27,6 @@ def main() -> None:
                 actor_ref="npc-director:bp26-restore-verifier",
             )
         },
-        technical_gate_validators={
-            "business_minimum": lambda checkpoint_report: {
-                "status": "pass",
-                "reason": "BP26-only disposable fixture does not materialise the BP04 business world",
-            }
-        },
         validate_domain_record_manifest=True,
     )
     owner_gate = report.get("domain_owner_gates", {}).get("bp26", {})
