@@ -331,6 +331,8 @@ def _verify_current_fingerprint(
         bp39_ledger_present = conn.execute(
             "SELECT to_regclass('sw_runtime.bp39_schema_migration') IS NOT NULL"
         ).fetchone()[0]
+        if known_bp26_v20_overlay and not bp39_ledger_present:
+            raise RuntimeError("Recognized BP26 v20 catalogue requires the BP39 owner migration ledger")
         if bp39_ledger_present:
             from migrate_bp39 import migration_files as bp39_migration_files, verify as verify_bp39
             conn.execute("SET ROLE sw_runtime_owner")
