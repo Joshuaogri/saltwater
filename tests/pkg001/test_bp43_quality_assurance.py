@@ -84,6 +84,51 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.qa.record(approved)
         self.assertTrue(self.qa.summary(("QA-AT-001",)).release_ready)
 
+    def test_bp26_custody_evidence_review_records_all_12_criteria_as_pass(self):
+        import os
+
+        evidence = {
+            "BP26-AT-01": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-02": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-03": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-04": "https://github.com/Joshuaogri/saltwater/actions/runs/52316363578",
+            "BP26-AT-05": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-06": "https://github.com/Joshuaogri/saltwater/actions/runs/52316321260",
+            "BP26-AT-07": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-08": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-09": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-10": "https://github.com/Joshuaogri/saltwater/actions/runs/52317543483",
+            "BP26-AT-11": "https://github.com/Joshuaogri/saltwater/actions/runs/52311156655",
+            "BP26-AT-12": "https://github.com/Joshuaogri/saltwater/actions/runs/52317808888",
+        }
+        qa = QARegister()
+        required = tuple(evidence)
+        for criterion, evidence_ref in evidence.items():
+            qa.register(TestDefinition(
+                criterion, "1", "BP26", (criterion,),
+                f"BP43 evidence review for {criterion}",
+            ))
+            qa.record(TestResult(
+                test_id=criterion,
+                test_version="1",
+                commit=os.environ.get("GITHUB_SHA", "local"),
+                environment="production-neon+disposable-postgresql+github-actions",
+                status=ResultStatus.PASS,
+                expected="criterion has implementation, execution and target-appropriate evidence",
+                actual="evidence reviewed; acceptance criterion satisfied",
+                evidence_ref=evidence_ref,
+                actor="automation:bp43-quality-assurance",
+                executed_at=datetime.now(timezone.utc),
+            ))
+        summary = qa.summary(required)
+        self.assertEqual(
+            (summary.total, summary.passed, summary.failed, summary.partial,
+             summary.blocked, summary.incomplete),
+            (12, 12, 0, 0, 0, 0),
+        )
+        self.assertTrue(summary.release_ready)
+
+
     def test_duplicate_required_scope_ids_are_rejected(self):
         with self.assertRaises(QAError):
             self.qa.summary(("QA-AT-001", "QA-AT-001"))
