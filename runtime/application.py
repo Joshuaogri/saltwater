@@ -45,6 +45,7 @@ from runtime.bp42_game_access import (
     GameActor, GameActorKind, create_bp42_game_access_record_authorizer,
 )
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
+from runtime.bp41_notifications_reporting import NotificationReportService
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp19_npc_knowledge_context import (
@@ -236,6 +237,7 @@ class PostgresPlayerApplication:
     npc_action_game_state_store: InMemoryNPCActionGameStateStore | None = None
     social_context: BP36CanonicalRecordWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
+    bp41_reports: NotificationReportService | None = None
     bp13_classification: PostgresBP13ClassificationService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
@@ -967,6 +969,20 @@ def create_postgres_player_application(
         recipient_lister=mailbox_recipient_lister,
         authorize=mailbox_authorize,
     )
+    def bp41_report_authorize(actor_ref: str, action: str, resource: str, purpose: str) -> bool:
+        if isinstance(actor_ref, str) and actor_ref.startswith("player:"):
+            return callable(mailbox_authorize) and mailbox_authorize(
+                actor_ref, action, resource, purpose,
+            )
+        if isinstance(actor_ref, str) and actor_ref.startswith("npc-director:"):
+            return authorize_director_record_actor(actor_ref, action, resource, purpose)
+        return False
+
+    bp41_reports = NotificationReportService(
+        authorize=bp41_report_authorize,
+        authorize_service=lambda _actor_ref, _action, _resource: False,
+        record_store=bp38_records,
+    )
     # BP19 uses the existing in-game BP42 Simulation Director policy. Its
     # canonical UUID actor is separately auditable in Neon; no new service
     # secret or host-only identity mapping is required.
@@ -1069,6 +1085,7 @@ def create_postgres_player_application(
     command_options["finance_store"] = bp34_finance_store
     if bp41_mailbox is not None:
         command_options["bp41_mailbox"] = bp41_mailbox
+    command_options["bp41_reports"] = bp41_reports
     if hidden_truth_revealer is not None:
         command_options["hidden_truth_revealer"] = hidden_truth_revealer
     if npc_interview_responder is not None:
@@ -1345,6 +1362,7 @@ def create_postgres_player_application(
         npc_action_supervisor=npc_action_supervisor,
         crime_generation_supervisor=crime_generation_supervisor,
         bp41_mailbox=bp41_mailbox,
+        bp41_reports=bp41_reports,
         game_access_audit=PostgresGameAccessAuditSink(
             connect, principal_id=NPC_DIRECTOR_AUDIT_PRINCIPAL_ID
         ),
@@ -1402,6 +1420,7 @@ def create_postgres_player_application(
         npc_action_game_state_store=npc_action_game_state_store,
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
+        bp41_reports=bp41_reports,
         bp13_classification=bp13_classification,
         simulation_director=simulation_director,
         event_engine=event_engine,

@@ -19,6 +19,7 @@ on:
       - "runtime/player_http.py"
       - "runtime/application.py"
       - "runtime/simulation_director.py"
+      - "website/tests/bp41-inbox.test.js"
       - "tests/test_bp41_mailbox.py"
       - "tests/pkg001/test_bp41_mailbox.py"
       - "tests/pkg001/test_event_engine.py"
@@ -26,6 +27,21 @@ on:
       - "tests/pkg001/test_player_http_mailbox.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md"
+      - ".github/workflows/bp41-focused.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "runtime/bp41_notifications_reporting.py"
+      - "runtime/bp41_mailbox.py"
+      - "runtime/player_interface.py"
+      - "runtime/application.py"
+      - "runtime/simulation_director.py"
+      - "website/app.js"
+      - "website/tests/bp41-inbox.test.js"
+      - "tests/pkg001/test_bp41_notifications_reporting.py"
+      - "tests/pkg001/test_bp41_mailbox.py"
+      - "tests/pkg001/test_simulation_director.py"
       - ".github/workflows/bp41-focused.yml"
   workflow_dispatch:
 
@@ -61,3 +77,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_simulation_director -v
       - name: Run BP41 player HTTP transport tests
         run: python -m unittest tests.pkg001.test_player_http_mailbox -v
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run BP41 inbox and reports UI regression tests
+        run: node --test website/tests/bp41-inbox.test.js

@@ -9,6 +9,7 @@ from runtime.event_engine import (
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp41_mailbox import BP41MailboxService
+from runtime.bp41_notifications_reporting import NotificationReportService
 from runtime.bp42_game_access import (
     GameAccessError, GameAccessPolicy, GameActor, GameActorKind, InMemoryGameAccessAudit,
 )
@@ -85,6 +86,33 @@ class SimulationDirectorTests(unittest.TestCase):
                 self.assertFalse(policy.decide(
                     actor, action=action, resource=resource, purpose=purpose,
                 ).allowed)
+
+    def test_director_can_issue_and_recover_a_redacted_bp41_report_snapshot(self):
+        store = InMemoryRecordStore()
+        reports = NotificationReportService(
+            authorize=self.director.game_access_policy.authorizer(),
+            authorize_service=lambda actor, action, resource: False,
+            record_store=store,
+        )
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events, bp41_reports=reports,
+        )
+        report = director.issue_report_snapshot(
+            report_type="daily-operations", scope="department",
+            period_label="tick 0", source_refs=("incident:12",),
+            source_versions=("incident:12:v1",), query_definition="daily incident summary v1",
+            content="raw incident detail", generated_tick=0,
+            authorize=lambda scope, refs: scope == "department" and refs == ("incident:12",),
+            redact=lambda content, refs: "[REDACTED]",
+        )
+        self.assertEqual(report.actor_ref, "npc-director:main")
+        self.assertEqual(report.content, "[REDACTED]")
+        self.assertEqual(report.reconciliation_state, "unverified")
+        self.assertEqual(director.bp41_reports.list_reports(actor_ref="npc-director:main"), (report,))
+        self.assertEqual(
+            director.bp41_reports.get_report(report.report_id, actor_ref="npc-director:main"),
+            report,
+        )
 
     def test_one_director_cycle_runs_both_blueprint_activity_channels(self):
         self.start()

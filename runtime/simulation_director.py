@@ -70,6 +70,7 @@ class SimulationDirector:
         npc_action_supervisor: object | None = None,
         crime_generation_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
+        bp41_reports: Any | None = None,
     ) -> None:
         if not callable(getattr(kernel, "status", None)):
             raise TypeError("kernel must expose the canonical runtime status interface")
@@ -134,6 +135,10 @@ class SimulationDirector:
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
+        if bp41_reports is not None and not all(callable(getattr(bp41_reports, name, None))
+                                                for name in ("issue_report", "list_reports", "get_report")):
+            raise SimulationDirectorError("bp41_reports must expose authorised report operations")
+        self.bp41_reports = bp41_reports
         self.max_schedules_per_cycle = max_schedules_per_cycle
         self.max_events_per_cycle = max_events_per_cycle
         if (game_access_policy is None) != (director_actor is None):
@@ -361,6 +366,222 @@ class SimulationDirector:
                     "notifications:*",
                     "event_notification",
                 ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.issue",
+                    "*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.list",
+                    "reports:all",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.read",
+                    "report:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.history",
+                    "*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "incident:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp12:incident:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "case:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "chief-term:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp05:chief-term:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp16-task-overdue:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "deployment:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp10:deployment:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "field-activity:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "command-handover:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "custody:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp26:custody:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp30:command-handover:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "event:*",
+                    "report_access",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "incident:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp12:incident:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "case:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "chief-term:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp05:chief-term:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp16-task-overdue:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "deployment:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp10:deployment:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "field-activity:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "command-handover:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "custody:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp26:custody:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "bp30:command-handover:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "report.source.read",
+                    "event:*",
+                    "report_generation",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "create",
+                    "record-set:bp41:report_snapshot",
+                    "canonical_record_create",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "list",
+                    "record-set:bp41:report_snapshot",
+                    "canonical_record_list",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:bp41:report_snapshot:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "source:report:*",
+                    "canonical_record_source",
+                ),
                 # BP19 may project only the NPC's existing BP03 knowledge and
                 # exact BP20 observation records. These grants do not permit
                 # the Director to write knowledge or read other BP38 domains.
@@ -522,6 +743,25 @@ class SimulationDirector:
         return self.bp41_mailbox.receive_from_npc(
             sender_person_ref, subject, body, actor_ref=self.director_actor.ref
         )
+
+    def issue_report_snapshot(self, *, authorize, redact, **report_fields):
+        """Issue a redacted BP41 report through the Director's bounded report policy."""
+        if self.bp41_reports is None:
+            raise SimulationDirectorError("BP41 report service is not configured")
+        actor_ref = self.director_actor.ref
+        try:
+            self.game_access_policy.require(
+                self.director_actor,
+                action="report.issue",
+                resource=report_fields.get("scope", ""),
+                purpose="report_generation",
+            )
+            return self.bp41_reports.issue_report(
+                **report_fields, actor_ref=actor_ref,
+                authorize=authorize, redact=redact,
+            )
+        except Exception as exc:
+            raise SimulationDirectorError("BP41 report issue was denied or unavailable") from exc
 
     def deliver_completed_event_notification(self, work, world_tick, receipt) -> None:
         """Persist an allow-listed event alert before its event work is committed."""

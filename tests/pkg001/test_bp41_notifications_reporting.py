@@ -142,6 +142,21 @@ class BP41Tests(unittest.TestCase):
         self.assertEqual(second.state, ReportState.PARTIAL)
         self.assertEqual(self.service.report_history("staffing", "division:2", actor_ref="player:1"), (first, second))
 
+    def test_report_list_is_authorized_and_returns_latest_snapshots_first(self):
+        first = self.service.issue_report(
+            report_type="staffing", scope="division:2", period_label="morning",
+            source_refs=("roster:2",), content="first", actor_ref="player:1",
+            generated_tick=10, authorize=lambda scope, refs: True,
+            redact=lambda content, refs: content,
+        )
+        second = self.service.issue_report(
+            report_type="staffing", scope="division:2", period_label="afternoon",
+            source_refs=("roster:2",), content="second", actor_ref="player:1",
+            generated_tick=11, authorize=lambda scope, refs: True,
+            redact=lambda content, refs: content,
+        )
+        self.assertEqual(self.service.list_reports(actor_ref="player:1"), (second, first))
+
     def test_report_rejects_missing_sources_bad_actor_and_nonmonotonic_inputs(self):
         base = dict(report_type="cases", scope="all", period_label="today",
                     source_refs=(), content="summary", actor_ref="random:actor",

@@ -699,7 +699,7 @@ async function loadBp41Directory(){
 }
 async function loadBp41Folder(){
  const view=S.bp41View||"inbox";
- if(!["inbox","sent","archive","notifications"].includes(view))return;
+ if(!["inbox","sent","archive","notifications","reports"].includes(view))return;
  const list=$("bp41-message-list");if(!list)return;
  list.innerHTML='<div class="bp41-empty-icon">◌</div><b>Loading correspondence…</b><p>Requesting current records from BP41.</p>';
  try{
@@ -717,7 +717,7 @@ async function loadBp41Folder(){
    if(view==="notifications")$("bp41-count-priority").textContent=String(rows.length);
    $("bp41-count-unread").textContent=String(unread);
   }
-  if(!rows.length){list.innerHTML='<div class="bp41-empty-icon">✉</div><b>Nothing here yet</b><p>'+(view==="sent"?"Messages you send will appear here.":view==="archive"?"Archived correspondence will appear here.":"Your inbox is clear. Messages from department personnel will appear here.")+'</p>';return}
+  if(!rows.length){list.innerHTML='<div class="bp41-empty-icon">✉</div><b>Nothing here yet</b><p>'+(view==="sent"?"Messages you send will appear here.":view==="archive"?"Archived correspondence will appear here.":view==="reports"?"Issued reports available to your role will appear here.":"Your inbox is clear. Messages from department personnel will appear here.")+'</p>';return}
   list.innerHTML=rows.map(item=>'<button type="button" class="bp41-message-row '+(item.state==="UNREAD"?"unread":"")+'" data-bp41-message="'+esc(item.id)+'"><span class="bp41-message-main"><b>'+esc(item.subject)+'</b><small>'+esc(item.peer)+'</small></span><span class="bp41-message-date">Tick '+esc(item.tick)+'</span><span class="bp41-message-state">'+esc(item.state)+'</span></button>').join("");
   document.querySelectorAll("[data-bp41-message]").forEach(button=>button.onclick=()=>openBp41Message(button.dataset.bp41Message));
   const search=$("bp41-search");if(search)search.oninput=()=>{const q=search.value.toLowerCase();document.querySelectorAll("[data-bp41-message]").forEach(row=>row.hidden=!row.textContent.toLowerCase().includes(q))};
@@ -727,12 +727,14 @@ async function openBp41Message(id){
  const pane=document.querySelector(".bp41-reading-pane");if(!pane)return;
  pane.innerHTML='<div class="bp41-reading-empty"><b>Opening message…</b></div>';
  try{
-  const result=await bp41Command("mail open "+id);
+  const result=await bp41Command((S.bp41View==="reports"?"mail report ":"mail open ")+id);
   const lines=result.split(/\r?\n/);const from=(lines.find(x=>x.startsWith("From: "))||"From: —").slice(6);
   const subject=(lines.find(x=>x.startsWith("Subject: "))||"Subject: —").slice(9);
   const tick=(lines.find(x=>x.startsWith("Tick: "))||"Tick: —").slice(6);
   const bodyIndex=lines.findIndex(x=>x==="");const body=bodyIndex>=0?lines.slice(bodyIndex+1).join("\n"):result;
-  pane.innerHTML='<div class="bp41-reading-head"><span class="bp41-section-kicker">MESSAGE DETAILS</span><h2>'+esc(subject)+'</h2><p>From '+esc(from)+'</p></div><div class="bp41-preview-meta"><span>FROM</span><b>'+esc(from)+'</b><span>WORLD TICK</span><b>'+esc(tick)+'</b><span>MESSAGE ID</span><b>'+esc(id)+'</b></div><div class="bp41-message-body">'+esc(body)+'</div>'+(["inbox","notifications"].includes(S.bp41View)?'<div class="bp41-compose-foot"><span>Read status updated.</span><button type="button" class="bp41-filter-button" id="bp41-archive-message">Archive</button></div>':"");
+  const isReport=S.bp41View==="reports";
+  const reportMeta=isReport?["Period","State","Reconciliation","Sources","Source versions","Output SHA-256","Limitations"].map(label=>{const line=lines.find(x=>x.startsWith(label+": "));return line?'<span>'+esc(label.toUpperCase())+'</span><b>'+esc(line.slice(label.length+2))+'</b>':""}).join(""):"";
+  pane.innerHTML='<div class="bp41-reading-head"><span class="bp41-section-kicker">'+(isReport?"REPORT DETAILS":"MESSAGE DETAILS")+'</span><h2>'+esc(subject)+'</h2><p>From '+esc(from)+'</p></div><div class="bp41-preview-meta"><span>FROM</span><b>'+esc(from)+'</b><span>WORLD TICK</span><b>'+esc(tick)+'</b><span>'+(isReport?"REPORT ID":"MESSAGE ID")+'</span><b>'+esc(id)+'</b>'+reportMeta+'</div><div class="bp41-message-body">'+esc(body)+'</div>'+(["inbox","notifications"].includes(S.bp41View)?'<div class="bp41-compose-foot"><span>Read status updated.</span><button type="button" class="bp41-filter-button" id="bp41-archive-message">Archive</button></div>':"");
   const archive=$("bp41-archive-message");if(archive)archive.onclick=async()=>{try{await bp41Command("mail archive "+id);S.bp41View="archive";render()}catch(e){alert(e.message)}};
   if(["inbox","notifications"].includes(S.bp41View))loadBp41Folder();
  }catch(error){pane.innerHTML='<div class="bp41-reading-empty"><b>Unable to open message</b><p>'+esc(error.message)+'</p></div>'}
@@ -1185,7 +1187,7 @@ function render(){
   const refresh=$("bp41-refresh");if(refresh)refresh.onclick=loadBp41Folder;
   const loadDirectory=$("bp41-load-directory");if(loadDirectory)loadDirectory.onclick=loadBp41Directory;
   const form=$("bp41-compose-form");if(form){form.onsubmit=sendBp41Message;loadBp41Directory()}
-  if(["inbox","sent","archive","notifications"].includes(S.bp41View||"inbox"))loadBp41Folder();
+  if(["inbox","sent","archive","notifications","reports"].includes(S.bp41View||"inbox"))loadBp41Folder();
  }
  if(p==="player-home"){
   const followup=$("recruit-followup-message");
