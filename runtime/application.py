@@ -56,7 +56,7 @@ from runtime.bp22_crime_scene_store import PostgresBP22CrimeSceneStore
 from runtime.bp23_evidence_store import PostgresBP23EvidenceStore
 from runtime.bp24_forensic_store import PostgresBP24ForensicStore
 from runtime.bp25_arrests_store import PostgresBP25ArrestStore
-from runtime.bp26_custody_store import PostgresBP26CustodyStore, PostgresBP26CellProfileResolver, PostgresBP26NPCDirectorHandoverResolver
+from runtime.bp26_custody_store import PostgresBP26CustodyStore, PostgresBP26CellProfileResolver, PostgresBP26NPCDirectorHandoverResolver, PostgresBP26PlacementRequirementsResolver
 from runtime.postgres_bp16_specialist_owner_port import PostgresBP16SpecialistOwnerPort
 from runtime.postgres_bp16_specialist_workflow_service import PostgresBP16SpecialistWorkflowService
 from runtime.postgres_investigation_port import (
@@ -1003,6 +1003,12 @@ def create_postgres_player_application(
         )
     if not callable(bp26_cell_profile_resolver):
         raise TypeError("bp26_cell_profile_resolver must be a trusted callable")
+    if bp26_placement_requirements_resolver is None:
+        bp26_placement_requirements_resolver = PostgresBP26PlacementRequirementsResolver(
+            connect, bp03_person_id_for_npc,
+        )
+    if not callable(bp26_placement_requirements_resolver):
+        raise TypeError("bp26_placement_requirements_resolver must be a trusted callable")
     if bp26_handover_decision_resolver is None:
         bp26_handover_decision_resolver = PostgresBP26NPCDirectorHandoverResolver(
             connect, bp26_cell_profile_resolver,
@@ -1112,8 +1118,7 @@ def create_postgres_player_application(
         command_options["bp30_authority_register_resolver"] = bp30_authority_register_resolver
     if bp26_cell_profile_resolver is not None:
         command_options["bp26_cell_profile_resolver"] = bp26_cell_profile_resolver
-    if bp26_placement_requirements_resolver is not None:
-        command_options["bp26_placement_requirements_resolver"] = bp26_placement_requirements_resolver
+    command_options["bp26_placement_requirements_resolver"] = bp26_placement_requirements_resolver
     if bp26_handover_decision_resolver is not None:
         command_options["bp26_handover_decision_resolver"] = bp26_handover_decision_resolver
     commands = PlayerCommandInterface(kernel, profile, recruitment, bp04_lookup, **command_options)
