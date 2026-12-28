@@ -1,4 +1,5 @@
 """BP34 durable finance lifecycle acceptance against disposable PostgreSQL."""
+# Production install is gated on this complete disposable BP34/BP36 suite.
 from __future__ import annotations
 
 import os
