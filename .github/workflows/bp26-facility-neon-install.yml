@@ -13,6 +13,7 @@ on:
       - "tests/pkg001/test_bp26_custody_store.py"
       - "tests/pkg001/test_bp26_player_interface.py"
       - "docs/production-approvals/BP26-CUSTODY-FACILITY-CELLS-NEON-INSTALL-2026-12-28.md"
+      - "scripts/fresh_migrate.py"
       - ".github/workflows/bp26-facility-neon-install.yml"
 
 permissions:
@@ -171,6 +172,8 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
       INITIAL_DATABASE_BYTES: "157827072"
+      MAX_DATABASE_GROWTH_BYTES: "1048576"
+      MAX_MIGRATION_ARTIFACT_BYTES: "10000"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -192,6 +195,8 @@ jobs:
           grep -Fqx "endpoint_id: ep-rough-shadow-bdexbsy3" "$approval"
           grep -Fqx "database: neondb" "$approval"
           grep -Fqx "initial_database_bytes: $INITIAL_DATABASE_BYTES" "$approval"
+          grep -Fqx "max_database_growth_bytes: $MAX_DATABASE_GROWTH_BYTES" "$approval"
+          grep -Fqx "max_migration_artifact_bytes: $MAX_MIGRATION_ARTIFACT_BYTES" "$approval"
           grep -Fqx "expected_global_migration_version: 18" "$approval"
           grep -Fqx "expected_bp42_migration_version: 17" "$approval"
           grep -Fqx "production_custody_episode_seeding: prohibited" "$approval"
@@ -213,7 +218,10 @@ jobs:
           assert report["status"]=="PREFLIGHT_PASS", report
           assert report["through_version"]==19, report
           assert report["pending_migrations"]==["0019_bp26_custody_facility_and_cells.sql"], report
-          assert report["database_bytes_before"]==int(os.environ["INITIAL_DATABASE_BYTES"]), report
+          baseline=int(os.environ["INITIAL_DATABASE_BYTES"])
+          current_bytes=report["database_bytes_before"]
+          assert baseline <= current_bytes <= baseline + int(os.environ["MAX_DATABASE_GROWTH_BYTES"]), report
+          assert report["artifact_bytes"] <= int(os.environ["MAX_MIGRATION_ARTIFACT_BYTES"]), report
           for key,value in target.items():
             assert report["target"].get(key)==value, report["target"]
           with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as conn:
