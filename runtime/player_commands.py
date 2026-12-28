@@ -767,6 +767,7 @@ def parse_player_command(
             "register": (7, 'evidence register <exhibit-id> <category> <source-ref> <scene-ref|-> <case-ref|-> "<description>"'),
             "show": (2, "evidence show <exhibit-id>"),
             "custody": (4, "evidence custody <exhibit-id> <custodian-ref> <location-ref>"),
+            "corrections-transfer": (3, "custody corrections-transfer <custody-id> <bp29-execution-id>"),
             "transfer": (5, 'evidence transfer <exhibit-id> <transfer-id> <receiving-custodian-ref> "<purpose>"'),
             "accept": (5, 'evidence accept <exhibit-id> <transfer-id> <receiving-location-ref> "<reason>"'),
             "reject": (4, 'evidence reject <exhibit-id> <transfer-id> "<reason>"'),
@@ -951,7 +952,7 @@ def parse_player_command(
         if action not in expected:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use custody list|intake|show|check|contact|release|transfer|resolve|control.",
+                "Use custody list|intake|show|check|contact|release|transfer|corrections-transfer|resolve|control.",
                 supplied_token=supplied,
             ))
         count, grammar = expected[action]
