@@ -655,14 +655,14 @@ Disposable proposal `db/proposals/0009_universal_name_registry.sql` adds immutab
 | BP38-AT-13 — Environment and migration control | VERIFIED | Versioned GitHub migrations and disposable PostgreSQL verification passed; production Neon remains untouched and unclaimed. |
 | BP38-AT-14 — Integrity and evidence | VERIFIED | Integrity reconciliation, 19 focused PostgreSQL tests and the full BP03/BP04/BP18/BP36/BP39/BP42 disposable integration workflow passed. |
 
-**Compact-scope verification:** all 14 formal BP38 criteria are VERIFIED for Saltwater's single-player game database baseline. The in-memory adapter remains for deterministic previews; the injected PostgreSQL adapter is durable and verified against disposable PostgreSQL. No production Neon migration, upload, seed or write has been performed.
+**Compact-scope verification:** all 14 formal BP38 criteria are VERIFIED for Saltwater's single-player game database baseline. The in-memory adapter remains for deterministic previews; the injected PostgreSQL adapter is durable and verified against disposable PostgreSQL. Production migrations 0005/0006 and BP34/BP36 contract registrations are installed and verified as recorded above. No canonical activity records have been seeded.
 
 - Specification: APPROVED — compact single-player database scope.
 - Implementation: COMPLETE — canonical record storage, ownership/schema/reference contracts, immutable correction/event history, transactional outbox view, current read model and integrity reconciliation.
 - Test execution: 19 focused disposable-PostgreSQL tests passed in [run 48574977212](https://github.com/Joshuaogri/saltwater/actions/runs/48574977212); full PKG-001 disposable PostgreSQL integration passed in [run 48575197723](https://github.com/Joshuaogri/saltwater/actions/runs/48575197723).
 - Verification: COMPLETE — 14/14 formal BP38 criteria verified for compact single-player gameplay scope.
 - Neon connectivity: not tested; no connectivity claim is made.
-- Neon writes: none performed or authorised.
+- Neon writes: production schema migrations 0005/0006 and BP34/BP36 contract registration were explicitly approved and verified; no canonical activity records were seeded.
 - Deferred by design: production Neon deployment/measurement and operational backup/restore administration remain separate user-authorised BP39/operations work; they are not prerequisites for this compact BP38 baseline.
 - Next division in fixed numeric order: BP39 — Persistence and Recovery.
 
