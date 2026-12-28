@@ -8,7 +8,9 @@ from __future__ import annotations
 
 from contextvars import ContextVar, Token
 from dataclasses import asdict, dataclass, replace
+import hashlib
 import json
+from types import SimpleNamespace
 from typing import Any, Callable
 from uuid import UUID
 
@@ -5444,6 +5446,30 @@ class PlayerCommandInterface:
         except Exception:
             return CommandResult(False, "Interview storage is unavailable. Check the interview record before retrying.")
 
+    def _notify_bp41_custody_event(self, event_code: str, idempotency_scope: str, due_tick: int, world_tick: int) -> bool:
+        mailbox = getattr(self, "bp41_mailbox", None)
+        notify = getattr(mailbox, "notify_completed_event", None)
+        if not callable(notify):
+            return False
+        digest = hashlib.sha256(
+            f"saltwater:bp26:bp41:{event_code}:{idempotency_scope}:{due_tick}".encode("utf-8")
+        ).digest()
+        event_id = int.from_bytes(digest[:8], "big") & 0x7FFFFFFFFFFFFFFF
+        if event_id == 0:
+            event_id = 1
+        work = SimpleNamespace(
+            event_code=event_code,
+            event_id=event_id,
+            due_tick=due_tick,
+        )
+        try:
+            notify(work, world_tick, actor_ref="npc-director:main")
+            return True
+        except Exception:
+            # The durable BP26 escalation remains authoritative. The same
+            # deterministic BP41 event is retried on the next canonical tick.
+            return False
+
     def _process_bp26_safeguarding_escalations(self, tick: int) -> None:
         """Persist one NPC-supervisor escalation when an open safeguarding review becomes overdue.
 
@@ -5521,6 +5547,50 @@ class PlayerCommandInterface:
                 )
             if updated is not record:
                 self._bp26_save(updated)
+
+            # BP41 notifications are derived from durable BP26 control records.
+            # The BP41 event id is deterministic, so a failed send can be retried
+            # on later ticks without creating duplicate mailbox entries.
+            notified_escalations = set()
+            notified_authorities = set()
+            for control in tuple(updated.control_records):
+                if control.get("kind") == "SAFEGUARDING_ESCALATION":
+                    value = control.get("value", {})
+                    escalation_ref = value.get("escalation_ref")
+                    if not escalation_ref or escalation_ref in notified_escalations:
+                        continue
+                    notified_escalations.add(escalation_ref)
+                    self._notify_bp41_custody_event(
+                        "CUSTODY_SAFEGUARDING_ESCALATED",
+                        f"{updated.custody_id}:{escalation_ref}",
+                        value.get("due_tick", tick), tick,
+                    )
+                elif control.get("kind") == "AUTHORITY":
+                    value = control.get("value", {})
+                    authority_ref = value.get("authority_ref")
+                    if not authority_ref or authority_ref in notified_authorities:
+                        continue
+                    latest = next((
+                        item for item in reversed(updated.control_records)
+                        if item.get("kind") == "AUTHORITY"
+                        and item.get("reference") == authority_ref
+                    ), None)
+                    if latest is not control:
+                        continue
+                    notified_authorities.add(authority_ref)
+                    status = value.get("status")
+                    if status == "REVIEW_DUE":
+                        self._notify_bp41_custody_event(
+                            "CUSTODY_AUTHORITY_REVIEW_DUE",
+                            f"{updated.custody_id}:{authority_ref}:review",
+                            value.get("review_due_tick", tick), tick,
+                        )
+                    elif status == "EXPIRED":
+                        self._notify_bp41_custody_event(
+                            "CUSTODY_AUTHORITY_EXPIRED",
+                            f"{updated.custody_id}:{authority_ref}:expiry",
+                            value.get("expiry_tick", tick), tick,
+                        )
 
     def _advance_interview_tick(self) -> int:
         state = self.kernel.status()
