@@ -1,4 +1,5 @@
 # Read-only verifier; no Neon writes or migration application.
+# Triggered after the approved BP33 owner chain; all checks are read-only.
 name: BP33 production Neon read-only verification
 
 on:
