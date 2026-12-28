@@ -1,0 +1,59 @@
+name: BP26 disposable PostgreSQL owner recovery verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/bp26_custody_store.py"
+      - "tests/pkg001/test_bp26_custody_postgres.py"
+      - ".github/workflows/bp26-postgres-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp26-postgres-owner-recovery-main
+  cancel-in-progress: false
+
+jobs:
+  bp26-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://postgres:test-only@localhost:5432/saltwater_test
+      BP26_POSTGRES_INTEGRATION: "1"
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply BP38 canonical schema through global migration 0006
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 6 --approval-reference BP26-POSTGRES-DISPOSABLE
+      - name: Create minimal BP03 and BP42 prerequisite fixture
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp24_postgres_fixture.sql
+      - name: Apply BP24, BP25 and BP26 canonical contracts
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0016_bp24_forensic_examination_record_contract.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0017_bp25_arrests_warrants_record_contracts.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/migrations/0018_bp26_custody_record_contracts.sql
+      - name: Apply BP42 grants to disposable PostgreSQL
+        run: python scripts/migrate_bp42.py --expected-database saltwater_test --apply --allow-disposable --approval-reference BP26-POSTGRES-DISPOSABLE
+      - name: Run BP26 PostgreSQL restart and owner recovery gate
+        run: python -m unittest tests.pkg001.test_bp26_custody_postgres -v
