@@ -1068,6 +1068,7 @@ def create_postgres_player_application(
         connect, chief_selection, service_years, kernel, temporal_store
     )
     command_options["chief_appointment"] = chief_appointment
+    # BP12 incident writes are enabled only with a host-supplied authorization context and credential resolver.
     if bp12_incident_authorization is not None:
         command_options["bp12_incident_service"] = PostgresIncidentService(
             connect, bp12_incident_authorization, bp12_incident_principal_id,
