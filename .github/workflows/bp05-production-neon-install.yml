@@ -39,7 +39,7 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
 
       # Fail closed before ANY owner-specific production migration. The global
-      # version-12 manifest and installed v12 fingerprint must pass the modern
+      # current global migration ledger and installed BP39 owner overlays must pass the modern
       # runner before this workflow may verify owner-owned contracts.
       - name: Select direct Neon endpoint for migration session
         run: |
@@ -61,7 +61,7 @@ jobs:
               print("DATABASE_URL already targets a direct Neon endpoint.")
           PY
       - name: Gate all production writes on modern global migration preflight
-        run: python scripts/fresh_migrate.py --preflight --through-version 12
+        run: python scripts/fresh_migrate.py --preflight --through-version 20
 
       - name: Read-only production target and migration baseline preflight
         run: |
@@ -135,18 +135,18 @@ jobs:
       - name: Verify BP07 controlled voluntary-retirement operations
         run: python scripts/migrate_bp07_operations.py --expected-database neondb
 
-      - name: Verify BP35 canonical event interface is already installed at global v12
+      - name: Verify BP35 canonical event interface after current global migration 20 baseline
         run: |
           python - <<'PY'
           import json, os, subprocess, sys, psycopg
-          command=[sys.executable,"scripts/fresh_migrate.py","--preflight","--through-version","12"]
+          command=[sys.executable,"scripts/fresh_migrate.py","--preflight","--through-version","20"]
           result=subprocess.run(command,check=True,text=True,capture_output=True)
           json_start=result.stdout.find("{")
           if json_start<0:
               raise SystemExit(f"Modern preflight emitted no JSON report: {result.stdout!r}; stderr={result.stderr!r}")
           report,_=json.JSONDecoder().raw_decode(result.stdout,json_start)
           if report.get("status")!="PREFLIGHT_PASS" or report.get("pending_migrations")!=[]:
-              raise SystemExit(f"Expected global v12 fully installed with no pending migrations: {report}")
+              raise SystemExit(f"Expected global v20 fully installed with no pending migrations: {report}")
           if report.get("target",{}).get("project_id")!="misty-breeze-20463094" or report.get("target",{}).get("branch_id")!="br-still-cloud-bdvaw8u4":
               raise SystemExit(f"Refusing unexpected Neon target: {report.get('target')}")
           with psycopg.connect(os.environ["DATABASE_URL"],autocommit=True) as c:
