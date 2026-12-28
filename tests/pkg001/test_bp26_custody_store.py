@@ -78,7 +78,7 @@ class BP26CanonicalStoreTests(unittest.TestCase):
         record = record_control(
             record, control_kind="SAFEGUARDING",
             payload={"event_ref":"RISK-1","kind":"OBSERVATION",
-                     "actor_ref":"npc-director:staff","tick":2,
+                     "actor_ref":"npc-director:custody-controller","tick":2,
                      "basis_ref":"basis-1","action_ref":"measure-1",
                      "review_due_tick":5},
             actor_ref="npc-director:custody-controller", tick=2,
