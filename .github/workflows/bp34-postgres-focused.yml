@@ -1,0 +1,54 @@
+name: BP34 durable finance PostgreSQL acceptance
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/migrations/0024_bp34_finance_record_contracts.sql"
+      - "db/schema-manifests/0024.json"
+      - "scripts/fresh_migrate.py"
+      - "runtime/bp34_finance.py"
+      - "runtime/bp34_finance_postgres.py"
+      - "runtime/bp38_record_store.py"
+      - "tests/pkg001/test_bp34_finance_postgres.py"
+      - ".github/workflows/bp34-postgres-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp34-postgres-focused-main
+  cancel-in-progress: false
+
+jobs:
+  bp34-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply current global migration chain to disposable PostgreSQL
+        run: python scripts/fresh_migrate.py --apply --disposable --through-version 24 --approval-reference DISPOSABLE-BP34-PERSISTENCE
+      - name: Run BP34 domain, interface and durable PostgreSQL acceptance
+        run: python -m unittest tests.pkg001.test_bp34_finance tests.pkg001.test_bp34_player_interface tests.pkg001.test_bp34_finance_postgres -v
