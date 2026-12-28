@@ -49,6 +49,31 @@ class BP41MailboxTests(unittest.TestCase):
             ({"person_ref": "person:1001", "display_name": "Test Officer"},),
         )
 
+
+    def test_bp26_custody_review_and_safeguarding_events_create_idempotent_notifications(self):
+        from types import SimpleNamespace
+
+        for code, expected_title in (
+            ("CUSTODY_AUTHORITY_REVIEW_DUE", "Custody authority review due"),
+            ("CUSTODY_AUTHORITY_EXPIRED", "Custody authority expired"),
+            ("CUSTODY_SAFEGUARDING_ESCALATED", "Custody safeguarding review escalated"),
+        ):
+            work = SimpleNamespace(
+                event_code=code, event_id=100000 + len(code), due_tick=15,
+            )
+            self.assertTrue(self.mailbox.supports_completed_event(work))
+            first = self.mailbox.notify_completed_event(
+                work, 15, actor_ref="npc-director:main",
+            )
+            second = self.mailbox.notify_completed_event(
+                work, 15, actor_ref="npc-director:main",
+            )
+            self.assertEqual(first.message_id, second.message_id)
+            self.assertEqual(first.subject, expected_title)
+            self.assertEqual(first.recipient_ref, self.player)
+            self.assertEqual(first.created_tick, 15)
+        self.assertEqual(len(self.mailbox.list_folder("notifications", actor_ref=self.player)), 3)
+
     def test_send_and_sent_folder(self):
         item = self.mailbox.send("person:1001", "Shift update", "Please review the handover.", actor_ref=self.player)
         self.assertEqual(item.sender_ref, self.player)
