@@ -65,7 +65,7 @@ class PostgresBP29ExecutionResolver:
                 execution_id=payload["execution_id"],
                 person_ref=payload["person_ref"],
                 proceeding_ref=payload["proceeding_ref"],
-                court_order_ref=payload["court_order_ref"],
+                court_sentence_ref=payload["court_sentence_ref"],
                 sentence_type=payload["sentence_type"],
                 institution_ref=payload["institution_ref"],
                 status=payload["status"],
