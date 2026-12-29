@@ -107,8 +107,8 @@ CREATE TABLE sw_people.person_movement_event (
   from_spatial_id integer NOT NULL CHECK (from_spatial_id>0),
   to_location_ref text NOT NULL CHECK (length(btrim(to_location_ref)) BETWEEN 1 AND 200),
   to_spatial_id integer NOT NULL CHECK (to_spatial_id>0),
-  certainty_kind text NOT NULL,
-  travel_mode text NOT NULL,
+  certainty_kind text NOT NULL CHECK (certainty_kind IN ('estimated','observed')),
+  travel_mode text NOT NULL CHECK (travel_mode IN ('walking','cycling','driving','public_transport','ferry','unknown')),
   confidence numeric(4,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
   effective_tick bigint NOT NULL CHECK (effective_tick>=0),
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
@@ -117,7 +117,8 @@ CREATE TABLE sw_people.person_movement_event (
   event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id) ON DELETE RESTRICT,
   recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (from_location_ref<>to_location_ref),
-  CHECK (from_spatial_id<>to_spatial_id)
+  CHECK (from_spatial_id<>to_spatial_id),
+  CHECK (certainty_kind<>'observed' OR confidence>=0.900)
 );
 CREATE INDEX person_movement_person_tick_idx
   ON sw_people.person_movement_event(person_id,effective_tick,movement_id);
@@ -128,18 +129,28 @@ SELECT person_id,count(*)::bigint AS movement_event_count,
 FROM sw_people.person_movement_event
 GROUP BY person_id;
 
+CREATE FUNCTION sw_people.reject_person_routine_movement_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $guard$
+BEGIN
+  RAISE EXCEPTION 'BP03 person routine and movement histories are append-only';
+END
+$guard$;
+REVOKE ALL ON FUNCTION sw_people.reject_person_routine_movement_mutation() FROM PUBLIC;
+COMMENT ON FUNCTION sw_people.reject_person_routine_movement_mutation() IS
+  'Rejects update, delete and truncate attempts against BP03 append-only routine and movement histories.';
+
 CREATE TRIGGER person_routine_no_update_delete
 BEFORE UPDATE OR DELETE ON sw_people.person_routine
-FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
+FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
 CREATE TRIGGER person_routine_no_truncate
 BEFORE TRUNCATE ON sw_people.person_routine
-FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
+FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
 CREATE TRIGGER person_movement_no_update_delete
 BEFORE UPDATE OR DELETE ON sw_people.person_movement_event
-FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
+FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
 CREATE TRIGGER person_movement_no_truncate
 BEFORE TRUNCATE ON sw_people.person_movement_event
-FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
+FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
 
 CREATE FUNCTION sw_people.record_person_routine(
   p_person_id integer,
@@ -433,8 +444,6 @@ GRANT EXECUTE ON FUNCTION sw_people.record_person_movement(
   integer,text,text,text,text,numeric,bigint,text,text,text
 ) TO sw_game_command;
 
-COMMENT ON FUNCTION sw_people.reject_person_detail_promotion_mutation() IS
-  'Shared append-only guard for BP03 person-detail, routine and movement histories.';
 COMMENT ON TABLE sw_people.person_routine IS
   'BP03 append-only planned routine references. BP33 employment rosters and attendance remain separate; a routine is not proof of attendance.';
 COMMENT ON VIEW sw_people.person_routine_current IS
