@@ -1,4 +1,5 @@
 """Authenticated PostgreSQL-backed player command execution (PKG-005).
+from runtime.bp44_change_control_postgres import PostgresBP44ControlRegister
 
 The opaque session is the sole identity input. Player identity/profile/career are
 resolved from immutable database records; command authorization is re-evaluated
@@ -48,6 +49,9 @@ class PostgresPlayerContextResolver:
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         self._connect = connect
+        # BP44 governance records persist through the restricted BP44 Neon role.
+        # This service is server-side only and is not exposed as a player command.
+        self.bp44_control = PostgresBP44ControlRegister(connect)
 
     def resolve(self, principal_id, active_person_id: int) -> ResolvedPlayerContext:
         if active_person_id is None or not isinstance(active_person_id, int) or active_person_id <= 0:
