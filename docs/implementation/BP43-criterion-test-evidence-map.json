@@ -12,25 +12,25 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
-    "commit": "af8b3ca59ae24f1cf36b067b35551ad5773a86cd",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+    "commit": "7ff6f4018f37bdf3a904ba2062bd7dbdce2111f4",
     "scope": [
-      "BP43 Python compilation",
-      "BP43 QA register and BP16/BP43 evidence reconciliation (23 tests)",
-      "10,000-business search benchmark (1,000 queries; correctness comparison; p95/p99 budgets)",
-      "1,000-event event-engine submit/idempotency/dispatch scale test",
-      "500-report BP41 report issue/list volume test"
+      "BP43 Python compilation and QA/evidence reconciliation (23 tests)",
+      "10,000-business/1,000-query search benchmark with correctness comparison",
+      "1,000-event queue submission, idempotency and exactly-once dispatch test",
+      "500-report snapshot issue/list volume test",
+      "Security, hidden-truth, NPC-knowledge and reporting contract suites (90 tests)"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
       "business_count": 10000,
       "query_count": 1000,
       "result_rows_returned": 20000,
-      "index_build_ms": 3861.715,
-      "search_p50_ms": 0.0773,
-      "search_p95_ms": 0.3447,
-      "search_p99_ms": 0.6067,
-      "search_max_ms": 0.6881,
+      "index_build_ms": 3930.656,
+      "search_p50_ms": 0.1021,
+      "search_p95_ms": 0.471,
+      "search_p99_ms": 0.8502,
+      "search_max_ms": 0.924,
       "budget": {
         "p95_ms_max": 10,
         "p99_ms_max": 25
@@ -52,7 +52,7 @@
         "result": "PASS"
       }
     },
-    "does_not_prove": "10,000-person population-cap boundary/concurrency/import acceptance, persistent PostgreSQL record-volume/reporting-scale, full cross-division integration/adversarial/recovery matrices or full 44-division current-run traceability."
+    "does_not_prove": "10,000-person population-cap boundary/concurrency/import acceptance, persistent PostgreSQL record-volume/reporting-scale, complete 44-division current-run traceability, and full failure/recovery lifecycle."
   },
   "criteria": [
     {
@@ -64,7 +64,8 @@
         "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       ],
       "evidence": [
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
       ],
       "gap": "The focused run verifies the BP43 catalogue/crosswalk mapping guard. Complete 44-blueprint criterion-to-test-to-current-run evidence remains incomplete."
     },
@@ -77,7 +78,8 @@
         "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       ],
       "evidence": [
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
       ],
       "gap": "Register invariants cover evidence references and timezone-aware provenance. Workflow artifact/checksum ingestion and complete retained evidence verification are not established."
     },
@@ -104,7 +106,8 @@
         "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       ],
       "evidence": [
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
       ],
       "gap": "Verified only for the independent BP43 focused CI path and its current run; this does not establish fast feedback for every blueprint."
     },
@@ -118,8 +121,11 @@
         "tests/pkg001/test_bp41_postgres_integration.py",
         "tests/pkg001/test_bp42_game_access_postgres.py"
       ],
-      "evidence": [],
-      "gap": "These are identified integration-boundary suites, but a complete producer/consumer boundary inventory and current passing execution evidence are not yet recorded here."
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
+      ],
+      "gap": "Verified boundary suites now have reproducible evidence: BP15/BP16/BP35 disposable PostgreSQL integration and BP42 cross-division authorization run. Full producer/consumer boundary inventory across all 44 divisions remains incomplete."
     },
     {
       "id": "BP43-AT-06",
@@ -132,8 +138,11 @@
         "tests/pkg001/test_bp41_postgres_integration.py",
         "tests/pkg001/test_temporal_postgres.py"
       ],
-      "evidence": [],
-      "gap": "Disposable PostgreSQL test assets exist. This mapping does not prove the complete schema, transaction, constraint, concurrency and rollback matrix or production Neon connectivity."
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
+      ],
+      "gap": "Disposable PostgreSQL migration, transaction, correction, rollback and authorization integration suites have passing evidence. Full schema/constraint/concurrency/restore matrix and canonical production Neon connectivity are not proven by these disposable runs."
     },
     {
       "id": "BP43-AT-07",
@@ -146,8 +155,11 @@
         "tests/pkg001/test_bp19_npc_knowledge_context.py",
         "tests/pkg001/test_bp16_access.py"
       ],
-      "evidence": [],
-      "gap": "Selected access-denial, hidden-truth and NPC-knowledge tests exist; the complete invalid-authority, duplicate-event and conflicting-source adversarial matrix is not evidenced."
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
+      ],
+      "gap": "Passing selected access-denial, hidden-truth, NPC-knowledge, reporting authorization and cross-division BP42 suites are now recorded. Complete invalid-authority, duplicate-event, conflicting-source and all-owner adversarial matrix remains incomplete."
     },
     {
       "id": "BP43-AT-08",
@@ -170,8 +182,10 @@
         "tests/pkg001/test_bp16_compact_acceptance_catalogue.py",
         "tests/pkg001/test_bp43_quality_assurance.py"
       ],
-      "evidence": [],
-      "gap": "Regression suites and catalogue mapping guards exist. A complete assertion-preservation comparison proving consolidation did not weaken or delete useful coverage is not recorded."
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285"
+      ],
+      "gap": "The BP16 compact catalogue regression suite passes and asserts preservation of all 120 original criteria and exactly 30 active suites; a repository-wide assertion-preservation audit across every blueprint remains outstanding."
     },
     {
       "id": "BP43-AT-10",
@@ -195,9 +209,10 @@
         "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       ],
       "evidence": [
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
       ],
-      "gap": "The register tests enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete."
+      "gap": "Passing QA register and reconciliation suites enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete."
     },
     {
       "id": "BP43-AT-12",
@@ -208,9 +223,10 @@
         "tests/pkg001/test_bp44_change_control.py"
       ],
       "evidence": [
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
       ],
-      "gap": "The compact gate blocks incomplete/failed results and requires an approved BP44 exception for NOT_APPLICABLE. Full all-blueprint mapped coverage and exception lifecycle evidence remain outstanding."
+      "gap": "Passing register tests prove incomplete/failed results block release and NOT_APPLICABLE requires a BP44 exception. Full all-blueprint mapped coverage and exception lifecycle evidence remain outstanding."
     }
   ],
   "known_domain_conflicts": [
