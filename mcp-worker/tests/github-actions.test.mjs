@@ -110,3 +110,33 @@ test("Neon production migration workflow is allowlisted for the explicitly appro
   assert.equal(isDispatchableWorkflow(workflow), true);
   assert.equal(confirmationFor(workflow), "RUN_NEON_PRODUCTION_MIGRATION");
 });
+
+test("Neon production migration dispatch accepts version 29 and still rejects version 28", async () => {
+  const { dispatchWorkflow } = await import("../.test-build/github-actions.js");
+  await assert.rejects(
+    dispatchWorkflow(
+      undefined,
+      "neon-production-migration-apply.yml",
+      "RUN_NEON_PRODUCTION_MIGRATION",
+      undefined,
+      undefined,
+      undefined,
+      "preflight",
+      "28"
+    ),
+    /restricted to BP03 migration version 29/
+  );
+  await assert.rejects(
+    dispatchWorkflow(
+      undefined,
+      "neon-production-migration-apply.yml",
+      "RUN_NEON_PRODUCTION_MIGRATION",
+      undefined,
+      undefined,
+      undefined,
+      "preflight",
+      "29"
+    ),
+    /GitHub Actions integration is not configured/
+  );
+});
