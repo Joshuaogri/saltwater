@@ -538,7 +538,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         workflow = Path(
             ".github/workflows/bp43-population-uncapped-disposable.yml"
         ).read_text(encoding="utf-8")
-        self.assertIn("no fixed 10,000-person", decision.lower())
+        self.assertIn("no population admission cap of any kind", decision.lower())
         self.assertIn("2026-12-17", decision)
         self.assertIn("DROP CONSTRAINT IF EXISTS population_counter_living_included_check", migration)
         self.assertIn("DROP FUNCTION IF EXISTS sw_people.enforce_population_cap()", migration)
