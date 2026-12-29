@@ -21,11 +21,11 @@ BEGIN
      OR to_regclass('sw_geo.bp02_parcel') IS NULL THEN
     RAISE EXCEPTION 'BP03 BP02 source address/parcel owner relations are missing';
   END IF;
-  IF (SELECT count(*) FROM sw_people.bp03_schema_migration) <> 5 THEN
-    RAISE EXCEPTION 'expected all five current BP03 owner migrations';
+  IF (SELECT count(*) FROM sw_people.bp03_schema_migration) <> 6 THEN
+    RAISE EXCEPTION 'expected all six current BP03 owner migrations';
   END IF;
-  IF (SELECT count(*) FROM sw_geo.bp02_schema_migration) <> 2 THEN
-    RAISE EXCEPTION 'expected BP02 operational geography migrations 0001-0002';
+  IF (SELECT count(*) FROM sw_geo.bp02_schema_migration) <> 10 THEN
+    RAISE EXCEPTION 'expected BP02 operational geography migrations 0001-0010';
   END IF;
 END
 $schema$;
