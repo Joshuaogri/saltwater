@@ -17,6 +17,8 @@ on:
       - "db/migrations/0009_bp03_person_population_foundation.sql"
       - "db/migrations/0010_bp03_person_residence_unit_reference.sql"
       - "db/migrations/0028_bp03_uncapped_population.sql"
+      - "db/migrations/0029_sw_core_uncapped_population_configuration.sql"
+      - "db/schema-manifests/0029.json"
       - "db/migrations/0040_game_execution_roles.sql"
       - "db/proposals/0003_actor_session_authorization.sql"
       - "db/domain-migrations/bp06/**"
@@ -81,6 +83,13 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0009_bp03_person_population_foundation.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0028_bp03_uncapped_population.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
+          SET ROLE sw_core_owner;
+          CREATE TABLE sw_core.world_config(living_population_limit integer NOT NULL CHECK(living_population_limit=10000));
+          INSERT INTO sw_core.world_config VALUES(10000);
+          RESET ROLE;
+          SQL
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0029_sw_core_uncapped_population_configuration.sql
       - name: Install BP06 and BP38 disposable PostgreSQL test dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Verify 1,000 canonical records and audit events at volume

@@ -3,13 +3,13 @@
 **Decision ID:** SW-CANON-003  
 **Date:** 2026-12-17  
 **Authority:** Explicit user approval to discontinue the fixed 10,000-person population cap  
-**Status:** ADOPTED — supersedes the 10,000-person ceiling in SW-CANON-001 and the opening-phase/bootstrap ceiling in SW-CANON-002  
+**Status:** ADOPTED — no fixed or dynamic citywide population admission ceiling; supersedes all former 10,000-person ceilings  
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main` only
 
 ## 1. Decision
 
-Saltwater has **no fixed 10,000-person population ceiling**. This approval removes the former 10,000 limit entirely, including the temporary opening-phase/bootstrap admission limit. The opening count is not a maximum.
+Saltwater has **no population admission cap of any kind**. There is no fixed, temporary, configurable, infrastructure-derived or dynamic citywide population ceiling. The opening count is not a maximum.
 
 The exact opening target remains:
 - 9,000 civilian usual residents;
@@ -25,11 +25,11 @@ The 500 difference between 9,500 and the former 10,000 ceiling is not a reserved
 - Police personnel remain included in the same distinct-person population count; no separate police population is added.
 - Preserve canonical identity, idempotency, qualification history, atomic counter updates, append-only history and reconciliation.
 - The population counter must remain nonnegative.
-- No fixed constant of 10,000 may reject a valid birth, arrival, resident admission or police appointment.
+- No fixed, configurable or dynamic population threshold may reject a valid birth, arrival, resident admission, police appointment or other valid person-creation event.
 
 ## 3. Capacity and growth
 
-The former fixed ceiling is removed. Future operational capacity or infrastructure-based growth constraints may be implemented only through explicit, approved BP03/BP04/BP09/BP33/BP34 inputs. Such controls must not recreate a hidden fixed 10,000-person ceiling. Until a dynamic capacity model is implemented, the population ledger must accurately count and reconcile valid people above 10,000 without the former hard-coded rejection.
+There is no population admission ceiling, including a dynamic or infrastructure-derived ceiling. Housing availability, utilities, transport, health, education, emergency services and other capacity indicators remain operational planning/allocation information. They may affect a specific dwelling assignment, service availability or realistic gameplay outcome, but must never impose a citywide population limit or reject a valid person's admission solely because of total population. The population ledger must continue to count and reconcile every valid living person.
 
 ## 4. Implementation ownership
 
