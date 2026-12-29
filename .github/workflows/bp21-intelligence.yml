@@ -486,7 +486,7 @@ jobs:
       - name: Capture normalized v11 catalogue ACL rows after reviewed domain overlays
         run: |
           python - <<'PY'
-          import json, os
+          import json, os, hashlib
           from pathlib import Path
           import psycopg
           from scripts.fresh_schema_fingerprint import collect_catalogue, load_manifest
