@@ -38,13 +38,37 @@ RESET ROLE;
 
 SET LOCAL ROLE sw_people_owner;
 
+CREATE FUNCTION sw_people.is_valid_person_routine_schedule(p_schedule jsonb)
+RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT
+AS $schedule$
+  SELECT
+    jsonb_typeof(p_schedule)='object'
+    AND p_schedule ? 'timezone'
+    AND p_schedule->>'timezone'='simulation'
+    AND p_schedule ? 'days'
+    AND jsonb_typeof(p_schedule->'days')='array'
+    AND jsonb_array_length(p_schedule->'days') BETWEEN 1 AND 7
+    AND p_schedule ? 'start'
+    AND p_schedule->>'start' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    AND p_schedule ? 'end'
+    AND p_schedule->>'end' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+    AND (p_schedule->>'start')::time < (p_schedule->>'end')::time
+    AND (
+      SELECT count(*)=count(DISTINCT value)
+         AND bool_and(value=ANY(ARRAY['mon','tue','wed','thu','fri','sat','sun']))
+      FROM jsonb_array_elements_text(p_schedule->'days') AS day(value)
+    )
+$schedule$;
+REVOKE ALL ON FUNCTION sw_people.is_valid_person_routine_schedule(jsonb) FROM PUBLIC;
+
 CREATE TABLE sw_people.person_routine (
   routine_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   person_id integer NOT NULL REFERENCES sw_people.person(person_id) ON DELETE RESTRICT,
   routine_kind text NOT NULL CHECK (routine_kind ~ '^[a-z][a-z0-9_.-]{1,63}$'),
   location_ref text NOT NULL CHECK (length(btrim(location_ref)) BETWEEN 1 AND 200),
   location_spatial_id integer NOT NULL CHECK (location_spatial_id > 0),
-  schedule jsonb NOT NULL CHECK (jsonb_typeof(schedule)='object'),
+  schedule jsonb NOT NULL CHECK (sw_people.is_valid_person_routine_schedule(schedule)),
   effective_tick bigint NOT NULL CHECK (effective_tick>=0),
   end_tick bigint CHECK (end_tick IS NULL OR end_tick>effective_tick),
   supersedes_routine_id bigint REFERENCES sw_people.person_routine(routine_id) ON DELETE RESTRICT,
@@ -53,9 +77,6 @@ CREATE TABLE sw_people.person_routine (
   reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 240),
   event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id) ON DELETE RESTRICT,
   recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
-  CHECK (schedule ? 'timezone' AND schedule->>'timezone'='simulation'),
-  CHECK (schedule ? 'days' AND jsonb_typeof(schedule->'days')='array'),
-  CHECK (schedule ? 'start' AND schedule->>'start' ~ '^([01][0-9]|2[0-3]):[0-5][0-9]
   CHECK (supersedes_routine_id IS NULL OR supersedes_routine_id<>routine_id)
 );
 CREATE INDEX person_routine_person_effective_idx
