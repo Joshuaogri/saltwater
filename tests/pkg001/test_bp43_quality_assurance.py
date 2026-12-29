@@ -234,6 +234,16 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertEqual(state.verification_status, "partial")
         self.assertEqual(state.production_persistence_status, "not_authorized")
 
+        no_write = AcceptanceLifecycleStatus(
+            design_approval_status="approved",
+            implementation_status="implemented",
+            mapped_test_execution_status="passed",
+            verification_status="verified",
+            production_persistence_status="not_applicable",
+            production_persistence_reason="BP43 defines QA evidence; durable records are owned by BP38/BP39 and this specification prohibits production writes.",
+        )
+        self.assertEqual(no_write.production_persistence_status, "not_applicable")
+
     def test_acceptance_lifecycle_rejects_unsupported_status_promotion(self):
         from runtime.bp43_quality_assurance import AcceptanceLifecycleStatus
 
@@ -248,6 +258,13 @@ class BP43QualityAssuranceTests(unittest.TestCase):
                  mapped_test_execution_status="passed", verification_status="partial",
                  production_persistence_status="not_authorized",
                  production_persistence_evidence="neon://record"),
+            dict(design_approval_status="approved", implementation_status="implemented",
+                 mapped_test_execution_status="passed", verification_status="verified",
+                 production_persistence_status="not_applicable"),
+            dict(design_approval_status="approved", implementation_status="implemented",
+                 mapped_test_execution_status="passed", verification_status="verified",
+                 production_persistence_status="not_authorized",
+                 production_persistence_reason="should not be attached"),
         ]
         for values in invalid:
             with self.subTest(values=values):
@@ -432,6 +449,23 @@ class BP43QualityAssuranceTests(unittest.TestCase):
             production_persistence_evidence="evidence:production-migration-0001",
         )
         result = assess_blueprint_release(("BP43-AT-04",), {"BP43-AT-04": complete})
+        self.assertTrue(result.release_ready)
+        self.assertEqual(result.blocked_reasons, ())
+
+    def test_blueprint_release_gate_accepts_documented_non_persistence_when_not_required(self):
+        from runtime.bp43_quality_assurance import (
+            AcceptanceLifecycleStatus, assess_blueprint_release,
+        )
+
+        state = AcceptanceLifecycleStatus(
+            design_approval_status="approved",
+            implementation_status="implemented",
+            mapped_test_execution_status="passed",
+            verification_status="verified",
+            production_persistence_status="not_applicable",
+            production_persistence_reason="BP43 explicitly prohibits Neon writes; durable evidence belongs to BP38/BP39.",
+        )
+        result = assess_blueprint_release(("BP43-AT-01",), {"BP43-AT-01": state})
         self.assertTrue(result.release_ready)
         self.assertEqual(result.blocked_reasons, ())
 
