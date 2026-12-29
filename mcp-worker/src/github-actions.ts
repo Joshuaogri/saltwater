@@ -11,7 +11,8 @@ const WORKFLOWS = {
   "bp04-production-typed-import.yml": "DISPATCH_BP04_PRODUCTION_TYPED_IMPORT",
   "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT",
   "bp41-production-preflight.yml": "RUN_BP41_PRODUCTION_PREFLIGHT",
-  "bp41-production-install.yml": "DISPATCH_BP41_PRODUCTION_INSTALL"
+  "bp41-production-install.yml": "DISPATCH_BP41_PRODUCTION_INSTALL",
+  "neon-production-migration-apply.yml": "RUN_NEON_PRODUCTION_MIGRATION"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -43,7 +44,8 @@ export type WorkflowId = "bp08-production-install.yml"
   | "bp04-production-typed-import.yml"
   | "bp34-production-preflight.yml"
   | "bp41-production-preflight.yml"
-  | "bp41-production-install.yml";
+  | "bp41-production-install.yml"
+  | "neon-production-migration-apply.yml";
 export type ReadableWorkflowId = WorkflowId
   | "bp27-production-install.yml"
   | "bp05-production-neon-install.yml"
@@ -112,15 +114,43 @@ export async function dispatchWorkflow(
   tokenValue: string | undefined,
   workflow: WorkflowId,
   confirmation: string,
-  approvalReference: string,
+  approvalReference?: string,
   expectedDatabaseBytes?: string,
-  maxGrowthBytes?: string
+  maxGrowthBytes?: string,
+  mode?: "preflight" | "apply",
+  throughVersion?: string,
+  expectedPlanSha256?: string
 ): Promise<{ ok: true; workflow: string; ref: string; message: string }> {
   if (!isDispatchableWorkflow(workflow)) throw new Error("Workflow is not dispatchable.");
   if (confirmation !== confirmationFor(workflow)) {
     throw new Error("Dispatch confirmation did not match the selected workflow.");
   }
-  if (!approvalReference.trim() || approvalReference.length > 120) throw new Error("A specific approval reference is required.");
+  if (workflow === "neon-production-migration-apply.yml") {
+    if (throughVersion !== "28") throw new Error("The approved production migration dispatch is restricted to BP03 migration version 28.");
+    if (mode !== "preflight" && mode !== "apply") throw new Error("Choose preflight or apply for the production migration workflow.");
+    const inputs: Record<string, string> = { mode, through_version: "28" };
+    if (mode === "apply") {
+      if (!expectedPlanSha256 || !/^[a-f0-9]{64}$/.test(expectedPlanSha256)) throw new Error("Apply requires the exact reviewed preflight plan SHA-256.");
+      if (!expectedDatabaseBytes || !/^\d{1,15}$/.test(expectedDatabaseBytes)) throw new Error("Apply requires the exact preflight database byte baseline.");
+      if (!maxGrowthBytes || !/^\d{1,15}$/.test(maxGrowthBytes) || Number(maxGrowthBytes) <= 0 || !Number.isSafeInteger(Number(maxGrowthBytes))) throw new Error("Apply requires a positive reviewed maximum database-growth limit in bytes.");
+      if (approvalReference !== `APPROVED:${expectedPlanSha256}`) throw new Error("Approval reference must exactly match APPROVED:<preflight plan SHA-256>.");
+      inputs.expected_plan_sha256 = expectedPlanSha256;
+      inputs.expected_database_bytes = expectedDatabaseBytes;
+      inputs.approval_reference = approvalReference;
+      inputs.max_growth_bytes = maxGrowthBytes;
+    }
+    const token = configuredToken(tokenValue);
+    const response = await fetch(
+      `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${workflow}/dispatches`,
+      { method: "POST", headers: { ...headers(token), "Content-Type": "application/json" }, body: JSON.stringify({ ref: BRANCH, inputs }) }
+    );
+    if (response.status !== 204) {
+      const detail = (await response.text()).slice(0, 500);
+      throw new Error(`GitHub workflow dispatch failed (${response.status}): ${detail}`);
+    }
+    return { ok: true, workflow, ref: BRANCH, message: "GitHub accepted the migration preflight/apply dispatch. Retrieve the run from workflow status shortly." };
+  }
+  if (!approvalReference?.trim() || approvalReference.length > 120) throw new Error("A specific approval reference is required.");
   const inputs: Record<string, string> = { approval_reference: approvalReference.trim() };
 
   if (workflow === "bp08-production-materialise.yml") {
