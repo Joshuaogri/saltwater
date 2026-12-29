@@ -1,5 +1,5 @@
 -- BP43 disposable-only baseline: establish exactly 10,000 living people
--- after population_cap_fixture.sql stages the first 9,999.
+-- after population_baseline_fixture.sql stages the first 9,999.
 \set ON_ERROR_STOP on
 DO $bp43_uncapped_baseline$
 DECLARE
