@@ -1905,6 +1905,18 @@ BP02_DOMAIN_ROUTINES = {
 }
 
 
+def _normalise_bp02_domain_routine_acl(key, acl):
+    """Remove only reviewed cross-owner ACL overlays from BP02 resolver routines."""
+    entries = _acl_entries(acl, f"BP02 routine {key}")
+    for overlay in sorted(PRE_0012_ACL_REMOVALS.get("routines", {}).get(key, set())):
+        count = entries.count(overlay)
+        if count > 1:
+            raise FingerprintError(f"Duplicate reviewed BP02 routine ACL overlay {overlay!r} on {key!r}")
+        if count == 1:
+            entries.remove(overlay)
+    return "{" + ",".join(entries) + "}"
+
+
 def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
     """Remove only BP02-domain-owned objects from the global schema fingerprint."""
     found = {}
@@ -1918,7 +1930,7 @@ def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
         actual = {
             "return_type": row[4],
             "owner": row[11],
-            "acl": row[12],
+            "acl": _normalise_bp02_domain_routine_acl(key, row[12]),
             "definition_sha256": hashlib.sha256(row[13].encode("utf-8")).hexdigest(),
         }
         flags = {
