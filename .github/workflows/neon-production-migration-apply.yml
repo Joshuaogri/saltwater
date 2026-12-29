@@ -11,9 +11,9 @@ on:
           - preflight
           - apply
       through_version:
-        description: "Highest contiguous migration version (use 28 for the approved BP03 uncapped-population migration)"
+        description: "Highest contiguous migration version (use 29 for the approved BP03 legacy population-limit retirement)"
         required: true
-        default: "28"
+        default: "29"
         type: string
       expected_plan_sha256:
         description: "Exact plan SHA-256 printed by preflight (apply mode only)"
