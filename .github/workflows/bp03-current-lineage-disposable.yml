@@ -145,6 +145,20 @@ jobs:
           GRANT sw_people_owner TO saltwater_test;
           SQL
 
+      - name: Probe disposable BP03 owner PL/pgSQL function support
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          SET LOCAL ROLE sw_people_owner;
+          CREATE FUNCTION sw_people._bp03_plpgsql_probe() RETURNS integer
+          LANGUAGE plpgsql AS $probe$
+          BEGIN
+            RAISE EXCEPTION 'probe';
+          END
+          $probe$;
+          ROLLBACK;
+          SQL
+
       - name: Apply all current BP03 owner migrations 0001-0006 to disposable PostgreSQL
         run: |
           set -euo pipefail
