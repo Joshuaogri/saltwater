@@ -74,7 +74,7 @@ PRE_0012_ACL_REMOVALS = {
     "schemas": {
         "public": {"saltwater_player_api=U/pg_database_owner"},
         "sw_core": {"sw_police_personnel_owner=U/sw_core_owner", "sw_hr_owner=U/sw_core_owner", "sw_police_career_owner=U/sw_core_owner", "sw_incident_owner=U/sw_core_owner", "sw_professional_standards_owner=U/sw_core_owner", },
-        "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner", "sw_police_owner=U/sw_geo_owner"},
+        "sw_geo": {"sw_incident_owner=U/sw_geo_owner", "sw_occurrence_owner=U/sw_geo_owner", "sw_police_owner=U/sw_geo_owner", "sw_people_owner=U/sw_geo_owner"},
         "sw_people": {"sw_auth_owner=U/sw_people_owner", "sw_police_personnel_owner=U/sw_people_owner", "sw_hr_owner=U/sw_people_owner", "sw_comms_owner=U/sw_people_owner", "sw_incident_owner=U/sw_people_owner", "sw_occurrence_owner=U/sw_people_owner", "sw_professional_standards_owner=U/sw_people_owner"},
         "sw_runtime": {"sw_police_owner=U/sw_runtime_owner", "sw_police_personnel_owner=U/sw_runtime_owner", "sw_training_owner=U/sw_runtime_owner", "sw_hr_owner=U/sw_runtime_owner", "sw_police_career_owner=U/sw_runtime_owner", "sw_comms_owner=U/sw_runtime_owner", "sw_incident_owner=U/sw_runtime_owner", "sw_occurrence_owner=U/sw_runtime_owner", "sw_professional_standards_owner=U/sw_runtime_owner", },
     },
@@ -1893,7 +1893,7 @@ BP02_DOMAIN_ROUTINES = {
     ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {
         "return_type": "integer",
         "owner": "sw_geo_owner",
-        "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner}",
+        "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_people_owner=X/sw_geo_owner}",
         "definition_sha256": "8281004e032382ec363386802f3224c17597b6910e59f64c84d35cc67bedda03",
     },
     ("sw_geo", "resolve_bp02_location_record", "p_location_ref text"): {
