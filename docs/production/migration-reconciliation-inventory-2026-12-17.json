@@ -982,5 +982,16 @@
     }
   ],
   "branch_name": "saltwater-game-runtime",
-  "branch_id": "br-small-frog-bdu9xqr9"
+  "branch_id": "br-small-frog-bdu9xqr9",
+  "population_policy_supersession": {
+    "decision": "SW-CANON-003",
+    "date": "2026-12-17",
+    "current_policy": "uncapped; no fixed or dynamic citywide population admission ceiling",
+    "historical_cap_fields_are": "historical observations only",
+    "current_migrations": [
+      "0028_bp03_uncapped_population.sql",
+      "0029_sw_core_uncapped_population_configuration.sql"
+    ],
+    "production_write_authorized": false
+  }
 }

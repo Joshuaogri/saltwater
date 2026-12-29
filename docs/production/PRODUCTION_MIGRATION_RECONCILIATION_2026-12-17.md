@@ -1,5 +1,8 @@
 # Saltwater production migration reconciliation
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** This dated record preserves the former 10,000-person ceiling and related test/production observations as historical evidence only. Current canon has no fixed or dynamic citywide population admission ceiling; 9,500 is the opening target, not a maximum. BP03 migration 0028 and SW_CORE migration 0029 remove legacy ceilings. These historical observations do not prove current uncapped acceptance or authorise production Neon writes.
+
+
 **Assessment date:** 2026-12-17  
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main`  
