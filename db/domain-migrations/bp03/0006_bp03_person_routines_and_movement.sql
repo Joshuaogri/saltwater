@@ -144,8 +144,6 @@ DECLARE
   v_location_spatial_id integer;
   v_start_minute integer;
   v_end_minute integer;
-  v_day_count integer;
-  v_unique_day_count integer;
   v_existing record;
   v_superseded record;
   v_event_type smallint;
