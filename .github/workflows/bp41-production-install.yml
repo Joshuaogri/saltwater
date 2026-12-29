@@ -181,6 +181,7 @@ jobs:
           with psycopg.connect(dsn) as c:
               with c.transaction():
                   c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+                  c.execute("SET LOCAL ROLE sw_runtime_owner")
                   before=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                   state=c.execute("""
                     SELECT (SELECT max(version) FROM sw_core.schema_migration),
