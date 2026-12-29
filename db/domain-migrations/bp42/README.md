@@ -114,17 +114,23 @@ standalone player identity was registered through the BP42-owned
 
 The production identity exists, but an active production session and a
 verified end-to-end live-runtime connection are not yet evidenced. The
-separate `saltwater-game-runtime` Neon branch has the base principal/session
-tables but no `player_profile` table and no BP42 migration ledger. Its existing
-player principal uses issuer `saltwater://vercel-protected-player`, subject
-`winnersroadmap`, and `person_id=3`; it had 188 active sessions at the latest
-read-only check. The newly provisioned production principal uses issuer
+`saltwater-game-runtime` branch is a child snapshot of production from
+2026-12-10 18:21:21 UTC (parent LSN `1/D909B0`), not a current production
+replica. At the latest read-only comparison it contained 9,003 people, 3
+principals, 188 active sessions and 49 grants; production contained 9,500
+people, 1 principal, 0 sessions and 397 grants. The runtime branch has the
+base principal/session tables but no `player_profile` table and no BP42
+migration ledger. The API's database connection is selected by
+`SALTWATER_RUNTIME_DATABASE_URL`; live runtime session evidence is on the
+stale child branch, not production.
+
+Its existing player principal uses issuer
+`saltwater://vercel-protected-player`, subject `winnersroadmap`, and
+`person_id=3`; the newly provisioned production principal uses issuer
 `saltwater-game`, subject `player:909927e3-5688-4782-9c61-230d9f68dbd5`, and
 `person_id=NULL`. Although the principal UUID is the same, these identity facts
-do not match. The production identity is therefore provisioned but not yet
-reconciled with the live runtime identity, and no session was created in
-production. Do not bind production to person 3 or treat the live runtime's 188
-sessions as production sessions without an explicit, verified identity
+do not match. Do not bind production to person 3 or treat the live runtime's
+188 sessions as production sessions without an explicit, verified identity
 migration plan. The presence of 397 grants does not itself prove a live
 production session or provider-backed login. The session-bound permission
 reader remains fail-closed without a verified session and matching grant.
