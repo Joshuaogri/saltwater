@@ -40,7 +40,7 @@ The opening seed target is exactly:
 
 The 9,000 and 500 are mutually exclusive opening cohorts. A police employee who also lives in Saltwater belongs to the police cohort for this opening reconciliation and is not duplicated in the 9,000 civilian cohort. All people receive one canonical person identity. These are exact identity-level seed targets, not aggregate-only placeholders; each person must eventually be represented by an individual record before the opening world is declared provisioned.
 
-The 500 police figure is an opening personnel headcount, not an additional population layered on top of 10,000. Police-service membership covers active sworn officers and active civilian employees directly appointed/employed by the service. Contractors and external agency staff are not police employees; they count only if they meet the usual-resident or physically-present rule.
+The 500 police figure is an opening personnel headcount, not an additional population layered on top of the 9,000 civilian residents; all 9,500 opening people are counted once in an uncapped ledger. Police-service membership covers active sworn officers and active civilian employees directly appointed/employed by the service. Contractors and external agency staff are not police employees; they count only if they meet the usual-resident or physically-present rule.
 
 ### 1.3 Category treatment
 

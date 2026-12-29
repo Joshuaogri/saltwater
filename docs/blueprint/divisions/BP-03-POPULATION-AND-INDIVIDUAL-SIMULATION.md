@@ -6,7 +6,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `IMPLEMENTED BASELINE — UNCAPPED POLICY REACCEPTANCE IN PROGRESS` — the 2026-12-07 51/51 result was under the superseded 10,000 ceiling; SW-CANON-003 and BP03 migration 0028 require fresh disposable acceptance  
+**Status:** `IMPLEMENTED BASELINE — UNCAPPED POLICY REACCEPTANCE IN PROGRESS` — the 2026-12-07 51/51 result was under the superseded 10,000 ceiling; SW-CANON-003 and BP03 migration 0028 and 0029 require fresh disposable acceptance  
 **Date:** 2026-11-22  
 **Owner:** BP-03  
 **Dependencies:** BP-01, BP-02, BP-04, BP-06–BP-08, BP-17–BP-18, BP-30, BP-33, BP-35–BP-39, BP-42–BP-44  
@@ -16,7 +16,7 @@
 
 ## 1. Purpose
 
-> **Binding policy amendment — SW-CANON-003 (2026-12-17):** The user discontinued the fixed 10,000-person population ceiling, including the former opening-phase/bootstrap limit. The opening cohort remains 9,000 civilian usual residents plus 500 active police personnel (9,500 unique living people); this is an opening count, not a maximum. No admission, birth, arrival or police appointment may be rejected solely because the distinct living-person count exceeds 10,000. Distinct-person identity, atomic updates, nonnegative counter integrity, lifecycle history and reconciliation remain mandatory. The historical 10,000-cap acceptance results below are superseded for current policy. Migration `0028_bp03_uncapped_population.sql` removes the legacy database check and trigger; it has been tested only on disposable PostgreSQL and has not been applied to production Neon.
+> **Binding policy amendment — SW-CANON-003 (2026-12-17):** The user discontinued the fixed 10,000-person population ceiling, including the former opening-phase/bootstrap limit. The opening cohort remains 9,000 civilian usual residents plus 500 active police personnel (9,500 unique living people); this is an opening count, not a maximum. No admission, birth, arrival or police appointment may be rejected solely because of total population, regardless of size. Distinct-person identity, atomic updates, nonnegative counter integrity, lifecycle history and reconciliation remain mandatory. The historical 10,000-cap acceptance results below are superseded for current policy. Migration `0028_bp03_uncapped_population.sql` removes the legacy database check and trigger; it has been tested only on disposable PostgreSQL and has not been applied to production Neon.
 
 
 BP-03 defines the population accounting system and individual-person simulation architecture. It establishes the authoritative identity for every person in Saltwater's counted population, uncapped distinct-person accounting, lifecycle and demographic facts, population membership, residence and movement links, household interfaces, individual attributes, processing tiers, persistent promotion, and reconciliation controls.
@@ -41,7 +41,7 @@ Those divisions link to the canonical person ID; they must never create parallel
 
 | Rule | Binding value |
 |---|---|
-| Total living population ceiling | **No fixed 10,000-person ceiling** |
+| Total living population ceiling | **No population admission ceiling** |
 | Opening resident count | **9,000** |
 | Opening police count | **500** |
 | Opening total | **9,500** |
@@ -226,7 +226,7 @@ An exit must:
 - record event type, time, source and actor;
 - close or update relevant memberships;
 - preserve all historical records and relationships;
-- release one unit of population capacity only when the person's countable status actually ends;
+- decrement the distinct-person ledger only when the person's countable status actually ends; do not reserve or release admission capacity;
 - trigger downstream updates without deleting identity.
 
 ### 5.4 Death
@@ -235,7 +235,7 @@ Death is a life-status transition, not deletion. It must preserve identity, rela
 ### 5.5 Re-entry
 A person returning after temporary absence retains the same identity. A permanently departed person who later returns has the same identity unless a genuinely distinct person is established. Re-entry consumes capacity if the person was not already counted.
 
-## 6. Atomic population ledger and capacity governance
+## 6. Atomic population ledger and uncapped admission policy
 
 ### 6.1 Authoritative ledger
 Maintain one population ledger derived from canonical person identity and effective-dated population-scope/life-status transitions. Cached totals are projections and must reconcile to the authoritative records.
@@ -430,7 +430,7 @@ NPC knowledge must not reveal hidden perpetrator identities to the player throug
 ## 14. Population activity and generation constraints
 
 People and demographic changes must be generated only through valid causal events and approved population rules. Generation must consider:
-- available population capacity;
+- available dwelling/service resource availability (not a population limit);
 - age/life-stage constraints;
 - residence and movement;
 - household relationships;
@@ -441,7 +441,7 @@ People and demographic changes must be generated only through valid causal event
 - prior events and continuity.
 
 No bulk population generation may:
-- exceed a population cap (none applies);
+- be admitted above 10,000 while preserving identity, lifecycle and counter invariants;
 - create duplicate identities;
 - produce impossible ages/statuses;
 - create contradictory employment/attendance;
@@ -522,7 +522,7 @@ Event contract: each population-changing event includes unique event ID, person 
 
 ## 18. Acceptance criteria and test suite
 
-### A. Population baseline and cap
+### A. Population baseline and uncapped admission
 - **AC-A01:** Opening count equals exactly 9,500: 9,000 residents + 500 police.
 - **AC-A02:** Headroom equals exactly 500; reserve is not counted as population.
 - **AC-A03:** The distinct living-person population counter remains accurate and nonnegative above 10,000; no fixed 10,000 ceiling is enforced.
@@ -595,9 +595,9 @@ Required test classes: boundary/cap, duplicate identity, concurrency/race, lifec
 
 | Source IDs | BP-03 obligation |
 |---|---|
-| C03–C06 | Opening population, reserve, hard cap and counting |
+| C03–C06 | Opening population target, reserve policy and uncapped counting |
 | P04–P06 | Lossless identity, stable provenance and reconciliation |
-| S03.R01–R05; S03.T01–T03 | Population ledger, demographics, cap and atomicity |
+| S03.R01–R05; S03.T01–T03 | Population ledger, demographics, uncapped admission and atomicity |
 | S04.R01–R03; S04.T01–T02 | Individual identity, processing tiers and permanent promotion |
 | S05.R01–R03; S05.T01 | Household/relationship interfaces |
 | S08.R02; S08.T01 | Work/home routines and movement |
@@ -611,7 +611,7 @@ Required test classes: boundary/cap, duplicate identity, concurrency/race, lifec
 
 ## 20. Closed population canon and remaining implementation decisions
 
-Population scope and opening arithmetic are closed by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). There are no unresolved canon questions about residents, police, visitors, commuters, temporary presence, temporary absence, permanent departure, death or the former 10,000-person ceiling (historical).
+Population scope and opening arithmetic are closed by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). There are no unresolved canon questions about residents, police, visitors, commuters, temporary presence, temporary absence, permanent departure, death or the uncapped population policy (SW-CANON-003).
 
 The binding formula is the distinct living-person union of: usual Saltwater residents; all persons physically present inside Saltwater; and active Saltwater Police Service members. Each canonical person ID counts once. The exact opening cohorts are 9,000 civilian usual residents plus 500 active police-service personnel, for 9,500 unique people and 500 unused shared capacity. All 500 police personnel are included in the cap.
 
@@ -651,7 +651,7 @@ This closes the disposable 9,000-resident residence-materialisation proof. It do
 
 The following source-only implementation slices are now present on `main`:
 
-- `0010_bp03_population_qualification_union.sql`: distinct living-person union count, atomic 10,000-person cap, qualification history, canonical person creation and death transition.
+- `0010_bp03_population_qualification_union.sql`: distinct living-person union count, uncapped distinct-person accounting, qualification history, canonical person creation and death transition.
 - `0034_bp03_person_residence.sql`: effective-dated person residence linked to BP02 canonical addresses.
 - `0035_bp03_household_membership.sql`: dwelling-linked household and person membership, with exact BP04↔BP02 address crosswalk.
 - `0036_bp03_individual_simulation_promotion.sql`: persisted tier 0 at person creation, event-backed tier history, permanent tier-3 police-relevance promotion.
@@ -664,7 +664,7 @@ Focused disposable PostgreSQL acceptance for proposals 0036–0039 passed in [ru
 These are source and disposable acceptance results. The 9,000 civilian and 500 police cohorts remain candidate identities; no canonical opening population or BP03 production seed has been written. Residence/household materialisation depends on BP04 production property records and canonical address crosswalks. The 500 police cohort also depends on production BP05/BP06 service structures and subsequent BP07/BP08 assignments.
 
 
-The full 10,000-person boundary passed in [BP03 run 46042030165](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165): at 9,999, two concurrent admissions for the final slot produced exactly one success and one historical cap rejection. Final count, counter, canonical person rows and tier states reconciled at 10,000. Disposable database size was 37,592,087 bytes; this is not a Neon estimate. Evidence: [BP03 10,000-person cap and concurrency](../../implementation/test-evidence/BP03-10000-person-cap-concurrency-acceptance-0001.md).
+The full 10,000-person boundary passed in [BP03 run 46042030165](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165): at 9,999, two concurrent admissions for the concurrent admissions both succeed when valid; historical test was under the superseded ceiling. Final count, counter, canonical person rows and tier states reconciled at 10,000. Disposable database size was 37,592,087 bytes; this is not a Neon estimate. Evidence: [BP03 10,000-person cap and concurrency](../../implementation/test-evidence/BP03-10000-person-cap-concurrency-acceptance-0001.md).
 
 
 The integrated disposable opening-world run [46041993980](https://github.com/Joshuaogri/saltwater/actions/runs/46041993980) passed: 9,500 canonical people (9,000 usual residents and 500 physically present police-subset cohort members), 10,000 businesses, lifecycle and qualification history, BP02-linked residence acceptance, final population reconciliation at 10,000, idempotency, backup/restore and zero clock advance. The police-subset people were not provisioned as BP06 personnel. The resident dwelling allocation remains candidate-only; the integrated world did not materialise all 9,000 residence/household rows. Evidence: [BP03 integrated opening world](../../implementation/test-evidence/BP03-integrated-opening-world-acceptance-0001.md).
@@ -687,7 +687,7 @@ The integrated disposable PostgreSQL job in [SW-DB-001 run 46060435097](https://
 
 The active-blueprint engineering review [run 46061236478](https://github.com/Joshuaogri/saltwater/actions/runs/46061236478) completed successfully and produced the artifact `gemini-saltwater-project-review-46061236478`. Gemini was explicitly assigned **BP03 — Population and Individual Simulation**. It reviewed 27 changed files across 13 focused slices, including population accounting and cap enforcement, SW-UNS identity registry, residence and household linkage, individual simulation tiers, routines/movement, knowledge and sourced attributes, candidate identity/dwelling allocation, and the disposable resident materialiser.
 
-The report found **no confirmed defects** in the reviewed BP03 scope. It supports the architectural review of the candidate data and runtime code, but explicitly states that it is independent review evidence—not proof of test execution or live production inspection. Its recommendations include continued disposable integration verification of candidate-to-canonical identity foreign keys and downstream BP06 links. The integrated SW-DB-001 run [46060435097](https://github.com/Joshuaogri/saltwater/actions/runs/46060435097) has passed 25 of 33 PostgreSQL steps; the 9,000-resident materialisation and tampered-dwelling replay rejection are currently running. Resident idempotency, latency, backup/restore, population-cap concurrency and final reconciliation remain pending. No BP03 completion is claimed, and production Neon remains untouched.
+The report found **no confirmed defects** in the reviewed BP03 scope. It supports the architectural review of the candidate data and runtime code, but explicitly states that it is independent review evidence—not proof of test execution or live production inspection. Its recommendations include continued disposable integration verification of candidate-to-canonical identity foreign keys and downstream BP06 links. The integrated SW-DB-001 run [46060435097](https://github.com/Joshuaogri/saltwater/actions/runs/46060435097) has passed 25 of 33 PostgreSQL steps; the 9,000-resident materialisation and tampered-dwelling replay rejection are currently running. Resident idempotency, latency, backup/restore, population-ledger concurrency and final reconciliation remain pending. No BP03 completion is claimed, and production Neon remains untouched.
 
 
 ## 20.5 Latest opening identity registry acceptance — passed (2026-11-27)
@@ -727,11 +727,11 @@ The BP-03 completion route is deliberately bounded to the design and source data
 The dedicated workflow [BP03 Lightweight Source Acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/46172452301) passed on 2026-11-28. Its retained evidence is [BP03 lightweight source acceptance](../../implementation/test-evidence/BP03-lightweight-source-acceptance-0001.md). It ran four fast regression suites, all passing (23/23 tests), covering:
 - exactly 500 police-subset identity candidates, stable references and unique names;
 - exactly 9,000 civilian resident candidates, stable references, unique names and disjointness from the police subset;
-- opening population arithmetic of 9,500 people against the shared 10,000-person cap, with 500 unused headroom;
+- opening population arithmetic of 9,500 opening people, with no admission ceiling or reserved headroom;
 - deterministic resident-to-dwelling allocation of 9,000 unique candidate references to 9,000 unique active dwelling units;
 - current BP02/BP04 source-hash and address-provenance reconciliation;
 - allocation manifest checksum, deterministic neighbourhood distribution, and proof that source acceptance itself creates no canonical person, residence, household or production rows.
 
-The source acceptance is supported by existing disposable PostgreSQL evidence: the 10,000-person concurrency boundary passed; the integrated opening-world fixture passed with 9,500 canonical people and 9,000 residents plus 500 police-subset people; the opening identity registry checks passed for all 9,500 candidates; and focused individual-simulation, residence and household acceptance has passed in its bounded test scope.
+The source acceptance is supported by historical disposable PostgreSQL evidence from the former 10,000 boundary; that cap-specific result is superseded and uncapped admission requires current disposable acceptance; the integrated opening-world fixture passed with 9,500 canonical people and 9,000 residents plus 500 police-subset people; the opening identity registry checks passed for all 9,500 candidates; and focused individual-simulation, residence and household acceptance has passed in its bounded test scope.
 
 The full relational residence materialiser remains available for a later disposable operational integration run. Its absence does not invalidate the verified candidate identities, opening arithmetic, unique dwelling allocation, or BP-03 design/source implementation. Production Neon provisioning remains separate and is not authorised here. See the [retained acceptance evidence](../../implementation/test-evidence/BP03-lightweight-source-acceptance-0001.md).

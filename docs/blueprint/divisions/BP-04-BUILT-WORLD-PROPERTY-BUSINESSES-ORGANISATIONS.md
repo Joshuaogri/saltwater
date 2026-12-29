@@ -125,7 +125,7 @@ IDs are unique, immutable and never reused. Names, addresses, trading styles, ow
 1. Saltwater remains one sovereign city-state and one playable city only.
 2. At least **10,000 distinct businesses** must exist in the Saltwater registry.
 3. The business minimum does not create additional people. Staff, owners, customers and visitors are persons governed by BP-03 and all countability rules.
-4. The total living population, including all police personnel, remains capped at 10,000. Businesses and organisations are not population units.
+4. The total living population, including all police personnel, is uncapped and counted once. Businesses and organisations are not population units.
 5. No second playable city, external territory or off-map expansion may be created through a business branch, supplier, parent company, franchise, address or generated narrative.
 6. An external company/supplier may be represented as an off-map reference, but it cannot create external playable premises, residents or local roads.
 7. The exact distribution of businesses by sector, size, ownership, district and operating status is not fixed by this document and must be generated or approved without violating other canon.

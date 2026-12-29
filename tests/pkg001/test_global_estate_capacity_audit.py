@@ -50,8 +50,8 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   summary=self.data["summary"]
   assessment=summary["citywide_support_capacity_assessment"]
   self.assertEqual(assessment["status"],"NOT_ASSESSED")
-  self.assertEqual(assessment["opening_phase_population_admission_limit"],10000)
-  self.assertIsNone(assessment["permanent_population_ceiling"])
+  self.assertEqual(assessment["population_admission_policy"],"UNCAPPED")
+  self.assertIsNone(assessment["population_admission_limit"])
   self.assertEqual(assessment["admission_authority"],"NOT_AUTHORISED_BY_THIS_ASSESSMENT")
   self.assertEqual(assessment["housing"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
   self.assertEqual(assessment["facilities_and_services"],"SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
@@ -64,7 +64,7 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   result=__import__("runtime.global_estate_capacity_audit",fromlist=["assess_citywide_support_capacity"]).assess_citywide_support_capacity(household,infrastructure,facilities)
   self.assertEqual(result["utilities"],infrastructure["status"])
   self.assertEqual(result["status"],"NOT_ASSESSED")
-  self.assertEqual(result["opening_phase_population_admission_limit"],10000)
+  self.assertEqual(result["population_admission_policy"],"UNCAPPED")
 
  def test_citywide_capacity_fails_closed_without_authoritative_service_evidence(self):
   summary=self.data["summary"]
@@ -122,9 +122,9 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   self.assertEqual(findings["ESTATE-001"]["severity"],"high")
   self.assertEqual(findings["ESTATE-002"]["severity"],"high")
   self.assertEqual(findings["ESTATE-003"]["severity"],"high")
-  self.assertEqual(self.data["design_constraints"]["opening_phase_population_cap"],10000)
-  self.assertIsNone(self.data["design_constraints"]["permanent_population_ceiling"])
-  self.assertEqual(self.data["design_constraints"]["population_capacity_model"],"dynamic_supported_capacity")
+  self.assertEqual(self.data["design_constraints"]["population_admission_policy"],"UNCAPPED")
+  self.assertIsNone(self.data["design_constraints"]["population_admission_limit"])
+  self.assertEqual(self.data["design_constraints"]["population_capacity_model"],"advisory_planning_only")
   self.assertEqual(self.data["design_constraints"]["population_capacity_status"],"NOT_ASSESSED")
   self.assertGreaterEqual(self.data["summary"]["buildings_at_least_20_storeys"],1)
   self.assertEqual(self.data["summary"]["vertical_profile_code"],"GLOBAL-ESTATE-VERTICAL-V1")
