@@ -53,6 +53,9 @@ def verify(conn,items):
         if not runtime_role: raise RuntimeError("BP44 runtime role is missing")
         access=conn.execute("SELECT has_schema_privilege('sw_change_control_runtime','sw_change_control','USAGE'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','SELECT'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','INSERT'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','UPDATE')").fetchone()
         if access!=(True,True,True,False): raise RuntimeError(f"BP44 runtime role verification failed: {access}")
+        if conn.execute("SELECT to_regrole('saltwater_player_api') IS NOT NULL").fetchone()[0]:
+            if not conn.execute("SELECT pg_has_role('saltwater_player_api','sw_change_control_runtime','USAGE')").fetchone()[0]:
+                raise RuntimeError("player API role does not inherit BP44 runtime access")
 
         triggers=conn.execute("""SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
           JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -77,8 +80,8 @@ def ensure_owner_and_schema(conn):
         conn.execute("CREATE ROLE sw_change_control_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
     runtime_profile=conn.execute("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit FROM pg_roles WHERE rolname='sw_change_control_runtime'").fetchone()
     if runtime_profile is None or any(runtime_profile): raise RuntimeError("BP44 runtime role must be NOLOGIN, NOINHERIT and non-privileged")
-    if conn.execute("SELECT to_regrole('sw_game_command') IS NOT NULL").fetchone()[0]:
-        conn.execute("GRANT sw_change_control_runtime TO sw_game_command")
+    if conn.execute("SELECT to_regrole('saltwater_player_api') IS NOT NULL").fetchone()[0]:
+        conn.execute("GRANT sw_change_control_runtime TO saltwater_player_api")
     schema=conn.execute("SELECT nspowner FROM pg_namespace WHERE nspname='sw_change_control'").fetchone()
     if schema is None:
         conn.execute(f"CREATE SCHEMA sw_change_control AUTHORIZATION {OWNER}")
