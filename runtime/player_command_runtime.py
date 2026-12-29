@@ -1,5 +1,4 @@
 """Authenticated PostgreSQL-backed player command execution (PKG-005).
-from runtime.bp44_change_control_postgres import PostgresBP44ControlRegister
 
 The opaque session is the sole identity input. Player identity/profile/career are
 resolved from immutable database records; command authorization is re-evaluated
@@ -27,6 +26,7 @@ from runtime.security import AuthorizationService, PrincipalKind, SessionVerifie
 from runtime.bp04_lookup import BP04Lookup
 from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.player_case_selection import InMemoryPlayerCaseSelectionStore
+from runtime.bp44_change_control_postgres import PostgresBP44ControlRegister
 
 
 logger = logging.getLogger(__name__)
