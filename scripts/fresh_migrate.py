@@ -822,6 +822,7 @@ def apply(
     target: dict,
     expected_plan_sha256: str | None,
     expected_database_bytes: int | None,
+    max_growth_bytes: int | None = None,
 ) -> None:
     if through_version < 1 or through_version > len(migrations):
         raise ValueError(f"Unknown migration upper bound: {through_version:04d}")
@@ -955,6 +956,13 @@ def apply(
                         after_bytes,approval_reference,
                     ))
                     cur.execute("RESET ROLE")
+                    after_bytes = _database_size(conn)
+                    if not disposable and max_growth_bytes is not None:
+                        total_growth = after_bytes - int(expected_database_bytes)
+                        if total_growth < 0 or total_growth > max_growth_bytes:
+                            raise RuntimeError(
+                                f"Production migration would exceed approved total growth ceiling: {total_growth} > {max_growth_bytes}"
+                            )
 
             final_bytes = _database_size(conn)
             print(json.dumps({
@@ -986,6 +994,7 @@ def main() -> int:
     parser.add_argument("--approval-reference", help="must equal APPROVED:<plan SHA-256> for production apply")
     parser.add_argument("--expected-plan-sha256", help="SHA-256 from the reviewed production preflight report")
     parser.add_argument("--expected-database-bytes", type=int, help="exact database byte baseline from preflight")
+    parser.add_argument("--max-growth-bytes", type=int, help="maximum total production database growth; enforced before each migration transaction commits")
     parser.add_argument("--git-commit-sha", help="full source commit SHA; defaults to GITHUB_SHA or git HEAD")
     parser.add_argument("--allow-pending", action="store_true", help="read-only verification may report pending migrations")
     args = parser.parse_args()
@@ -1004,6 +1013,8 @@ def main() -> int:
         not args.expected_plan_sha256 or args.expected_database_bytes is None
     ):
         parser.error("Production --apply requires --expected-plan-sha256 and --expected-database-bytes")
+    if args.apply and not args.disposable and (args.max_growth_bytes is None or args.max_growth_bytes < 0):
+        parser.error("Production --apply requires a non-negative --max-growth-bytes ceiling")
     if args.allow_pending and (args.apply or args.preflight):
         parser.error("--allow-pending is read-only verification only")
     if not args.apply and (args.expected_plan_sha256 or args.expected_database_bytes is not None):
@@ -1030,7 +1041,7 @@ def main() -> int:
                 apply(
                     conn,migrations,args.through_version,args.approval_reference,
                     commit_sha,args.disposable,target,args.expected_plan_sha256,
-                    args.expected_database_bytes,
+                    args.expected_database_bytes,args.max_growth_bytes,
                 )
         print(json.dumps({"target": target, "result": "PASS"}, sort_keys=True))
         return 0
