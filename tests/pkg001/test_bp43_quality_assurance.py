@@ -210,8 +210,8 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertFalse(mapping.get("known_domain_conflicts"))
         for path in policy["acceptance_assets"]:
             self.assertTrue(Path(path).is_file(), path)
-        resident_sql = Path(policy["acceptance_assets"][0]).read_text(encoding="utf-8")
-        police_sql = Path(policy["acceptance_assets"][1]).read_text(encoding="utf-8")
+        resident_sql = Path(policy["acceptance_assets"][2]).read_text(encoding="utf-8")
+        police_sql = Path(policy["acceptance_assets"][3]).read_text(encoding="utf-8")
         self.assertIn("above 10,000", resident_sql)
         self.assertIn("10001", police_sql)
         scale = next(item for item in mapping["criteria"] if item["id"] == "BP43-AT-08")
