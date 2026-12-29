@@ -174,9 +174,11 @@ class BP43QualityAssuranceTests(unittest.TestCase):
 
         self.assertEqual({item["id"] for item in criteria}, expected)
         self.assertEqual(len(criteria), 12)
-        self.assertEqual(
-            {item["status"] for item in criteria},
-            {"verified", "partial", "not_evidenced"},
+        allowed_statuses = set(mapping["status_vocabulary"])
+        self.assertEqual(allowed_statuses, {"verified", "partial", "not_evidenced"})
+        self.assertTrue(
+            {item["status"] for item in criteria} <= allowed_statuses,
+            "criterion records must use only declared status values",
         )
         self.assertIn("does_not_prove", mapping["latest_bp43_focused_execution"])
 

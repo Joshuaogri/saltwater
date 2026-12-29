@@ -13,12 +13,12 @@
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
     "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-    "commit": "PENDING",
+    "commit": "cd45bb76508c154122c415e7ed9099275781bbec",
     "scope": [
       "BP43 Python compilation",
       "BP43 QA register tests",
       "BP16/BP43 evidence reconciliation tests",
-      "10,000-business search benchmark (1,000 queries, correctness comparison, p95/p99 latency budgets)"
+      "BP43 catalogue and crosswalk traceability guard"
     ],
     "does_not_prove": "Population, event-queue, general record-volume or reporting-scale acceptance; these remain separate gaps."
   },
