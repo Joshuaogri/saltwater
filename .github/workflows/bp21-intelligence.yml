@@ -41,6 +41,7 @@ on:
       - "db/domain-migrations/bp42/0012_bp42_bp22_crime_scene_player_grants.sql"
       - "db/domain-migrations/bp42/0011_bp42_bp21_intelligence_player_grants.sql"
       - "scripts/fresh_schema_fingerprint.py"
+      - ".github/workflows/bp21-intelligence.yml"
       - "scripts/fresh_migrate.py"
       - "scripts/migrate_bp42.py"
       - "scripts/migrate_bp03.py"
