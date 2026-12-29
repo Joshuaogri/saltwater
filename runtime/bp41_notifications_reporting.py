@@ -318,6 +318,41 @@ class NotificationReportService:
             self._notification_keys[idempotency_key] = item.notification_id
             return item
 
+    @staticmethod
+    def _delivery_from_payload(payload: dict, actor_ref: str) -> DeliveryResult:
+        required = {
+            "notification_id", "delivery_state", "provider_ref", "receipt_ref",
+            "service_actor_ref", "recorded_tick", "idempotency_key",
+        }
+        if not isinstance(payload, dict) or set(payload) != required:
+            raise BP41Error("stored provider receipt fields do not match the BP41 contract")
+        try:
+            notification_id = UUID(payload["notification_id"])
+            if str(notification_id) != payload["notification_id"]:
+                raise ValueError("non-canonical notification UUID")
+            state = DeliveryState(payload["delivery_state"])
+            if state == DeliveryState.QUEUED:
+                raise ValueError("queued is not a terminal delivery result")
+            provider_ref = _required(payload["provider_ref"], "provider reference", 160)
+            service_actor_ref = _actor(payload["service_actor_ref"])
+            if not service_actor_ref.startswith("service:") or service_actor_ref != actor_ref:
+                raise ValueError("receipt belongs to a different service actor")
+            tick = payload["recorded_tick"]
+            if type(tick) is not int or tick < 0:
+                raise ValueError("invalid receipt tick")
+            if payload["idempotency_key"] != f"bp41-delivery:{notification_id}":
+                raise ValueError("invalid receipt idempotency key")
+            receipt_ref = payload["receipt_ref"]
+            if state == DeliveryState.DELIVERED:
+                receipt_ref = _required(receipt_ref or "", "provider delivery receipt")
+            elif receipt_ref is not None:
+                raise ValueError("non-delivered outcome cannot carry a success receipt")
+            return DeliveryResult(
+                notification_id, state, InteractionState.UNREAD, receipt_ref, provider_ref,
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise BP41Error("stored provider receipt is malformed") from exc
+
     def _load_delivery_receipts(self, actor_ref: str) -> None:
         if self._record_store is None:
             return
@@ -326,22 +361,23 @@ class NotificationReportService:
                 "bp41", "notification_delivery",
                 actor_ref=self._store_authority_actor(actor_ref),
             )
-            decoded = []
+            decoded = {}
             for record in records:
-                payload = record.payload()
-                item = DeliveryResult(
-                    UUID(payload["notification_id"]),
-                    DeliveryState(payload["delivery_state"]),
-                    InteractionState.UNREAD,
-                    payload.get("receipt_ref"),
-                    payload["provider_ref"],
-                )
-                decoded.append(item)
+                item = self._delivery_from_payload(record.payload(), actor_ref)
+                prior = decoded.get(item.notification_id)
+                if prior is not None and prior != item:
+                    raise BP41Error("conflicting durable provider receipts share a notification ID")
+                decoded[item.notification_id] = item
+        except BP41Error:
+            raise
         except Exception as exc:
             raise BP41Error("durable provider receipt store is unavailable") from exc
         with self._lock:
-            for item in decoded:
-                self._delivery_receipts[item.notification_id] = item
+            for notification_id, item in decoded.items():
+                prior = self._delivery_receipts.get(notification_id)
+                if prior is not None and prior != item:
+                    raise BP41Error("durable provider receipt conflicts with cached outcome")
+            self._delivery_receipts.update(decoded)
 
     def record_delivery(self, notification_id: UUID, state: DeliveryState,
                         receipt_ref: str | None = None, *, actor_ref: str,
