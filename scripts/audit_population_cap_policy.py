@@ -40,7 +40,7 @@ HISTORICAL = re.compile(
     r"no longer applies|not current|old rule)\b", re.I
 )
 NEGATED = re.compile(
-    r"\b(no|not|without|does not|do not|never|cannot|can't|must not)\b"
+    r"\b(no|not|without|does not|do not|never|cannot|can't|must not|neither)\b"
     r".{0,70}\b(cap|ceiling|maximum|limit|hard stop)\b|\b(uncapped|unlimited admission)\b",
     re.I,
 )
