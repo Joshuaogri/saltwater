@@ -51,6 +51,35 @@ class BP41PostgresMailboxIntegrationTests(unittest.TestCase):
             ).fetchone()
         self.assertEqual(row, ("bp41", "mail_message", 1, "Shift handover"))
 
+    def test_saved_draft_survives_restart_and_sends_as_one_successor(self):
+        draft = self.mailbox.save_draft(
+            "person:1001", "Draft handover", "Review the proposed handover.",
+            actor_ref=self.player,
+        )
+        restarted = self.new_mailbox()
+        self.assertEqual(
+            [item.message_id for item in restarted.list_folder("drafts", actor_ref=self.player)],
+            [draft.message_id],
+        )
+        self.assertEqual(restarted.list_folder("sent", actor_ref=self.player), ())
+        self.tick[0] = 42
+        sent = restarted.send_draft(draft.message_id, actor_ref=self.player)
+        replay = self.new_mailbox().send_draft(draft.message_id, actor_ref=self.player)
+        self.assertEqual(sent.message_kind, "direct")
+        self.assertEqual(replay.message_id, sent.message_id)
+        self.assertEqual(self.new_mailbox().list_folder("drafts", actor_ref=self.player), ())
+        self.assertEqual(
+            [item.message_id for item in self.new_mailbox().list_folder("sent", actor_ref=self.player)],
+            [draft.message_id],
+        )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            versions = conn.execute(
+                "SELECT version,payload_json->>'message_kind' "
+                "FROM sw_core.canonical_record WHERE source_ref=%s ORDER BY version",
+                (f"message:{draft.message_id}",),
+            ).fetchall()
+        self.assertEqual(versions, [(1, "draft"), (2, "direct")])
+
     def test_npc_direct_message_is_durable_and_visible_in_player_inbox(self):
         message = self.mailbox.receive_from_npc(
             "person:1001", "Duty update", "Your supervisor has sent an update.",
