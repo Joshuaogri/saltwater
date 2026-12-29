@@ -72,7 +72,7 @@ class BP43ScaleAcceptanceTests(unittest.TestCase):
                             for event_id in event_ids))
 
     def test_reporting_service_issues_and_lists_500_distinct_report_snapshots(self):
-        actor = "operator:bp43-scale"
+        actor = "npc-director:bp43-scale"
         service = NotificationReportService(
             authorize=lambda actor_ref, action, resource, purpose: True,
             authorize_service=lambda actor_ref, action, resource: False,
