@@ -1,5 +1,8 @@
 # Saltwater — Whole-Blueprint Semantic Audit
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** This semantic audit predates the user's uncapped-population decision. All statements here describing 10,000 as a hard/temporary population ceiling, 500 as admission headroom, or population-cap enforcement are historical and superseded. Current Saltwater canon has no fixed or dynamic citywide population admission ceiling; the 9,500 opening cohort remains a target. Historical findings and evidence are preserved, not represented as current uncapped acceptance.
+
+
 **Project:** Saltwater  
 **Scope:** Original 52-division source, 52→44 crosswalk, fixed 44-division master blueprint, all 44 division specifications and the specification register.  
 **Audit state:** IN_PROGRESS — source mapping and document-structure pass completed; requirement-to-specification semantic reconciliation remains open.  
