@@ -5,6 +5,9 @@ on:
     paths:
       - "db/domain-migrations/bp44/**"
       - "scripts/migrate_bp44.py"
+      - "runtime/bp44_change_control_postgres.py"
+      - "runtime/application.py"
+      - "tests/pkg001/test_bp44_change_control_postgres.py"
       - "tests/pkg001/bp44_persistence_acceptance.sql"
       - ".github/workflows/bp44-persistence-disposable.yml"
   workflow_dispatch:
@@ -47,8 +50,12 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Apply BP44 migration to disposable PostgreSQL
         run: python scripts/migrate_bp44.py --apply --allow-disposable --expected-database saltwater_test --approval-reference DISPOSABLE-CI
+      - name: Grant test process the BP44 runtime group
+        run: psql -X -v ON_ERROR_STOP=1 -c "GRANT sw_change_control_runtime TO saltwater_test"
       - name: Verify persistent records, lifecycle guards and append-only controls
         run: psql -X -v ON_ERROR_STOP=1 -f tests/pkg001/bp44_persistence_acceptance.sql
+      - name: Verify game runtime reads and writes through restricted BP44 role
+        run: python -m unittest tests.pkg001.test_bp44_change_control_postgres -v
       - name: Verify migration idempotency and exact ledger
         run: |
           set -euo pipefail
