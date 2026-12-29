@@ -10,7 +10,7 @@ except ImportError:
 
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.bp41_notifications_reporting import (
-    BP41Error, NotificationReportService, ReportState,
+    BP41Error, DeliveryState, NotificationReportService, Priority, ReportState,
 )
 
 
@@ -98,14 +98,11 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
         )
         notification = service.create_notification(
             source_ref="incident:provider-receipt-test", rule_id="rule:provider-test",
-            recipient_ref="npc:officer:7", priority=__import__(
-                "runtime.bp41_notifications_reporting", fromlist=["Priority"]
-            ).Priority.INFORMATIONAL,
+            recipient_ref="npc:officer:7", priority=Priority.INFORMATIONAL,
             title="Provider receipt test", body="This body must not enter receipt storage.",
             channel="external", actor_ref="npc-director:main", created_tick=40,
             idempotency_key=f"{self.case_key}:provider-notification",
         )
-        from runtime.bp41_notifications_reporting import DeliveryState
         result = service.record_delivery(
             notification.notification_id, DeliveryState.DELIVERED,
             "provider:receipt:45", actor_ref=actor, provider_ref="provider:mail-gateway",
