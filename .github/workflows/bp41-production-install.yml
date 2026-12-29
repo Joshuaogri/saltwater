@@ -181,7 +181,6 @@ jobs:
           with psycopg.connect(dsn) as c:
               with c.transaction():
                   c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-                  c.execute("SET LOCAL ROLE sw_runtime_owner")
                   before=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                   state=c.execute("""
                     SELECT (SELECT max(version) FROM sw_core.schema_migration),
@@ -190,6 +189,7 @@ jobs:
                            (SELECT count(*) FROM sw_runtime.checkpoint_manifest WHERE schema_watermark=27)
                   """).fetchone()
                   assert state[0:2]==(27,19) and state[2]>=1 and state[3]==0,state
+                  c.execute("SET LOCAL ROLE sw_runtime_owner")
                   checkpoint_id=c.execute(
                     "SELECT sw_runtime.capture_checkpoint_manifest(%s,%s,%s,%s,%s,%s)",
                     ("production","saltwater","main","neondb","system:bp41-neon-install",approval)
