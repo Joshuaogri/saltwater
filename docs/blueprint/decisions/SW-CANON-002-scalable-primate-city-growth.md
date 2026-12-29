@@ -3,7 +3,7 @@
 **Decision ID:** SW-CANON-002  
 **Date:** 2026-12-13  
 **Authority:** User approval to make 9,500 the opening population rather than a lifetime ceiling, and to allow Saltwater to grow into a major primate city  
-**Status:** ADOPTED FOR BLUEPRINT DESIGN; opening-phase 10,000 limit superseded by SW-CANON-003 on 2026-12-17  
+**Status:** ADOPTED; all fixed and dynamic citywide population admission ceilings prohibited by SW-CANON-003 on 2026-12-17  
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main` only
 
@@ -24,7 +24,7 @@ The temporary 10,000-person opening-phase/bootstrap admission ceiling in this or
 
 ## 3. How capacity grows
 
-Population capacity is dynamic and must be supported by existing city systems, not by a free population counter. The simplest acceptable model is a set of effective capacity inputs owned by their existing blueprints:
+Population and infrastructure capacity are separate concepts. Infrastructure, housing, utilities and public-service indicators are advisory planning inputs only; they must never create a fixed or dynamic citywide population admission ceiling. Existing blueprints may model:
 
 - **Housing:** usable residential units and their approved occupancy capacity.
 - **Utilities and public services:** water, power, sanitation, health, education, emergency response and other essential service capacity.
@@ -32,7 +32,7 @@ Population capacity is dynamic and must be supported by existing city systems, n
 - **Employment and economy:** business activity, vacancies, wages and economic opportunity. Employment influences migration and city attractiveness; an individual does not need a job to qualify as a resident.
 - **Land and buildings:** redevelopment, higher-density construction and conversion of suitable existing property, within the approved island geography.
 
-The operational population admission ceiling at a given simulation tick is the capacity the city can actually support under its currently active, approved infrastructure and housing. It may increase or, where infrastructure is impaired, become constrained. It must never silently delete people or retroactively invalidate existing identities.
+No operational population admission ceiling is calculated. Infrastructure constraints may affect a specific housing allocation, service availability or gameplay outcome, but cannot reject a valid person solely because of total population. Existing people and identities are never deleted or retroactively invalidated because of capacity metrics.
 
 Do not create a second parallel housing, business, employment, finance or infrastructure system. Reuse BP02, BP03, BP04, BP09, BP33, BP34 and their existing authoritative records.
 
@@ -61,7 +61,7 @@ Population density and infrastructure must remain plausible for the built form. 
 ## 6. Implementation constraints
 
 - Keep the opening target and distinct-person counting formula unchanged.
-- Do not reintroduce a fixed 10,000 runtime/database ceiling. Any future dynamic capacity constraint must be sourced from approved housing/infrastructure inputs and must not be a disguised fixed 10,000 limit.
+- Do not introduce any fixed or dynamic citywide population admission ceiling. Housing and infrastructure metrics remain advisory and may govern only the specific resource or allocation they describe.
 - Preserve atomic, concurrency-safe admission checks and idempotent lifecycle events.
 - Capacity changes must be attributable, effective-dated and traceable to approved housing/infrastructure records.
 - Capacity reductions must not delete, evict or silently reclassify existing people; they should constrain further admissions and trigger gameplay consequences or planned remediation.
@@ -71,7 +71,7 @@ Population density and infrastructure must remain plausible for the built form. 
 ## 7. Delivery approach
 
 Implement in small steps:
-1. Inventory the existing BP03 population counter/cap, BP04 property and building capacity, and any existing housing/service capacity records.
+1. Inventory the BP03 distinct-person population ledger and BP04 property/building/housing/service capacity records separately; do not convert capacity measures into a population admission limit.
 2. Define one compact capacity read model that reuses those sources.
 3. Add a controlled BP03 admission check against the current effective capacity while preserving atomic serialization.
 4. Add simple NPC Director migration/birth/departure behaviour only where existing person lifecycle workflows support it.

@@ -31,7 +31,7 @@ The highest national and international levels of every major sector must be repr
 
 ## Population and scale rule
 
-The established **10,000-person permanent city population cap remains unchanged**. It is a limit on distinct people counted under the adopted population canon; it is **not** a limit on:
+There is **no fixed or dynamic citywide population admission ceiling**. All valid living people are counted once under the adopted population ledger; population size is not restricted by this canon. This is **not** a limit on:
 
 - corporate size, number of companies, subsidiaries, branches or establishments;
 - institutional scale, number of facilities or volume of economic activity;
@@ -39,7 +39,7 @@ The established **10,000-person permanent city population cap remains unchanged*
 - cargo volume, vessel movements, container throughput, exports, imports, transshipment or financial flows;
 - international reach, market value, corporate influence or global importance.
 
-Permanent residents, temporary visitors, commuters, crews and workers must be modelled using the existing population-counting rules. Do not silently create additional person records or bypass the 10,000-person cap.
+Permanent residents, temporary visitors, commuters, crews and workers must be modelled using the existing population-counting rules. Do not silently create duplicate person records or bypass the canonical distinct-person ledger; no population ceiling applies.
 
 ## Business registry interpretation
 
@@ -60,4 +60,4 @@ All future and revisited systems must reflect this canon:
 
 ## Binding implementation rule
 
-This canon applies across all 44 blueprint divisions. When a later design, dataset, generator, test, narrative or interface conflicts with this decision, revise that implementation to fit this canon; do not downgrade Saltwater to an ordinary small city. Preserve the one-city-only setting and the 10,000-person cap. No separate approval is required for routine fictional world-building needed to implement this adopted canon.
+This canon applies across all 44 blueprint divisions. When a later design, dataset, generator, test, narrative or interface conflicts with this decision, revise that implementation to fit this canon; do not downgrade Saltwater to an ordinary small city. Preserve the one-city-only setting and the uncapped population policy. No separate approval is required for routine fictional world-building needed to implement this adopted canon.

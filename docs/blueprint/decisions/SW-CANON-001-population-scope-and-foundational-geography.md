@@ -13,7 +13,7 @@ This record closes the population-scope and foundational geography questions pre
 
 > **Supersession notice (SW-CANON-003, 2026-12-17):** The user later discontinued the fixed 10,000-person ceiling, including the temporary opening-phase/bootstrap limit described below. The 9,500 opening target and distinct-person counting formula remain; 9,500 is not a maximum. No admission may be rejected solely because the count exceeds 10,000. See [SW-CANON-003 — Uncapped Population Policy](SW-CANON-003-uncapped-population-policy.md).
 
-## 1. Population count and 10,000-person opening-phase limit
+## 1. Population count and uncapped admission policy
 
 ### 1.1 Binding count formula
 
@@ -27,7 +27,7 @@ The population count is the set union of those categories by canonical `person_i
 
 `population(t) = count(distinct person_id where living AND (usual_resident OR physically_present OR active_police_member))`
 
-The hard ceiling is **10,000**. It applies to this union at every committed simulation state. The system must reject any admission, birth, arrival or status transition that would make the union 10,001. The remaining headroom is shared by all new countable people, not reserved for a particular category.
+There is no fixed, temporary, configurable or dynamic population admission ceiling. The system must count every distinct living person in this union, and must not reject a valid admission, birth, arrival or status transition solely because of the resulting population total.
 
 ### 1.2 Opening population — exact target, not a range
 
@@ -44,7 +44,7 @@ The 500 police figure is an opening personnel headcount, not an additional popul
 
 ### 1.3 Category treatment
 
-| Person situation | Counts toward 10,000? | Rule |
+| Person situation | Counts toward population? | Rule |
 |---|---:|---|
 | Usual Saltwater resident, currently in or out of the city-state | Yes | Remains countable until death or permanent change of usual residence |
 | Active Saltwater Police Service member, resident or nonresident, present or absent | Yes | Active service membership independently qualifies |
@@ -67,8 +67,8 @@ Usual residence means the person's primary home/ordinary centre of life, not cit
 - Police appointment creates the police-membership qualification. Separation removes that qualification but does not remove a person's resident/presence qualification.
 - Death removes the living contribution exactly once, preserving identity, memberships and historical links.
 - Duplicate events, retries and corrections cannot add/remove capacity twice. Corrections are attributable new events.
-- Concurrent admissions are serialized/atomic against the same 10,000 ceiling.
-- The system must expose both the unique capped population and useful sub-counts (residents, police members, nonresident persons currently present). Sub-counts overlap where appropriate and must never be added to derive the total.
+- Concurrent admissions are serialized/atomic against the same distinct-person ledger; no upper population ceiling applies.
+- The system must expose both the unique living population and useful sub-counts (residents, police members, nonresident persons currently present). Sub-counts overlap where appropriate and must never be added to derive the total.
 
 ## 2. Foundational geographic canon
 
@@ -133,7 +133,7 @@ No real-world coordinates, real-world country, actual external jurisdiction, or 
 ## 3. Remaining work versus closed decisions
 
 Closed by this record:
-- who counts toward the 10,000 cap;
+- who counts toward the living population;
 - how residents, police, visitors, commuters, temporary presence, absences, departures and deaths affect the count;
 - exact opening cohort arithmetic and headroom;
 - one-island physical form, map extent and coordinate convention;
