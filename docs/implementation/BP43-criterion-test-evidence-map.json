@@ -13,13 +13,14 @@
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
     "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-    "commit": "cd45bb76508c154122c415e7ed9099275781bbec",
+    "commit": "PENDING",
     "scope": [
       "BP43 Python compilation",
       "BP43 QA register tests",
-      "BP16/BP43 evidence reconciliation tests"
+      "BP16/BP43 evidence reconciliation tests",
+      "10,000-business search benchmark (1,000 queries, correctness comparison, p95/p99 latency budgets)"
     ],
-    "does_not_prove": "Execution or acceptance of all mapped cross-blueprint test files."
+    "does_not_prove": "Population, event-queue, general record-volume or reporting-scale acceptance; these remain separate gaps."
   },
   "criteria": [
     {
@@ -119,12 +120,12 @@
     {
       "id": "BP43-AT-08",
       "title": "Scale testing",
-      "status": "not_evidenced",
+      "status": "partial",
       "tests": [
         "tests/pkg001/bp04_business_search_performance.py"
       ],
       "evidence": [],
-      "gap": "A business-search performance asset exists, but no evidenced agreed-volume run covers population, records, event queues, search and reporting together."
+      "gap": "The focused BP43 workflow now executes the existing 10,000-business/1,000-query search benchmark with correctness comparison and p95/p99 latency budgets. Population-cap, event-queue, general record-volume and reporting-scale tests with agreed target volumes remain unimplemented or unevidenced."
     },
     {
       "id": "BP43-AT-09",
