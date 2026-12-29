@@ -81,7 +81,7 @@ def validate(rows, migrations):
     return seen
 
 
-def apply(conn, migrations):
+def apply(conn, migrations, through_version=None):
     conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
     try:
         with conn.transaction():
@@ -94,7 +94,8 @@ def apply(conn, migrations):
             )""")
         rows = read_rows(conn)
         seen = validate(rows, migrations)
-        for version, name, path, checksum in migrations:
+        selected = [row for row in migrations if through_version is None or row[0] <= through_version]
+        for version, name, path, checksum in selected:
             if version in seen:
                 continue
             with conn.transaction():
@@ -104,19 +105,21 @@ def apply(conn, migrations):
                     f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES (%s,%s,%s)",
                     (version, name, checksum),
                 )
-        verify(conn, migrations)
+        verify(conn, migrations, through_version=through_version)
     finally:
         conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
 
 
-def verify(conn, migrations):
+def verify(conn, migrations, through_version=None):
     if not ledger_exists(conn):
         print(f"BP03 ledger absent; {len(migrations)} migration(s) pending; no changes made")
         return
     rows = read_rows(conn)
     seen = validate(rows, migrations)
-    pending = [path.name for version, _name, path, _checksum in migrations if version not in seen]
-    print(f"BP03 SW-UNS migration ledger: {len(rows)} applied; pending={pending}; read_only=true")
+    pending = [path.name for version, _name, path, _checksum in migrations
+               if version not in seen and (through_version is None or version <= through_version)]
+    scope = f" through_version={through_version}" if through_version is not None else ""
+    print(f"BP03 SW-UNS migration ledger: {len(rows)} applied; pending={pending}; read_only=true{scope}")
 
 
 def main():
@@ -126,6 +129,7 @@ def main():
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--approval-reference")
+    parser.add_argument("--through-version", type=int, help="Apply/verify only migrations up to this version; ledger validation still recognises the full chain")
     args = parser.parse_args()
     if not args.dsn:
         parser.error("--dsn or DATABASE_URL is required")
@@ -134,6 +138,8 @@ def main():
     if args.apply and not args.approval_reference:
         parser.error("--apply requires --approval-reference")
     migrations = discover()
+    if args.through_version is not None and (args.through_version < 1 or args.through_version > len(migrations)):
+        parser.error(f"--through-version must be between 1 and {len(migrations)}")
     if not migrations:
         raise RuntimeError("No BP03 migrations found")
     with psycopg.connect(args.dsn, autocommit=True) as conn:
@@ -148,9 +154,9 @@ def main():
             raise RuntimeError("Production BP03 apply requires --allow-production and an approval reference")
         assume_people_owner(conn)
         if args.apply:
-            apply(conn, migrations)
+            apply(conn, migrations, through_version=args.through_version)
         else:
-            verify(conn, migrations)
+            verify(conn, migrations, through_version=args.through_version)
 
 
 if __name__ == "__main__":
