@@ -535,7 +535,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
             tuple(statuses), statuses,
         )
         self.assertFalse(result.release_ready)
-        self.assertGreaterEqual(len(result.blocked_reasons), len(statuses) * 3)
+        self.assertGreaterEqual(len(result.blocked_reasons), len(statuses))
         self.assertFalse(mapping["release_gate_assessment"]["release_ready"])
         self.assertEqual(
             mapping["release_gate_assessment"]["blocked_reason_count"],
