@@ -345,5 +345,32 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertEqual(evidence.conclusion, "success")
 
 
+    def test_evidence_run_registry_contains_only_final_success_for_exact_commits(self):
+        import json
+        from pathlib import Path
+        from runtime.bp43_quality_assurance import WorkflowExecutionEvidence
+
+        mapping = json.loads(Path(
+            "docs/implementation/BP43-criterion-test-evidence-map.json"
+        ).read_text(encoding="utf-8"))
+        registry = mapping["evidence_run_registry"]
+        validated = {
+            payload["workflow_url"]: WorkflowExecutionEvidence.from_payload(payload)
+            for payload in registry.values()
+        }
+        referenced = {
+            url for criterion in mapping["criteria"]
+            for url in criterion.get("evidence", [])
+        }
+        self.assertTrue(referenced <= set(validated))
+        latest = WorkflowExecutionEvidence.from_payload(
+            mapping["latest_bp43_focused_execution"]["evidence_integrity"]
+        )
+        self.assertEqual(latest.workflow_url,
+                         mapping["latest_bp43_focused_execution"]["run_url"])
+        self.assertEqual(latest.head_sha,
+                         mapping["latest_bp43_focused_execution"]["commit"])
+
+
 if __name__ == "__main__":
     unittest.main()
