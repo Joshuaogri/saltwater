@@ -97,23 +97,14 @@ The existing BP41 focused workflow [run 48559783768](https://github.com/Joshuaog
 - Focused verification is pending. No production Neon migration or write, live schedule execution, BP35 dispatch, BP38 notification persistence or BP39 restart recovery is claimed. BP41 remains 2 PASS, 7 PARTIAL, 1 UNVERIFIED.
 
 
-## 2026-12-28 implementation update — durable mailbox and report snapshots
+## 2026-12-29 implementation update — production contracts, drafts and scheduled reports
 
-The following source changes are prepared on the BP41 follow-on branch. They are not yet production-installed.
+**Production Neon installation:** Global migration 0026 and BP42 migration 0019 are installed. The live state was independently verified at global migration 26, BP42 migration 19, 25 canonical contracts (including both BP41 contracts), zero BP41 mail/report records seeded, 397 active player grants and 22 player-command grants. Exactly one new BP39 checkpoint was captured and validated at schema watermark 26. Database growth from the approved baseline was 40,960 bytes, within the separately approved 1 MiB ceiling. Checkpoint: `3b328143-aa24-414f-be6c-309254e78560`.
 
-- Global migration 0026 registers restricted BP38 canonical contracts for `bp41.mail_message` and `bp41.report_snapshot`. It also registers the typed `player`, `npc-director` and `event` reference namespaces required by mailbox delivery and event alerts.
-- BP42 migration 0019 adds the player-facing mailbox and report-read grants. Report source access is scoped to explicit source families. It does not grant players `report.issue` or `report.export`, and it grants no hidden-truth access or wildcard source read.
-- BP38-backed report snapshots preserve source references, source versions, query definition, redacted content, template version, reconciliation state, supersession links and an output SHA-256 digest. Recovery verifies the digest before returning a stored report.
-- The Simulation Director has a bounded report-issuance entry point. Report issuance requires the BP42 report-generation grant and source-by-source authority checks, plus the caller's source-domain authorisation and redaction function.
-- Player commands `mail reports` and `mail report <report-uuid>` are connected to the report service. The Reports folder now loads authorised snapshots and shows provenance/integrity metadata in its reading pane.
-- Disposable PostgreSQL acceptance covers durable player messages, NPC delivery, event notification idempotency, read/archive successor versions, report redaction, source-version provenance, output digest, report supersession, idempotent replay, service recreation and source-access revocation.
-- BP42's disposable migration/postflight checks now account for migration 0019 and the resulting permission inventory.
+**Mailbox drafts:** Player commands and the Messages UI now support saving addressed drafts, listing/reopening the Drafts folder and sending a saved draft once. Drafts remain out of Sent until sent. The focused workflow [run 52512700992](https://github.com/Joshuaogri/saltwater/actions/runs/52512700992) passed. Disposable PostgreSQL [run 52512577635](https://github.com/Joshuaogri/saltwater/actions/runs/52512577635) passed draft persistence across service recreation and one successor version on send.
 
-### Remaining BP41 work
+**First scheduled report producer:** `runtime/bp41_report_producers.py` reads BP16's authoritative investigation snapshots and issues a redacted daily overdue-task summary. It is registered on the shared BP37 scheduler at 1,440 simulation-tick intervals, carries source references and source versions, reports status aggregates only, marks capped scans partial, and checks for an already-issued period before retrying. The runtime composition registers it with the existing BP41 report service and Simulation Director. Focused workflow [run 52513732274](https://github.com/Joshuaogri/saltwater/actions/runs/52513732274) passed, including six producer tests and all existing BP41 focused groups.
 
-- Production Neon installation is still pending. The existing BP41 scope restriction against production writes remains in force; no BP41 production migration or permission grant has been applied.
-- No owner-domain report producer currently schedules or issues routine reports. The service and player read path are ready for authorised producers, but an empty Reports folder remains possible until one is connected.
-- Draft composition/save/reopen is not yet implemented; the Drafts folder remains a placeholder.
-- External provider delivery and provider receipt persistence are not connected. In-game NPC and event notifications use the durable mailbox path; the separate provider-facing notification adapter remains fail-closed when no provider authority is configured.
+**Still outstanding:** The scheduled producer has passed code-level tests but has not yet been observed executing against the live runtime and producing a report. External-provider delivery adapters and durable provider receipt/attempt records remain unimplemented. No provider has been configured. No live provider calls, production report seeding, new Neon writes, Vercel deployment or Render operation were performed for this work.
 
-BP41 therefore remains **PARTIAL** pending the disposable acceptance runs for this follow-on change, a separately reviewed production preflight/approval, and completion of the report-producer and draft workflows.
+BP41 remains **PARTIAL**. Production schema installation is complete; application/runtime deployment and live scheduled execution are not claimed complete.
