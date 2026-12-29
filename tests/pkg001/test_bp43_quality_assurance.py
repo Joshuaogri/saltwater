@@ -372,5 +372,25 @@ class BP43QualityAssuranceTests(unittest.TestCase):
                          mapping["latest_bp43_focused_execution"]["commit"])
 
 
+    def test_bp09_to_bp16_traceability_crosswalk_references_existing_sources_and_tests(self):
+        import re
+        from pathlib import Path
+
+        crosswalk_path = Path(
+            "docs/implementation/BP09-16-source-to-test-traceability-crosswalk-2026-12-29.md"
+        )
+        content = crosswalk_path.read_text(encoding="utf-8")
+        for number in range(9, 17):
+            self.assertIn(f"**BP{number:02d}", content)
+        paths = set(re.findall(r"`((?:docs|tests)/[^\`]+)`", content))
+        self.assertGreaterEqual(len(paths), 40)
+        for path in paths:
+            self.assertTrue(Path(path).is_file(), f"crosswalk references missing asset: {path}")
+        self.assertIn("RES-001", content)
+        self.assertIn("PAT-090", content)
+        self.assertIn("COM-120", content)
+        self.assertIn("INV-AT", content)
+
+
 if __name__ == "__main__":
     unittest.main()
