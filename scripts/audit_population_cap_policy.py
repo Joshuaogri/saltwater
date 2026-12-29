@@ -19,7 +19,7 @@ LEGACY = "db/migrations/0009_bp03_person_population_foundation.sql"
 BP03_RETIRE = "db/migrations/0028_bp03_uncapped_population.sql"
 CORE_RETIRE = "db/migrations/0029_sw_core_uncapped_population_configuration.sql"
 POLICY = "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md"
-ACTIVE_ROOTS = ("api/", "runtime/", "scripts/", "db/domain-migrations/", "db/migrations/")
+ACTIVE_ROOTS = ("api/", "runtime/", "scripts/", "db/domain-migrations/", "db/migrations/", "tests/", ".github/workflows/")
 FORBIDDEN = [
     re.compile(r"adjusted_count\s*>\s*10_?000", re.I),
     re.compile(r"CREATE\s+TRIGGER\s+population_cap_guard", re.I),
@@ -77,7 +77,7 @@ def main():
 
     active_code = []
     for name, content in contents.items():
-        if not name.startswith(ACTIVE_ROOTS) or name in {LEGACY, BP03_RETIRE, CORE_RETIRE}:
+        if not name.startswith(ACTIVE_ROOTS) or name in {LEGACY, BP03_RETIRE, CORE_RETIRE, "scripts/audit_population_cap_policy.py"}:
             continue
         for line_no, line in enumerate(content.splitlines(), 1):
             if any(pattern.search(line) for pattern in FORBIDDEN):
