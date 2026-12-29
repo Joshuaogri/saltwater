@@ -6,7 +6,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `IMPLEMENTED BASELINE — UNCAPPED POLICY REACCEPTANCE IN PROGRESS` — the 2026-12-07 51/51 result was under the superseded 10,000 ceiling; SW-CANON-003 and BP03 migration 0028 and 0029 require fresh disposable acceptance  
+**Status:** `IMPLEMENTED BASELINE — UNCAPPED DISPOSABLE ACCEPTANCE VERIFIED; PRODUCTION MIGRATION PENDING` — the 2026-12-07 51/51 result was under the superseded 10,000 ceiling; fresh BP03/BP06 resident and police admissions, rollback and concurrent admission acceptance passed in [BP43 disposable PostgreSQL run 52546270697](https://github.com/Joshuaogri/saltwater/actions/runs/52546270697). Migrations 0028/0029 are on main but not installed in production Neon.  
 **Date:** 2026-11-22  
 **Owner:** BP-03  
 **Dependencies:** BP-01, BP-02, BP-04, BP-06–BP-08, BP-17–BP-18, BP-30, BP-33, BP-35–BP-39, BP-42–BP-44  
