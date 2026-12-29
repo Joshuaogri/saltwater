@@ -68,10 +68,10 @@ BEGIN
   END IF;
 
   -- An additional login principal and role assignment must reference an
-  -- existing canonical person; neither operation may mint a 10,001st person.
+  -- existing canonical person; neither operation may mint a new canonical person.
   INSERT INTO sw_auth.principal
-    (principal_id,issuer,subject,principal_kind,person_id)
-  VALUES(v_linked_principal,'saltwater-test','bp06-uncapped-linked-account','officer',v_first_person);
+    (principal_id,issuer,subject,principal_kind,status,person_id)
+  VALUES(v_linked_principal,'saltwater-test','bp06-uncapped-linked-account','officer','active',v_first_person);
   INSERT INTO sw_auth.principal_role(principal_id,role_code,assigned_by)
   VALUES(v_linked_principal,'case_supervisor',v_admin);
 
@@ -83,8 +83,8 @@ BEGIN
 
   BEGIN
     INSERT INTO sw_auth.principal
-      (principal_id,issuer,subject,principal_kind,person_id)
-    VALUES(v_orphan_principal,'saltwater-test','bp06-uncapped-orphan-account','officer',2147483647);
+      (principal_id,issuer,subject,principal_kind,status,person_id)
+    VALUES(v_orphan_principal,'saltwater-test','bp06-uncapped-orphan-account','officer','active',2147483647);
   EXCEPTION WHEN foreign_key_violation THEN
     v_orphan_rejected:=true;
   END;
