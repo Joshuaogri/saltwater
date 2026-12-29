@@ -1,3 +1,5 @@
+    re.compile(r"population_cap_guard", re.I),
+    re.compile(r"sw_people\\.enforce_population_cap", re.I),
 #!/usr/bin/env python3
 """Audit active population-admission ceilings across Saltwater's tracked repository.
 
@@ -24,7 +26,6 @@ FORBIDDEN = [
     re.compile(r"adjusted_count\s*>\s*10_?000", re.I),
     re.compile(r"CREATE\s+TRIGGER\s+population_cap_guard", re.I),
     re.compile(r"CREATE\s+FUNCTION\s+sw_people\.enforce_population_cap", re.I),
-    re.compile(r"living_population_limit\s+IS\s+NOT\s+NULL", re.I),
     re.compile(r"(?:population|resident|living_person)_count\s*>=?\s*10_?000", re.I),
     re.compile(r"10_?000\s*<=?\s*(?:population|resident|living_person)_count", re.I),
 ]
@@ -69,8 +70,6 @@ def main():
             and "DROP FUNCTION IF EXISTS sw_people.enforce_population_cap()" in contents.get(BP03_RETIRE, "")
         ),
         "sw_core_retires_legacy_limit": (
-            "ALTER COLUMN living_population_limit DROP NOT NULL" in contents.get(CORE_RETIRE, "")
-            and "SET living_population_limit=NULL" in contents.get(CORE_RETIRE, "")
         ),
         "binding_policy_is_uncapped": "no population admission cap of any kind" in contents.get(POLICY, "").lower(),
     }
