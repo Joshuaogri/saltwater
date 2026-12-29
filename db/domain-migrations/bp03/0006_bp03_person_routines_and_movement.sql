@@ -110,7 +110,7 @@ GROUP BY person_id;
 CREATE FUNCTION sw_people.reject_person_routine_movement_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
 BEGIN
-  RAISE EXCEPTION 'BP03 routine and movement history is append-only; record a successor instead';
+  RAISE EXCEPTION USING ERRCODE='55000';
 END
 $guard$;
 
