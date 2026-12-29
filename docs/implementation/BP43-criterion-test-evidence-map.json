@@ -12,15 +12,31 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-    "commit": "cd45bb76508c154122c415e7ed9099275781bbec",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52529400045",
+    "commit": "4854aea9aab2a6c88269a2da528a32179ee68851",
     "scope": [
       "BP43 Python compilation",
-      "BP43 QA register tests",
+      "BP43 QA register tests (23 tests across QA and reconciliation suites)",
       "BP16/BP43 evidence reconciliation tests",
-      "BP43 catalogue and crosswalk traceability guard"
+      "10,000-business search benchmark (1,000 queries, correctness comparison, p95/p99 latency budgets)"
     ],
-    "does_not_prove": "Population, event-queue, general record-volume or reporting-scale acceptance; these remain separate gaps."
+    "benchmark_results": {
+      "dataset": "SW-BUSINESS-REGISTRY-V1",
+      "business_count": 10000,
+      "query_count": 1000,
+      "result_rows_returned": 20000,
+      "index_build_ms": 5332.505,
+      "search_p50_ms": 0.126,
+      "search_p95_ms": 0.4874,
+      "search_p99_ms": 0.8508,
+      "search_max_ms": 1.034,
+      "budget": {
+        "p95_ms_max": 10,
+        "p99_ms_max": 25
+      },
+      "result": "PASS"
+    },
+    "does_not_prove": "Population-cap boundary/concurrency/import acceptance, event-queue scale, general record-volume, reporting-scale, or full 44-division traceability; these remain separate gaps."
   },
   "criteria": [
     {
@@ -124,8 +140,10 @@
       "tests": [
         "tests/pkg001/bp04_business_search_performance.py"
       ],
-      "evidence": [],
-      "gap": "The focused BP43 workflow now executes the existing 10,000-business/1,000-query search benchmark with correctness comparison and p95/p99 latency budgets. Population-cap, event-queue, general record-volume and reporting-scale tests with agreed target volumes remain unimplemented or unevidenced."
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52529400045"
+      ],
+      "gap": "The focused run passes the existing 10,000-business/1,000-query search benchmark, correctness comparison and p95/p99 latency budgets (p95 0.4874 ms; p99 0.8508 ms). Population-cap boundary/concurrency/import acceptance, event-queue scale, general record-volume and reporting-scale remain unimplemented or unevidenced."
     },
     {
       "id": "BP43-AT-09",
