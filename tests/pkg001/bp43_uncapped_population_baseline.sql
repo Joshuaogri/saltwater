@@ -22,7 +22,9 @@ BEGIN
   );
   IF v_after <> 10000
      OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) <> 10000
-     OR NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
+     OR (SELECT total_living_countable FROM sw_people.population_summary) <> 10000
+     OR (SELECT count(*) FROM sw_people.population_state
+         WHERE life_status=1 AND (usual_resident OR physically_present OR active_police_service)) <> 10000 THEN
     RAISE EXCEPTION 'baseline admission did not reconcile exactly 10,000 living people';
   END IF;
 END

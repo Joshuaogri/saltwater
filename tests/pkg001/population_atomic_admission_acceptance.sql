@@ -12,7 +12,9 @@ BEGIN
  SELECT living_included INTO v_before_population
  FROM sw_people.population_counter WHERE singleton=1;
  IF v_before_population<10000
-  OR NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
+  OR (SELECT total_living_countable FROM sw_people.population_summary)<>v_before_population
+  OR (SELECT count(*) FROM sw_people.population_state
+      WHERE life_status=1 AND (usual_resident OR physically_present OR active_police_service))<>v_before_population THEN
   RAISE EXCEPTION 'uncapped admission test requires a reconciled population of at least 10,000; found %',v_before_population;
  END IF;
 
@@ -45,7 +47,8 @@ BEGIN
  IF (SELECT count(*) FROM sw_people.person)<>v_before_people+2
   OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>v_before_population+2
   OR (SELECT total_living_countable FROM sw_people.population_summary)<>v_before_population+2
-  OR NOT (SELECT reconciled FROM sw_people.population_reconciliation)
+  OR (SELECT count(*) FROM sw_people.population_state
+      WHERE life_status=1 AND (usual_resident OR physically_present OR active_police_service))<>v_before_population+2
   OR NOT EXISTS(SELECT 1 FROM sw_people.population_state WHERE person_id=v_first AND usual_resident)
   OR NOT EXISTS(SELECT 1 FROM sw_people.population_state WHERE person_id=v_second AND usual_resident) THEN
   RAISE EXCEPTION 'admissions above 10,000 failed canonical identity, qualification or counter reconciliation';
