@@ -521,6 +521,11 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
                               examiner_ref: str | None = None,
                               method_ref: str | None = None,
                               method_version: str | None = None,
+                              equipment_ref: str | None = None,
+                              reference_standard_ref: str | None = None,
+                              competence_ref: str | None = None,
+                              validation_ref: str | None = None,
+                              method_limitations: str | None = None,
                               finding_id: str | None = None,
                               finding_kind: str | None = None,
                               finding_text: str | None = None,
@@ -550,7 +555,11 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
             changed = bp24.set_status(exam, new_status=new_status,
                 actor_ref=actor_ref, tick=tick, event_id=event_id,
                 reason=reason or f"Examination state changed to {new_status}",
-                examiner_ref=examiner_ref, method_ref=method_ref, method_version=method_version)
+                examiner_ref=examiner_ref, method_ref=method_ref, method_version=method_version,
+                equipment_ref=equipment_ref,
+                reference_standard_ref=reference_standard_ref,
+                competence_ref=competence_ref, validation_ref=validation_ref,
+                method_limitations=method_limitations)
         elif operation == "FINDING":
             if not all(isinstance(x, str) and x.strip() for x in
                        (finding_id, finding_kind, finding_text, limitation, raw_result)):
