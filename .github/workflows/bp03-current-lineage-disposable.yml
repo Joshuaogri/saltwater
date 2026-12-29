@@ -156,6 +156,23 @@ jobs:
             RAISE EXCEPTION 'probe';
           END
           $probe$;
+          CREATE FUNCTION sw_people._bp03_if_probe(
+            p_person_id integer,p_routine_kind text,p_location_ref text,p_schedule jsonb,
+            p_effective_tick bigint,p_end_tick bigint,p_source_ref text,p_actor_ref text,p_reason text
+          ) RETURNS integer LANGUAGE plpgsql AS $ifprobe$
+          BEGIN
+            IF p_person_id IS NULL OR p_person_id<=0
+               OR p_routine_kind IS NULL
+               OR p_location_ref IS NULL
+               OR p_schedule IS NULL
+               OR p_effective_tick IS NULL OR p_effective_tick<0
+               OR (p_end_tick IS NOT NULL AND p_end_tick<=p_effective_tick)
+               OR p_source_ref IS NULL OR p_actor_ref IS NULL OR p_reason IS NULL THEN
+              RAISE EXCEPTION 'canonical person, routine, BP02 location, schedule and bounded provenance are required';
+            END IF;
+            RETURN 1;
+          END
+          $ifprobe$;
           ROLLBACK;
           SQL
 
