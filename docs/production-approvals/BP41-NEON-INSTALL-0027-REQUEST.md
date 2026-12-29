@@ -1,8 +1,8 @@
 # BP41 migration 0027 — production installation approval request
 
-**Status: PROPOSED — NOT AUTHORIZED — DO NOT APPLY**
+**Status: APPROVED IN CHAT — LIMITED PRODUCTION AUTHORIZATION**
 
-This record prepares the exact production change for BP41's durable provider-delivery receipt contract. It is not an approval, and the plan-bound reference below is not a substitute for the user's separate explicit chat authorization.
+The user explicitly approved installation of global migration 0027 and exactly one BP39 checkpoint at watermark 27, with a maximum total production database growth ceiling of 1,048,576 bytes (1 MiB). Chat authorization reference: `CHAT-AUTHORIZATION-2026-12-29-BP41-NEON-INSTALL-0027-APPROVE-1MIB`. This approval does not authorize any other migration, gameplay records, or external-provider configuration or calls.
 
 ## Exact read-only preflight evidence
 
@@ -47,9 +47,11 @@ Expected post-install state, if the operation is separately approved and passes 
 
 ## Approval items still required
 
-- **Maximum total database growth:** NOT SET. The previous 1 MiB ceiling applied to the earlier 0026/0019 installation and is not carried forward automatically.
-- **Explicit chat authorization reference:** NOT PROVIDED.
-- **Production installation:** NOT AUTHORIZED.
+- **Maximum total database growth:** 1,048,576 bytes (1 MiB), explicitly approved for this operation.
+- **Explicit chat authorization reference:** `CHAT-AUTHORIZATION-2026-12-29-BP41-NEON-INSTALL-0027-APPROVE-1MIB`.
+- **Production installation:** AUTHORIZED for migration 0027 and exactly one BP39 checkpoint at watermark 27 only.
+
+The approved baseline is the fresh preflight value `158638080` bytes. Re-run preflight immediately before writing and abort if the target, baseline, SQL checksum, manifest checksum, or plan hash differs. The migration runner must enforce the 1 MiB ceiling inside its transaction before commit; the checkpoint transaction must independently enforce the same total-growth ceiling before commit.
 
 Before any write, rerun the read-only preflight and require the exact same target, database byte baseline, SQL checksum, manifest checksum and plan hash. Abort if any value differs. The installer must enforce the user's newly approved growth ceiling and roll back if exceeded.
 
