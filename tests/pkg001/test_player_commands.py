@@ -422,5 +422,12 @@ class PlayerCommandCatalogueTests(unittest.TestCase):
         self.assertFalse(parse_player_command("case assign SW-CASE-15").ok)
 
 
+    def test_bp41_draft_commands_are_parsed_and_uuid_validated(self):
+        self.assertTrue(parse_player_command('mail draft person:1001 "Shift note" "Review the handover."').ok)
+        self.assertTrue(parse_player_command('mail send-draft 123e4567-e89b-12d3-a456-426614174000').ok)
+        self.assertTrue(parse_player_command('mail drafts').ok)
+        self.assertFalse(parse_player_command('mail send-draft not-a-uuid').ok)
+
+
 if __name__ == "__main__":
     unittest.main()
