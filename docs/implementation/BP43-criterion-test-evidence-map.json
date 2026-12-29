@@ -65,7 +65,8 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
       "gap": "The focused run verifies the BP43 catalogue/crosswalk mapping guard. Complete 44-blueprint criterion-to-test-to-current-run evidence remains incomplete."
     },
@@ -79,7 +80,8 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
       "gap": "Register invariants cover evidence references and timezone-aware provenance. Workflow artifact/checksum ingestion and complete retained evidence verification are not established."
     },
@@ -107,7 +109,8 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
       "gap": "Verified only for the independent BP43 focused CI path and its current run; this does not establish fast feedback for every blueprint."
     },
@@ -210,7 +213,8 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
       "gap": "Passing QA register and reconciliation suites enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete."
     },
@@ -224,7 +228,8 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
       "gap": "Passing register tests prove incomplete/failed results block release and NOT_APPLICABLE requires a BP44 exception. Full all-blueprint mapped coverage and exception lifecycle evidence remain outstanding."
     }
