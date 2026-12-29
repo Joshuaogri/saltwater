@@ -1,5 +1,8 @@
 # BP-40 — Interface
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. BP-03 maintains an uncapped distinct-person ledger; database and security controls enforce identity, lifecycle, integrity and permissions, never an upper population threshold.
+
+
 **Project:** Saltwater  
 **Division:** BP-40 of the fixed 44-division structure  
 **Version:** 1.1  
@@ -263,7 +266,7 @@ The following requirements/tests are mapped to BP-40 by the authoritative 52→4
 | S46.R03 | Database, schemas and persistence | Store detailed narrative losslessly; normalise shared facts, reference repeated entities and avoid duplicate payloads. |
 | S46.R04 | Database, schemas and persistence | Separate immutable source records/events from derived views and summaries. |
 | S46.R05 | Database, schemas and persistence | Never claim live database connectivity without a successful connection test. |
-| S46.T01 | Database, schemas and persistence | Schema constraints enforce identity, referential integrity, population cap and valid lifecycle states. |
+| S46.T01 | Database, schemas and persistence | Schema constraints enforce identity, referential integrity, population accounting and valid lifecycle states. |
 | S48.R01 | Security, permissions and information boundaries | Define user, player, officer, administrator and system roles; least privilege; secret handling; access checks and audit logs. |
 | S48.R02 | Security, permissions and information boundaries | Protect hidden case truth and restricted personal information from player-facing leakage. |
 | S48.R03 | Security, permissions and information boundaries | Keep credentials out of source control, narrative records and logs. |

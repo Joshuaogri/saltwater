@@ -1,5 +1,8 @@
 # BP-38 — Records and Databases
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. BP-03 maintains an uncapped distinct-person ledger; database and security controls enforce identity, lifecycle, integrity and permissions, never an upper population threshold.
+
+
 **Project:** Saltwater  
 **Division:** BP-38 of the fixed 44-division master structure  
 **Version:** 1.0  
@@ -51,7 +54,7 @@ BP-38 owns **how authoritative records are represented, constrained, related, qu
 ## 3. Binding Saltwater canon and priorities
 
 1. Saltwater is one fictional sovereign city-state, one playable city, one jurisdiction. No external playable territory.
-2. The living population hard cap is 10,000, counted exactly once across all roles. BP-03 owns the ledger; BP-38 enforces database constraints and transaction integrity supporting it.
+2. The living population is uncapped and counted exactly once across all roles. BP-03 owns the ledger; BP-38 enforces identity, lifecycle, nonnegative counter and transaction integrity.
 3. The world contains at least 10,000 businesses. BP-04 owns the registry; database design must support the minimum without duplicating business identities.
 4. Police is the deepest simulation; other domains are sufficiently detailed to support it.
 5. Text is the permanent primary interface. Graphics and maps are optional and cannot become a prerequisite for record access or verification.
@@ -69,7 +72,7 @@ BP-38 owns **how authoritative records are represented, constrained, related, qu
 |---|---|---|
 | Canon and governing rules | BP-01 | Persist versioned decisions and enforce approved schema constraints |
 | Geography and spatial IDs | BP-02 | Typed references and referential integrity |
-| Person identity/population | BP-03 | Support unique person registry, atomic cap enforcement and lifecycle consistency |
+| Person identity/population | BP-03 | Support unique person registry, atomic population-ledger enforcement and lifecycle consistency |
 | Property/business/organisation | BP-04 | Support canonical registries and business minimum |
 | Police architecture/personnel/career/deployment | BP-05–BP-08 | Store domain records without creating duplicate authority |
 | Police resources/operations/dispatch/incidents | BP-09–BP-12 | Enforce data contracts and transactional consistency |
@@ -273,7 +276,7 @@ The following 160 criteria define required BP-38 acceptance coverage. They are d
 - DB-AT-019: Cross-domain views cannot write back into source records without an authorised owner command.
 - DB-AT-020: Conflicting ownership declarations block design approval until resolved.
 - DB-AT-021: Canonical person records and population membership reconcile one-to-one under BP-03 authority.
-- DB-AT-022: Living-person count cannot exceed 10,000 under concurrent arrivals, births or status changes.
+- DB-AT-022: Concurrent arrivals, births and status changes preserve exact distinct-person counts with no upper population ceiling.
 - DB-AT-023: Police employees and officials are counted once, not added as separate population totals.
 - DB-AT-024: One person holding several roles does not create duplicate population rows.
 - DB-AT-025: Atomic population transactions either commit all required linked changes or none.
@@ -351,7 +354,7 @@ The following 160 criteria define required BP-38 acceptance coverage. They are d
 - DB-AT-097: Redundant snapshots and unbounded duplicated logs are avoided.
 - DB-AT-098: Partitioning or archival never removes required cross-case or historical continuity.
 - DB-AT-099: Storage compaction preserves all meaning, provenance, relationships and correction lineage.
-- DB-AT-100: At least 10,000 businesses and up to 10,000 living people are supported without premature destructive aggregation.
+- DB-AT-100: At least 10,000 businesses and uncapped living people are supported without premature destructive aggregation.
 - DB-AT-101: All data access is authorised by BP-42 policy at the service/data boundary.
 - DB-AT-102: Least-privilege roles separate player, officer, administrator, service and migration identities.
 - DB-AT-103: Sensitive personal, medical, safeguarding, informant and witness data have explicit classification.
@@ -419,7 +422,7 @@ The following source requirements and tests are mapped to BP-38 by the authorita
 
 | Source ID | Source division | Original requirement/test wording |
 |---|---|---|
-| S03.R01 | Population accounting and demographic model | Enforce the 9,500 opening total: 9,000 residents plus 500 police; 500 reserve; 10,000 hard cap. |
+| S03.R01 | Population accounting and demographic model | Enforce the 9,500 opening total: 9,000 residents plus 500 police; 500 reserve; no population ceiling. |
 | S03.R02 | Population accounting and demographic model | Maintain one authoritative person registry and exact living/deceased/entered/exited status. |
 | S03.R03 | Population accounting and demographic model | Track age, household, residence, occupation, eligibility, movement, births, deaths and permanent departures according to canon. |
 | S03.R04 | Population accounting and demographic model | Use atomic capacity checks for arrivals and births; reject any event that would exceed cap. |

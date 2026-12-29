@@ -1,5 +1,8 @@
 # BP-39 — Persistence and Recovery
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. BP-03 maintains an uncapped distinct-person ledger; database and security controls enforce identity, lifecycle, integrity and permissions, never an upper population threshold.
+
+
 **Project:** Saltwater  
 **Division:** BP-39 of the fixed 44-division master structure  
 **Version:** 1.0  
@@ -276,7 +279,7 @@ These 151 criteria define required BP-39 acceptance coverage. They are design cr
 - REC-AT-047: Restore destination and source project/branch/database are confirmed before mutation.
 - REC-AT-048: Restore procedures prevent accidental overwriting of the only good live copy.
 - REC-AT-049: Restore actions require explicit operator authority and a documented change record.
-- REC-AT-050: Recovery cannot silently change canon, population cap, city boundaries or division structure.
+- REC-AT-050: Recovery cannot silently change canon, population accounting, city boundaries or division structure.
 - REC-AT-051: Restore recreates the chosen checkpoint using a documented reproducible procedure.
 - REC-AT-052: Restore execution records each step, tool version, start/end time and outcome.
 - REC-AT-053: Restore failure leaves the live authoritative database in a known state.

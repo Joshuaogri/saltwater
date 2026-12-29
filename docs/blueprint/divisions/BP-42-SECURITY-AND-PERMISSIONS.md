@@ -1,5 +1,8 @@
 # BP-42 — Security and Permissions
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. BP-03 maintains an uncapped distinct-person ledger; database and security controls enforce identity, lifecycle, integrity and permissions, never an upper population threshold.
+
+
 **Project:** Saltwater  
 **Division:** BP-42 of the fixed 44-division structure  
 **Specification:** APPROVED — included in the approved BP-01–BP-44 project blueprint  
@@ -301,7 +304,7 @@ The following source requirements/tests are mapped to BP-42 by the authoritative
 | S13.R03 | Healthcare and public health | Protect sensitive information through role-based access in-world. |
 | S13.T01 | Healthcare and public health | Medical timelines and capacity are internally consistent. |
 | S23.R01 | Police service governance and structure | Define police mandate, command hierarchy, ranks, grades, positions, authority, powers, clearance, divisions, units and reporting lines as separate concepts. |
-| S23.R02 | Police service governance and structure | Maintain approximately 500 individually recorded police personnel within the 10,000 population cap. |
+| S23.R02 | Police service governance and structure | Maintain approximately 500 individually recorded police personnel within the 10,000 population accounting. |
 | S23.R03 | Police service governance and structure | Define appointment, promotion, transfer, acting roles, succession, discipline, grievance, standards and retirement rules. |
 | S23.R04 | Police service governance and structure | Police service must be alive, internally coherent and operationally functional. |
 | S23.T01 | Police service governance and structure | Every officer has one authoritative personnel record and valid command/position relationships. |
