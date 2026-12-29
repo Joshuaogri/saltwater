@@ -2135,7 +2135,7 @@ def fingerprint(
         catalogue = _exclude_bp03_sw_uns_verifier(catalogue)
         _verify_bp03_person_knowledge_migration(conn)
         catalogue = _exclude_bp03_person_knowledge_overlay(catalogue)
-    catalogue = _exclude_bp03_routine_movement_overlay(catalogue, conn)
+        catalogue = _exclude_bp03_routine_movement_overlay(catalogue, conn)
         catalogue = _exclude_bp35_owner_ledger(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
         _normalise_bp39_runtime_read_grants(catalogue)
