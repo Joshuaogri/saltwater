@@ -157,6 +157,7 @@ class AcceptanceLifecycleStatus:
     verification_status: str
     production_persistence_status: str
     production_persistence_evidence: str | None = None
+    production_persistence_reason: str | None = None
 
     def __post_init__(self):
         allowed = {
@@ -164,7 +165,7 @@ class AcceptanceLifecycleStatus:
             "implementation_status": {"not_implemented", "partial", "implemented"},
             "mapped_test_execution_status": {"not_run", "passed", "failed", "blocked", "skipped", "not_applicable"},
             "verification_status": {"not_verified", "partial", "verified"},
-            "production_persistence_status": {"not_checked", "persisted", "not_persisted", "not_authorized"},
+            "production_persistence_status": {"not_checked", "persisted", "not_persisted", "not_authorized", "not_applicable"},
         }
         for field, values in allowed.items():
             if getattr(self, field) not in values:
@@ -175,6 +176,12 @@ class AcceptanceLifecycleStatus:
             raise QAError("production-persisted status requires production evidence")
         if self.production_persistence_status != "persisted" and self.production_persistence_evidence:
             raise QAError("production evidence cannot be attached to a non-persisted status")
+        if self.production_persistence_status == "not_applicable" and not (
+            isinstance(self.production_persistence_reason, str) and self.production_persistence_reason.strip()
+        ):
+            raise QAError("not-applicable production persistence requires an ownership or scope reason")
+        if self.production_persistence_status != "not_applicable" and self.production_persistence_reason:
+            raise QAError("production-persistence reason is only valid for not-applicable status")
 
 
 @dataclass(frozen=True, slots=True)
@@ -218,7 +225,7 @@ def assess_blueprint_release(
                 failures.append(f"mapped test execution is {state.mapped_test_execution_status}")
             if state.verification_status != "verified":
                 failures.append(f"verification is {state.verification_status}")
-            if state.production_persistence_status != "persisted":
+            if state.production_persistence_status not in ("persisted", "not_applicable"):
                 failures.append(f"production persistence is {state.production_persistence_status}")
         exception = exceptions.get(criterion)
         if exception is not None:
