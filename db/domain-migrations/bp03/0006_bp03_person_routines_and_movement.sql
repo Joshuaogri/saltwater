@@ -86,7 +86,7 @@ CREATE TABLE sw_people.person_movement_event (
   from_spatial_id integer NOT NULL CHECK (from_spatial_id>0),
   to_location_ref text NOT NULL CHECK (length(btrim(to_location_ref)) BETWEEN 1 AND 200),
   to_spatial_id integer NOT NULL CHECK (to_spatial_id>0),
-  movement_kind text NOT NULL CHECK (movement_kind='estimated' OR movement_kind='observed'),
+  certainty_kind text NOT NULL CHECK (certainty_kind='estimated' OR certainty_kind='observed'),
   travel_mode text NOT NULL CHECK (travel_mode='walking' OR travel_mode='cycling' OR travel_mode='driving' OR travel_mode='public_transport' OR travel_mode='ferry' OR travel_mode='unknown'),
   confidence numeric(4,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
   effective_tick bigint NOT NULL CHECK (effective_tick>=0),
@@ -97,7 +97,7 @@ CREATE TABLE sw_people.person_movement_event (
   recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (from_location_ref<>to_location_ref),
   CHECK (from_spatial_id<>to_spatial_id),
-  CHECK (movement_kind<>'observed' OR confidence>=0.900)
+  CHECK (certainty_kind<>'observed' OR confidence>=0.900)
 );
 CREATE INDEX person_movement_person_tick_idx
   ON sw_people.person_movement_event(person_id,effective_tick,movement_id);
@@ -378,7 +378,7 @@ BEGIN
   SELECT * INTO v_existing FROM sw_people.person_movement_event WHERE source_ref=p_source_ref;
   IF FOUND THEN
     IF ROW(v_existing.person_id,v_existing.from_location_ref,v_existing.from_spatial_id,
-           v_existing.to_location_ref,v_existing.to_spatial_id,v_existing.movement_kind,
+           v_existing.to_location_ref,v_existing.to_spatial_id,v_existing.certainty_kind,
            v_existing.travel_mode,v_existing.confidence,v_existing.effective_tick,v_existing.actor_ref,v_existing.reason)
        IS DISTINCT FROM
        ROW(p_person_id,p_from_location_ref,v_from_spatial_id,p_to_location_ref,v_to_spatial_id,
@@ -417,7 +417,7 @@ BEGIN
 
   INSERT INTO sw_people.person_movement_event(
     person_id,from_location_ref,from_spatial_id,to_location_ref,to_spatial_id,
-    movement_kind,travel_mode,confidence,effective_tick,source_ref,actor_ref,reason,event_id
+    certainty_kind,travel_mode,confidence,effective_tick,source_ref,actor_ref,reason,event_id
   ) VALUES (
     p_person_id,p_from_location_ref,v_from_spatial_id,p_to_location_ref,v_to_spatial_id,
     p_movement_kind,p_mode,p_confidence,p_effective_tick,p_source_ref,p_actor_ref,p_reason,v_event_id
