@@ -46,6 +46,10 @@ from runtime.bp42_game_access import (
 )
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.bp41_notifications_reporting import NotificationReportService
+from runtime.bp41_report_producers import (
+    PostgresBP41InvestigationReportReader,
+    register_bp41_daily_investigation_report_schedule,
+)
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
 from runtime.bp19_npc_knowledge_context import (
@@ -238,6 +242,8 @@ class PostgresPlayerApplication:
     social_context: BP36CanonicalRecordWriter | None = None
     bp41_mailbox: BP41MailboxService | None = None
     bp41_reports: NotificationReportService | None = None
+    bp41_report_schedule_id: int | None = None
+    bp41_report_schedule_handler: Any | None = None
     bp13_classification: PostgresBP13ClassificationService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
@@ -1369,6 +1375,18 @@ def create_postgres_player_application(
     )
     simulation_director_holder["director"] = simulation_director
 
+    # BP41's first recurring official report is sourced only from BP16's
+    # authoritative investigation snapshots and runs on the shared BP37 clock.
+    bp41_report_schedule_id = None
+    bp41_report_schedule_handler = None
+    if bp41_reports is not None:
+        bp41_report_schedule_id, bp41_report_schedule_handler = (
+            register_bp41_daily_investigation_report_schedule(
+                scheduler, PostgresBP41InvestigationReportReader(connect),
+                bp41_reports, simulation_director, interval_ticks=1440,
+            )
+        )
+
     bp13_classification.bind_access_policy(simulation_director.game_access_policy)
 
     def authorize_npc_patrol(action: str, resource: str, purpose: str) -> bool:
@@ -1421,6 +1439,8 @@ def create_postgres_player_application(
         social_context=social_context,
         bp41_mailbox=bp41_mailbox,
         bp41_reports=bp41_reports,
+        bp41_report_schedule_id=bp41_report_schedule_id,
+        bp41_report_schedule_handler=bp41_report_schedule_handler,
         bp13_classification=bp13_classification,
         simulation_director=simulation_director,
         event_engine=event_engine,
