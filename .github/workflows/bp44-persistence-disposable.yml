@@ -1,0 +1,56 @@
+name: BP44 disposable PostgreSQL persistence verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp44/**"
+      - "scripts/migrate_bp44.py"
+      - "tests/pkg001/bp44_persistence_acceptance.sql"
+      - ".github/workflows/bp44-persistence-disposable.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bp44-persistence-disposable-main
+  cancel-in-progress: false
+jobs:
+  bp44-postgres-18:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply BP44 migration to disposable PostgreSQL
+        run: python scripts/migrate_bp44.py --apply --allow-disposable --expected-database saltwater_test --approval-reference DISPOSABLE-CI
+      - name: Verify persistent records, lifecycle guards and append-only controls
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/pkg001/bp44_persistence_acceptance.sql
+      - name: Verify migration idempotency and exact ledger
+        run: |
+          set -euo pipefail
+          before=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
+          python scripts/migrate_bp44.py --apply --allow-disposable --expected-database saltwater_test --approval-reference DISPOSABLE-CI-REPLAY
+          after=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database())")
+          test "$before" = "$after"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_change_control.bp44_schema_migration WHERE version=1 AND migration_name='bp44_persistent_change_control_foundation'")" = "1"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM information_schema.tables WHERE table_schema='sw_change_control' AND table_type='BASE TABLE'")" = "11"
+          echo "BP44 disposable schema, ledger, append-only controls and idempotent replay passed."
