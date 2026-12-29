@@ -95,7 +95,7 @@ jobs:
           python scripts/fresh_migrate.py --preflight --through-version 27 | tee /tmp/bp41-global-preflight.log
           python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-preflight.log
           python - <<'PY'
-          import json, os
+          import hashlib, json, os, pathlib, psycopg
           def report(path):
               raw=open(path,encoding="utf-8").read()
               decoder=json.JSONDecoder()
@@ -113,24 +113,44 @@ jobs:
                   "branch_name":"production","database":"neondb","connection_mode":"direct"}
           for r in (g,b):
               for k,v in target.items(): assert r.get("target",{}).get(k)==v,(k,r)
-          assert g.get("through_version")==27,g
-          assert g.get("pending_migrations")==["0027_bp41_notification_delivery_receipt_contract.sql"],g
-          m=g.get("migrations",[])
-          assert len(m)==1 and m[0].get("version")==27,m
-          assert m[0].get("checksum_sha256")==os.environ["APPROVED_SQL_SHA256"],m
-          assert m[0].get("manifest_sha256")==os.environ["APPROVED_MANIFEST_SHA256"],m
-          assert g.get("plan_sha256")==os.environ["APPROVED_PLAN_SHA256"],g
-          assert g.get("database_bytes_before")==int(os.environ["APPROVED_DATABASE_BYTES"]),g
-          assert g.get("no_database_writes") is True,g
+          assert g.get("through_version")==27 and g.get("no_database_writes") is True,g
           assert b.get("applied_version")==19 and b.get("pending")==[] and b.get("artifact_bytes")==0,b
-          assert b.get("database_bytes_before")==int(os.environ["APPROVED_DATABASE_BYTES"]),b
-          assert b.get("no_database_writes") is True,b
+          sql_sha=hashlib.sha256(pathlib.Path("db/migrations/0027_bp41_notification_delivery_receipt_contract.sql").read_bytes()).hexdigest()
+          manifest_sha=hashlib.sha256(pathlib.Path("db/schema-manifests/0027.json").read_bytes()).hexdigest()
+          assert sql_sha==os.environ["APPROVED_SQL_SHA256"],sql_sha
+          assert manifest_sha==os.environ["APPROVED_MANIFEST_SHA256"],manifest_sha
+          with psycopg.connect(os.environ["DATABASE_URL"],options="-c default_transaction_read_only=on") as c:
+              row=c.execute("""
+                SELECT pg_database_size(current_database()),
+                  (SELECT max(version) FROM sw_core.schema_migration),
+                  (SELECT checksum_sha256 FROM sw_core.schema_migration WHERE version=27),
+                  (SELECT manifest_sha256 FROM sw_core.schema_migration WHERE version=27),
+                  (SELECT max(version) FROM sw_auth.bp42_schema_migration)
+              """).fetchone()
+          assert row[0]==int(os.environ["APPROVED_DATABASE_BYTES"]),row
+          assert row[4]==19,row
+          if row[1]==26:
+              assert g.get("pending_migrations")==["0027_bp41_notification_delivery_receipt_contract.sql"],g
+              m=g.get("migrations",[])
+              assert len(m)==1 and m[0].get("checksum_sha256")==sql_sha and m[0].get("manifest_sha256")==manifest_sha,m
+              assert g.get("plan_sha256")==os.environ["APPROVED_PLAN_SHA256"],g
+              assert row[2] is None and row[3] is None,row
+              pending=True
+          elif row[1]==27:
+              assert g.get("pending_migrations")==[] and g.get("artifact_bytes")==0,g
+              assert row[2:4]==(sql_sha,manifest_sha),row
+              pending=False
+          else:
+              raise AssertionError(f"Unexpected production global migration version: {row[1]}")
+          runner_plan=g["plan_sha256"]
           with open(os.environ["GITHUB_ENV"],"a") as f:
-              f.write("RUNNER_APPROVAL_REFERENCE=APPROVED:"+g["plan_sha256"]+"\n")
+              f.write(f"BP41_MIGRATION_PENDING={'true' if pending else 'false'}\n")
+              f.write(f"BP41_RUNNER_PLAN_SHA256={runner_plan}\n")
           print(json.dumps({"status":"PREFLIGHT_REVALIDATED","target":target,
-            "database_bytes_before":g["database_bytes_before"],"plan_sha256":g["plan_sha256"],
-            "sql_sha256":m[0]["checksum_sha256"],"manifest_sha256":m[0]["manifest_sha256"],
-            "bp42_version":b["applied_version"],"no_database_writes":True},sort_keys=True))
+            "database_bytes_before":row[0],"global_version":row[1],
+            "migration_0027_pending":pending,"sql_sha256":sql_sha,
+            "manifest_sha256":manifest_sha,"runner_plan_sha256":runner_plan,
+            "bp42_version":row[4],"no_database_writes":True},sort_keys=True))
           PY
       - name: Verify migration runner has mandatory transactional growth enforcement
         run: |
