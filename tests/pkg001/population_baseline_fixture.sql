@@ -75,13 +75,13 @@ BEGIN
   FROM inserted i
   WHERE i.source_ref='SW-DB-001:cap-person:'||s.fixture_no;
 
-  RAISE NOTICE 'CAP_FIXTURE_PHASE=people_and_name_registry ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
+  RAISE NOTICE 'BASELINE_FIXTURE_PHASE=people_and_name_registry ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
   phase_started := clock_timestamp();
 
   WITH inserted AS (
     INSERT INTO sw_core.simulation_event(event_type_id,occurred_at,world_tick,source_ref)
     SELECT et.event_type_id,now(),current_tick,
-           'SW-DB-001:cap-population-state:'||s.fixture_no
+           'SW-DB-001:baseline-population-state:'||s.fixture_no
     FROM cap_fixture_stage s
     CROSS JOIN sw_core.event_type et
     WHERE et.event_code='POPULATION_STATE_CHANGED'
@@ -90,9 +90,9 @@ BEGIN
   UPDATE cap_fixture_stage s
     SET population_event_id=i.event_id
   FROM inserted i
-  WHERE i.source_ref='SW-DB-001:cap-population-state:'||s.fixture_no;
+  WHERE i.source_ref='SW-DB-001:baseline-population-state:'||s.fixture_no;
 
-  RAISE NOTICE 'CAP_FIXTURE_PHASE=population_state_events ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
+  RAISE NOTICE 'BASELINE_FIXTURE_PHASE=population_state_events ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
 
   -- Population-accounting and immutable history triggers remain authoritative.
   phase_started := clock_timestamp();
@@ -102,7 +102,7 @@ BEGIN
   FROM cap_fixture_stage
   ORDER BY fixture_no;
 
-  RAISE NOTICE 'CAP_FIXTURE_PHASE=population_state_and_history ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
+  RAISE NOTICE 'BASELINE_FIXTURE_PHASE=population_state_and_history ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
   phase_started := clock_timestamp();
 
   IF (SELECT count(*) FROM cap_fixture_stage) <> 9999-current_count
@@ -114,6 +114,6 @@ BEGIN
   IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) <> 9999 THEN
     RAISE EXCEPTION 'fixture did not reach 9,999 living included persons';
   END IF;
-  RAISE NOTICE 'CAP_FIXTURE_PHASE=final_reconciliation ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
+  RAISE NOTICE 'BASELINE_FIXTURE_PHASE=final_reconciliation ELAPSED_MS=%',round((extract(epoch FROM clock_timestamp()-phase_started)*1000)::numeric,2);
 END
 $$;

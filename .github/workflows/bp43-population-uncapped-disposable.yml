@@ -23,10 +23,10 @@ on:
       - "db/proposals/0003_actor_session_authorization.sql"
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
-      - "tests/pkg001/bp06_population_cap_acceptance.sql"
+      - "tests/pkg001/bp06_uncapped_population_acceptance.sql"
       - "tests/pkg001/test_bp43_record_volume_postgres.py"
       - "db/schema-manifests/0028.json"
-      - "tests/pkg001/population_cap_fixture.sql"
+      - "tests/pkg001/population_baseline_fixture.sql"
       - "tests/pkg001/bp43_uncapped_population_baseline.sql"
       - "tests/pkg001/population_atomic_admission_acceptance.sql"
       - "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
@@ -126,9 +126,9 @@ jobs:
       - name: Apply BP06 personnel, service and qualification migrations to disposable PostgreSQL
         run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP43-DISPOSABLE-CI --through-version 12
       - name: Verify BP06 police appointment above 10,000 and principal identity remains non-counting
-        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp06_population_cap_acceptance.sql
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp06_uncapped_population_acceptance.sql
       - name: Stage 9,999 living people with canonical event and accounting triggers enabled
-        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/population_cap_fixture.sql
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/population_baseline_fixture.sql
       - name: Establish exactly 10,000 living people
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_population_baseline.sql
       - name: Verify resident admissions above 10,000 and atomic counter reconciliation

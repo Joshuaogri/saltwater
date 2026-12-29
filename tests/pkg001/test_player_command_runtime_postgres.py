@@ -316,7 +316,7 @@ class PlayerCommandRuntimePostgresTests(unittest.TestCase):
                     [(True, "explicit_allow"), (False, "session_not_active")],
                 )
                 # Return the disposable runtime to stopped state for the
-                # following population-cap fixture; no world tick advanced.
+                # following population baseline fixture; no world tick advanced.
                 cur.execute(
                     "UPDATE sw_runtime.state SET state=0,player_present=false WHERE singleton=1 AND state=2"
                 )

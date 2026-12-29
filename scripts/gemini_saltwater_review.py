@@ -143,7 +143,7 @@ def selected_paths(scope: str) -> tuple[list[str], list[str]]:
                 "tests/pkg001/bp03_person_knowledge_acceptance.sql",
                 "tests/pkg001/bp03_person_routines_movement_acceptance.sql",
                 "tests/pkg001/test_population_concurrency.py",
-                "tests/pkg001/population_cap_fixture.sql",
+                "tests/pkg001/population_baseline_fixture.sql",
                 "tests/pkg001/test_opening_police_person_seed.py",
                 "data/naming/saltwater-person-naming-v1.json",
                 "data/people/saltwater-opening-police-person-seed-v1.json",

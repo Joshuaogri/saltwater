@@ -560,7 +560,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("population_atomic_admission_acceptance.sql", workflow)
         self.assertIn("bp43_uncapped_police_population_acceptance.sql", workflow)
         self.assertIn("migrate_bp06.py", workflow)
-        self.assertIn("bp06_population_cap_acceptance.sql", workflow)
+        self.assertIn("bp06_uncapped_population_acceptance.sql", workflow)
         self.assertIn("active_police_service", police_sql)
         self.assertIn("10001", police_sql)
         self.assertIn("ROLLBACK", police_sql)
