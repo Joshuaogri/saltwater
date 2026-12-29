@@ -86,7 +86,7 @@ CREATE TABLE sw_people.person_movement_event (
   from_spatial_id integer NOT NULL CHECK (from_spatial_id>0),
   to_location_ref text NOT NULL CHECK (length(btrim(to_location_ref)) BETWEEN 1 AND 200),
   to_spatial_id integer NOT NULL CHECK (to_spatial_id>0),
-  certainty_kind text NOT NULL CHECK (certainty_kind='estimated' OR certainty_kind='observed'),
+  certainty_kind text NOT NULL,
   travel_mode text NOT NULL CHECK (travel_mode='walking' OR travel_mode='cycling' OR travel_mode='driving' OR travel_mode='public_transport' OR travel_mode='ferry' OR travel_mode='unknown'),
   confidence numeric(4,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
   effective_tick bigint NOT NULL CHECK (effective_tick>=0),
@@ -97,7 +97,6 @@ CREATE TABLE sw_people.person_movement_event (
   recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (from_location_ref<>to_location_ref),
   CHECK (from_spatial_id<>to_spatial_id),
-  CHECK (certainty_kind<>'observed' OR confidence>=0.900)
 );
 CREATE INDEX person_movement_person_tick_idx
   ON sw_people.person_movement_event(person_id,effective_tick,movement_id);
@@ -341,7 +340,7 @@ BEGIN
      OR p_from_location_ref IS NULL OR length(btrim(p_from_location_ref)) NOT BETWEEN 1 AND 200
      OR p_to_location_ref IS NULL OR length(btrim(p_to_location_ref)) NOT BETWEEN 1 AND 200
      OR p_from_location_ref=p_to_location_ref
-     OR p_movement_kind IS NULL OR p_movement_kind NOT IN ('estimated','observed')
+     OR p_movement_kind IS NULL OR (p_movement_kind<>'estimated' AND p_movement_kind<>'observed')
      OR p_mode IS NULL OR p_mode NOT IN ('walking','cycling','driving','public_transport','ferry','unknown')
      OR p_confidence IS NULL OR p_confidence NOT BETWEEN 0 AND 1
      OR (p_movement_kind='observed' AND p_confidence<0.900)
