@@ -1,5 +1,8 @@
 # Saltwater Division Specification Register
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Tests and configuration must validate identity, lifecycle, nonnegative counters and reconciliation without imposing an upper population threshold.
+
+
 **Version:** 1.2  
 **Date:** 2026-12-08 (evidence reconciliation update)  
 **Active structure:** BP01–BP44, restored 2026-12-01 under SW-CANON-003.  

@@ -1,5 +1,8 @@
 # BP-44 — Configuration and Change Control
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Tests and configuration must validate identity, lifecycle, nonnegative counters and reconciliation without imposing an upper population threshold.
+
+
 **Project:** Saltwater  
 **Division:** BP-44 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — review/approval pending  
@@ -71,7 +74,7 @@ Change classes include editorial-only, configuration, canon, requirement/specifi
 
 Approval is explicit, attributable and bound to an exact artefact version/content hash, scope, environment and operation. It records approver, authority, date, conditions, expiry if any and evidence. A document approval does not approve implementation; implementation approval does not approve production activation; none of these grants permission to write to Neon.
 
-Changes to canon, the fixed division structure, population cap, city boundary, business minimum, player agency, pause semantics or hidden-truth reveal rule require explicit user approval. A change to approved design requires a recorded decision. Silence, prior approval of a different version, successful tests, administrator privilege or AI recommendation cannot substitute for approval.
+Changes to canon, the fixed division structure, population policy, city boundary, business minimum, player agency, pause semantics or hidden-truth reveal rule require explicit user approval. A change to approved design requires a recorded decision. Silence, prior approval of a different version, successful tests, administrator privilege or AI recommendation cannot substitute for approval.
 
 Where separation of duties is configured, requester, reviewer, approver and executor are distinct. Delegated approval is valid only within recorded scope and time. Rejected, withdrawn, expired and superseded approvals remain in history. A changed content hash invalidates stale approval.
 

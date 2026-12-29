@@ -1,5 +1,8 @@
 # BP-43 — Testing and Quality Assurance
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Tests and configuration must validate identity, lifecycle, nonnegative counters and reconciliation without imposing an upper population threshold.
+
+
 **Project:** Saltwater  
 **Division:** BP-43 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — review/approval pending  
