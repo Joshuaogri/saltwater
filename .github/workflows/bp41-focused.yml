@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "runtime/bp41_notifications_reporting.py"
+      - "db/migrations/0027_bp41_notification_delivery_receipt_contract.sql"
       - "runtime/bp41_report_producers.py"
       - "runtime/bp41_mailbox.py"
       - "runtime/bp05_chief_term_lifecycle_handler.py"
