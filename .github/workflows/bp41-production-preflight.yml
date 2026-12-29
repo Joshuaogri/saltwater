@@ -11,6 +11,11 @@ on:
       - "scripts/migrate_bp42.py"
       - "scripts/neon_target_guard.py"
   workflow_dispatch:
+    inputs:
+      approval_reference:
+        description: "Tracking reference for this read-only preflight; does not authorize writes"
+        required: true
+        type: string
 
 permissions:
   contents: read
