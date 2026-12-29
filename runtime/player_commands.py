@@ -144,7 +144,7 @@ _DEFINITIONS: Final[tuple[PlayerCommandDefinition, ...]] = (
     _definition("finance", "Manage fictional budgets, commitments and balanced journals", "BP-34 Finance and Procurement", CommandClass.DOMAIN_MUTATION, "list|budget|budget-show|commit|commit-show|close|journal|journal-show"),
     _definition("resources", "Read BP09 unit resource readiness and inventory", "BP-09 Police Resources", CommandClass.READ_ONLY, "readiness <unit-id> | inventory <unit-id>", permission_action="bp09.resources.command"),
     _definition("chief", "View renewal offers and manage Chief succession", "BP-05 Command", CommandClass.DOMAIN_MUTATION, "[status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]"),
-    _definition("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", CommandClass.DOMAIN_MUTATION, "directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
+    _definition("mail", "Use the BP41 internal departmental mailbox", "BP-41 Notifications and Reporting", CommandClass.DOMAIN_MUTATION, "directory [search]|inbox|sent|drafts|read <message-uuid>|archive <message-uuid>|draft <person-ref> <quoted-subject> <quoted-message>|send-draft <message-uuid>|send <person-ref> <quoted-subject> <quoted-message>"),
     _definition("case", "Inspect cases and assign case ownership", "BP-15 Case Management", CommandClass.DOMAIN_MUTATION, "show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>"),
 )
 
@@ -177,7 +177,7 @@ def render_command_help() -> str:
                   " [list|register|show|custody|transfer|accept|reject|condition|package|forensic-submit|forensic-return|quarantine|recovery|digital|access|disclose|court|retention|dispose|exception|resolve-exception|correct]" if item.token == "evidence" else
                   " [list|request|show|status|finding|report|addendum]" if item.token == "forensics" else
                   " [status|accept|reject|selection|interview <personnel-id> <six scores>|appoint]" if item.token == "chief" else
-                  " [directory [search]|inbox|sent|read <message-uuid>|archive <message-uuid>|send <person-ref> \"subject\" \"message\"]" if item.token == "mail" else
+                  " [directory [search]|inbox|sent|drafts|read <message-uuid>|archive <message-uuid>|draft <person-ref> \"subject\" \"message\"|send-draft <message-uuid>|send <person-ref> \"subject\" \"message\"]" if item.token == "mail" else
                   " [show <case-id>|assign <case-id> <expected-owner-ref|-> <new-owner-ref> \"reason\" <source-ref> <idempotency-key>]" if item.token == "case" else
                   " [readiness|inventory <unit-id>]" if item.token == "resources" else
                   " [list|create|show|submit|decide|disclose|file]" if item.token == "legal" else
