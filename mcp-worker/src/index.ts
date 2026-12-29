@@ -339,7 +339,12 @@ async function executeSaltwaterCommand(
     });
 
     if (!bootstrapResponse.ok) {
-      return "Saltwater sign-in is temporarily unavailable. Try again shortly.";
+      const requestId = bootstrapResponse.headers.get("x-vercel-id") ?? "";
+      console.error("Saltwater bootstrap rejected", {
+        status: bootstrapResponse.status,
+        requestId: requestId.slice(0, 100)
+      });
+      return `Saltwater sign-in failed at bootstrap (HTTP ${bootstrapResponse.status}).`;
     }
 
     stage = "bootstrap_json";
