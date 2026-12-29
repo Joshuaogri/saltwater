@@ -9,6 +9,7 @@ on:
       - "tests/pkg001/test_bp43_quality_assurance.py"
       - "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       - "tests/pkg001/test_bp43_acceptance_inventory.py"
+      - "scripts/bp43_verify_live_workflow_evidence.py"
       - "tests/pkg001/bp04_business_search_performance.py"
       - "tests/pkg001/test_bp43_scale_acceptance.py"
       - "tests/pkg001/test_bp43_npc_action_scale.py"
@@ -50,6 +51,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: bp43-focused-main
@@ -78,6 +80,12 @@ jobs:
         run: |
           set -euo pipefail
           python -m unittest tests.pkg001.test_bp43_acceptance_inventory -v 2>&1 | tee build/bp43-evidence/acceptance-inventory.log
+      - name: Verify registered workflow evidence against live GitHub Actions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python scripts/bp43_verify_live_workflow_evidence.py --output build/bp43-evidence/live-evidence-verification.json 2>&1 | tee build/bp43-evidence/live-evidence-verification.log
       - name: Run 10k-business search scale benchmark
         run: |
           set -euo pipefail
