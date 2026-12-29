@@ -20,11 +20,25 @@ class BP43RecordVolumePostgresTests(unittest.TestCase):
             lambda: psycopg.connect(os.environ["DATABASE_URL"]),
             authorize=lambda actor_ref, action, resource, purpose: True,
         )
-        record_type = f"bp43.scale.{prefix}"
+        record_type = f"qa.scale.{prefix}"
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute(
+                """
+                INSERT INTO sw_core.record_schema_contract(
+                    owner_domain,record_type,schema_version,owning_blueprint,
+                    required_payload_fields,required_any_fields,sensitivity,
+                    max_payload_bytes,source_required,contract_note
+                )
+                VALUES ('bp43',%s,1,'BP-43','["sequence","category"]'::jsonb,
+                        '[]'::jsonb,'ordinary',4096,true,
+                        'BP43 disposable 1,000-record volume acceptance')
+                """,
+                (record_type,),
+            )
         records = []
         for index in range(1000):
             records.append(store.create_record(
-                owner_domain="investigations",
+                owner_domain="bp43",
                 record_type=record_type,
                 schema_version=1,
                 payload={"sequence": index, "category": "scale_acceptance"},
@@ -38,7 +52,7 @@ class BP43RecordVolumePostgresTests(unittest.TestCase):
 
         self.assertEqual(len(records), 1000)
         self.assertEqual(len({record.record_id for record in records}), 1000)
-        listed = store.list_records("investigations", record_type, actor_ref=actor)
+        listed = store.list_records("bp43", record_type, actor_ref=actor)
         self.assertEqual(len(listed), 1000)
         found = store.find_by_reference(
             f"case:BP43-SCALE-{prefix}-0500", actor_ref=actor,
@@ -75,11 +89,11 @@ class BP43RecordVolumePostgresTests(unittest.TestCase):
 
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
             record_count = conn.execute(
-                "SELECT count(*) FROM sw_core.canonical_record WHERE idempotency_key LIKE %s",
+                "SELECT count(*) FROM sw_core.canonical_record WHERE owner_domain='bp43' AND idempotency_key LIKE %s",
                 (f"bp43:record-scale:{prefix}:%",),
             ).fetchone()[0]
             event_count = conn.execute(
-                "SELECT count(*) FROM sw_core.canonical_record_event WHERE idempotency_key LIKE %s",
+                "SELECT count(*) FROM sw_core.canonical_record_event e JOIN sw_core.canonical_record r ON r.record_id=e.record_id WHERE r.owner_domain='bp43' AND e.idempotency_key LIKE %s",
                 (f"bp43:record-scale:{prefix}:%",),
             ).fetchone()[0]
         self.assertEqual(record_count, 1000)
