@@ -10,6 +10,12 @@ on:
       - "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       - "tests/pkg001/bp04_business_search_performance.py"
       - "tests/pkg001/test_bp43_scale_acceptance.py"
+      - "tests/pkg001/test_bp41_report_producers.py"
+      - "tests/pkg001/test_bp41_notifications_reporting.py"
+      - "tests/pkg001/test_bp16_access.py"
+      - "tests/pkg001/test_bp19_npc_knowledge_context.py"
+      - "tests/pkg001/test_bp14_case_hidden_truth_revealer.py"
+      - "tests/pkg001/test_bp42_game_access.py"
       - "data/property/saltwater-property-world-v1.json.gz"
       - "data/business/saltwater-business-registry-v1.json.gz"
       - "docs/implementation/BP43-criterion-test-evidence-map.json"
@@ -41,3 +47,12 @@ jobs:
         run: python -m unittest tests.pkg001.bp04_business_search_performance -v
       - name: Run event queue and reporting scale acceptance
         run: python -m unittest tests.pkg001.test_bp43_scale_acceptance -v
+      - name: Run security, hidden-truth, NPC-knowledge and reporting contracts
+        run: >-
+          python -m unittest
+          tests.pkg001.test_bp42_game_access
+          tests.pkg001.test_bp14_case_hidden_truth_revealer
+          tests.pkg001.test_bp19_npc_knowledge_context
+          tests.pkg001.test_bp16_access
+          tests.pkg001.test_bp41_notifications_reporting
+          tests.pkg001.test_bp41_report_producers -v
