@@ -76,10 +76,11 @@ class BP44ChangeControlTests(unittest.TestCase):
 
     def test_snapshots_are_validated_immutable_and_environment_scoped(self):
         values = (ConfigValue("sim.paused", True, "BP-37", "Freeze while player absent"),
-                  ConfigValue("world.population_cap", 10000, "BP-03", "Hard population cap",
-                              minimum=10000, maximum=10000))
+                  ConfigValue("world.population_admission_policy", "uncapped", "BP-03",
+                              "No fixed or dynamic citywide population admission ceiling",
+                              allowed_values=("uncapped",)))
         first = self.registry.create_snapshot("CFG-1", "test", "1", "abc", values,
-                                              ("sim.paused", "world.population_cap"))
+                                              ("sim.paused", "world.population_admission_policy"))
         second = self.registry.create_snapshot("CFG-2", "development", "1", "abc",
                                                tuple(reversed(values)))
         self.assertEqual(first.content_hash, second.content_hash)

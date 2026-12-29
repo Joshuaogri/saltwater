@@ -166,7 +166,8 @@ class CanonicalPropertyWorldTests(unittest.TestCase):
     def test_unit_occupancy_does_not_create_people(self):
         self.assertEqual(self.world["summary"]["population_created"], 0)
         self.assertEqual(self.world["summary"]["unassigned_resident_count"], 0)
-        self.assertLessEqual(self.world["city_population_hard_cap"], 10000)
+        self.assertEqual(self.world["population_admission_policy"], "UNCAPPED")
+        self.assertNotIn("city_population_hard_cap", self.world)
         self.assertTrue(all(not u["occupant_person_ids"] for u in self.world["units"]))
 
     def test_all_identifiers_are_unique_within_entity_type(self):

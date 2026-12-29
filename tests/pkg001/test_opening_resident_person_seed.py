@@ -5,7 +5,7 @@ import hashlib
 from runtime.naming import normalize_name
 from runtime.opening_police_person_seed import build_opening_police_person_seed
 from runtime.opening_resident_person_seed import (
-    POPULATION_CAP, TARGET_COUNT, TOTAL_OPENING_COUNT,
+    TARGET_COUNT, TOTAL_OPENING_COUNT,
     build_opening_resident_person_seed,
 )
 
@@ -34,14 +34,13 @@ class OpeningResidentPersonSeedTests(unittest.TestCase):
         self.assertEqual(len(residents), TARGET_COUNT)
         self.assertFalse(police & residents)
 
-    def test_exact_opening_population_arithmetic_and_unused_headroom(self):
+    def test_exact_opening_population_arithmetic_and_uncapped_policy(self):
         payload = build_opening_resident_person_seed()
         self.assertEqual(payload["population_reconciliation"], {
             "civilian_usual_residents": 9000,
             "active_police_service_people": 500,
             "distinct_opening_people_target": TOTAL_OPENING_COUNT,
-            "hard_population_cap": POPULATION_CAP,
-            "unused_opening_headroom": 500,
+            "population_admission_policy": "UNCAPPED",
         })
 
     def test_no_demographic_or_residence_facts_are_fabricated(self):

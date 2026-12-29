@@ -86,7 +86,7 @@ def _digest(payload: object) -> str:
 class BP44ControlRegister:
     """Small append-only decisions/changes and immutable configuration snapshots."""
 
-    PROTECTED_CLASSES = frozenset({"canon", "division_structure", "population_cap",
+    PROTECTED_CLASSES = frozenset({"canon", "division_structure", "population_policy",
                                    "city_boundary", "player_agency", "pause_semantics",
                                    "hidden_truth_rule", "neon_write", "migration",
                                    "seed_import", "bulk_write", "upload", "credential_change"})
