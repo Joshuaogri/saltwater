@@ -158,5 +158,8 @@ jobs:
       - name: Install FastAPI for player API import tests
         if: matrix.name == 'crime-classification'
         run: python -m pip install -r requirements.txt
+      - name: Install PostgreSQL driver for runtime-orchestration import tests
+        if: matrix.name == 'runtime-orchestration'
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Run focused database-free regression group
         run: python -m unittest ${{ matrix.tests }} -v
