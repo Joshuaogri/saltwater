@@ -127,6 +127,39 @@ class PlayerApiBootstrapTests(unittest.TestCase):
         self.assertEqual(server.player_sign_in_limiter.check("198.51.100.10"), (True, 0))
 
 
+
+    def test_verified_mcp_bearer_session_is_reused_without_issuing_another(self):
+        expires = datetime.now(timezone.utc) + timedelta(hours=12)
+        verified = SimpleNamespace(
+            principal_id=__import__("uuid").UUID(self.principal_id),
+            principal_status=server.PrincipalStatus.ACTIVE,
+            session_status=server.SessionStatus.ACTIVE,
+            expires_at=expires,
+        )
+        request = SimpleNamespace(
+            headers={"authorization": "Bearer existing-session-token"},
+            client=SimpleNamespace(host="198.51.100.20"),
+        )
+        ctx = SimpleNamespace(request_context=SimpleNamespace(request=request))
+        executed = {}
+
+        class Adapter:
+            def execute(self, context, command):
+                executed["credential"] = context.host_session_ref
+                return SimpleNamespace(ok=True, message="Status returned")
+
+        server.player_sign_in_limiter.reset("mcp:198.51.100.20")
+        with patch.object(server, "_required", side_effect=self._settings), \
+             patch.object(server, "PostgresSessionVerifier") as verifier_type, \
+             patch.object(server, "_issue_player_session") as issue, \
+             patch.object(server, "_adapter", return_value=Adapter()):
+            verifier_type.return_value.verify.return_value = verified
+            result = server.saltwater_command("status", ctx)
+
+        self.assertFalse(result.isError)
+        self.assertEqual(executed["credential"], "existing-session-token")
+        issue.assert_not_called()
+
     def test_limiter_expires_old_attempts_and_isolates_clients(self):
         limiter = server.InProcessAttemptLimiter(max_attempts=2, window_seconds=60)
         limiter.record_failure("client-a", now=10)
