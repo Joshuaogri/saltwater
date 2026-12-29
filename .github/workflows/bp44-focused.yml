@@ -8,6 +8,7 @@ on:
       - "runtime/bp44_change_control.py"
       - "runtime/bp44_change_control_postgres.py"
       - "runtime/application.py"
+      - "runtime/player_command_runtime.py"
       - "tests/pkg001/test_bp44_change_control.py"
       - "docs/blueprint/divisions/BP-44-CONFIGURATION-AND-CHANGE-CONTROL.md"
       - ".github/workflows/bp44-focused.yml"
@@ -30,6 +31,6 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile BP44 change-control register
-        run: python -m compileall -q runtime/bp44_change_control.py runtime/bp44_change_control_postgres.py runtime/application.py
+        run: python -m compileall -q runtime/bp44_change_control.py runtime/bp44_change_control_postgres.py runtime/application.py runtime/player_command_runtime.py
       - name: Run BP44 change-control tests
         run: python -m unittest tests.pkg001.test_bp44_change_control -v
