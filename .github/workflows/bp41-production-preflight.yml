@@ -68,7 +68,7 @@ jobs:
           python scripts/fresh_migrate.py --preflight --through-version 27 | tee /tmp/bp41-global-preflight.log
           python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-preflight.log
           python - <<'PY'
-          import json, os, psycopg
+          import hashlib, json, os, pathlib, psycopg
 
           def read_report(path, status):
               raw = open(path, encoding="utf-8").read()
@@ -101,20 +101,18 @@ jobs:
                   assert target.get(key) == value, (key, target)
 
           assert global_report.get("through_version") == 27, global_report
-          assert global_report.get("pending_migrations") == [
-              "0027_bp41_notification_delivery_receipt_contract.sql"
-          ], global_report
-          migration = global_report.get("migrations", [])
-          assert len(migration) == 1 and migration[0].get("version") == 27, migration
-          assert migration[0].get("filename") == "0027_bp41_notification_delivery_receipt_contract.sql", migration
-          assert migration[0].get("artifact_bytes", 0) > 0, migration
-          assert len(global_report.get("plan_sha256", "")) == 64, global_report
           assert global_report.get("no_database_writes") is True, global_report
-
           assert bp42_report.get("applied_version") == 19, bp42_report
           assert bp42_report.get("pending") == [], bp42_report
           assert bp42_report.get("artifact_bytes") == 0, bp42_report
           assert bp42_report.get("no_database_writes") is True, bp42_report
+
+          migration_path = pathlib.Path("db/migrations/0027_bp41_notification_delivery_receipt_contract.sql")
+          manifest_path = pathlib.Path("db/schema-manifests/0027.json")
+          migration_sha = hashlib.sha256(migration_path.read_bytes()).hexdigest()
+          manifest_sha = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+          assert migration_sha == "313cc1aec1289edc59f6ba3a019c5bc8eea89f596c6403edabca1a9a59b73742"
+          assert manifest_sha == "4933e888495a5dac094dd7dfd194439df8a5ca9b3ff1578e76b820fbfc6fa4d2"
 
           with psycopg.connect(
               os.environ["DATABASE_URL"],
@@ -156,33 +154,57 @@ jobs:
                 FROM sw_runtime.checkpoint_domain_record_manifest
                 WHERE checkpoint_id=%s
               """, (row[10],)).fetchone()
+              ledger27 = conn.execute("""
+                SELECT checksum_sha256,manifest_sha256
+                FROM sw_core.schema_migration WHERE version=27
+              """).fetchone()
 
           assert row[0] == "neondb", row
-          assert row[2:7] == (26, 25, 2, 0, 19), row
-          assert row[7] == 397, row
-          assert row[8] == 22, row
+          assert row[1] == 158638080, row
+          assert row[6] == 19 and row[7] == 397 and row[8] == 22, row
           assert row[9] == 1, row
-          assert row[11] == 0, row
           assert checkpoint == (26, 0, False, 0, 9500, 0, "validated"), checkpoint
           assert groups == (25, 2), groups
           assert global_report.get("database_bytes_before") == row[1], (global_report, row)
           assert bp42_report.get("database_bytes_before") == row[1], (bp42_report, row)
+
+          if row[2] == 26:
+              assert global_report.get("pending_migrations") == [
+                  "0027_bp41_notification_delivery_receipt_contract.sql"
+              ], global_report
+              pending = global_report.get("migrations", [])
+              assert len(pending) == 1 and pending[0].get("version") == 27, pending
+              assert pending[0].get("checksum_sha256") == migration_sha, pending
+              assert pending[0].get("manifest_sha256") == manifest_sha, pending
+              assert global_report.get("plan_sha256") == "85d7eb4310e9aa8556ab753370b7bbc63532d32f60f263e6cd2224f34d767d51", global_report
+              assert row[3:6] == (25, 2, 0) and row[11] == 0, row
+              migration_pending = True
+              runner_plan_sha = global_report["plan_sha256"]
+          elif row[2] == 27:
+              assert global_report.get("pending_migrations") == [], global_report
+              assert global_report.get("artifact_bytes") == 0, global_report
+              assert ledger27 == (migration_sha, manifest_sha), ledger27
+              assert row[3:6] == (26, 3, 0) and row[11] == 1, row
+              migration_pending = False
+              runner_plan_sha = global_report["plan_sha256"]
+          else:
+              raise AssertionError(f"Unexpected global migration version: {row[2]}")
+
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"BP41_MIGRATION_PENDING={'true' if migration_pending else 'false'}\n")
+              env.write(f"BP41_RUNNER_PLAN_SHA256={runner_plan_sha}\n")
 
           print(json.dumps({
               "status": "BP41_MIGRATION_0027_READ_ONLY_PREFLIGHT_PASS",
               "preflight_reference": os.environ.get("GITHUB_RUN_ID", "manual"),
               "target": expected_target,
               "database_bytes_before": row[1],
-              "database_mib_before": round(row[1] / 1048576, 3),
               "global_version_before": row[2],
-              "pending_global": global_report["pending_migrations"],
-              "migration_0027_artifact_bytes": migration[0]["artifact_bytes"],
-              "migration_0027_sha256": migration[0]["checksum_sha256"],
-              "migration_0027_manifest_sha256": migration[0]["manifest_sha256"],
-              "global_plan_sha256": global_report["plan_sha256"],
-              "approval_reference_required": global_report["approval_reference_required"],
+              "migration_0027_pending": migration_pending,
+              "migration_0027_sha256": migration_sha,
+              "migration_0027_manifest_sha256": manifest_sha,
+              "global_plan_sha256": runner_plan_sha,
               "bp42_version_before": row[6],
-              "bp42_pending": bp42_report["pending"],
               "canonical_record_contracts_before": row[3],
               "bp41_contracts_before": row[4],
               "bp41_records_before": row[5],
@@ -194,7 +216,6 @@ jobs:
               "checkpoint_record_groups": groups,
               "bp41_delivery_contract_before": row[11],
               "production_writes": False,
-              "production_install_authorized": False,
-              "separate_chat_authorization_required": True
+              "production_install_authorized": False
           }, sort_keys=True))
           PY
