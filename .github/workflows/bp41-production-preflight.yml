@@ -80,7 +80,7 @@ jobs:
               for key, value in expected_target.items():
                   assert target.get(key) == value, (key, target)
 
-          assert global_report.get("applied_version") == 26, global_report
+          assert global_report.get("through_version") == 27, global_report
           assert global_report.get("pending_migrations") == [
               "0027_bp41_notification_delivery_receipt_contract.sql"
           ], global_report
