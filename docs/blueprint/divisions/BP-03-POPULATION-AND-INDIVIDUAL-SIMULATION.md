@@ -6,7 +6,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `IMPLEMENTED BASELINE — UNCAPPED DISPOSABLE ACCEPTANCE VERIFIED; PRODUCTION MIGRATION PENDING` — the 2026-12-07 51/51 result was under the superseded 10,000 ceiling; fresh BP03/BP06 resident and police admissions, rollback and concurrent admission acceptance passed in [BP43 disposable PostgreSQL run 52546270697](https://github.com/Joshuaogri/saltwater/actions/runs/52546270697). Migrations 0028/0029 are on main but not installed in production Neon.  
+**Status:** `POPULATION AND RESIDENCE FOUNDATION INSTALLED; FULL GAMEPLAY NOT READY` — current production verification confirms 9,500 canonical people (9,000 residents and 500 active police-service identities), 9,000 current BP04 dwelling references, global migration 0029 and BP03 domain migration 0005. Household membership, person routines and movement are not installed in the current production schema; live NPC Director end-to-end civilian gameplay remains unproven. See [BP03 current gameplay-readiness and repository closeout — 2026-12-29](../../implementation/BP03-current-gameplay-readiness-and-repository-closeout-2026-12-29.md).
 **Date:** 2026-11-22  
 **Owner:** BP-03  
 **Dependencies:** BP-01, BP-02, BP-04, BP-06–BP-08, BP-17–BP-18, BP-30, BP-33, BP-35–BP-39, BP-42–BP-44  
