@@ -110,6 +110,25 @@ class WorkflowExecutionEvidence:
             raise QAError("workflow output checksum must be a SHA-256 hex digest")
 
 
+
+
+
+    @classmethod
+    def from_payload(cls, payload: dict) -> "WorkflowExecutionEvidence":
+        if not isinstance(payload, dict):
+            raise QAError("workflow evidence payload must be an object")
+        try:
+            values = dict(payload)
+            values["created_at"] = datetime.fromisoformat(
+                values["created_at"].replace("Z", "+00:00")
+            )
+            values["updated_at"] = datetime.fromisoformat(
+                values["updated_at"].replace("Z", "+00:00")
+            )
+            return cls(**values)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise QAError("workflow evidence payload is incomplete or malformed") from exc
+
 @dataclass(frozen=True, slots=True)
 class AcceptanceLifecycleStatus:
     """Keep design, implementation, test, verification and persistence distinct."""

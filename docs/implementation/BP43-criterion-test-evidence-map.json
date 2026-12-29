@@ -12,15 +12,29 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52530532386",
-    "commit": "70ad3758dc6befb9ec7e07dd34bfb7b4c1bbcf95",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
+    "commit": "a95cbc8748be8c4cbe44fdd64274026c1330ef4a",
+    "evidence_integrity": {
+      "run_id": "52531104036",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "a95cbc8748be8c4cbe44fdd64274026c1330ef4a",
+      "expected_commit": "a95cbc8748be8c4cbe44fdd64274026c1330ef4a",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
+      "environment": "GitHub Actions ubuntu-latest; Python 3.12",
+      "test_command": "python -m unittest tests.pkg001.test_bp43_quality_assurance tests.pkg001.test_bp16_bp43_evidence_reconciliation -v; python -m unittest tests.pkg001.bp04_business_search_performance -v; python -m unittest tests.pkg001.test_bp43_scale_acceptance -v; focused security/reporting/recovery contract suites",
+      "created_at": "2026-12-29T13:30:18Z",
+      "updated_at": "2026-12-29T13:30:45Z",
+      "output_sha256": null
+    },
     "scope": [
-      "BP43 compilation and QA/evidence reconciliation tests (23)",
+      "BP43 Python compilation and QA/evidence reconciliation",
       "10,000-business/1,000-query search benchmark",
       "1,000-event queue submission, idempotency and exactly-once dispatch",
       "500-report snapshot issue/list volume",
-      "Security, hidden-truth, NPC-knowledge and reporting contracts (90 tests)",
-      "Event-engine failure/retry/quarantine, recovery contracts and BP11 recovery reader (125 tests)"
+      "Security, hidden-truth, NPC-knowledge and reporting contracts",
+      "Event-engine failure/retry/quarantine, recovery contracts and BP11 recovery reader",
+      "Workflow evidence validation and five-stage acceptance lifecycle status validation"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
@@ -94,9 +108,10 @@
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036"
       ],
-      "gap": "Register invariants cover evidence references and timezone-aware provenance. Workflow artifact/checksum ingestion and complete retained evidence verification are not established.",
+      "gap": "The latest successful run now records exact run ID, completed/success conclusion, tested commit, environment, commands, timestamps and workflow output reference. Artifact/checksum ingestion and complete retained evidence verification remain outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -114,9 +129,10 @@
         "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       ],
       "evidence": [
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036"
       ],
-      "gap": "Compact register and reconciliation tests distinguish evidence-backed results; full dashboard/source/runtime status reconciliation is outstanding.",
+      "gap": "A five-dimension lifecycle model and map guard now keep design approval, implementation, mapped-test execution, verification and production persistence distinct. Full dashboard/source/runtime status reconciliation across all 44 divisions remains outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -293,9 +309,10 @@
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036"
       ],
-      "gap": "Passing QA register and reconciliation suites enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete.",
+      "gap": "Workflow evidence validation now rejects queued/in-progress, cancelled, skipped, failed, malformed, stale-commit and invalid-time evidence. Automated ingestion from GitHub's live API and retained artifact verification remain outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",

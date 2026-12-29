@@ -321,5 +321,29 @@ class BP43QualityAssuranceTests(unittest.TestCase):
                     WorkflowExecutionEvidence(**values)
 
 
+    def test_criterion_map_reports_separate_lifecycle_stages_and_validates_latest_run(self):
+        import json
+        from pathlib import Path
+        from runtime.bp43_quality_assurance import (
+            AcceptanceLifecycleStatus, WorkflowExecutionEvidence,
+        )
+
+        mapping = json.loads(Path(
+            "docs/implementation/BP43-criterion-test-evidence-map.json"
+        ).read_text(encoding="utf-8"))
+        for item in mapping["criteria"]:
+            state = AcceptanceLifecycleStatus(**item["lifecycle_status"])
+            self.assertEqual(state.verification_status, item["status"])
+            self.assertEqual(state.production_persistence_status, "not_authorized")
+            if item["evidence"]:
+                self.assertEqual(state.mapped_test_execution_status, "passed")
+        evidence = WorkflowExecutionEvidence.from_payload(
+            mapping["latest_bp43_focused_execution"]["evidence_integrity"]
+        )
+        self.assertEqual(evidence.head_sha, evidence.expected_commit)
+        self.assertEqual(evidence.status, "completed")
+        self.assertEqual(evidence.conclusion, "success")
+
+
 if __name__ == "__main__":
     unittest.main()
