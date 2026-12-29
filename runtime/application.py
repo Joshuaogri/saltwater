@@ -603,6 +603,7 @@ def create_postgres_player_application(
     bp26_cell_profile_resolver: Callable[[str, str], Any | None] | None = None,
     bp26_placement_requirements_resolver: Callable[[str], dict] | None = None,
     bp26_handover_decision_resolver: Callable[[Any, str, str, int], Any] | None = None,
+    bp44_control: PostgresBP44ControlRegister | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -1247,7 +1248,10 @@ def create_postgres_player_application(
     chief_succession_cycle_registrar = PostgresChiefSuccessionCycleRegistrar(connect, scheduler)
     scheduler.register_owner_handler("police_chief_succession", ChiefSuccessionCycleScheduleHandler(chief_selection_cycle))
     bp13_classification = PostgresBP13ClassificationService(connect)
-    bp44_control = PostgresBP44ControlRegister(connect)
+    if bp44_control is None:
+        bp44_control = PostgresBP44ControlRegister(connect)
+    elif not isinstance(bp44_control, PostgresBP44ControlRegister):
+        raise TypeError("bp44_control must be a PostgresBP44ControlRegister")
     event_engine = (
         EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
         if event_authorizer is not None else None
