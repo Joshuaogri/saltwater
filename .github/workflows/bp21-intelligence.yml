@@ -502,7 +502,7 @@ jobs:
       - name: Inspect exact BP03 routine and movement domain overlay for fingerprint contract
         run: |
           python - <<'PY'
-          import json, os
+          import json, os, hashlib
           from pathlib import Path
           import psycopg
           from scripts.fresh_schema_fingerprint import collect_catalogue, load_manifest, sha256_json
