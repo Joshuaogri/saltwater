@@ -10,7 +10,7 @@ from runtime.bp44_change_control_postgres import PostgresBP44ControlRegister
 
 def runtime_connect():
     conn = psycopg.connect(os.environ["DATABASE_URL"])
-    conn.execute("SET ROLE sw_change_control_runtime")
+    conn.execute("SET ROLE saltwater_player_api")
     return conn
 
 
