@@ -153,7 +153,7 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM sw_people.person_movement_event
     WHERE movement_id=v_movement AND person_id=v_person
-      AND movement_kind='estimated' AND travel_mode='walking' AND confidence=0.750
+      AND certainty_kind='estimated' AND travel_mode='walking' AND confidence=0.750
       AND from_spatial_id=sw_geo.resolve_bp02_location('bp02:bp02_landmark:SW-POI-CI-HOME')
       AND to_spatial_id=sw_geo.resolve_bp02_location('bp02:bp02_landmark:SW-POI-CI-WORK')
   ) THEN
