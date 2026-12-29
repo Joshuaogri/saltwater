@@ -102,3 +102,11 @@ test("BP41 production install guard is pinned to the explicit December 29 migrat
     "CHAT-AUTHORIZATION-2026-12-29-BP41-NEON-INSTALL-0027-APPROVE-1MIB"
   );
 });
+
+
+test("Neon production migration workflow is allowlisted but pinned to the approved BP03 migration 0028", () => {
+  const workflow = "neon-production-migration-apply.yml";
+  assert.equal(isAllowedWorkflow(workflow), true);
+  assert.equal(isDispatchableWorkflow(workflow), true);
+  assert.equal(confirmationFor(workflow), "RUN_NEON_PRODUCTION_MIGRATION");
+});
