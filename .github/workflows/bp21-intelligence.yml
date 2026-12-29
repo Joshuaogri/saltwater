@@ -498,6 +498,56 @@ jobs:
               "relations": [row[:6] for row in catalogue["relations"] if row[0] in {"sw_core","sw_geo","sw_people","sw_runtime"}],
           }, sort_keys=True))
           PY
+      - name: Inspect exact BP03 routine and movement domain overlay for fingerprint contract
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          import psycopg
+          from scripts.fresh_schema_fingerprint import collect_catalogue, load_manifest, sha256_json
+          relation_names = {
+              "person_routine", "person_routine_current",
+              "person_movement_event", "person_movement_summary",
+              "person_routine_routine_id_seq", "person_movement_event_movement_id_seq",
+          }
+          routine_names = {
+              "is_valid_person_routine_schedule", "reject_person_routine_movement_mutation",
+              "record_person_routine", "record_person_movement",
+          }
+          table_names = {"person_routine", "person_movement_event"}
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              catalogue = collect_catalogue(
+                  conn, load_manifest(Path("db/schema-manifests/0011.json")),
+                  allow_pre_0012_domain_overlay=True,
+              )
+          index_names = {
+              row[2] for row in catalogue["indexes"]
+              if row[0] == "sw_people" and row[1] in table_names
+          }
+          filtered = {}
+          for group, rows in catalogue.items():
+              if group == "routines":
+                  filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in routine_names]
+              elif group == "sequences":
+                  filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in relation_names]
+              elif group == "columns":
+                  filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in relation_names | index_names]
+              elif group in {"constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables", "publication_tables"}:
+                  filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in table_names]
+              elif group in {"types", "enum_labels"}:
+                  type_names = relation_names | {"_" + name for name in relation_names}
+                  filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in type_names]
+              elif group == "relations":
+                  filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in relation_names]
+              else:
+                  filtered[group] = []
+          print("BP03_ROUTINE_MOVEMENT_OVERLAY", json.dumps({
+              "sha256": sha256_json(filtered),
+              "counts": {key: len(value) for key, value in filtered.items()},
+              "rows": filtered,
+          }, sort_keys=True))
+          PY
+
       - name: Apply global migration 0012 against the complete disposable domain baseline
         run: >-
           python scripts/fresh_migrate.py --apply --disposable
