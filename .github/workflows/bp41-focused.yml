@@ -32,6 +32,8 @@ on:
       - "tests/pkg001/test_bp41_report_producers.py"
       - "docs/blueprint/divisions/BP-41-NOTIFICATIONS-AND-REPORTING.md"
       - ".github/workflows/bp41-focused.yml"
+      - ".github/workflows/bp41-production-install.yml"
+      - "scripts/fresh_migrate.py"
   pull_request:
     branches:
       - main
