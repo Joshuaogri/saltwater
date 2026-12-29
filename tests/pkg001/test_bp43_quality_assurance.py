@@ -507,5 +507,21 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         )
 
 
+    def test_focused_workflow_retains_logs_and_sha256_evidence_artifact(self):
+        from pathlib import Path
+
+        workflow = Path(".github/workflows/bp43-focused.yml").read_text(encoding="utf-8")
+        self.assertIn("actions/upload-artifact@v4", workflow)
+        self.assertIn("sha256sum", workflow)
+        self.assertIn("BP43_RUN_ID", workflow)
+        self.assertIn("BP43_COMMIT", workflow)
+        self.assertIn("retention-days: 30", workflow)
+        for name in (
+            "qa-reconciliation.log", "business-search-scale.log",
+            "event-report-scale.log", "security-reporting-recovery.log",
+        ):
+            self.assertIn(name, workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

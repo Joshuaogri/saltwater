@@ -22,6 +22,7 @@ on:
       - "data/property/saltwater-property-world-v1.json.gz"
       - "data/business/saltwater-business-registry-v1.json.gz"
       - "docs/implementation/BP43-criterion-test-evidence-map.json"
+      - "docs/implementation/*crosswalk*"
       - "docs/blueprint/divisions/BP-43-TESTING-AND-QUALITY-ASSURANCE.md"
       - ".github/workflows/bp43-focused.yml"
   workflow_dispatch:
@@ -39,26 +40,75 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare BP43 evidence output directory
+        run: mkdir -p build/bp43-evidence
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Compile BP43 QA evidence register
-        run: python -m compileall -q runtime/bp43_quality_assurance.py
+        run: |
+          set -euo pipefail
+          python -m compileall -q runtime/bp43_quality_assurance.py 2>&1 | tee build/bp43-evidence/compile.log
       - name: Run BP43 QA and evidence reconciliation tests
-        run: python -m unittest tests.pkg001.test_bp43_quality_assurance tests.pkg001.test_bp16_bp43_evidence_reconciliation -v
+        run: |
+          set -euo pipefail
+          python -m unittest tests.pkg001.test_bp43_quality_assurance tests.pkg001.test_bp16_bp43_evidence_reconciliation -v 2>&1 | tee build/bp43-evidence/qa-reconciliation.log
       - name: Run 10k-business search scale benchmark
-        run: python -m unittest tests.pkg001.bp04_business_search_performance -v
+        run: |
+          set -euo pipefail
+          python -m unittest tests.pkg001.bp04_business_search_performance -v 2>&1 | tee build/bp43-evidence/business-search-scale.log
       - name: Run event queue and reporting scale acceptance
-        run: python -m unittest tests.pkg001.test_bp43_scale_acceptance -v
+        run: |
+          set -euo pipefail
+          python -m unittest tests.pkg001.test_bp43_scale_acceptance -v 2>&1 | tee build/bp43-evidence/event-report-scale.log
       - name: Run security, hidden-truth, NPC-knowledge and reporting contracts
-        run: >-
-          python -m unittest
-          tests.pkg001.test_bp42_game_access
-          tests.pkg001.test_bp14_case_hidden_truth_revealer
-          tests.pkg001.test_bp19_npc_knowledge_context
-          tests.pkg001.test_bp16_access
-          tests.pkg001.test_bp41_notifications_reporting
-          tests.pkg001.test_bp41_report_producers
-          tests.pkg001.test_event_engine
-          tests.pkg001.test_recovery
-          tests.pkg001.test_bp11_recovery -v
+        run: |
+          set -euo pipefail
+          python -m unittest \
+            tests.pkg001.test_bp42_game_access \
+            tests.pkg001.test_bp14_case_hidden_truth_revealer \
+            tests.pkg001.test_bp19_npc_knowledge_context \
+            tests.pkg001.test_bp16_access \
+            tests.pkg001.test_bp41_notifications_reporting \
+            tests.pkg001.test_bp41_report_producers \
+            tests.pkg001.test_event_engine \
+            tests.pkg001.test_recovery \
+            tests.pkg001.test_bp11_recovery -v 2>&1 | tee build/bp43-evidence/security-reporting-recovery.log
+      - name: Build evidence manifest and SHA-256 checksums
+        if: always()
+        env:
+          BP43_COMMIT: ${{ github.sha }}
+          BP43_RUN_ID: ${{ github.run_id }}
+          BP43_JOB_STATUS: ${{ job.status }}
+        run: |
+          python - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path("build/bp43-evidence")
+          files = sorted(p for p in root.iterdir() if p.is_file())
+          manifest = {
+              "workflow": "BP43 focused verification",
+              "run_id": os.environ["BP43_RUN_ID"],
+              "tested_commit": os.environ["BP43_COMMIT"],
+              "job_status_at_manifest": os.environ["BP43_JOB_STATUS"],
+              "environment": "GitHub Actions ubuntu-latest; Python 3.12",
+              "outputs": [
+                  {"path": p.name, "bytes": p.stat().st_size,
+                   "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                  for p in files
+              ],
+          }
+          (root / "manifest.json").write_text(
+              json.dumps(manifest, indent=2, sort_keys=True) + "\\n",
+              encoding="utf-8",
+          )
+          PY
+          (cd build/bp43-evidence && sha256sum *.log manifest.json > SHA256SUMS)
+      - name: Retain BP43 execution evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bp43-evidence-${{ github.run_id }}
+          path: build/bp43-evidence/
+          if-no-files-found: error
+          retention-days: 30
