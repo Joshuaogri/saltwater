@@ -52,7 +52,7 @@ Those divisions link to the canonical person ID; they must never create parallel
 | Capacity changes | Atomic, validated and auditable |
 | Persistent promotion | Permanent; never downgrade or erase established facts |
 
-The 500 difference between the 9,500 opening population and the former 10,000 limit is arithmetic history only; it is not a maximum, reserved capacity or second population. The initial total must reconcile exactly: 9,000 residents + 500 police = 9,500 living people.
+The opening population is 9,500 distinct people; no maximum, reserved admission capacity or second population exists. The initial total must reconcile exactly: 9,000 residents + 500 police = 9,500 living people.
 
 A valid event may produce the 10,001st and later living countable persons. A failed admission/birth transaction must leave no partial person, membership, job, residence, relationship or downstream event.
 
@@ -216,7 +216,7 @@ Entry events include birth, migration/arrival, change of residence, or first phy
 7. emit an auditable event;
 8. reconcile population totals.
 
-If capacity is insufficient, reject the event with no partial mutation.
+If a specific dwelling or service resource is unavailable, preserve the valid person's admission and canonical identity; leave that resource assignment pending or record its unavailability. Do not reject a person because of citywide population size.
 
 ### 5.3 Exit
 Exit events include permanent departure, death and other canon-defined removal from the living local population. Temporary travel does not automatically remove a resident from population count.
@@ -233,7 +233,7 @@ An exit must:
 Death is a life-status transition, not deletion. It must preserve identity, relationships, employment history, property links, case links, records and all historical facts. The time and source of death may have different certainty levels. A reported death is not automatically a confirmed death.
 
 ### 5.5 Re-entry
-A person returning after temporary absence retains the same identity. A permanently departed person who later returns has the same identity unless a genuinely distinct person is established. Re-entry consumes capacity if the person was not already counted.
+A person returning after temporary absence retains the same identity. A permanently departed person who later returns has the same identity unless a genuinely distinct person is established. Re-entry increments the distinct-person ledger only if the person was not already counted; no admission capacity is consumed.
 
 ## 6. Atomic population ledger and uncapped admission policy
 
@@ -242,7 +242,7 @@ Maintain one population ledger derived from canonical person identity and effect
 
 ### 6.2 Transaction contract
 Every count-changing event is one atomic transaction:
-- lock or serialise capacity decision;
+- lock or serialise the distinct-person ledger update;
 - evaluate current authoritative count;
 - validate unique person and state;
 - determine count delta;
@@ -252,7 +252,7 @@ Every count-changing event is one atomic transaction:
 - update/rebuild projections safely;
 - commit as one unit.
 
-Concurrent admissions must not both consume the same remaining capacity. The final available slot can be allocated to only one successful transaction.
+Concurrent valid admissions must all succeed, with serialised atomic counter updates and one count contribution per distinct person. There is no final available population slot or upper ceiling.
 
 ### 6.3 Reconciliation
 Reconciliation must detect:
@@ -264,7 +264,7 @@ Reconciliation must detect:
 - membership status inconsistent with person status;
 - invalid overlapping effective dates;
 - cached total different from authoritative count;
-- capacity oversubscription;
+- population ledger mismatch, duplicate contribution or missing count;
 - failed/partial population event.
 
 Any mismatch blocks further count-changing operations until resolved or placed under an explicit controlled recovery process. Reconciliation must not silently delete or merge people.
@@ -273,7 +273,7 @@ Any mismatch blocks further count-changing operations until resolved or placed u
 Provide:
 - total living included count;
 - opening baseline and current delta;
-- headroom;
+- opening target and current population delta (there is no headroom metric);
 - resident/nonresident breakdown;
 - police subset count;
 - temporary presence count;
@@ -462,7 +462,7 @@ The system must explicitly handle:
 - temporary absence vs permanent departure;
 - person present without resident status;
 - off-map case-linked person;
-- birth/arrival at full capacity;
+- valid birth/arrival when population already exceeds 10,000;
 - concurrent final-slot admissions;
 - death report not yet confirmed;
 - missing/uncertain date of death;
@@ -524,8 +524,8 @@ Event contract: each population-changing event includes unique event ID, person 
 
 ### A. Population baseline and uncapped admission
 - **AC-A01:** Opening count equals exactly 9,500: 9,000 residents + 500 police.
-- **AC-A02:** Headroom equals exactly 500; reserve is not counted as population.
-- **AC-A03:** The distinct living-person population counter remains accurate and nonnegative above 10,000; no fixed 10,000 ceiling is enforced.
+- **AC-A02:** Opening population reconciles to 9,500 distinct people (9,000 residents plus 500 police); no reserved population headroom or admission ceiling exists.
+- **AC-A03:** The distinct living-person population counter remains accurate and nonnegative at any size; no fixed or dynamic citywide admission ceiling is enforced.
 - **AC-A04:** Police are included exactly once in the population total.
 - **AC-A05:** Multi-role persons count once.
 - **AC-A06:** Every countable person has a canonical person ID and population status.
@@ -536,15 +536,15 @@ Event contract: each population-changing event includes unique event ID, person 
 - **AC-B01:** Valid arrival/birth above 10,000 is admitted atomically, with person identity, qualification history and population counters reconciled.
 - **AC-B02:** Two concurrent admissions for one remaining slot result in at most one successful admission.
 - **AC-B03:** Failed transaction leaves person, memberships, employment, residence and event ledger unchanged.
-- **AC-B04:** Death/permanent departure releases capacity exactly once.
-- **AC-B05:** Duplicate exit or retry does not release capacity twice.
+- **AC-B04:** Death/permanent departure decrements the distinct living-person ledger exactly once.
+- **AC-B05:** Duplicate exit or retry does not decrement the distinct living-person ledger twice.
 - **AC-B06:** Ledger and projection reconcile after commit, rollback and recovery.
 
 ### C. Identity and lifecycle
 - **AC-C01:** Identity remains stable across name, address, employer, role and relationship changes.
 - **AC-C02:** Duplicate identity candidates do not auto-merge.
 - **AC-C03:** Death preserves history and references.
-- **AC-C04:** Temporary absence does not incorrectly release resident capacity.
+- **AC-C04:** Temporary absence does not incorrectly remove a resident from the distinct living-person ledger.
 - **AC-C05:** Permanent departure and later return follow explicit count transitions.
 - **AC-C06:** Unknown/conflicting attributes remain sourced and unresolved until supported correction.
 - **AC-C07:** Historical person links remain valid after status changes.
@@ -575,7 +575,7 @@ Event contract: each population-changing event includes unique event ID, person 
 - **AC-F05:** Every material attribute/status change is attributable and effective-dated.
 - **AC-F06:** Population reconciliation identifies and reports every seeded test discrepancy.
 
-Required test classes: boundary/cap, duplicate identity, concurrency/race, lifecycle, promotion permanence, temporal history, cross-domain references, privacy, NPC knowledge, replay, recovery, 10k-scale population, storage-growth and regression.
+Required test classes: above-10,000 admission, duplicate identity, concurrency/race, lifecycle, promotion permanence, temporal history, cross-domain references, privacy, NPC knowledge, replay, recovery, large-population scale, storage-growth and regression.
 
 ### Health, injury, death and care-history references
 - **AC-HLTH-01:** Injury, death and care-access facts link to the canonical person ID and an attributable source/event.
@@ -613,7 +613,7 @@ Required test classes: boundary/cap, duplicate identity, concurrency/race, lifec
 
 Population scope and opening arithmetic are closed by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). There are no unresolved canon questions about residents, police, visitors, commuters, temporary presence, temporary absence, permanent departure, death or the uncapped population policy (SW-CANON-003).
 
-The binding formula is the distinct living-person union of: usual Saltwater residents; all persons physically present inside Saltwater; and active Saltwater Police Service members. Each canonical person ID counts once. The exact opening cohorts are 9,000 civilian usual residents plus 500 active police-service personnel, for 9,500 unique people and 500 unused shared capacity. All 500 police personnel are included in the cap.
+The binding formula is the distinct living-person union of: usual Saltwater residents; all persons physically present inside Saltwater; and active Saltwater Police Service members. Each canonical person ID counts once. The exact opening cohorts are 9,000 civilian usual residents plus 500 active police-service personnel, for 9,500 unique people. There is no unused shared capacity or population cap; all 500 police personnel are included once in the uncapped ledger.
 
 The remaining work below is operational integration and future production provisioning, not an unresolved BP-03 design or source-acceptance blocker:
 1. Extend person fields only where gameplay demonstrates a need; avoid unnecessary sensitive attributes.
@@ -626,7 +626,7 @@ The fast source-acceptance route verifies the existing candidate manifests and a
 
 ## SW-NAM-001 — canonical person naming integration
 
-The first naming implementation slice attaches a `PERSON` canonical full-name reservation to the existing `sw_people.person` identity. The full display name is composed from given, optional middle and family names; given and family names are required before person creation. Person IDs remain unchanged across rename, former names remain reserved and searchable, and aliases use separate registry entries. Recruit appointment now requires a complete given/family name pair. Existing person lifecycle, population counting and player identity rules remain authoritative. This is a bounded naming adapter, not population generation or full BP-03 implementation. It passed the disposable PostgreSQL 10,000-person, naming and restore suite in run `45409845359`; final manifest-version verification also passed in run `45410340222`; a storage-only rerun is capturing heap/index/TOAST detail. No Neon write is authorised.
+The first naming implementation slice attaches a `PERSON` canonical full-name reservation to the existing `sw_people.person` identity. The full display name is composed from given, optional middle and family names; given and family names are required before person creation. Person IDs remain unchanged across rename, former names remain reserved and searchable, and aliases use separate registry entries. Recruit appointment requires a complete given/family name pair. Existing person lifecycle, uncapped population accounting and player identity rules remain authoritative. This bounded naming adapter passed the historical disposable PostgreSQL naming/restore suite in run `45409845359`; the suite's former population-boundary fixture is not a current admission limit. Final manifest-version verification passed in run `45410340222`. No Neon write is authorised.
 
 ## 21. Completion and acceptance status
 
@@ -685,7 +685,7 @@ The integrated disposable PostgreSQL job in [SW-DB-001 run 46060435097](https://
 
 ## BP03 Gemini independent review — completed (2026-11-27)
 
-The active-blueprint engineering review [run 46061236478](https://github.com/Joshuaogri/saltwater/actions/runs/46061236478) completed successfully and produced the artifact `gemini-saltwater-project-review-46061236478`. Gemini was explicitly assigned **BP03 — Population and Individual Simulation**. It reviewed 27 changed files across 13 focused slices, including population accounting and cap enforcement, SW-UNS identity registry, residence and household linkage, individual simulation tiers, routines/movement, knowledge and sourced attributes, candidate identity/dwelling allocation, and the disposable resident materialiser.
+The active-blueprint engineering review [run 46061236478](https://github.com/Joshuaogri/saltwater/actions/runs/46061236478) completed successfully and produced the artifact `gemini-saltwater-project-review-46061236478`. Gemini was explicitly assigned **BP03 — Population and Individual Simulation**. It reviewed 27 changed files across 13 focused slices, including historical population accounting and former cap enforcement, (superseded by SW-CANON-003), SW-UNS identity registry, residence and household linkage, individual simulation tiers, routines/movement, knowledge and sourced attributes, candidate identity/dwelling allocation, and the disposable resident materialiser.
 
 The report found **no confirmed defects** in the reviewed BP03 scope. It supports the architectural review of the candidate data and runtime code, but explicitly states that it is independent review evidence—not proof of test execution or live production inspection. Its recommendations include continued disposable integration verification of candidate-to-canonical identity foreign keys and downstream BP06 links. The integrated SW-DB-001 run [46060435097](https://github.com/Joshuaogri/saltwater/actions/runs/46060435097) has passed 25 of 33 PostgreSQL steps; the 9,000-resident materialisation and tampered-dwelling replay rejection are currently running. Resident idempotency, latency, backup/restore, population-ledger concurrency and final reconciliation remain pending. No BP03 completion is claimed, and production Neon remains untouched.
 

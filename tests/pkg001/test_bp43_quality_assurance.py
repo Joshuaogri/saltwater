@@ -544,7 +544,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("DROP FUNCTION IF EXISTS sw_people.enforce_population_cap()", migration)
         self.assertIn("adjusted_count<0", migration)
         self.assertNotIn("adjusted_count>10000", migration)
-        self.assertIn("no fixed 10,000-person ceiling", spec.lower())
+        self.assertIn("no population admission ceiling", spec.lower())
         self.assertIn("0028_bp03_uncapped_population.sql", workflow)
         self.assertIn("0029_sw_core_uncapped_population_configuration.sql", workflow)
         self.assertIn("bp43_uncapped_config_acceptance.sql", workflow)
