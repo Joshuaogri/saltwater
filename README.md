@@ -658,7 +658,7 @@ generated and committed the resident dataset to `main` at
   duplicates; final global/near-duplicate reservation remains the responsibility
   of the authoritative SW-UNS registry.
 - Opening arithmetic is exactly **9,000 + 500 = 9,500** distinct people, with
-  **500 unused places** below the 10,000-person ceiling.
+  **No population ceiling**; the 9,500 opening cohort remains a target, not a maximum.
 - Resident dataset manifest SHA-256:
   `e8dcfca02f7a3f2d80d53a90a79eae1b572be135d68653f57a3c451f014dbe43`.
   Readable JSON is 4,603,381 bytes; deterministic gzip is 253,572 bytes.
@@ -785,7 +785,7 @@ Existing implementation is partial, not a completed population service:
   defines canonical person identity/profile history, population state/history,
   a serialised uncapped population counter.
 - PKG-001 run [45265769796](https://github.com/Joshuaogri/saltwater/actions/runs/45265769796)
-  passed the disposable concurrent 9,999-to-10,000 admission test: one
+  passed the historical disposable 9,999-to-10,000 boundary test under the former ceiling: one
   transaction admitted and the competing 10,001st admission was rejected.
 - Compact full-cap fixture growth measured 8,192,000 bytes on disposable
   PostgreSQL 16.16; this is not a Neon production estimate.
@@ -1520,7 +1520,7 @@ Full Python and disposable PostgreSQL regression [PKG-001 workflow run 456583505
 
 Added `db/proposals/0024_bp06_personnel_service_records.sql` and a PostgreSQL-backed dossier model for service engagements, immutable service events, service-number history and effective-dated supervision. Every personnel appointment now creates its service engagement and history in the same transaction. Recruit appointments additionally require an active established supervisor and create the formal supervision link; established personnel do not need a recruit-supervisor relationship. The schema preserves canonical BP-03 person identity and does not create duplicate people, ranks or post occupancy.
 
-The dedicated BP06 acceptance and complete PKG-001 disposable regression [run 45659232002](https://github.com/Joshuaogri/saltwater/actions/runs/45659232002) passed, including the 10,000-person cap, concurrency, backup/restore and runtime checks. It verifies dossier/event/service-number completeness, living population linkage, recruit supervision and no automatic filling of the 500 vacant posts.
+The dedicated BP06 acceptance and complete PKG-001 disposable regression [run 45659232002](https://github.com/Joshuaogri/saltwater/actions/runs/45659232002) passed, including historical 10,000-person boundary/concurrency, backup/restore and runtime checks; the former cap result is superseded. It verifies dossier/event/service-number completeness, living population linkage, recruit supervision and no automatic filling of the 500 vacant posts.
 
 ## Current implementation update — 2026-11-25
 
@@ -1543,7 +1543,7 @@ Added `db/proposals/0025_bp07_career_rank_and_post_history.sql`: append-only car
 
 Added `db/proposals/0026_bp08_unit_deployment.sql`. All **31 operational/support units** now have canonical profiles, mandate boundaries, capability codes, crew thresholds and dispatchability classification. Their establishment view reconciles **480 unit posts**, all currently vacant. Unit membership is linked automatically to a BP07 post appointment in a unit; deployment and status histories are append-only. With no staffed memberships or verified status/resource records, all units correctly remain unavailable and none is dispatch-eligible. The schema deliberately does not fabricate crews, deployments, vehicles or radio readiness.
 
-BP08 disposable acceptance passed in [PKG-001 run 45661335150](https://github.com/Joshuaogri/saltwater/actions/runs/45661335150); the complete regression is continuing through the population-cap and backup/restore tests. BP09 resource readiness is the next dependency before real dispatch eligibility.
+BP08 disposable acceptance passed in [PKG-001 run 45661335150](https://github.com/Joshuaogri/saltwater/actions/runs/45661335150); the complete regression is continuing through the population-accounting and backup/restore tests. BP09 resource readiness is the next dependency before real dispatch eligibility.
 
 
 ## BP04 — production release packaging
@@ -1660,7 +1660,7 @@ The archive-backed lookup now fails closed on dangling or inconsistent property/
 
 - Country and city: **Saltwater**.
 - One sovereign city-state; no external playable cities or territory.
-- Maximum population: **10,000 living people total**, police included; opening baseline 9,000 residents + 500 police = 9,500, leaving 500 unused headroom.
+- Population admission: **uncapped**; opening target 9,000 residents + 500 police = 9,500 distinct living people.
 - Primary experience: exceptionally detailed, permanently text-first simulation; maps and selected graphics are optional.
 - Primary simulation: the police service and its operations, supported by a credible, interconnected society.
 - Persistent database: Neon PostgreSQL.
@@ -1706,7 +1706,7 @@ The **platform foundation and BP04 compressed source archive release are deploye
 - Read-only Neon verification on 2026-11-25 measured `pg_database_size` at **41,525,248 bytes (41.53 MB / 39.60 MiB)**, an increase of **32,219,136 bytes (32.22 MB)** over the 9,306,112-byte pre-BP04 baseline.
 - The BP04 schema contains 92 base tables. Archive/provenance ledgers contain the deployed source package; the other static domain tables remain empty by design under the archive-only storage model.
 - BP04's full division acceptance audit **has not passed**. The process-local lookup API is integrated with authenticated player commands and ChatGPT's bounded tool contract. The separate police adapter requires an active officer principal, live policy grant and durable audit; no production grants have been provisioned, so it remains default-deny. BP02 now supplies 420/420 stable parcel design IDs and 420/420 stable address design IDs, reconciled to all property and road/district/neighbourhood references. Operationally approved canonical parcel/address identities remain zero because geometry, frontage and address placement have not passed the operational geography release gate. The latest frontage audit found 415 road matches, 3 road conflicts and 2 parcels with no frontage candidate; see the integration record for the exact IDs. See [lookup design](docs/implementation/BP04-gameplay-lookup.md), [player/police/geography integration](docs/implementation/BP04-player-police-geography-integration.md) and [full acceptance audit](docs/implementation/test-evidence/BP04-full-acceptance-audit-2026-11-25.md).
-- No resident, police-personnel, case or evidence production seed records have been loaded. The 10,000-person cap remains binding. Production simulation seeding beyond the approved BP04 archive release remains blocked.
+- No resident, police-personnel, case or evidence production seed records have been loaded. Population admission is uncapped under SW-CANON-003. Production simulation seeding beyond the approved BP04 archive release remains blocked.
 - The storage/write gate remains mandatory for every future Neon write: measure the current baseline, estimate incremental bytes and MB/MiB with assumptions/range, show the projected total and wait for explicit user approval.
 
 Provider-reported logical-size metadata is a different measurement from PostgreSQL `pg_database_size`; do not compare or substitute the two without an explicit metric definition.
@@ -1714,7 +1714,7 @@ Provider-reported logical-size metadata is a different measurement from PostgreS
 ## Latest canon decisions — 2026-11-24
 
 - Adopted [SW-CANON-001 — Population Scope and Foundational Geography](docs/blueprint/decisions/SW-CANON-001-population-scope-and-foundational-geography.md).
-- Population cap now has a closed distinct-person counting formula: usual residents ∪ persons physically present ∪ active Saltwater Police Service members; one person ID counts once. Opening target: 9,000 civilian residents + 500 police personnel = 9,500 unique people, 500 shared headroom.
+- Population accounting has a closed distinct-person counting formula: usual residents ∪ persons physically present ∪ active Saltwater Police Service members; one person ID counts once. Opening target: 9,000 civilian residents + 500 police personnel = 9,500 unique people. There is no population ceiling or shared headroom.
 - Foundational geography is fixed: one contiguous coastal island city-state, 12 km × 9 km fictional local grid, eastern harbour, eight districts and 24 neighbourhoods. Detailed map construction and routing validation remain implementation work.
 - BP-02 and BP-03 updated; SW-DB-001 now references the adopted canon. BP04 now has a 10,000-business source registry baseline; full registry and gameplay acceptance remains open.
 - The approved BP38-01 migration writes are complete; no operational geography import or simulation seed data has been authorised or performed.
@@ -1887,7 +1887,7 @@ The next textual world layer adds a weekly operating schedule for every register
 
 **Adopted 2026-11-25 as binding canon across the active BP01–BP44 blueprint.** Saltwater is the country's single primate city and dominant national and international metropolis: the highest national and international levels of government, diplomacy, corporate headquarters, banking and finance, entertainment, media, technology, healthcare, education, hospitality, professional services, trade and culture are concentrated here. Saltwater is also a world-leading maritime transit, export, transshipment and logistics exchange hub, comparable in strategic role to the Suez Canal and the world's major port, financial and commercial centres. It must never be modelled as an ordinary small city.
 
-The 10,000-person permanent population cap remains in force, but it does not limit corporate scale, subsidiaries, establishments, institutional capacity, cargo throughput, vessel movements, passenger flows, international reach or economic activity. Transient people must continue to be counted under the existing population rules; this canon does not authorise bypassing the person cap. The existing 10,000-business registry is an initial baseline, not a ceiling on global corporate presence or a claim that all businesses are small. Future property, business, transport, port, airport, institutional, economic and police systems must reflect this global primate-city role.
+Population admission is uncapped; it does not limit corporate scale, subsidiaries, establishments, institutional capacity, cargo throughput, vessel movements, passenger flows, international reach or economic activity. Transient people must continue to be counted under the existing population rules; this canon does not authorise bypassing the person cap. The existing 10,000-business registry is an initial baseline, not a ceiling on global corporate presence or a claim that all businesses are small. Future property, business, transport, port, airport, institutional, economic and police systems must reflect this global primate-city role.
 
 - [Read SW-CANON-002 — Primate City and Global International Hub](docs/blueprint/decisions/SW-CANON-002-primate-city-global-hub.md)
 
@@ -2055,7 +2055,7 @@ The deterministic district-specific `GLOBAL-ESTATE-VERTICAL-V1` profiles create 
 
 Unit identity reconciliation is exact across the property world, tenure occupancy, utility submeters, development-control use records and facilities operations: **80,965 unique unit IDs in each register, with no missing or extra IDs**. All sequential rebuild test groups passed, including the final insurance, facilities and estate-capacity audit regression suites.
 
-The 10,000-person population hard cap is unchanged. No residents, workers, employees, police personnel or other person records were created. No Neon production writes were made.
+The uncapped population policy is unchanged. No residents, workers, employees, police personnel or other person records were created. No Neon production writes were made.
 
 **Next physical-estate phase:** replace the single-building-per-property limitation with multi-building campuses and specialist megasites. This includes international port and bonded-logistics terminals, intermodal freight/passenger complexes, export-manufacturing estates, financial/corporate headquarters campuses and major international institutions. Every additional building must receive unique building, premises, unit and access identifiers, site-contained geometry, a connected constructed entrance/route and fully regenerated downstream property records. Existing site-only entrances and no-frontage access solutions must be preserved. The one-contiguous-city-state canon and 10,000-person cap remain binding.
 
@@ -2073,7 +2073,7 @@ The 10,000-person population hard cap is unchanged. No residents, workers, emplo
 - 2,984 building/site access points and constructed access routes.
 - 36 sites without buildings retain site-level entrances and maintenance paths.
 - Existing shared access spurs continue to resolve the four original frontage-deficient cases.
-- No resident, worker, employee, police-personnel or other person records were generated. The distinct-person population cap remains 10,000.
+- No resident, worker, employee, police-personnel or other person records were generated. The distinct-person population remains uncapped.
 
 ### Regenerated dependent registers
 
@@ -2232,7 +2232,7 @@ Full Python and disposable PostgreSQL regression [PKG-001 workflow run 456583505
 
 Added `db/proposals/0024_bp06_personnel_service_records.sql` and a PostgreSQL-backed dossier model for service engagements, immutable service events, service-number history and effective-dated supervision. Every personnel appointment now creates its service engagement and history in the same transaction. Recruit appointments additionally require an active established supervisor and create the formal supervision link; established personnel do not need a recruit-supervisor relationship. The schema preserves canonical BP-03 person identity and does not create duplicate people, ranks or post occupancy.
 
-The dedicated BP06 acceptance and complete PKG-001 disposable regression [run 45659232002](https://github.com/Joshuaogri/saltwater/actions/runs/45659232002) passed, including the 10,000-person cap, concurrency, backup/restore and runtime checks. It verifies dossier/event/service-number completeness, living population linkage, recruit supervision and no automatic filling of the 500 vacant posts.
+The dedicated BP06 acceptance and complete PKG-001 disposable regression [run 45659232002](https://github.com/Joshuaogri/saltwater/actions/runs/45659232002) passed, including historical 10,000-person boundary/concurrency, backup/restore and runtime checks; the former cap result is superseded. It verifies dossier/event/service-number completeness, living population linkage, recruit supervision and no automatic filling of the 500 vacant posts.
 
 ## Current implementation update — 2026-11-25
 
@@ -2255,7 +2255,7 @@ Added `db/proposals/0025_bp07_career_rank_and_post_history.sql`: append-only car
 
 Added `db/proposals/0026_bp08_unit_deployment.sql`. All **31 operational/support units** now have canonical profiles, mandate boundaries, capability codes, crew thresholds and dispatchability classification. Their establishment view reconciles **480 unit posts**, all currently vacant. Unit membership is linked automatically to a BP07 post appointment in a unit; deployment and status histories are append-only. With no staffed memberships or verified status/resource records, all units correctly remain unavailable and none is dispatch-eligible. The schema deliberately does not fabricate crews, deployments, vehicles or radio readiness.
 
-BP08 disposable acceptance passed in [PKG-001 run 45661335150](https://github.com/Joshuaogri/saltwater/actions/runs/45661335150); the complete regression is continuing through the population-cap and backup/restore tests. BP09 resource readiness is the next dependency before real dispatch eligibility.
+BP08 disposable acceptance passed in [PKG-001 run 45661335150](https://github.com/Joshuaogri/saltwater/actions/runs/45661335150); the complete regression is continuing through the population-accounting and backup/restore tests. BP09 resource readiness is the next dependency before real dispatch eligibility.
 
 
 ## BP04 — production release packaging
