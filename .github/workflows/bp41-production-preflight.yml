@@ -11,11 +11,6 @@ on:
       - "scripts/migrate_bp42.py"
       - "scripts/neon_target_guard.py"
   workflow_dispatch:
-    inputs:
-      approval_reference:
-        description: "Reference for this read-only preflight only; this is not permission to install migration 0027"
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -179,6 +174,7 @@ jobs:
               "checkpoint_record_groups": groups,
               "bp41_delivery_contract_before": row[11],
               "production_writes": False,
-              "production_install_authorized": False
+              "production_install_authorized": False,
+              "separate_chat_authorization_required": True
           }, sort_keys=True))
           PY
