@@ -19,6 +19,7 @@ on:
       - "db/migrations/0028_bp03_uncapped_population.sql"
       - "db/migrations/0029_sw_core_uncapped_population_configuration.sql"
       - "db/schema-manifests/0029.json"
+      - "tests/pkg001/bp43_uncapped_config_acceptance.sql"
       - "db/migrations/0040_game_execution_roles.sql"
       - "db/proposals/0003_actor_session_authorization.sql"
       - "db/domain-migrations/bp06/**"
@@ -90,6 +91,7 @@ jobs:
           RESET ROLE;
           SQL
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0029_sw_core_uncapped_population_configuration.sql
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_config_acceptance.sql
       - name: Install BP06 and BP38 disposable PostgreSQL test dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Verify 1,000 canonical records and audit events at volume
