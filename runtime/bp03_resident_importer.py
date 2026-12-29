@@ -423,11 +423,57 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
                 raise RuntimeError(f"partial prior import is unsafe: people={people}, residences={residences}")
             if (people == 0) != (residences == 0):
                 raise RuntimeError("person and residence replay states do not match")
-            additional_residents = 0 if people == EXPECTED else EXPECTED
-            before, projected, runtime_tick = validate_runtime_and_population(conn, additional_residents)
-            name_preflight = None
-            if people == 0:
-                name_preflight = validate_name_preflight(conn, candidates)
+
+            # A complete, immutable import is a verification-only replay. Check it
+            # before the runtime eligibility gate: an already-materialised world
+            # may be stopped with bootstrap closed, and must not need to be started
+            # merely to prove that its exact import is still present.
+            if people == EXPECTED:
+                if batch_id is None:
+                    raise RuntimeError("existing people have no matching immutable SW-UNS generation batch")
+                verified = verify_complete_import(conn, batch_id)
+                population = conn.execute("""
+                  SELECT living_included FROM sw_people.population_counter WHERE singleton=1
+                """).fetchone()
+                runtime = conn.execute("""
+                  SELECT world_tick FROM sw_runtime.state WHERE singleton=1
+                """).fetchone()
+                if population is None or runtime is None:
+                    raise RuntimeError("population counter or runtime state is missing during import replay verification")
+                population_count = int(population[0])
+                runtime_tick = int(runtime[0])
+                database_size_after = persistent_database_size_bytes(conn)
+                return {
+                    "database": dbname,
+                    "neon_project_id": project_id,
+                    "neon_branch_id": branch_id,
+                    "mode": "apply" if apply else "preflight_only",
+                    "status": "ALREADY_IMPORTED_EXACTLY",
+                    "source_candidate_count": EXPECTED,
+                    "allocation_manifest_sha256": allocation["manifest_sha256"],
+                    "candidate_source_bytes": len(candidate_bytes),
+                    "candidate_source_mb": round(len(candidate_bytes) / 1_000_000, 3),
+                    "property_world_source_bytes": len(property_bytes),
+                    "property_world_source_mb": round(len(property_bytes) / 1_000_000, 3),
+                    "total_source_bytes": len(candidate_bytes) + len(property_bytes),
+                    "total_source_mb": round((len(candidate_bytes) + len(property_bytes)) / 1_000_000, 3),
+                    "persistent_database_size_before_bytes": database_size_before,
+                    "persistent_database_size_before_mb": round(database_size_before / 1_000_000, 3),
+                    "persistent_database_size_after_bytes": database_size_after,
+                    "persistent_database_size_after_mb": round(database_size_after / 1_000_000, 3),
+                    "persistent_database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
+                    "crosswalk": crosswalk,
+                    "name_preflight": None,
+                    "population_before": population_count,
+                    "population_after": population_count,
+                    "population_limit": None,
+                    "runtime_tick_preserved": runtime_tick,
+                    "batch_id": batch_id,
+                    **verified,
+                }
+
+            before, projected, runtime_tick = validate_runtime_and_population(conn, EXPECTED)
+            name_preflight = validate_name_preflight(conn, candidates)
             base = {
                 "database": dbname,
                 "neon_project_id": project_id,
@@ -452,16 +498,6 @@ def run(database_url: str, expected_database: str, apply: bool, allow_production
             }
             if not apply:
                 return {**base, "status": "PREFLIGHT_PASS_NO_CANONICAL_WRITES"}
-            if people == EXPECTED:
-                if batch_id is None:
-                    raise RuntimeError("existing people have no matching immutable SW-UNS generation batch")
-                verified = verify_complete_import(conn, batch_id)
-                database_size_after = persistent_database_size_bytes(conn)
-                return {**base, "status": "ALREADY_IMPORTED_EXACTLY", "batch_id": batch_id,
-                        "persistent_database_size_after_bytes": database_size_after,
-                        "persistent_database_size_after_mb": round(database_size_after / 1_000_000, 3),
-                        "persistent_database_growth_mb": round((database_size_after - database_size_before) / 1_000_000, 3),
-                        **verified}
 
             # The generation-batch function is owned by sw_names_owner.
             # Follow the same approved migration-executor -> names-owner role
