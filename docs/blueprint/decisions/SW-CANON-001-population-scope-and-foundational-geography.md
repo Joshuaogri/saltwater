@@ -135,7 +135,7 @@ No real-world coordinates, real-world country, actual external jurisdiction, or 
 Closed by this record:
 - who counts toward the living population;
 - how residents, police, visitors, commuters, temporary presence, absences, departures and deaths affect the count;
-- exact opening cohort arithmetic and headroom;
+- exact opening cohort arithmetic and uncapped population accounting;
 - one-island physical form, map extent and coordinate convention;
 - district and neighbourhood counts/names;
 - functional geography, access model and address convention.

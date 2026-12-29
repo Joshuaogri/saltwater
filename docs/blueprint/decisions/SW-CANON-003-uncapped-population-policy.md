@@ -2,7 +2,7 @@
 
 **Decision ID:** SW-CANON-003  
 **Date:** 2026-12-17  
-**Authority:** Explicit user approval to discontinue the fixed 10,000-person population cap  
+**Authority:** Explicit user approval to remove all citywide population admission ceilings, including the former 10,000-person cap  
 **Status:** ADOPTED — no fixed or dynamic citywide population admission ceiling; supersedes all former 10,000-person ceilings  
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main` only

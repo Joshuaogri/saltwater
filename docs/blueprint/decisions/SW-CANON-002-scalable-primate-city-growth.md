@@ -75,6 +75,6 @@ Implement in small steps:
 2. Define one compact capacity read model that reuses those sources.
 3. Add a controlled BP03 admission check against the current effective capacity while preserving atomic serialization.
 4. Add simple NPC Director migration/birth/departure behaviour only where existing person lifecycle workflows support it.
-5. Verify with focused tests for opening headroom, capacity expansion, capacity exhaustion, concurrent admissions, and non-destructive capacity reduction.
+5. Verify with focused tests for valid admissions above 10,000, resource-specific allocation/availability, concurrent admissions, and non-destructive infrastructure changes; no population admission cap or headroom test applies.
 
 The design is adopted now; implementation is not to be marked complete until the corresponding runtime and database tests pass.
