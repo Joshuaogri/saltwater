@@ -139,6 +139,86 @@ class BP41Tests(unittest.TestCase):
         self.assertEqual(payload["service_actor_ref"], "service:bp41-delivery")
         self.assertNotIn("body", payload)
 
+    def test_durable_receipt_reload_rejects_malformed_contract_payloads(self):
+        from types import SimpleNamespace
+        from uuid import uuid4
+
+        notification_id = str(uuid4())
+        valid = {
+            "notification_id": notification_id,
+            "delivery_state": "delivered",
+            "provider_ref": "provider:mail-gateway",
+            "receipt_ref": "provider:receipt:valid",
+            "service_actor_ref": "service:bp41-delivery",
+            "recorded_tick": 44,
+            "idempotency_key": f"bp41-delivery:{notification_id}",
+        }
+
+        class Store:
+            def __init__(self, payload):
+                self.payload = payload
+
+            def list_records(self, *args, **kwargs):
+                return [SimpleNamespace(payload=lambda: self.payload)]
+
+        invalid_payloads = []
+        queued = dict(valid, delivery_state="queued")
+        invalid_payloads.append(queued)
+        invalid_payloads.append(dict(valid, recorded_tick=True))
+        invalid_payloads.append(dict(valid, recorded_tick=-1))
+        invalid_payloads.append(dict(valid, service_actor_ref="service:other"))
+        invalid_payloads.append(dict(valid, idempotency_key="wrong-key"))
+        invalid_payloads.append(dict(valid, receipt_ref=None))
+        invalid_payloads.append(dict(valid, unexpected="extra"))
+        invalid_payloads.append(dict(valid, delivery_state="failed"))
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                service = NotificationReportService(
+                    authorize=lambda *args: True,
+                    authorize_service=lambda actor, action, resource: actor == "service:bp41-delivery",
+                    record_store=Store(payload),
+                    tick_provider=lambda: 45,
+                )
+                with self.assertRaises(BP41Error):
+                    service.get_delivery_result(
+                        __import__("uuid").UUID(notification_id),
+                        actor_ref="service:bp41-delivery",
+                    )
+
+    def test_durable_receipt_reload_rejects_conflicting_duplicate_outcomes(self):
+        from types import SimpleNamespace
+        from uuid import uuid4
+
+        notification_id = str(uuid4())
+        first = {
+            "notification_id": notification_id,
+            "delivery_state": "delivered",
+            "provider_ref": "provider:mail-gateway",
+            "receipt_ref": "provider:receipt:first",
+            "service_actor_ref": "service:bp41-delivery",
+            "recorded_tick": 44,
+            "idempotency_key": f"bp41-delivery:{notification_id}",
+        }
+        second = dict(first, delivery_state="failed", receipt_ref=None)
+
+        class Store:
+            def list_records(self, *args, **kwargs):
+                return [
+                    SimpleNamespace(payload=lambda: first),
+                    SimpleNamespace(payload=lambda: second),
+                ]
+
+        service = NotificationReportService(
+            authorize=lambda *args: True,
+            authorize_service=lambda actor, action, resource: actor == "service:bp41-delivery",
+            record_store=Store(),
+        )
+        with self.assertRaises(BP41Error):
+            service.get_delivery_result(
+                __import__("uuid").UUID(notification_id),
+                actor_ref="service:bp41-delivery",
+            )
+
     def test_durable_provider_receipt_requires_provider_identity_and_trusted_tick(self):
         from runtime.bp38_record_store import InMemoryRecordStore
 
