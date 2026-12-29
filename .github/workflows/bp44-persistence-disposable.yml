@@ -7,6 +7,7 @@ on:
       - "scripts/migrate_bp44.py"
       - "runtime/bp44_change_control_postgres.py"
       - "runtime/application.py"
+      - "runtime/player_command_runtime.py"
       - "tests/pkg001/test_bp44_change_control_postgres.py"
       - "tests/pkg001/bp44_persistence_acceptance.sql"
       - ".github/workflows/bp44-persistence-disposable.yml"
