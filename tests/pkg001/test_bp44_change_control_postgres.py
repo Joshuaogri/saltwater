@@ -63,7 +63,7 @@ class BP44PostgresRuntimeTests(unittest.TestCase):
                         "UPDATE sw_change_control.change_request SET reason='tampered' WHERE change_id=%s",
                         (change_id,),
                     )
-            self.assertEqual(raised.exception.sqlstate, "55000")
+            self.assertEqual(raised.exception.sqlstate, "42501")
 
     def test_snapshot_and_decision_survive_new_repository_instance(self):
         decision_id = self.prefix + "-DECISION"
