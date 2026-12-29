@@ -121,7 +121,7 @@ jobs:
           RESET ROLE;
           SQL
       - name: Apply BP06 personnel, service and qualification migrations to disposable PostgreSQL
-        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP43-DISPOSABLE-CI --through-version 12
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP43-DISPOSABLE-CI --through-version 11
       - name: Verify BP06 police appointment above 10,000 and principal identity remains non-counting
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp06_uncapped_population_acceptance.sql
       - name: Stage 9,999 living people with canonical event and accounting triggers enabled
