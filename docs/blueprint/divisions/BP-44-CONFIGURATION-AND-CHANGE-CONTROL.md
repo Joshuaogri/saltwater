@@ -6,7 +6,7 @@
 **Project:** Saltwater  
 **Division:** BP-44 of the fixed 44-division structure  
 **Specification:** DESIGNED_DRAFT — review/approval pending  
-**Implementation / test execution / verification:** COMPACT IN-MEMORY GOVERNANCE BASELINE AND BP44-01 PERSISTENT DATABASE FOUNDATION IMPLEMENTED; disposable PostgreSQL acceptance and Neon production schema/checksum verification PASS; runtime integration and full 161-criterion programme remain PARTIAL  
+**Implementation / test execution / verification:** COMPACT IN-MEMORY GOVERNANCE BASELINE, BP44-01 PERSISTENT FOUNDATION, AND BP44-02 RESTRICTED PLAYER-API ACCESS IMPLEMENTED; PostgreSQL adapter is composed into the authenticated player runtime; disposable PostgreSQL end-to-end persistence and restricted-role acceptance PASS; Neon production migration ledger/checksum and saltwater_player_api privileges verified; live API activation still requires an explicitly authorised Vercel deployment; full 161-criterion programme remains PARTIAL  
 **Primary responsibility:** Canonical blueprint governance, configuration registry, decisions, versioning, change approval, impact assessment and controlled activation.  
 **Write restriction:** This specification authorises no Neon write, migration, seed/import, bulk operation, upload, credential change, provider substitution or production deployment.
 
