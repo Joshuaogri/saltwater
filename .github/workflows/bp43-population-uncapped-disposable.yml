@@ -21,6 +21,7 @@ on:
       - "tests/pkg001/population_cap_fixture.sql"
       - "tests/pkg001/bp43_uncapped_population_baseline.sql"
       - "tests/pkg001/population_atomic_admission_acceptance.sql"
+      - "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
       - ".github/workflows/bp43-population-uncapped-disposable.yml"
   workflow_dispatch:
 
@@ -80,6 +81,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_population_baseline.sql
       - name: Verify resident admissions above 10,000 and atomic counter reconciliation
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/population_atomic_admission_acceptance.sql
+      - name: Verify active police service counts once above 10,000
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_police_population_acceptance.sql
       - name: Verify rollback restored the exact 10,000 baseline
         run: |
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" <<'SQL'

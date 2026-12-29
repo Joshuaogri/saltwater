@@ -548,5 +548,21 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("0028_bp03_uncapped_population.sql", workflow)
 
 
+    def test_uncapped_population_workflow_exercises_resident_and_police_population_paths(self):
+        from pathlib import Path
+
+        workflow = Path(
+            ".github/workflows/bp43-population-uncapped-disposable.yml"
+        ).read_text(encoding="utf-8")
+        police_sql = Path(
+            "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
+        ).read_text(encoding="utf-8")
+        self.assertIn("population_atomic_admission_acceptance.sql", workflow)
+        self.assertIn("bp43_uncapped_police_population_acceptance.sql", workflow)
+        self.assertIn("active_police_service", police_sql)
+        self.assertIn("10001", police_sql)
+        self.assertIn("ROLLBACK", police_sql)
+
+
 if __name__ == "__main__":
     unittest.main()

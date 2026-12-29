@@ -30,6 +30,7 @@ on:
       - ".github/workflows/bp43-population-uncapped-disposable.yml"
       - "tests/pkg001/bp43_uncapped_population_baseline.sql"
       - "tests/pkg001/population_atomic_admission_acceptance.sql"
+      - "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
       - "docs/blueprint/divisions/BP-43-TESTING-AND-QUALITY-ASSURANCE.md"
       - ".github/workflows/bp43-focused.yml"
   workflow_dispatch:

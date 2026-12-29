@@ -301,13 +301,14 @@
         "db/migrations/0028_bp03_uncapped_population.sql",
         "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md",
         "tests/pkg001/bp43_uncapped_population_baseline.sql",
-        ".github/workflows/bp43-population-uncapped-disposable.yml"
+        ".github/workflows/bp43-population-uncapped-disposable.yml",
+        "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
       ],
-      "gap": "The fixed 10,000 ceiling was discontinued by user approval on 2026-12-17. BP03 migration 0028 removes the old counter check and trigger ceiling while preserving nonnegative accounting. Disposable PostgreSQL resident-admission acceptance is being rerun; BP06 police appointment above-10,000 acceptance still needs a compatible disposable run.",
+      "gap": "BP03 migration 0028 removes the legacy fixed ceiling. Disposable PostgreSQL acceptance now covers valid resident admissions above 10,000 and active-police-service population accounting at 10,001 with rollback/reconciliation. BP06's full personnel appointment, role and principal integration still needs a compatible disposable run; persistent PostgreSQL general record/reporting scale remains outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -582,9 +583,10 @@
       "tests/pkg001/population_cap_fixture.sql",
       "tests/pkg001/bp43_uncapped_population_baseline.sql",
       "tests/pkg001/population_atomic_admission_acceptance.sql",
-      "tests/pkg001/bp06_population_cap_acceptance.sql"
+      "tests/pkg001/bp06_population_cap_acceptance.sql",
+      "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
     ],
-    "bp43_execution_status": "BP03 resident admission acceptance is being rerun against fresh schema plus migration 0028. BP06 police appointment above-10,000 acceptance remains separately mapped and needs its own compatible disposable-PostgreSQL run."
+    "bp43_execution_status": "BP03 resident admission above 10,000 and active-police-service population accounting at 10,001 are exercised on disposable PostgreSQL by the uncapped population workflow; BP06's full appointment/role/personnel acceptance remains separately mapped and needs its own compatible disposable run."
   },
   "release_gate_assessment": {
     "release_ready": false,
