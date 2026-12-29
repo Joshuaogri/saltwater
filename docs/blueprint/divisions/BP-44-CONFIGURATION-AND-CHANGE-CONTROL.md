@@ -18,7 +18,7 @@ BP-44 controls change; it does not own the domain truth being changed. Domain ow
 
 ## 2. Binding canon and invariants
 
-The following are hard constraints, not ordinary defaults: Saltwater is one sovereign city-state, one playable city and one jurisdiction; no external playable territory or expansion; exactly 44 blueprint divisions in the approved order; a hard cap of 10,000 living persons across all represented roles; at least 10,000 businesses; police is the deepest simulation; text-first is permanent and graphics are optional; simulation time freezes when the player is absent/paused; case-relevant persons are permanently promoted to full persistent simulation; hidden offender/accomplice truth is protected until the exact case-sensitive standalone `bingo` trigger.
+The following are hard constraints, not ordinary defaults: Saltwater is one sovereign city-state, one playable city and one jurisdiction; no external playable territory or expansion; exactly 44 blueprint divisions in the approved order; no citywide population admission cap; distinct living-person accounting remains mandatory; at least 10,000 businesses; police is the deepest simulation; text-first is permanent and graphics are optional; simulation time freezes when the player is absent/paused; case-relevant persons are permanently promoted to full persistent simulation; hidden offender/accomplice truth is protected until the exact case-sensitive standalone `bingo` trigger.
 
 Changing any of these constraints requires explicit user approval and a recorded canon amendment. No ordinary configuration override, environment variable, AI output, administrator action, migration or provider setting may silently weaken them. The 52-division source remains preserved as source material; the 44-division blueprint is the fixed target structure.
 
@@ -153,9 +153,9 @@ The following criteria define required BP-44 coverage. They are design criteria 
 - CFG-AT-011: Global canon constraints are available to every affected division and test.
 - CFG-AT-012: Saltwater remains one sovereign city-state and one playable city/jurisdiction.
 - CFG-AT-013: No change introduces a second city, external playable territory or territorial expansion.
-- CFG-AT-014: The living-person cap remains exactly 10,000 across every represented role and data source.
+- CFG-AT-014: No citywide population admission cap applies; every living person across represented roles and data sources must be counted exactly once.
 - CFG-AT-015: Any population addition at cap requires a qualifying death or permanent exit under canon.
-- CFG-AT-016: At least 10,000 businesses remain supported without creating additional people beyond the population cap.
+- CFG-AT-016: At least 10,000 businesses remain supported without creating duplicate people; population admission remains uncapped.
 - CFG-AT-017: Police simulation remains the deepest simulation; non-police institutions remain support-level unless approved.
 - CFG-AT-018: Text remains the permanent primary interface and graphics remain optional.
 - CFG-AT-019: Simulation time does not advance while the player is absent or the game is paused.
@@ -185,7 +185,7 @@ The following criteria define required BP-44 coverage. They are design criteria 
 - CFG-AT-043: Approval records identify exact artefact version and content hash.
 - CFG-AT-044: Approval of a document does not imply implementation or deployment approval.
 - CFG-AT-045: Implementation approval does not imply permission to write to Neon or change production.
-- CFG-AT-046: Changes to canon, population cap, city boundary, business minimum, player agency or reveal rule require explicit user approval.
+- CFG-AT-046: Changes to canon, population admission policy, city boundary, business minimum, player agency or reveal rule require explicit user approval.
 - CFG-AT-047: Changes to the 44-division structure require explicit user approval.
 - CFG-AT-048: Changes to approved blueprint requirements require a recorded decision and impact assessment.
 - CFG-AT-049: Editorial corrections that do not alter meaning are identified separately from semantic changes.

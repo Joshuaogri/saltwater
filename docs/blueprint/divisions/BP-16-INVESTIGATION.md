@@ -579,7 +579,7 @@ The system must handle, without data loss or false success:
 - clock rollback/recovery or duplicate event delivery;
 - player attempts to elicit protected truth through indirect prompts;
 - NPC knowledge contamination;
-- population cap reached when a newly relevant person is encountered.
+- a newly relevant person is encountered when the population already exceeds 10,000.
 
 A failed write must not partially commit related records. Retried operations must be idempotent where appropriate. A conflict must preserve both proposed changes for authorised resolution. The system must never resolve ambiguity by silently merging people or records.
 

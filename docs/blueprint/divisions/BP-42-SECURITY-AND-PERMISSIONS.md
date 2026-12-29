@@ -123,7 +123,7 @@ Security service outage fails closed for protected operations. A narrowly define
 
 Authentication expiry, secret rotation, security monitoring and access revocation may use real elapsed time; they do not advance game time. No security queue, alert, NPC response or scheduled task may progress simulation activity while paused or absent.
 
-BP-03 owns canonical person identity and the hard 10,000-living-person cap. Accounts, officer personas, service identities and permissions do not create duplicate people or bypass population accounting. A person with several roles remains one canonical person with separate role grants.
+BP-03 owns canonical person identity and uncapped distinct-person population accounting. Accounts, officer personas, service identities and permissions do not create duplicate people or bypass population accounting. A person with several roles remains one canonical person with separate role grants.
 
 ## 18. Inputs, outputs and dependencies
 
@@ -269,7 +269,7 @@ The following criteria define required coverage. They are not all executed; the 
 - SEC-AT-130: Tests verify public release cannot retrieve unredacted source records.
 - SEC-AT-131: Tests verify role changes invalidate stale privileges.
 - SEC-AT-132: Tests verify no unapproved Neon write or migration can be triggered by security administration.
-- SEC-AT-133: Tests verify the 10,000-person cap cannot be bypassed by account or role creation.
+- SEC-AT-133: Tests verify account or role creation does not create duplicate canonical people or change the population count.
 - SEC-AT-134: Tests verify one canonical person may hold multiple roles without duplicate identity.
 - SEC-AT-135: Tests verify permission rules do not rewrite domain truth or adjudicated outcomes.
 - SEC-AT-136: Tests verify every material authorization change is attributable and reviewable.
@@ -1460,9 +1460,9 @@ SEC-AT-020 is now VERIFIED for the tested PostgreSQL authorization path. The dis
 The verification is limited to the tested record/action/purpose path. It does not establish the full 44-division authorization matrix or all domain-specific record categories.
 
 
-## 134. BP42-AT-02/14 — account and role creation cannot bypass the population ceiling — 2026-12-11
+## 134. Historical BP42-AT-02/14 — account and role creation under the superseded population ceiling — 2026-12-11
 
-SEC-AT-133 is now VERIFIED against the disposable BP06 population-cap acceptance. The test fills the canonical population to exactly 10,000, creates an officer principal linked to an already-existing canonical person, assigns that principal a role, and proves both the canonical person count and living population count remain 10,000. It also rejects a principal linked to a nonexistent person and separately confirms a further person/service admission is rejected without changing the headcount. The relevant PKG-001 workflow step 29 in run #48783813640 completed SUCCESS on commit 506365c0df9077ed09677ebb394dcbb6de09569b.
+Historical test result only: the test filled the canonical population to 10,000, created a principal linked to an existing person and proved principal/role creation did not create a duplicate person. Its rejection of a further person/service admission is superseded by SW-CANON-003. SEC-AT-133 must be reaccepted against uncapped policy: valid person/service admission above 10,000 succeeds, while principal/role creation leaves the person count unchanged. The old run is not current verification.
 
 **Workflow qualification:** the overall PKG-001 workflow later failed at a separate BP10 NPC patrol authorization integration test because its BP42 NPC Director authorization was not connected. The population-cap step itself passed; the wider workflow is not claimed as successful.
 
@@ -1505,7 +1505,7 @@ BP42 focused verification #48783977147 and #48784187453 completed SUCCESS for th
 
 ## 139. BP42 current closure position — 2026-12-11
 
-The 142-row acceptance ledger currently records **2 VERIFIED**, **109 PARTIAL_EVIDENCE** and **31 OPEN_GAP** criteria. This is a criterion-level evidence count, not a percentage of completed implementation. The two verified criteria are SEC-AT-020 (record-specific permissions) and SEC-AT-133 (account/role creation cannot bypass the 10,000-person cap).
+The 142-row acceptance ledger currently records **2 VERIFIED**, **109 PARTIAL_EVIDENCE** and **31 OPEN_GAP** criteria. This is a criterion-level evidence count, not a percentage of completed implementation. SEC-AT-133 is no longer current verification because its acceptance included the superseded population ceiling; it requires uncapped-policy retest. SEC-AT-020 remains separately verified.
 
 New partial evidence has been recorded for sign-in throttling (SEC-AT-039), emergency override lifecycle and hidden-truth/audit preservation (SEC-AT-027/028), configured strong-auth enforcement (SEC-AT-042), environment secret handling and disposable test isolation (SEC-AT-044/047/105), and BP30 governance/emergency change traceability (SEC-AT-098/101). Each remains partial where durable provider controls, production configuration, complete domain coverage or downstream enforcement are missing.
 

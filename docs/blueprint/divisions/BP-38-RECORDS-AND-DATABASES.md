@@ -428,7 +428,7 @@ The following source requirements and tests are mapped to BP-38 by the authorita
 | S03.R04 | Population accounting and demographic model | Use atomic capacity checks for arrivals and births; reject any event that would exceed cap. |
 | S03.R05 | Population accounting and demographic model | Prevent double-counting police or people with multiple roles. |
 | S03.T01 | Population accounting and demographic model | Population ledger reconciles to person records. |
-| S03.T02 | Population accounting and demographic model | No valid operation can produce 10,001 living persons. |
+| S03.T02 | Population accounting and demographic model | Valid operations may produce more than 10,000 living persons; identity and counter integrity remain atomic. |
 | S03.T03 | Population accounting and demographic model | Police count is a subset of total population, not an extra uncounted population. |
 | S04.R01 | Person identity and life records | Give each person a stable identity, attributes, history, needs, schedule, skills, employment, finances, relationships and relevant records. |
 | S04.R02 | Person identity and life records | Use tiered processing without deleting or downgrading persistent identities or established facts. |
@@ -554,7 +554,7 @@ The following source requirements and tests are mapped to BP-38 by the authorita
 | S46.R03 | Database, schemas and persistence | Store detailed narrative losslessly; normalise shared facts, reference repeated entities and avoid duplicate payloads. |
 | S46.R04 | Database, schemas and persistence | Separate immutable source records/events from derived views and summaries. |
 | S46.R05 | Database, schemas and persistence | Never claim live database connectivity without a successful connection test. |
-| S46.T01 | Database, schemas and persistence | Schema constraints enforce identity, referential integrity, population cap and valid lifecycle states. |
+| S46.T01 | Database, schemas and persistence | Schema constraints enforce identity, referential integrity, nonnegative population counter and valid lifecycle states. |
 | S47.R01 | Storage efficiency and capacity governance | Use compact keys, enums, references, normalisation, deduplication and lossless compression where justified; compress structure, never meaningful narrative. |
 | S47.R02 | Storage efficiency and capacity governance | Avoid redundant fields, duplicate text, unnecessary indexes, repeated snapshots and unbounded logs. |
 | S47.R03 | Storage efficiency and capacity governance | Measure row, table, index and TOAST growth; benchmark representative high-entropy long text. |
@@ -595,7 +595,7 @@ The following source requirements and tests are mapped to BP-38 by the authorita
 | X07 | No hidden simulation time while player is out; pause/resume and deliberate time advancement are explicit. | BP-01,BP-35,BP-37,BP-38,BP-39,BP-40,BP-43 |
 | X08 | Text-first operation; optional maps/graphics cannot be required and cannot contradict authoritative text/records. | BP-01,BP-02,BP-20,BP-22,BP-23,BP-24,BP-38,BP-40,BP-43 |
 | X10 | No design/implementation/test/verification status is asserted without the corresponding approval, artefact, passing test and reproducible evidence. | BP-01,BP-38,BP-39,BP-43,BP-44 |
-| C05 | `/canon/population/hard_cap`: 10,000 living people maximum | BP-01,BP-03,BP-38,BP-43 |
+| C05 | `/canon/population/admission_policy`: no citywide population admission ceiling; count each living person once | BP-01,BP-03,BP-38,BP-43 |
 | C06 | `/canon/population/counting` and `/canon/population/rule`: count every qualifying living person once; atomic entries/exits/deaths; never exceed cap | BP-01,BP-03,BP-35,BP-38,BP-43 |
 | C09 | `/canon/priority`: canon/player agency → fidelity → continuity/integrity → minimum lossless storage → performance | BP-01,BP-38,BP-43,BP-44 |
 | P04 | `/principles/3`: preserve detail; compress structure, never meaning | BP-01,BP-38,BP-43 |

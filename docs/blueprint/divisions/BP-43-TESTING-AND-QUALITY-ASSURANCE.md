@@ -28,7 +28,7 @@ BP-43 does not implement domain behaviour or declare a feature complete by asser
 8. A successful static check or GitHub commit is not proof of runtime correctness or live database connectivity.
 9. Test synthetic data is clearly separated from canonical simulation facts and production data.
 10. No Neon write without baseline, quantified estimate and explicit user approval; measure actual growth after approved writes.
-11. Text-first essential workflows and the single-city/10,000-person canon are testable invariants.
+11. Text-first essential workflows and the single-city/uncapped-population canon are testable invariants.
 12. No in-world time advances while player is absent or simulation paused.
 
 ## 3. Scope and ownership boundary
@@ -89,7 +89,7 @@ Reconciliation identifies orphaned IDs, contradictory lifecycle states, duplicat
 
 ## 12. Scale, population and storage validation
 
-Test the hard cap of 10,000 living persons across all represented roles, with no duplicate counting and no bypass through accounts, personnel, contractors, service roles or test fixtures. Test at least 10,000 businesses within the one-city world; test variety, identity, lifecycle and valid premises/mobile/virtual basis.
+Test uncapped living-person admission across all represented roles, with no duplicate counting and no bypass through accounts, personnel, contractors, service roles or test fixtures. Test at least 10,000 businesses within the one-city world; test variety, identity, lifecycle and valid premises/mobile/virtual basis.
 
 Storage tests use representative high-entropy narrative and structured records. Measure row, table, index and TOAST growth; include realistic indexes, transactions and retrieval. Compression may reduce structural overhead but must not remove meaningful narrative, source detail, provenance or case facts.
 
@@ -161,7 +161,7 @@ The following are required acceptance criteria for BP-43 itself. They are design
 - QA-AT-022: Cross-division contracts are tested at both producer and consumer boundaries.
 - QA-AT-023: Shared identifiers, foreign keys, relationship cardinality and referential integrity are tested.
 - QA-AT-024: Canonical person identity is unique across roles and person promotion does not create duplicate people.
-- QA-AT-025: The 10,000 living-person hard cap is tested at boundary, concurrency and import paths.
+- QA-AT-025: Uncapped population admission is tested above 10,000 across concurrency and import paths; distinct-person and nonnegative-counter invariants remain.
 - QA-AT-026: Population replacement after death or permanent exit is tested without exceeding the hard cap.
 - QA-AT-027: At least 10,000 businesses are supported without violating the single-city world constraint.
 - QA-AT-028: No test fixture introduces an additional playable city or external territory.
@@ -169,7 +169,7 @@ The following are required acceptance criteria for BP-43 itself. They are design
 - QA-AT-030: Business identities, sector, location, status, employment and premises occupancy reconcile.
 - QA-AT-031: Business variety and traceable ownership are tested against mass-generation duplication.
 - QA-AT-032: Police rank, position, grade, authority, powers, clearance, qualification and assignment remain distinct in data and behaviour.
-- QA-AT-033: Police staffing and all other people count once against the global population cap.
+- QA-AT-033: Police staffing and all other people count once in the uncapped global population ledger.
 - QA-AT-034: Personnel, career, unit, roster, dispatch and deployment interfaces reconcile.
 - QA-AT-035: Recruit, probation, promotion, lateral move, acting appointment, transfer, retirement and separation lifecycle tests exist.
 - QA-AT-036: Mandatory retirement is based on 35 years of police service, not age.
@@ -218,7 +218,7 @@ The following are required acceptance criteria for BP-43 itself. They are design
 - QA-AT-079: Test identities cannot mutate authoritative player data by default.
 - QA-AT-080: No test suite sends real external notifications or uses production credentials unintentionally.
 - QA-AT-081: Neon connectivity is reported only after a successful live connection test.
-- QA-AT-082: Schema constraints enforce identity, referential integrity, population cap and lifecycle states.
+- QA-AT-082: Schema constraints enforce identity, referential integrity, nonnegative population counter and lifecycle states.
 - QA-AT-083: Migrations are tested against a representative baseline and supported upgrade path.
 - QA-AT-084: Migration rollback or forward-recovery behaviour is tested before deployment.
 - QA-AT-085: Partial writes and transaction failures leave no inconsistent authoritative state.
@@ -248,7 +248,7 @@ The following are required acceptance criteria for BP-43 itself. They are design
 - QA-AT-109: Policy changes are tested before activation and rollback preserves audit history.
 - QA-AT-110: Race-condition tests cover concurrent updates, duplicate submissions and competing state transitions.
 - QA-AT-111: Idempotency tests prove retries do not duplicate people, incidents, payments, exhibits or events.
-- QA-AT-112: Concurrency tests cover population cap, unique IDs, dispatch assignment and resource allocation.
+- QA-AT-112: Concurrency tests cover uncapped population admission, unique IDs, dispatch assignment and resource allocation.
 - QA-AT-113: Load tests cover peak expected police activity and city baseline without violating correctness.
 - QA-AT-114: Stress tests establish failure thresholds and graceful degradation behaviour.
 - QA-AT-115: Long-running continuity tests detect state drift, orphan records and unbounded growth.

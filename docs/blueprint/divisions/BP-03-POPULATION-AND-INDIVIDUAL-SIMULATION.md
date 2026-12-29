@@ -54,7 +54,7 @@ Those divisions link to the canonical person ID; they must never create parallel
 
 The 500 difference between the 9,500 opening population and the former 10,000 limit is arithmetic history only; it is not a maximum, reserved capacity or second population. The initial total must reconcile exactly: 9,000 residents + 500 police = 9,500 living people.
 
-No event may produce 10,001 living countable persons. A failed admission/birth transaction must leave no partial person, membership, job, residence, relationship or downstream event.
+A valid event may produce the 10,001st and later living countable persons. A failed admission/birth transaction must leave no partial person, membership, job, residence, relationship or downstream event.
 
 ## 3. Population scope and counting semantics
 

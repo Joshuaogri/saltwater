@@ -69,7 +69,7 @@ These are hard constraints, not targets that may be exceeded by convenience.
 - Every person is counted once by stable person identity, regardless of multiple roles, jobs, household memberships or population categories.
 - Countable people are the set union of usual residents, persons physically present and active police-service members, deduplicated by stable person ID. Visitors, commuters, temporary workers, temporary residents and off-map absences follow the exact rules in SW-CANON-001.
 - Births and arrivals consume capacity; deaths and qualifying permanent exits release capacity. Capacity-changing transactions must be atomic and auditable.
-- An operation that would create 10,001 living people must be rejected without partial side effects.
+- An otherwise valid operation may create the 10,001st and later living people; it must be atomic and must not duplicate identity or partially persist.
 - The opening police-service cohort is exactly 500; subsequent staffing changes reconcile through BP-03. Each police employee has an individual persistent record and is part of the same population ledger.
 - BP-03 owns population identity and distinct-person accounting; BP-06 owns police-personnel records; BP-38 owns integrity constraints; BP-43 verifies the uncapped ledger.
 
@@ -427,7 +427,7 @@ BP-01 is design-complete only when all applicable criteria below are specified a
 - **A01:** Game is identified as fictional sovereign Saltwater city-state; one city and one jurisdiction only.
 - **A02:** No external location can become playable without explicit canon amendment.
 - **A03:** The living-person ledger includes police exactly once and has no upper ceiling; opening target is 9,000 + 500 = 9,500.
-- **A04:** A 10,001st person creation/arrival is rejected atomically; no partial record, duplicate or side effect remains.
+- **A04:** A valid 10,001st and later person creation/arrival is accepted atomically; duplicate identities and partial side effects are rejected.
 - **A05:** Police are counted once in total population and have individual persistent personnel records.
 - **A06:** At least 10,000 distinct coherent businesses are required; duplicate/filler entities fail acceptance.
 - **A07:** Business count is not conflated with population count.

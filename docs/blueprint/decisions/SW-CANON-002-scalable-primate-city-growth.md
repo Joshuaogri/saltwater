@@ -9,7 +9,7 @@
 
 ## 1. Decision
 
-Saltwater is designed to grow from its small opening population into a dominant national primate city and international maritime/logistics centre. **There is no fixed lifetime population ceiling.** Population growth is earned through the development of the city and its capacity.
+Saltwater is designed to grow from its small opening population into a dominant national primate city and international maritime/logistics centre. **There is no fixed lifetime population ceiling.** Population growth is not subject to a citywide admission ceiling. Development and capacity inform realistic dwelling allocation and service availability, not whether a valid person may be admitted.
 
 This decision originally superseded the permanent ceiling in SW-CANON-001. Its remaining temporary opening-phase 10,000 limit was later discontinued by SW-CANON-003 (2026-12-17). The population identity rules, opening population target, island geography and single-city scope remain unchanged.
 
@@ -20,7 +20,7 @@ The opening population remains exactly:
 - 500 active Saltwater Police Service personnel;
 - 9,500 distinct living countable people in total.
 
-The temporary 10,000-person opening-phase/bootstrap admission ceiling in this original decision was discontinued by SW-CANON-003 on 2026-12-17. The exact 9,500 opening population remains the target, but no fixed 10,000-person admission ceiling applies.
+The temporary 10,000-person opening-phase/bootstrap admission ceiling in this original decision was discontinued by SW-CANON-003 on 2026-12-17. The exact 9,500 opening population remains the target, but no fixed, configurable, infrastructure-derived or dynamic citywide admission ceiling applies.
 
 ## 3. How capacity grows
 
