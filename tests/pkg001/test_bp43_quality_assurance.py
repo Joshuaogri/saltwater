@@ -216,7 +216,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("10001", police_sql)
         scale = next(item for item in mapping["criteria"] if item["id"] == "BP43-AT-08")
         self.assertEqual(scale["status"], "partial")
-        self.assertIn("disposable-PostgreSQL run", policy["bp43_execution_status"])
+        self.assertIn("disposable PostgreSQL", policy["bp43_execution_status"])
 
 
     def test_acceptance_lifecycle_keeps_five_status_dimensions_separate(self):
