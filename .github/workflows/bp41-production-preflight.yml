@@ -41,6 +41,21 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate guarded installer and migration runner syntax
+        run: |
+          set -euo pipefail
+          python -m py_compile scripts/fresh_migrate.py
+          python -m pip install pyyaml
+          python - <<'PY'
+          import yaml
+          for path in (".github/workflows/bp41-production-preflight.yml",
+                       ".github/workflows/bp41-production-install.yml"):
+              with open(path,encoding="utf-8") as stream:
+                  yaml.safe_load(stream)
+              print(f"YAML valid: {path}")
+          PY
+          grep -Fq -- '--max-growth-bytes' scripts/fresh_migrate.py
+          grep -Fq 'Production migration would exceed approved total growth ceiling' scripts/fresh_migrate.py
       - name: Verify exact production target without writes
         run: |
           set -euo pipefail
