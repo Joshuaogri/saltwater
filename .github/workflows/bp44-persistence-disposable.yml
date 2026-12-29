@@ -49,10 +49,12 @@ jobs:
           python-version: "3.12"
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Create disposable player API principal
+        run: psql -X -v ON_ERROR_STOP=1 -c "CREATE ROLE saltwater_player_api NOLOGIN INHERIT"
       - name: Apply BP44 migration to disposable PostgreSQL
         run: python scripts/migrate_bp44.py --apply --allow-disposable --expected-database saltwater_test --approval-reference DISPOSABLE-CI
-      - name: Grant test process the BP44 runtime group
-        run: psql -X -v ON_ERROR_STOP=1 -c "GRANT sw_change_control_runtime TO saltwater_test"
+      - name: Grant test process the player API principal
+        run: psql -X -v ON_ERROR_STOP=1 -c "GRANT saltwater_player_api TO saltwater_test"
       - name: Verify persistent records, lifecycle guards and append-only controls
         run: psql -X -v ON_ERROR_STOP=1 -f tests/pkg001/bp44_persistence_acceptance.sql
       - name: Verify game runtime reads and writes through restricted BP44 role
