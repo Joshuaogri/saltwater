@@ -13,8 +13,7 @@
     "civilian_usual_residents": 9000,
     "active_police_service_people": 500,
     "distinct_opening_people_target": 9500,
-    "hard_population_cap": 10000,
-    "unused_opening_headroom": 500
+    "population_admission_policy": "UNCAPPED"
   },
   "police_seed_exclusion": {
     "dataset_id": "SW-OPENING-POLICE-PERSON-SEED-V1",
@@ -117028,5 +117027,5 @@
       "person_id": null
     }
   ],
-  "manifest_sha256": "ccba77af3a9430d368cda66db92c5234bd3440c9d6b7af00c1895901e1b22e46"
+  "manifest_sha256": "987a26432efb84be7ab3fdfea52d2eea2fcdeeae1aa3931aff5f953ccc61b804"
 }
