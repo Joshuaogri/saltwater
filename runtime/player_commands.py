@@ -1610,6 +1610,15 @@ def parse_player_command(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT, "Use mail send-draft <message-uuid>.",
                 supplied_token=supplied,
             ))
+        if action == "send-draft" and len(args) == 2:
+            from uuid import UUID
+            try:
+                UUID(args[1])
+            except ValueError:
+                return CommandParseResult(error=CommandParseError(
+                    ParseErrorCode.INVALID_VALUE, "Draft reference must be a UUID.",
+                    supplied_token=supplied,
+                ))
         if action not in {"inbox", "sent", "archived", "notifications", "drafts", "directory", "open", "read", "archive", "send", "draft", "send-draft"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
