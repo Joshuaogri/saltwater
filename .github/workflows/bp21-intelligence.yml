@@ -124,7 +124,7 @@ jobs:
       - name: Capture pristine global v11 fingerprint components before domain overlays
         run: |
           python - <<'PY'
-          import json, os
+          import json, os, hashlib
           from pathlib import Path
           import psycopg
           from scripts.fresh_schema_fingerprint import collect_catalogue, fingerprint, load_manifest
@@ -521,6 +521,10 @@ jobs:
                   conn, load_manifest(Path("db/schema-manifests/0011.json")),
                   allow_pre_0012_domain_overlay=True,
               )
+              bp03_ledger = conn.execute(
+                  "SELECT version,migration_name,checksum_sha256 FROM sw_people.bp03_schema_migration WHERE version=6"
+              ).fetchall()
+          migration_sha256 = hashlib.sha256(Path("db/domain-migrations/bp03/0006_bp03_person_routines_and_movement.sql").read_bytes()).hexdigest()
           index_names = {
               row[2] for row in catalogue["indexes"]
               if row[0] == "sw_people" and row[1] in table_names
@@ -544,6 +548,8 @@ jobs:
                   filtered[group] = []
           print("BP03_ROUTINE_MOVEMENT_OVERLAY", json.dumps({
               "sha256": sha256_json(filtered),
+              "migration_file_sha256": migration_sha256,
+              "bp03_migration_ledger": bp03_ledger,
               "counts": {key: len(value) for key, value in filtered.items()},
               "rows": filtered,
           }, sort_keys=True))
