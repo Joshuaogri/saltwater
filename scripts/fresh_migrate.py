@@ -855,8 +855,16 @@ def apply(
         if not disposable:
             if actual_plan_sha != expected_plan_sha256:
                 raise RuntimeError("Production preflight plan SHA-256 changed; request a fresh preflight")
-            if current_database_bytes != expected_database_bytes:
-                raise RuntimeError("Production database size changed since preflight; request a fresh preflight")
+            if current_database_bytes < expected_database_bytes:
+                raise RuntimeError(
+                    "Production database size fell below the reviewed preflight baseline; request a fresh preflight"
+                )
+            baseline_drift_bytes = current_database_bytes - expected_database_bytes
+            if max_growth_bytes is None or baseline_drift_bytes > max_growth_bytes:
+                raise RuntimeError(
+                    "Production database growth since preflight already exceeds the approved growth ceiling: "
+                    f"{baseline_drift_bytes} > {max_growth_bytes}"
+                )
             if approval_reference != f"APPROVED:{actual_plan_sha}":
                 raise RuntimeError("Production approval reference must exactly match APPROVED:<preflight plan SHA-256>")
         print(json.dumps({
