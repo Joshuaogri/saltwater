@@ -126,9 +126,9 @@ export async function dispatchWorkflow(
     throw new Error("Dispatch confirmation did not match the selected workflow.");
   }
   if (workflow === "neon-production-migration-apply.yml") {
-    if (throughVersion !== "28") throw new Error("The approved production migration dispatch is restricted to BP03 migration version 28.");
+    if (throughVersion !== "29") throw new Error("The approved production migration dispatch is restricted to BP03 migration version 29.");
     if (mode !== "preflight" && mode !== "apply") throw new Error("Choose preflight or apply for the production migration workflow.");
-    const inputs: Record<string, string> = { mode, through_version: "28" };
+    const inputs: Record<string, string> = { mode, through_version: "29" };
     if (mode === "apply") {
       if (!expectedPlanSha256 || !/^[a-f0-9]{64}$/.test(expectedPlanSha256)) throw new Error("Apply requires the exact reviewed preflight plan SHA-256.");
       if (!expectedDatabaseBytes || !/^\d{1,15}$/.test(expectedDatabaseBytes)) throw new Error("Apply requires the exact preflight database byte baseline.");
