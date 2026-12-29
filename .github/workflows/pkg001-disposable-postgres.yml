@@ -490,8 +490,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_service_career_continuity_acceptance.sql
       - name: Verify BP06 personnel history survives BP39 recovery without duplication
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_bp39_personnel_restore_acceptance.sql
-      - name: Verify BP06 admission cannot bypass the BP03 10,000-person ceiling
-        run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp06_population_cap_acceptance.sql
+# Superseded population-cap step removed. Current uncapped BP03/BP06 acceptance runs in bp43-population-uncapped-disposable.yml.
       - name: Verify BP39 checkpoint artifact ACLs and manifest integrity
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp39_recovery_acceptance.sql
       - name: Verify BP06 restricted personnel file access through BP42
