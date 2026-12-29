@@ -1582,7 +1582,7 @@ def parse_player_command(
             ))
     elif definition.token == "mail":
         action = args[0] if args else "inbox"
-        if action in {"inbox", "sent", "archived", "notifications"} and len(args) != 1 and not (not args and action == "inbox"):
+        if action in {"inbox", "sent", "archived", "notifications", "drafts"} and len(args) != 1 and not (not args and action == "inbox"):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
                 f"mail {action} accepts no additional arguments.",
@@ -1599,16 +1599,21 @@ def parse_player_command(
                 f"Use mail {action} <message-uuid>.",
                 supplied_token=supplied,
             ))
-        if action == "send" and (len(args) != 4 or not args[1].strip() or not args[2].strip() or not args[3].strip()):
+        if action in {"send", "draft"} and (len(args) != 4 or not args[1].strip() or not args[2].strip() or not args[3].strip()):
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_ARGUMENT_COUNT,
-                'Use mail send <person-ref> "subject" "message".',
+                f'Use mail {action} <person-ref> "subject" "message".',
                 supplied_token=supplied,
             ))
-        if action not in {"inbox", "sent", "archived", "notifications", "directory", "open", "read", "archive", "send"}:
+        if action == "send-draft" and len(args) != 2:
+            return CommandParseResult(error=CommandParseError(
+                ParseErrorCode.INVALID_ARGUMENT_COUNT, "Use mail send-draft <message-uuid>.",
+                supplied_token=supplied,
+            ))
+        if action not in {"inbox", "sent", "archived", "notifications", "drafts", "directory", "open", "read", "archive", "send", "draft", "send-draft"}:
             return CommandParseResult(error=CommandParseError(
                 ParseErrorCode.INVALID_VALUE,
-                "Use mail directory|inbox|notifications|sent|archived|open|read|archive|send.",
+                "Use mail directory|inbox|notifications|sent|archived|drafts|open|read|archive|draft|send|send-draft.",
                 supplied_token=supplied,
             ))
     elif definition.token == "dispatch":
