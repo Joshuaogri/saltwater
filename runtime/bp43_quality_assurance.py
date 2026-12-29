@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import StrEnum
 from threading import RLock
+import re
 
 
 class QAError(ValueError):
@@ -65,6 +66,48 @@ class TestResult:
         if self.status in (ResultStatus.PARTIAL, ResultStatus.BLOCKED, ResultStatus.SKIPPED,
                            ResultStatus.NOT_APPLICABLE) and not self.reason:
             raise QAError("blocked, skipped and not-applicable results require a reason")
+
+
+@dataclass(frozen=True, slots=True)
+class WorkflowExecutionEvidence:
+    """Validated GitHub Actions evidence for one exact tested commit."""
+
+    run_id: str
+    status: str
+    conclusion: str | None
+    head_sha: str
+    expected_commit: str
+    workflow_url: str
+    environment: str
+    test_command: str
+    created_at: datetime
+    updated_at: datetime
+    output_sha256: str | None = None
+
+    def __post_init__(self):
+        if not isinstance(self.run_id, str) or not self.run_id.isdigit() or int(self.run_id) < 1:
+            raise QAError("workflow run ID must be a positive decimal identifier")
+        if self.status != "completed":
+            raise QAError("workflow evidence is not final; pending or in-progress runs cannot be accepted")
+        if self.conclusion != "success":
+            raise QAError("workflow evidence must have a successful conclusion")
+        for field, value in (("head SHA", self.head_sha), ("expected commit", self.expected_commit)):
+            if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{40}", value) is None:
+                raise QAError(f"{field} must be a full lowercase Git commit SHA")
+        if self.head_sha != self.expected_commit:
+            raise QAError("workflow evidence commit does not match the tested commit")
+        expected_url = f"https://github.com/Joshuaogri/saltwater/actions/runs/{self.run_id}"
+        if self.workflow_url != expected_url:
+            raise QAError("workflow URL must identify this Saltwater run")
+        if not self.environment or not self.test_command:
+            raise QAError("workflow environment and test command are required")
+        for field, value in (("created_at", self.created_at), ("updated_at", self.updated_at)):
+            if not isinstance(value, datetime) or value.tzinfo is None:
+                raise QAError(f"workflow {field} must include a timezone")
+        if self.updated_at < self.created_at:
+            raise QAError("workflow update time cannot precede creation time")
+        if self.output_sha256 is not None and re.fullmatch(r"[0-9a-f]{64}", self.output_sha256) is None:
+            raise QAError("workflow output checksum must be a SHA-256 hex digest")
 
 
 @dataclass(frozen=True, slots=True)

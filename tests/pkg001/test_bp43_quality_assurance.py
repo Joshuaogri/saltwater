@@ -220,5 +220,70 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("not executed", conflict["bp43_disposition"].lower())
 
 
+    def test_workflow_execution_evidence_accepts_only_final_success_for_exact_commit(self):
+        from runtime.bp43_quality_assurance import WorkflowExecutionEvidence
+
+        now = datetime(2026, 12, 29, 13, 30, tzinfo=timezone.utc)
+        sha = "a" * 40
+        accepted = WorkflowExecutionEvidence(
+            run_id="52530532386", status="completed", conclusion="success",
+            head_sha=sha, expected_commit=sha,
+            workflow_url="https://github.com/Joshuaogri/saltwater/actions/runs/52530532386",
+            environment="GitHub Actions ubuntu-latest / Python 3.12",
+            test_command="python -m unittest tests.pkg001.test_bp43_quality_assurance -v",
+            created_at=now, updated_at=now,
+            output_sha256="b" * 64,
+        )
+        self.assertEqual(accepted.head_sha, sha)
+
+    def test_workflow_execution_evidence_rejects_pending_cancelled_skipped_failed_and_stale_runs(self):
+        from runtime.bp43_quality_assurance import WorkflowExecutionEvidence
+
+        now = datetime(2026, 12, 29, 13, 30, tzinfo=timezone.utc)
+        sha = "a" * 40
+        base = dict(
+            run_id="52530532386", status="completed", conclusion="success",
+            head_sha=sha, expected_commit=sha,
+            workflow_url="https://github.com/Joshuaogri/saltwater/actions/runs/52530532386",
+            environment="GitHub Actions ubuntu-latest / Python 3.12",
+            test_command="python -m unittest", created_at=now, updated_at=now,
+        )
+        invalid = [
+            dict(base, status="queued", conclusion=None),
+            dict(base, status="in_progress", conclusion=None),
+            dict(base, conclusion="cancelled"),
+            dict(base, conclusion="skipped"),
+            dict(base, conclusion="failure"),
+            dict(base, head_sha="c" * 40),
+        ]
+        for values in invalid:
+            with self.subTest(values=values):
+                with self.assertRaises(QAError):
+                    WorkflowExecutionEvidence(**values)
+
+    def test_workflow_execution_evidence_rejects_invalid_timestamps_urls_and_checksums(self):
+        from runtime.bp43_quality_assurance import WorkflowExecutionEvidence
+
+        now = datetime(2026, 12, 29, 13, 30, tzinfo=timezone.utc)
+        sha = "a" * 40
+        base = dict(
+            run_id="52530532386", status="completed", conclusion="success",
+            head_sha=sha, expected_commit=sha,
+            workflow_url="https://github.com/Joshuaogri/saltwater/actions/runs/52530532386",
+            environment="GitHub Actions ubuntu-latest / Python 3.12",
+            test_command="python -m unittest", created_at=now, updated_at=now,
+        )
+        invalid = [
+            dict(base, created_at=datetime(2026, 12, 29, 13, 30)),
+            dict(base, updated_at=datetime(2026, 12, 29, 13, 29, tzinfo=timezone.utc)),
+            dict(base, workflow_url="https://github.com/other/repo/actions/runs/52530532386"),
+            dict(base, output_sha256="not-a-checksum"),
+        ]
+        for values in invalid:
+            with self.subTest(values=values):
+                with self.assertRaises(QAError):
+                    WorkflowExecutionEvidence(**values)
+
+
 if __name__ == "__main__":
     unittest.main()
