@@ -840,7 +840,7 @@ class PlayerCommandInterface:
                 lines = ["ACTIVE POLICE PERSONNEL DIRECTORY"]
                 lines.extend(f"{row['person_ref']} | {row['display_name']}" for row in rows)
                 return CommandResult(True, "\n".join(lines))
-            if action in {"inbox", "sent", "archived", "notifications"}:
+            if action in {"inbox", "sent", "archived", "notifications", "drafts"}:
                 folder = "archive" if action == "archived" else action
                 messages = self.bp41_mailbox.list_folder(folder, actor_ref=actor_ref)
                 if not messages:
@@ -849,11 +849,18 @@ class PlayerCommandInterface:
                 for item in messages:
                     is_received = action in {"inbox", "notifications"}
                     peer = item.sender_ref if is_received else item.recipient_ref
-                    state = "UNREAD" if item.unread and is_received else "READ" if is_received else "SENT"
+                    state = "DRAFT" if item.message_kind == "draft" else "UNREAD" if item.unread and is_received else "READ" if is_received else "SENT"
                     lines.append(f"{item.message_id} | {state} | {peer} | tick {item.created_tick} | {item.subject}")
                 return CommandResult(True, "\n".join(lines))
-            if action == "send" and len(arguments) == 4:
+            if action in {"send", "draft"} and len(arguments) == 4:
+                if action == "draft":
+                    item = self.bp41_mailbox.save_draft(arguments[1], arguments[2], arguments[3], actor_ref=actor_ref)
+                    return CommandResult(True, f"Draft {item.message_id} saved for {item.recipient_ref}.")
                 item = self.bp41_mailbox.send(arguments[1], arguments[2], arguments[3], actor_ref=actor_ref)
+                return CommandResult(True, f"Message {item.message_id} sent to {item.recipient_ref}.")
+            if action == "send-draft" and len(arguments) == 2:
+                from uuid import UUID
+                item = self.bp41_mailbox.send_draft(UUID(arguments[1]), actor_ref=actor_ref)
                 return CommandResult(True, f"Message {item.message_id} sent to {item.recipient_ref}.")
             if action in {"read", "open"} and len(arguments) == 2:
                 from uuid import UUID
@@ -863,7 +870,7 @@ class PlayerCommandInterface:
                 from uuid import UUID
                 item = self.bp41_mailbox.archive(UUID(arguments[1]), actor_ref=actor_ref)
                 return CommandResult(True, f"Message {item.message_id} archived.")
-            return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail archived, mail reports, mail report <report-uuid>, mail open <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
+            return CommandResult(False, 'Use mail directory [search], mail inbox, mail notifications, mail sent, mail drafts, mail archived, mail reports, mail report <report-uuid>, mail open <message-uuid>, mail draft <person-ref> "subject" "message", mail send-draft <message-uuid>, mail send <person-ref> "subject" "message", mail read <message-uuid>, or mail archive <message-uuid>.')
         except (MailboxError, ValueError) as exc:
             return CommandResult(False, "Mailbox action unavailable.")
 
