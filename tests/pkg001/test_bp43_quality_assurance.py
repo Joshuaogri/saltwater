@@ -548,6 +548,10 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("0028_bp03_uncapped_population.sql", workflow)
         self.assertIn("0029_sw_core_uncapped_population_configuration.sql", workflow)
         self.assertIn("bp43_uncapped_config_acceptance.sql", workflow)
+        for name in ("bp43_uncapped_concurrent_admission_one.sql", "bp43_uncapped_concurrent_admission_two.sql", "bp43_uncapped_concurrent_admission_verify.sql"):
+            self.assertIn(name, workflow)
+        self.assertIn("wait \"$first_pid\"", workflow)
+        self.assertIn("wait \"$second_pid\"", workflow)
 
 
     def test_uncapped_population_workflow_exercises_resident_and_police_population_paths(self):

@@ -309,13 +309,16 @@
         "tests/pkg001/test_bp43_npc_action_scale.py",
         "runtime/npc_action_catalogue.py",
         "runtime/npc_action_extension_catalogue.py",
-        "tests/pkg001/test_bp43_record_volume_postgres.py"
+        "tests/pkg001/test_bp43_record_volume_postgres.py",
+        "tests/pkg001/bp43_uncapped_concurrent_admission_one.sql",
+        "tests/pkg001/bp43_uncapped_concurrent_admission_two.sql",
+        "tests/pkg001/bp43_uncapped_concurrent_admission_verify.sql"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
       ],
-      "gap": "Scale coverage includes 10,000 businesses/1,000 queries, 1,000 events, 500 reports, 4,000 unique NPC action catalogue entries, and 1,000 durable canonical records/events. BP03 resident/police population accounting above 10,000 is tested on disposable PostgreSQL; BP06 full appointment integration and persistent production-scale reporting remain outstanding.",
+      "gap": "Uncapped resident admission, BP06 active police-service admission, SW_CORE legacy-limit removal, and two-session concurrent admissions above 10,000 are covered by disposable PostgreSQL acceptance. Full BP43 cross-division criterion evidence and production persistence remain incomplete; this focused proof does not close the 12-criterion blueprint release gate.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -591,7 +594,10 @@
       "tests/pkg001/bp43_uncapped_population_baseline.sql",
       "tests/pkg001/population_atomic_admission_acceptance.sql",
       "tests/pkg001/bp06_uncapped_population_acceptance.sql",
-      "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
+      "tests/pkg001/bp43_uncapped_police_population_acceptance.sql",
+      "tests/pkg001/bp43_uncapped_concurrent_admission_one.sql",
+      "tests/pkg001/bp43_uncapped_concurrent_admission_two.sql",
+      "tests/pkg001/bp43_uncapped_concurrent_admission_verify.sql"
     ],
     "bp43_execution_status": "BP03 resident admission above 10,000 and active-police-service population accounting at 10,001 are exercised on disposable PostgreSQL by the uncapped population workflow; BP06's full appointment/role/personnel acceptance remains separately mapped and needs its own compatible disposable run."
   },
