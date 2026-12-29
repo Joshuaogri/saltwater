@@ -16,7 +16,7 @@ The database is a persistence layer, not a second simulation engine. Domain serv
 
 - One fictional sovereign city-state, one playable city, one jurisdiction.
 - One human player; all other people are NPCs.
-- Maximum 10,000 living people, including the police cohort. Opening target: 9,000 civilian residents + 500 police = 9,500 distinct living people.
+- No population admission ceiling of any kind. Opening target: 9,000 civilian residents + 500 police = 9,500 distinct living people; this is not a maximum.
 - At least 10,000 distinct businesses.
 - One canonical person identity; one canonical identity for every other named entity.
 - BP-02 owns geography; BP-03 owns people and population count; BP-04 owns built-world entities; each other BP owns its domain facts.
@@ -32,7 +32,7 @@ The database is a persistence layer, not a second simulation engine. Domain serv
 3. **Foreign keys are real.** Cross-domain references use typed foreign keys wherever the owning record is in this database. External/off-map references are explicitly typed and cannot masquerade as local entities.
 4. **Temporal facts are effective-dated.** Residence, employment, ownership, tenancy, assignment, membership, status, permissions and schedules retain history.
 5. **Append-only history for consequential facts.** Corrections are additive, attributable and linked to the superseded fact; no silent rewriting of history.
-6. **Transactions enforce invariants.** Population capacity, identity/name reservation, case disclosure, financial posting, evidence custody and simulation tick commits are atomic.
+6. **Transactions enforce invariants.** Population identity/membership accounting, identity/name reservation, case disclosure, financial posting, evidence custody and simulation tick commits are atomic; property/service capacity is advisory and never a citywide admission ceiling.
 7. **No duplicate clocks or event engines.** One canonical clock, one Simulation Director and one transactional event/outbox mechanism.
 8. **Least privilege.** Application roles receive only required schema/table/function privileges. Player-facing views never expose protected columns.
 9. **Measured storage.** Record database size before and after every migration, seed or import. Store measured bytes and operation metadata, not speculative size claims.
@@ -87,7 +87,7 @@ Geometry is versioned, source-attributed and constrained to the single Saltwater
 
 Canonical records: `person`, `person_life_event`, `population_membership`, `population_snapshot`, `residence_history`, `household`, `household_membership`, `person_attribute`, `person_routine`, `person_skill`, `person_source`.
 
-A database-enforced transactional population service locks the singleton population-control row, evaluates the distinct living-person count and capacity, and applies admissions/deaths/exits atomically. A database constraint/trigger is not treated as a substitute for a serialised transaction. The 10,000 cap includes police and every other countable person exactly once.
+A database-enforced transactional population service locks the singleton population-control row and atomically applies admissions/deaths/exits while maintaining the distinct living-person count. It enforces identity, lifecycle and nonnegative-counter integrity only; no fixed, configurable or dynamic citywide population ceiling applies. A database constraint/trigger is not treated as a substitute for a serialised transaction. Police and every other countable role contribute to the same distinct-person ledger exactly once.
 
 ### 4.4 Built world — `sw_world`
 
@@ -183,7 +183,7 @@ Proposed clean sequence:
 |---|---|---|
 | 0001 | Database foundation, schemas, extensions-free baseline, migration ledger, entity/name registry, audit and operation measurements | none |
 | 0002 | Canonical geography tables and constraints | 0001 |
-| 0003 | People, population ledger and cap enforcement | 0001–0002 |
+| 0003 | People, population ledger and uncapped admission accounting | 0001–0002 |
 | 0004 | Built world, property, business and organisation records | 0001–0003 |
 | 0005 | Police organisation, personnel, career, units, resources and deployment | 0001–0004 |
 | 0006 | Communications, dispatch and incident records | 0001–0005 |
@@ -229,7 +229,7 @@ A database baseline is not production-ready until all gates pass:
 2. Migration ledger is complete, contiguous, checksum-correct and tied to the Git commit.
 3. Every table/column/index/constraint has a documented BP owner and sensitivity class.
 4. Cross-domain foreign keys and uniqueness constraints are valid.
-5. Population transaction tests prove 10,000 maximum, no double-counting, no partial side effects and correct opening cohort arithmetic.
+5. Population transaction tests prove valid admissions above 10,000, no double-counting, no partial side effects, nonnegative counter integrity and correct opening cohort arithmetic.
 6. Business readiness assertion counts distinct businesses and requires at least 10,000 after the separate data import.
 7. One canonical person ID is used across civilian, police, crime, justice, HR and relationship domains.
 8. The player-absence and pause gates prevent all tick/NPC progression.
