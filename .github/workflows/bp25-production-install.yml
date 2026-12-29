@@ -1,19 +1,21 @@
 name: BP25 guarded production Neon installation
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/production-approvals/BP25-NEON-INSTALL-2026-12-27.md"
-      - ".github/workflows/bp25-production-install.yml"
-      - "db/migrations/0017_bp25_arrests_warrants_record_contracts.sql"
-      - "db/schema-manifests/0017.json"
-      - "db/domain-migrations/bp42/0015_bp42_bp25_arrest_player_grants.sql"
-      - "scripts/fresh_migrate.py"
-      - "scripts/fresh_schema_fingerprint.py"
-      - "scripts/neon_target_guard.py"
-      - "scripts/migrate_bp42.py"
-      - "scripts/migrate_bp39.py"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Explicitly authorize this exact BP25 and BP42 production migration sequence
+        required: true
+        default: false
+        type: boolean
+      global_approval_reference:
+        description: Exact approved global plan reference
+        required: true
+        type: string
+      bp42_approval_reference:
+        description: Exact approved BP42 plan reference
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -24,7 +26,7 @@ concurrency:
 
 jobs:
   install-bp25:
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.apply == 'true' && github.event.inputs.global_approval_reference == 'APPROVED:8ce947612babcd112c99fbde203f963c0f95130412d3b0558fc2627dc33e7c12' && github.event.inputs.bp42_approval_reference == 'APPROVED:356ed168f479c9b516193c6b383f4df769549cedbd70c73e2e7942e7405355d1'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
@@ -33,6 +35,8 @@ jobs:
       GLOBAL_PLAN_SHA256: "8ce947612babcd112c99fbde203f963c0f95130412d3b0558fc2627dc33e7c12"
       BP42_PLAN_SHA256: "356ed168f479c9b516193c6b383f4df769549cedbd70c73e2e7942e7405355d1"
       INITIAL_DATABASE_BYTES: "157786112"
+      GLOBAL_APPROVAL_REFERENCE: ${{ inputs.global_approval_reference }}
+      BP42_APPROVAL_REFERENCE: ${{ inputs.bp42_approval_reference }}
     steps:
       - name: Check out approved main source
         uses: actions/checkout@v4
@@ -49,6 +53,8 @@ jobs:
           set -euo pipefail
           approval="docs/production-approvals/BP25-NEON-INSTALL-2026-12-27.md"
           test -s "$approval"
+          test "$GLOBAL_APPROVAL_REFERENCE" = "APPROVED:$GLOBAL_PLAN_SHA256"
+          test "$BP42_APPROVAL_REFERENCE" = "APPROVED:$BP42_PLAN_SHA256"
           grep -Fqx "User authorization: yes" "$approval"
           grep -Fqx "project_id: misty-breeze-20463094" "$approval"
           grep -Fqx "branch_id: br-still-cloud-bdvaw8u4" "$approval"
@@ -77,7 +83,7 @@ jobs:
       - name: Apply global BP25 migration 0017 through guarded runner
         run: |
           python scripts/fresh_migrate.py --apply --through-version 17 \
-            --approval-reference "APPROVED:$GLOBAL_PLAN_SHA256" \
+            --approval-reference "$GLOBAL_APPROVAL_REFERENCE" \
             --expected-plan-sha256 "$GLOBAL_PLAN_SHA256" \
             --expected-database-bytes "$INITIAL_DATABASE_BYTES"
       - name: Verify global migration 0017 ledger identity
@@ -118,7 +124,7 @@ jobs:
       - name: Apply BP42 BP25 permission migration 0015 through guarded runner
         run: |
           python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
-            --approval-reference "APPROVED:$BP42_PLAN_SHA256" \
+            --approval-reference "$BP42_APPROVAL_REFERENCE" \
             --expected-plan-sha256 "$BP42_PLAN_SHA256" \
             --expected-database-bytes "$BP42_DATABASE_BYTES" \
             --max-growth-bytes 1048576
