@@ -83,10 +83,14 @@ jobs:
       - name: Install BP06 disposable migration runner dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Apply BP06 game execution and standalone-player authorization prerequisites
+        env:
+          PGPASSWORD: disposable-only-password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0040_game_execution_roles.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/proposals/0003_actor_session_authorization.sql
       - name: Create minimal BP30 rank and authorised-post fixtures for BP06 disposable acceptance
+        env:
+          PGPASSWORD: disposable-only-password
         run: |
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
           SET ROLE sw_police_owner;
