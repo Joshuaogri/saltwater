@@ -64,3 +64,12 @@ test("BP41 report reading pane exposes provenance and integrity metadata", () =>
     assert.ok(app.includes(label), "missing report provenance field " + label);
   }
 });
+
+
+test("BP41 drafts are loaded from the runtime and can be saved and sent", () => {
+  assert.match(app, /\["inbox","sent","drafts","archive","notifications","reports"\]\.includes\(view\)/);
+  assert.match(app, /mail draft /);
+  assert.match(app, /mail send-draft /);
+  assert.match(app, /id="bp41-save-draft"/);
+  assert.match(app, /id="bp41-send-draft"/);
+});
