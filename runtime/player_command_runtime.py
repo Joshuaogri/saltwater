@@ -49,9 +49,6 @@ class PostgresPlayerContextResolver:
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
         self._connect = connect
-        # BP44 governance records persist through the restricted BP44 Neon role.
-        # This service is server-side only and is not exposed as a player command.
-        self.bp44_control = PostgresBP44ControlRegister(connect)
 
     def resolve(self, principal_id, active_person_id: int) -> ResolvedPlayerContext:
         if active_person_id is None or not isinstance(active_person_id, int) or active_person_id <= 0:
@@ -173,6 +170,9 @@ class PostgresPlayerCommandRuntime:
             if npc_investigation_proposal_provider is None:
                 raise TypeError("NPC Director task-action provider requires assignment and context providers")
         self._connect = connect
+        # BP44 governance records persist through the restricted BP44 Neon role.
+        # This service is server-side only and is not exposed as a player command.
+        self.bp44_control = PostgresBP44ControlRegister(connect)
         self._verifier = verifier
         self._authorization = authorization
         self._bp04_lookup = bp04_lookup
