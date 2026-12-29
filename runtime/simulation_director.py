@@ -566,6 +566,24 @@ class SimulationDirector:
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
+                    "create",
+                    "record-set:bp41:notification_delivery",
+                    "canonical_record_create",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "list",
+                    "record-set:bp41:notification_delivery",
+                    "canonical_record_list",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "read",
+                    "record:bp41:notification_delivery:*",
+                    "canonical_record_read",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
                     "list",
                     "record-set:bp41:report_snapshot",
                     "canonical_record_list",
