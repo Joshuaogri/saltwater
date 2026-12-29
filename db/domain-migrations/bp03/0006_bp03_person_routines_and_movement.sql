@@ -171,17 +171,8 @@ BEGIN
   END IF;
   IF jsonb_array_length(p_schedule->'days')<1
      OR p_schedule->>'start' IS NULL
-     OR p_schedule->>'end' IS NULL
-     OR p_schedule->>'start' !~ '^([01][0-9]|2[0-3]):[0-5][0-9]
-  SELECT count(*),count(DISTINCT value)
-    INTO v_day_count,v_unique_day_count
-  FROM jsonb_array_elements_text(p_schedule->'days') AS d(value);
-  IF v_day_count<>v_unique_day_count
-     OR EXISTS (
-       SELECT 1 FROM jsonb_array_elements_text(p_schedule->'days') AS d(value)
-       WHERE value NOT IN ('mon','tue','wed','thu','fri','sat','sun')
-     ) THEN
-    RAISE EXCEPTION 'routine schedule weekdays must be unique canonical three-letter day codes'
+     OR p_schedule->>'end' IS NULL THEN
+    RAISE EXCEPTION 'routine schedule requires at least one weekday and start/end times'
       USING ERRCODE='22023';
   END IF;
   v_start_minute:=extract(hour FROM (p_schedule->>'start')::time)::integer*60
