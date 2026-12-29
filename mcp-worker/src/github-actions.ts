@@ -3,6 +3,7 @@ const REPO = "saltwater";
 const BRANCH = "main";
 const BP04_PACKAGE_SHA256 = "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f";
 const BP04_MAX_ALLOWED_GROWTH_BYTES = 2_147_483_648;
+export const BP41_APPROVED_CHAT_REFERENCE = "CHAT-AUTHORIZATION-2026-12-29-BP41-NEON-INSTALL-0027-APPROVE-1MIB";
 
 const WORKFLOWS = {
   "bp08-production-install.yml": "DISPATCH_BP08_PRODUCTION_INSTALL",
@@ -150,9 +151,9 @@ export async function dispatchWorkflow(
 
   if (workflow === "bp08-production-install.yml") inputs.apply = "true";
 
-  // BP41 recovery is pinned to the reviewed production target, exact post-partial-install size, original approval, and original 1 MiB total-growth ceiling.
+  // BP41 installation is pinned to the reviewed production target, fresh preflight size, explicit 2026-12-29 approval, and 1 MiB total-growth ceiling.
   if (workflow === "bp41-production-install.yml") {
-    if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL") {
+    if (approvalReference !== BP41_APPROVED_CHAT_REFERENCE) {
       throw new Error("BP41 production installation requires the exact explicit chat authorization reference.");
     }
     if (expectedDatabaseBytes !== "158638080") {
