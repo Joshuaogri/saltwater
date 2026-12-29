@@ -55,7 +55,7 @@ class PostgresBP41InvestigationReportReader:
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a nonnegative integer")
         conn = self._connect()
-        overdue: list[tuple[str, str, int, int]] = []
+        overdue: list[tuple[str, str, int, int, str]] = []
         capped = False
         try:
             with conn:
@@ -89,7 +89,7 @@ class PostgresBP41InvestigationReportReader:
                             ):
                                 overdue.append((
                                     str(investigation_id), task_id, due_tick,
-                                    int(record_version),
+                                    int(record_version), status,
                                 ))
                                 if len(overdue) >= self._scan_limit:
                                     capped = True
@@ -99,33 +99,38 @@ class PostgresBP41InvestigationReportReader:
         finally:
             conn.close()
 
-        counts = Counter(status for _inv, _task, _due, _version in ())
-        # Status counts are intentionally derived only from the selected open
-        # overdue task rows; task descriptions, names and other narrative fields
-        # are never copied into the report.
-        status_counts: Counter[str] = Counter()
-        # Re-read status labels from the bounded records above is unnecessary:
-        # each selected row's state is included in the deterministic summary.
-        # The state is added to the query result in the next implementation pass.
+        # Only counts and opaque task digests enter the report; descriptions,
+        # names and narrative task data remain in BP16.
+        status_counts: Counter[str] = Counter(
+            status for _inv, _task, _due, _version, status in overdue
+        )
         source_rows = overdue[:_SOURCE_LIMIT]
         refs = tuple(
             "bp16-task-overdue:" + self._digest(investigation_id, task_id, due_tick)
-            for investigation_id, task_id, due_tick, _version in source_rows
+            for investigation_id, task_id, due_tick, _version, _status in source_rows
         )
-        versions = tuple(f"v{version}" for _inv, _task, _due, version in source_rows)
+        versions = tuple(
+            f"v{version}" for _inv, _task, _due, version, _status in source_rows
+        )
         limitations = ()
+        breakdown = ", ".join(
+            f"{state}: {status_counts[state]}"
+            for state in sorted(_OPEN_STATES) if status_counts[state]
+        ) or "none"
         if capped:
             limitations = (
                 f"Scan reached the {self._scan_limit}-task safety cap; results are lower bounds.",
                 f"Source references are capped at {_SOURCE_LIMIT} task records.",
             )
             content = (
-                f"At least {len(overdue)} overdue investigative tasks were observed.\n"
+                f"At least {len(overdue)} overdue investigative tasks were observed.\\n"
+                f"Observed status breakdown: {breakdown}.\\n"
                 f"Detailed source references: {len(refs)} (cap {_SOURCE_LIMIT})."
             )
         else:
             content = (
-                f"Overdue investigative tasks: {len(overdue)}.\n"
+                f"Overdue investigative tasks: {len(overdue)}.\\n"
+                f"Status breakdown: {breakdown}.\\n"
                 f"Source references: {len(refs)}."
             )
         if not refs:
