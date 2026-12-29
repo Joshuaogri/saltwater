@@ -34,7 +34,7 @@ Disposable PostgreSQL acceptance passed in [run 52546270697](https://github.com/
 - rollback to the reconciled 10,000 baseline;
 - two simultaneous valid resident admissions above 10,000, with both transactions committing and reconciling.
 
-The repository-wide policy audit passed in [run 52547587057](https://github.com/Joshuaogri/saltwater/actions/runs/52547587057): 2,245 tracked text files scanned, zero active code-enforcement findings, zero unqualified document cap claims, all migration-chain checks passed.
+The repository-wide policy audit passed in [run 52548060888](https://github.com/Joshuaogri/saltwater/actions/runs/52548060888): 2,246 tracked text files scanned, zero active code-enforcement findings, zero unqualified document cap claims, all migration-chain checks passed.
 
 ## 3. Production restriction and remaining step
 
