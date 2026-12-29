@@ -197,27 +197,26 @@ class BP43QualityAssuranceTests(unittest.TestCase):
                 self.assertFalse(item["evidence"], f"{item['id']} has no-evidence status but cites execution evidence")
 
 
-    def test_population_cap_conflict_is_blocking_and_never_promoted_to_pass(self):
+    def test_uncapped_population_policy_and_above_10000_acceptance_assets_are_explicit(self):
         import json
         from pathlib import Path
 
         mapping = json.loads(Path(
             "docs/implementation/BP43-criterion-test-evidence-map.json"
         ).read_text(encoding="utf-8"))
-        conflicts = [
-            item for item in mapping.get("known_domain_conflicts", [])
-            if item.get("id") == "BP43-CONFLICT-POPULATION-CAP-001"
-        ]
-        self.assertEqual(len(conflicts), 1)
-        conflict = conflicts[0]
-        self.assertEqual(conflict["severity"], "blocking")
-        self.assertEqual(set(conflict["owner_divisions"]), {"BP03", "BP06"})
-        self.assertIn("10,000", conflict["canonical_rule"])
-        for path in conflict["conflicting_assets"]:
+        policy = mapping["population_policy"]
+        self.assertEqual(policy["status"], "uncapped")
+        self.assertEqual(policy["approval_date"], "2026-12-17")
+        self.assertFalse(mapping.get("known_domain_conflicts"))
+        for path in policy["acceptance_assets"]:
             self.assertTrue(Path(path).is_file(), path)
+        resident_sql = Path(policy["acceptance_assets"][0]).read_text(encoding="utf-8")
+        police_sql = Path(policy["acceptance_assets"][1]).read_text(encoding="utf-8")
+        self.assertIn("above 10,000", resident_sql)
+        self.assertIn("10001", police_sql)
         scale = next(item for item in mapping["criteria"] if item["id"] == "BP43-AT-08")
         self.assertEqual(scale["status"], "partial")
-        self.assertIn("not executed", conflict["bp43_disposition"].lower())
+        self.assertIn("disposable-PostgreSQL run", policy["bp43_execution_status"])
 
 
     def test_acceptance_lifecycle_keeps_five_status_dimensions_separate(self):
