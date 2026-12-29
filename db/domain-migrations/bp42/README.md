@@ -1,7 +1,7 @@
 # BP42 actor, session and permission foundation
 
 
-## Current production ledger — 2026-12-28
+## Current production ledger — 2026-12-29
 
 Neon production is at BP42 migration **19/19**. Migrations 0001–0019 are installed and checksum-verified. The latest owner migration is 0019 (BP41 mailbox player grants).
 
@@ -27,7 +27,7 @@ Migration 0014 adds 59 rows in total:
 - 1 player gameplay grant for the forensics command.
 - 1 separate field-limited forensic output grant for the forensic_review purpose.
 
-Expected post-install inventory: 217 active player allow grants and 18 gameplay grants. The BP42 standalone-player postflight count is updated to 18. Production remains at 13/14 until the BP24 installation is explicitly approved and verified.
+Historical expected post-install inventory at the time migration 0014 was introduced: 217 active player allow grants and 18 gameplay grants. This is not the current production inventory; see the live production boundary below.
 
 ### 0018 BP27 legal-process permissions
 
@@ -85,16 +85,37 @@ session-bound permission without reading or writing BP42's private records.
 The migration is BP42-owned and must be applied through the BP42 migration
 runner.
 
-## Production boundary
+## Current production boundary — verified 2026-12-29
 
-The schema and permission reader are installed in Neon production at ledger
-2/2 (migration checksums recorded and verified). Production contains no policy version, principal, session, principal-role
-assignment, permission grant or audit row. Consequently, the reader returns no
-permission grants and restricted BP07 promotion-panel access remains
-fail-closed until a verified player/session integration and policy grant exist.
+The Neon production branch `production` was queried directly. Its
+`sw_auth.bp42_schema_migration` ledger contains the contiguous versions
+1–19, with migration names, SHA-256 checksums and application timestamps.
+Version 19 (`bp42_bp41_mailbox_player_grants`) was applied at
+2026-12-29 11:21:22 UTC.
 
-Disposable PostgreSQL tests create synthetic principals and sessions only in
-the test database. Those fixtures are not copied to production.
+The current production record inventory is:
+
+- `principal`: 0
+- `session`: 0
+- `policy_version`: 1
+- `principal_role`: 0
+- `permission_grant`: 397
+- `audit`: 0
+- `player_profile`: 0
+
+Therefore the permission catalogue and schema are installed, but there is
+not yet a populated production player principal, session, role assignment,
+profile or authorization audit history. The presence of 397 grants does not
+mean a player session is active or that provider-backed login is complete.
+The session-bound permission reader remains fail-closed for a player without
+a verified session and matching grant.
+
+The separate `saltwater-game-runtime` Neon branch was also checked and does
+not contain `sw_auth.bp42_schema_migration`; this 19/19 installation claim
+applies specifically to the `production` branch.
+
+Disposable PostgreSQL tests create synthetic principals and sessions only
+in the test database. Those fixtures are not copied to production.
 
 
 BP42 migration 0004 exposes active session character identity through a SECURITY DEFINER reader and grants BP05 EXECUTE only. BP05 receives no direct session, principal or permission-catalogue SELECT.
