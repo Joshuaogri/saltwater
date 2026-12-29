@@ -800,18 +800,27 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             tick=7, access_policy=self.access_policy, operation="STATE",
             event_id="EV24-COMPLETE", new_status="COMPLETED",
             reason="Scoped examination completed")
+        registry, quality_reviewed = progress_bp24_examination(investigation, registry,
+            request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:reviewer",
+            tick=8, access_policy=self.access_policy, operation="QUALITY_REVIEW",
+            event_id="EV24-QA", review_id="QA-24-1",
+            reviewer_ref="npc-director:reviewer",
+            checklist_ref="CHECKLIST:DOC-1", review_result="PASS",
+            validation_refs=("VALIDATION:DOC-1",),
+            deviations="No deviations recorded.",
+            corrective_action="None required.")
         registry, reviewed = progress_bp24_examination(investigation, registry,
             request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:reviewer",
-            tick=8, access_policy=self.access_policy, operation="STATE",
+            tick=9, access_policy=self.access_policy, operation="STATE",
             event_id="EV24-REVIEW", new_status="REVIEWED",
             reason="Independent technical review completed")
         registry, issued = progress_bp24_examination(investigation, registry,
             request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
-            tick=9, access_policy=self.access_policy, operation="REPORT",
+            tick=10, access_policy=self.access_policy, operation="REPORT",
             event_id="EV24-REPORT", report_id="REPORT-24-1")
         registry, amended = progress_bp24_examination(investigation, registry,
             request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
-            tick=10, access_policy=self.access_policy, operation="ADDENDUM",
+            tick=11, access_policy=self.access_policy, operation="ADDENDUM",
             event_id="EV24-ADDENDUM", report_id="REPORT-24-1",
             addendum_text="Clarification: annotations were not attributed to a named author.")
         self.assertEqual(accepted.status, "ACCEPTED")
@@ -824,6 +833,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(with_finding.findings[0].raw_result,
                          "Recorded visible features: two pages with handwritten annotations.")
         self.assertEqual(completed.status, "COMPLETED")
+        self.assertEqual(quality_reviewed.quality_reviews[0].result, "PASS")
         self.assertEqual(reviewed.status, "REVIEWED")
         self.assertEqual(issued.status, "ISSUED")
         self.assertEqual(amended.reports[0].version, 2)
