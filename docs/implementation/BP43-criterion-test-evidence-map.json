@@ -128,7 +128,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -154,7 +155,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -177,7 +179,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -201,7 +204,8 @@
         "implementation_status": "implemented",
         "mapped_test_execution_status": "passed",
         "verification_status": "verified",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -226,7 +230,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -251,7 +256,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -275,7 +281,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -313,7 +320,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -333,7 +341,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -356,7 +365,8 @@
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -382,7 +392,8 @@
         "implementation_status": "implemented",
         "mapped_test_execution_status": "passed",
         "verification_status": "verified",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     },
     {
@@ -399,13 +410,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
       ],
-      "gap": "The full lifecycle release gate is implemented and its tests pass. Current BP43 remains release-blocked: design approval is pending, most criteria are partial, and production persistence is not authorized by this BP43 spec. No BP44 exception is recorded; this is correctly not a completion claim.",
+      "gap": "The full lifecycle release gate is implemented and tested. Production persistence is correctly not applicable because BP43 explicitly prohibits Neon writes and durable record ownership belongs to BP38/BP39. The gate remains closed because formal design approval is pending and the other partial acceptance areas still need criterion-level evidence.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
         "mapped_test_execution_status": "passed",
         "verification_status": "partial",
-        "production_persistence_status": "not_authorized"
+        "production_persistence_status": "not_applicable",
+        "production_persistence_reason": "Not required by BP43: the division defines test policy/evidence and explicitly prohibits production Neon writes; durable record ownership remains with BP38/BP39."
       }
     }
   ],
@@ -688,52 +700,40 @@
       "BP43-AT-11",
       "BP43-AT-12"
     ],
-    "blocked_reason_count": 44,
+    "blocked_reason_count": 32,
     "blocked_reasons": [
       "BP43-AT-01: design approval is pending",
       "BP43-AT-01: implementation is partial",
       "BP43-AT-01: verification is partial",
-      "BP43-AT-01: production persistence is not_authorized",
       "BP43-AT-02: design approval is pending",
       "BP43-AT-02: implementation is partial",
       "BP43-AT-02: verification is partial",
-      "BP43-AT-02: production persistence is not_authorized",
       "BP43-AT-03: design approval is pending",
       "BP43-AT-03: implementation is partial",
       "BP43-AT-03: verification is partial",
-      "BP43-AT-03: production persistence is not_authorized",
       "BP43-AT-04: design approval is pending",
-      "BP43-AT-04: production persistence is not_authorized",
       "BP43-AT-05: design approval is pending",
       "BP43-AT-05: implementation is partial",
       "BP43-AT-05: verification is partial",
-      "BP43-AT-05: production persistence is not_authorized",
       "BP43-AT-06: design approval is pending",
       "BP43-AT-06: implementation is partial",
       "BP43-AT-06: verification is partial",
-      "BP43-AT-06: production persistence is not_authorized",
       "BP43-AT-07: design approval is pending",
       "BP43-AT-07: implementation is partial",
       "BP43-AT-07: verification is partial",
-      "BP43-AT-07: production persistence is not_authorized",
       "BP43-AT-08: design approval is pending",
       "BP43-AT-08: implementation is partial",
       "BP43-AT-08: verification is partial",
-      "BP43-AT-08: production persistence is not_authorized",
       "BP43-AT-09: design approval is pending",
       "BP43-AT-09: implementation is partial",
       "BP43-AT-09: verification is partial",
-      "BP43-AT-09: production persistence is not_authorized",
       "BP43-AT-10: design approval is pending",
       "BP43-AT-10: implementation is partial",
       "BP43-AT-10: verification is partial",
-      "BP43-AT-10: production persistence is not_authorized",
       "BP43-AT-11: design approval is pending",
-      "BP43-AT-11: production persistence is not_authorized",
       "BP43-AT-12: design approval is pending",
       "BP43-AT-12: implementation is partial",
-      "BP43-AT-12: verification is partial",
-      "BP43-AT-12: production persistence is not_authorized"
+      "BP43-AT-12: verification is partial"
     ],
     "approved_bp44_exceptions": [],
     "interpretation": "This is the full blueprint release gate, not the focused test-scope gate. It remains closed until every required stage passes or a valid BP44 exception with residual risk is recorded."
