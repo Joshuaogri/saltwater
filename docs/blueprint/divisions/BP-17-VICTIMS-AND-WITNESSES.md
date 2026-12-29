@@ -1,5 +1,8 @@
 # BP-17 — Victims and Witnesses
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger; case and custody links never create duplicate identities.
+
+
 **Project:** Saltwater  
 **Division:** BP-17 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED BASELINE — consolidated 12-criterion formal acceptance catalogue  
@@ -33,7 +36,7 @@ A person may hold several roles in one or several cases at different times. Each
 
 | Concern | Owner | BP-17 relationship |
 |---|---|---|
-| Person identity, matching, life status, population ledger, 10,000 cap, permanent full-detail promotion | BP-03 | References person ID; never creates shadow identities or alters population count |
+| Person identity, matching, life status, population ledger, uncapped admission, permanent full-detail promotion | BP-03 | References person ID; never creates shadow identities or alters population count |
 | Household, family, friendship, conflict and social-network semantics | BP-36 | References relationship IDs and case relevance only |
 | Case identity, lifecycle, assignment, closure/reopening and related-case links | BP-15 | References case IDs; cannot open, close, merge or split cases |
 | Investigative plans, leads, hypotheses, tasks and decisions | BP-16 | Supplies authorised participant information; does not direct investigation |
@@ -76,7 +79,7 @@ A person may hold several roles in one or several cases at different times. Each
 9. Shared case membership does not permit one participant to see another's protected details.
 10. Case closure does not erase person identity, participant history, support history, statements or source links.
 11. Any person materially connected to police activity or a case is promoted by BP-03 to persistent full-detail status for the remainder of the simulation. Promotion is permanent; no downgrade, deletion or shadow identity.
-12. The total living population never exceeds 10,000. A participant link does not create another counted person.
+12. The total living population is uncapped and every canonical person is counted once. A participant link does not create another counted person.
 13. Culprit, accomplice and perpetrator identities remain hidden unless the player types exactly bingo. The gate applies to direct and indirect output.
 14. Never provide unsolicited solution hints or tell the player what to investigate next. Present available records and leave decisions to the player.
 15. No simulation time, contact attempt, referral, review, notification, availability change, NPC action or deadline progresses while the player is outside the simulation.
@@ -263,7 +266,7 @@ No clock tick, deadline, contact attempt, notification, referral transmission, p
 
 ## 17. Population, persistence and lifecycle
 
-BP-03 owns the sole population ledger and person lifecycle. Every materially relevant victim/witness is permanently promoted through BP-03. Promotion is idempotent; repeated case links do not create duplicate people or population entries. A participant link does not increment population. Any new person admission is subject to atomic BP-03 cap enforcement and the 10,000 living-person maximum. Deceased and permanently departed participants retain historical records. A participant may be inactive in one case and active in another. Case closure, role termination or support completion never downgrades identity. Material events and dependent references commit atomically or fail without partial state.
+BP-03 owns the sole population ledger and person lifecycle. Every materially relevant victim/witness is permanently promoted through BP-03. Promotion is idempotent; repeated case links do not create duplicate people or population entries. A participant link does not increment population. Any new person admission is subject to atomic BP-03 identity/lifecycle validation and distinct-person accounting; no population maximum applies. Deceased and permanently departed participants retain historical records. A participant may be inactive in one case and active in another. Case closure, role termination or support completion never downgrades identity. Material events and dependent references commit atomically or fail without partial state.
 
 ## 18. Records, audit and correction
 
@@ -480,7 +483,7 @@ These are specified, not executed. BP-43 must link reproducible evidence before 
 - **VIC-AT-106** — Resume uses exact persisted state without real-world catch-up.
 - **VIC-AT-107** — Newly relevant participant is permanently promoted through BP-03.
 - **VIC-AT-108** — Participant is never downgraded after case/role closure.
-- **VIC-AT-109** — Admission rejected if it exceeds 10,000 living persons.
+- **VIC-AT-109** — Valid admission above 10,000 is accepted and reconciled by BP-03.
 - **VIC-AT-110** — Police and multi-role people count once.
 - **VIC-AT-111** — Participant role link does not increment population.
 - **VIC-AT-112** — Restricted contact/safeguarding data denied without permission.
@@ -555,7 +558,7 @@ These remain open; this draft does not invent approval:
 | System directs investigation | No automatic lead creation/ranking or unsolicited hints |
 | Hidden truth leaks through metadata | Exact bingo gate and BP-42 output checks |
 | Paused game processes actions | BP-35/BP-37 freeze invariant |
-| Population cap bypass | BP-03 single ledger; role links do not create people |
+| Population ledger bypass | BP-03 single ledger; role links do not create people |
 | Compression removes meaning | Lossless semantic preservation |
 
 ## 27. Design completion checklist
@@ -574,7 +577,7 @@ Before DESIGNED status:
 - [ ] Confidentiality and hidden-truth restrictions cover all access/output paths.
 - [ ] Exact bingo gate and no unsolicited hints preserved.
 - [ ] Pause/resume covers all scheduled participant/service actions.
-- [ ] Population cap and permanent promotion enforced by BP-03.
+- [ ] Uncapped population accounting and permanent promotion enforced by BP-03.
 - [ ] Changes are attributable, versioned and auditable.
 - [x] Legacy VIC-AT rows are retained as traceability material and mapped to the 12 formal BP17 criteria; they are not separate sign-off gates.
 - [ ] Open decisions resolved or explicitly retained for approved configuration.

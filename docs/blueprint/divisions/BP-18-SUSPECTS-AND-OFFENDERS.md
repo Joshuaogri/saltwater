@@ -1,5 +1,8 @@
 # BP-18 — Suspects and Offenders
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger; case and custody links never create duplicate identities.
+
+
 **Project:** Saltwater  
 **Division:** BP-18 of the fixed 44-division structure  
 **Specification:** IMPLEMENTED BASELINE — existing 12-criterion catalogue applied to the playable BP18 scope; no additional requirements introduced  
@@ -32,7 +35,7 @@ A person may be a suspect in one case, an offender in another, a victim or witne
 
 | Concern | Owner | BP-18 relationship |
 |---|---|---|
-| Person identity, matching, life status, population ledger, 10,000 cap and permanent promotion | BP-03 | References canonical person; no shadow identity |
+| Person identity, matching, life status, population ledger, uncapped admission and permanent promotion | BP-03 | References canonical person; no shadow identity |
 | Crime/offence taxonomy and elements | BP-13 | References versioned offence definitions |
 | Hidden occurrence truth and generation | BP-14 | Never surfaced to ordinary BP-18 views |
 | Case identity, lifecycle, assignment, closure/reopening and related-case links | BP-15 | References case; cannot create/close/merge/split cases |
@@ -76,7 +79,7 @@ A person may be a suspect in one case, an offender in another, a victim or witne
 14. No suspect/offender status is automatically inferred from family, employment, friendship, address, group membership, prior unrelated case or protected characteristic.
 15. Errors are corrected by append-only records; roles and sources are never deleted to conceal mistakes.
 16. Every materially relevant person is permanently promoted by BP-03 to full persistent simulation. No downgrade after closure, elimination, acquittal, release or death.
-17. Total living population remains at or below 10,000. A role link never creates another person.
+17. Total living population is uncapped; every canonical person is counted once. A role link never creates another person.
 18. Culprit, perpetrator and accomplice identities remain inaccessible to the player until the exact input bingo. This applies to direct views, metadata, NPC dialogue, generated text, exports, reports, alerts, logs, analytics and visuals.
 19. Never give unsolicited solution hints or tell the player what to investigate next. Present available records and let the player choose.
 20. NPCs know only what they observed, were told, received through authorised handoff or derived through a permitted process. No NPC uses hidden generator truth as ordinary knowledge.
@@ -253,9 +256,9 @@ No suspect review, status transition, NPC decision, scheduled contact, legal eve
 
 ## 17. Population, persistence and person lifecycle
 
-BP-03 owns the sole person ledger and lifecycle. Every materially relevant suspect, POI or offender is permanently promoted to full persistent detail through BP-03. Promotion is idempotent. Multiple roles, cases, aliases, allegations and procedural episodes do not create duplicate persons. All qualifying living people, including police, suspects and offenders, count once against the hard 10,000-person cap.
+BP-03 owns the sole person ledger and lifecycle. Every materially relevant suspect, POI or offender is permanently promoted to full persistent detail through BP-03. Promotion is idempotent. Multiple roles, cases, aliases, allegations and procedural episodes do not create duplicate persons. All qualifying living people, including police, suspects and offenders, count once in the uncapped distinct-person ledger.
 
-A deceased or permanently departed person retains historical identity, role, source and legal outcome records. Case closure, elimination, acquittal, release or sentence completion never downgrades a promoted person. New-person admission is atomic and subject to BP-03 cap enforcement. Role links cannot bypass capacity checks or create shadow populations.
+A deceased or permanently departed person retains historical identity, role, source and legal outcome records. Case closure, elimination, acquittal, release or sentence completion never downgrades a promoted person. New-person admission is atomic and subject to BP-03 identity/lifecycle validation; no population ceiling applies. Role links cannot bypass canonical identity/accounting checks or create shadow populations.
 
 ## 18. Records, provenance, correction and retention
 
@@ -467,7 +470,7 @@ These criteria are specified, not executed. BP-43 must attach reproducible evide
 - **SUS-AT-113** — Every materially relevant person is permanently promoted through BP-03.
 - **SUS-AT-114** — No promoted person is downgraded after elimination/acquittal/release/closure.
 - **SUS-AT-115** — Person counted once across roles, aliases and cases.
-- **SUS-AT-116** — New person admission cannot exceed 10,000 living-person cap.
+- **SUS-AT-116** — Valid new-person admission above 10,000 succeeds and reconciles without an upper ceiling.
 - **SUS-AT-117** — Failed transaction leaves no orphan role/person/case link.
 - **SUS-AT-118** — Retry does not duplicate role or status event.
 - **SUS-AT-119** — Concurrent updates preserve both versions for reconciliation.
@@ -544,7 +547,7 @@ The legacy design questions below are not implementation blockers for the compac
 | NPC omniscience leaks truth | Knowledge provenance and firewall |
 | Indirect culprit disclosure | Gate all outputs, metadata, counts, prompts and visuals |
 | Role history erased after acquittal | Persistent, auditable history |
-| Population cap bypassed | BP-03 single ledger and idempotent promotion |
+| Population ledger bypassed | BP-03 single ledger and idempotent promotion |
 | Pause allows background progression | BP-35/BP-37 freeze invariant |
 | Compression loses nuance | Lossless semantic preservation |
 

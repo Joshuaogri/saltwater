@@ -1,5 +1,8 @@
 # BP-37 — Time and Scheduling
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger; case and custody links never create duplicate identities.
+
+
 **Project:** Saltwater  
 **Division:** BP-37 of the fixed 44-division master structure  
 **Version:** 1.0  
@@ -42,7 +45,7 @@ Excluded:
 ## 3. Binding Saltwater canon
 
 1. One sovereign city-state, one playable city and one bounded jurisdiction.
-2. Living population hard cap: 10,000 total, counted once across all roles. BP-03 owns the canonical ledger.
+2. Living population is uncapped and counted once across all roles. BP-03 owns the canonical ledger.
 3. At least 10,000 businesses; BP-04 owns business identity and status.
 4. Police is the deepest simulation; other domains are proportionate.
 5. Text-first interface is complete without optional graphics.

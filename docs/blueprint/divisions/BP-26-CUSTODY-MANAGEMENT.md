@@ -1,5 +1,8 @@
 # BP-26 — Custody Management
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger; case and custody links never create duplicate identities.
+
+
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-26 of the fixed 44-division structure  
 **Specification:** APPROVED FOR IMPLEMENTATION (unresolved fictional policy values remain configurable) | **Implementation:** COMPLETE | **Test execution:** PASS | **Verification:** PASS  
@@ -179,7 +182,7 @@ BP-37 owns the sole clock. All custody events, detention durations, review deadl
 
 ## 30. Population and canonical identity
 
-Every detainee is one BP-03 person and counted once in the 10,000 living-person cap. Custody status, location, transfer, release or death does not create another person. Anyone materially connected to a police activity or case is promoted to full persistent simulation and never downgraded. Promotion cannot bypass the population cap. Multiple custody episodes over time remain linked to one person, with no overlapping episode unless a defined transfer or correction explains it.
+Every detainee is one BP-03 person and counted once in the uncapped living-person ledger. Custody status, location, transfer, release or death does not create another person. Anyone materially connected to a police activity or case is promoted to full persistent simulation and never downgraded. Promotion cannot bypass canonical identity or population accounting. Multiple custody episodes over time remain linked to one person, with no overlapping episode unless a defined transfer or correction explains it.
 
 ## 31. Inputs, outputs and event contracts
 
@@ -386,9 +389,9 @@ These are specification acceptance criteria, not executed results. BP-43 owns te
 - **CUSTODY-AT-183** — Idempotent retries do not duplicate booking or handover.
 - **CUSTODY-AT-184** — Replay does not duplicate custody episode or release.
 - **CUSTODY-AT-185** — Every detainee resolves to one BP-03 identity.
-- **CUSTODY-AT-186** — Detainees are counted once within the 10,000 living-person cap.
+- **CUSTODY-AT-186** — Detainees are counted once within the uncapped living-person ledger.
 - **CUSTODY-AT-187** — Case-connected people are permanently promoted to full simulation.
-- **CUSTODY-AT-188** — Promotion never downgrades or bypasses the population cap.
+- **CUSTODY-AT-188** — Promotion never downgrades or bypasses canonical identity and population accounting.
 - **CUSTODY-AT-189** — Custody facility and healthcare references resolve to canonical entities.
 - **CUSTODY-AT-190** — All essential custody workflows are operable in text-only interface.
 - **CUSTODY-AT-191** — Optional visuals derive from canonical custody/location records.
@@ -408,7 +411,7 @@ The original 52-division source JSON remains unchanged. Source IDs refer to orig
 | S37.T01 | Custody and warrant events satisfy configured fictional rules and chronological constraints. | CUSTODY-AT-037–063 and CUSTODY-AT-178–180; configured authority, custody clock, review deadlines, pause behaviour and canonical chronology. |
 | S39.R02 | Maintain continuity between custody, court and person records. | Sections 3, 21–23, 25 and 28; BP-03 identity, BP-28 court orders and BP-29 corrections are linked without ownership overlap. |
 
-Cross-cutting X03 applies: every time-dependent fact is effective-dated and historically queryable; BP-37 is the sole clock and pause freezes all time-dependent activity. X04 requires capacity and resource changes to reconcile atomically. X05 preserves fact/allegation/intelligence/evidence/opinion/conclusion distinctions. Global constraints include one-city Saltwater, 10,000 living-person cap, permanent promotion of case-connected people, player agency and exact bingo reveal firewall.
+Cross-cutting X03 applies: every time-dependent fact is effective-dated and historically queryable; BP-37 is the sole clock and pause freezes all time-dependent activity. X04 requires capacity and resource changes to reconcile atomically. X05 preserves fact/allegation/intelligence/evidence/opinion/conclusion distinctions. Global constraints include one-city Saltwater, uncapped population accounting, permanent promotion of case-connected people, player agency and exact bingo reveal firewall.
 
 ## 36. Open decisions and risk register
 
@@ -460,7 +463,7 @@ Cross-cutting X03 applies: every time-dependent fact is effective-dated and hist
 - [ ] Escape, death and serious incidents specified.
 - [ ] Complaints and shift handover specified.
 - [ ] Disclosure, permissions, NPC knowledge and bingo firewall specified.
-- [ ] Pause, population cap and permanent person promotion specified.
+- [ ] Pause, uncapped population accounting and permanent person promotion specified.
 - [ ] Text-first workflow and optional visual support specified.
 - [x] Formal BP17–BP44 catalogue: all 12 BP26 acceptance criteria passed in BP43 review [52318555444](https://github.com/Joshuaogri/saltwater/actions/runs/52318555444).
 - [ ] Open decisions remain explicit; no real-world law silently imported.
