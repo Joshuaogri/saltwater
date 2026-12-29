@@ -70,6 +70,16 @@ def _refs(payload: Mapping[str, Any], key: str) -> tuple[str, ...]:
         raise SpecialistDispatchError(f"{key} must contain non-empty references")
     return tuple(value)
 
+def _optional_refs(payload: Mapping[str, Any], key: str) -> tuple[str, ...]:
+    value = payload.get(key, ())
+    if value is None:
+        return ()
+    if not isinstance(value, (tuple, list)) or any(
+        not isinstance(x, str) or not x.strip() for x in value
+    ):
+        raise SpecialistDispatchError(f"{key} must contain valid references")
+    return tuple(value)
+
 def _positive_version(payload: Mapping[str, Any], key: str = "source_version") -> int:
     value = payload.get(key, 1)
     if type(value) is not int or value < 1:
@@ -149,9 +159,9 @@ def _create_source_record(owner: str, payload: Mapping[str, Any], *,
             purpose=_text(payload, "purpose"), question=_text(payload, "question"),
             discipline=_text(payload, "discipline"), method_ref=_text(payload, "method_ref"),
             authority_ref=authority_ref, actor_ref=actor_ref, tick=tick, event_id=event_id,
-            submission_refs=_refs(payload, "submission_refs"),
-            exhibit_version_refs=_refs(payload, "exhibit_version_refs"),
-            condition_refs=_refs(payload, "condition_refs"))
+            submission_refs=_optional_refs(payload, "submission_refs"),
+            exhibit_version_refs=_optional_refs(payload, "exhibit_version_refs"),
+            condition_refs=_optional_refs(payload, "condition_refs"))
     if owner == "BP25":
         action = _text(payload, "action").lower()
         if action == "warrant":
