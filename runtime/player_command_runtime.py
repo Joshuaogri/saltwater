@@ -286,6 +286,7 @@ class PostgresPlayerCommandRuntime:
                 bp12_incident_authorization=self._authorization,
                 bp12_incident_principal_id=session.principal_id,
                 bp12_incident_credential_for_actor=bp12_incident_credential_for_actor,
+                bp44_control=self.bp44_control,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id
