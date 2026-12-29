@@ -150,16 +150,16 @@ export async function dispatchWorkflow(
 
   if (workflow === "bp08-production-install.yml") inputs.apply = "true";
 
-  // BP41 production writes are pinned to the reviewed target, exact baseline, and 1 MiB ceiling.
+  // BP41 recovery is pinned to the reviewed production target, exact post-partial-install size, original approval, and original 1 MiB total-growth ceiling.
   if (workflow === "bp41-production-install.yml") {
     if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL") {
       throw new Error("BP41 production installation requires the exact explicit chat authorization reference.");
     }
-    if (expectedDatabaseBytes !== "158597120") {
-      throw new Error("BP41 installation requires the exact read-only preflight database baseline of 158597120 bytes.");
+    if (expectedDatabaseBytes !== "158629888") {
+      throw new Error("BP41 recovery installation requires the exact verified post-migration database size of 158629888 bytes.");
     }
     if (maxGrowthBytes !== "1048576") {
-      throw new Error("BP41 installation growth ceiling must be exactly 1048576 bytes (1 MiB).");
+      throw new Error("BP41 installation growth ceiling must remain exactly 1048576 bytes (1 MiB from the original baseline).");
     }
     inputs.apply = "true";
     inputs.expected_database_bytes = expectedDatabaseBytes;

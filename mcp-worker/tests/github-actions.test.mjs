@@ -89,7 +89,7 @@ test("BP41 production preflight is dispatchable but read-only", () => {
   assert.equal(confirmationFor("bp41-production-preflight.yml"), "RUN_BP41_PRODUCTION_PREFLIGHT");
 });
 
-test("BP41 production install is dispatchable only with the exact explicit approval, byte baseline, and 1 MiB ceiling", () => {
+test("BP41 production install remains allowlisted for the explicitly approved recovery workflow and 1 MiB ceiling", () => {
   const workflow = "bp41-production-install.yml";
   assert.equal(isAllowedWorkflow(workflow), true);
   assert.equal(isDispatchableWorkflow(workflow), true);
