@@ -1,0 +1,93 @@
+name: BP43 uncapped population disposable PostgreSQL acceptance
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "db/migrations/0001_database_bootstrap.sql"
+      - "db/migrations/0002_sw_uns_registry_storage.sql"
+      - "db/migrations/0003_sw_uns_registry_routines.sql"
+      - "db/migrations/0004_bp02_geography.sql"
+      - "db/domain-migrations/bp02/0001_source_archive.sql"
+      - "db/domain-migrations/bp02/0002_operational_geography.sql"
+      - "db/migrations/0005_bp38_canonical_record_store.sql"
+      - "db/migrations/0006_bp38_schema_contracts_and_read_models.sql"
+      - "db/migrations/0008_bp35_runtime_event_foundation.sql"
+      - "db/migrations/0009_bp03_person_population_foundation.sql"
+      - "db/migrations/0010_bp03_person_residence_unit_reference.sql"
+      - "tests/pkg001/population_cap_fixture.sql"
+      - "tests/pkg001/bp43_uncapped_population_baseline.sql"
+      - "tests/pkg001/population_atomic_admission_acceptance.sql"
+      - ".github/workflows/bp43-population-uncapped-disposable.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp43-uncapped-population-main
+  cancel-in-progress: false
+
+jobs:
+  bp43-uncapped-population:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp43_population_test
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: saltwater
+          POSTGRES_PASSWORD: disposable-only-password
+          POSTGRES_DB: saltwater_bp43_population_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater -d saltwater_bp43_population_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply fresh global schema and BP03 population prerequisites to disposable PostgreSQL
+        env:
+          PGPASSWORD: disposable-only-password
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0001_database_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0002_sw_uns_registry_storage.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0003_sw_uns_registry_routines.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0004_bp02_geography.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
+          SET ROLE sw_geo_owner;
+          \i db/domain-migrations/bp02/0001_source_archive.sql
+          \i db/domain-migrations/bp02/0002_operational_geography.sql
+          RESET ROLE;
+          SQL
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0009_bp03_person_population_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
+      - name: Stage 9,999 living people with canonical event and accounting triggers enabled
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/population_cap_fixture.sql
+      - name: Establish exactly 10,000 living people
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_population_baseline.sql
+      - name: Verify resident admissions above 10,000 and atomic counter reconciliation
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/population_atomic_admission_acceptance.sql
+      - name: Verify rollback restored the exact 10,000 baseline
+        run: |
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" <<'SQL'
+          DO $$
+          BEGIN
+            IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) <> 10000
+               OR (SELECT total_living_countable FROM sw_people.population_summary) <> 10000
+               OR NOT (SELECT reconciled FROM sw_people.population_reconciliation) THEN
+              RAISE EXCEPTION 'uncapped admission rollback did not restore reconciled 10,000 baseline';
+            END IF;
+          END
+          $$;
+          SELECT 'BP43 uncapped resident population acceptance passed' AS result;
+          SQL
