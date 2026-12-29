@@ -122,9 +122,9 @@ Status labels:
 
 ## Critical blockers
 
-### 1. Population cap
+### 1. Historical population-ceiling snapshot (2026-12-17; superseded)
 
-The live database still has:
+At the time of this read-only snapshot (2026-12-17), the production database still had the following legacy state. This is a dated observation, not current policy; SW-CANON-003 removes the ceiling and migrations 0028/0029 are the source-level retirement. No production migration is implied by this document:
 - `sw_core.world_config.living_population_limit` NOT NULL with the 10,000 constraint.
 - `sw_people.population_counter.living_included` constrained to at most 10,000.
 - `population_cap_guard` on `sw_people.population_state`.
