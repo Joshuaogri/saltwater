@@ -76,9 +76,20 @@ jobs:
           python scripts/migrate_bp02.py \
             --apply --expected-database saltwater_test --through-version 2
 
-      - name: Provision the disposable migration-login role required by global migration 0011
+      - name: Provision disposable migration-login and BP02 consumer roles
         run: |
-          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $roles$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='neondb_owner') THEN
+              EXECUTE 'CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner') THEN
+              EXECUTE 'CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+            END IF;
+          END
+          $roles$;
+          SQL
 
       - name: Apply BP03-relevant global migrations 0010-0011 to disposable PostgreSQL
         run: |
