@@ -1,10 +1,13 @@
 name: BP02 Operational Geography — Guarded Production Release
 
 on:
-  workflow_run:
-    workflows: ["BP02 Operational Geography Package — PostgreSQL 18.7 Source Validation"]
-    types: [completed]
-    branches: [main]
+  workflow_dispatch:
+    inputs:
+      approve_production_release:
+        description: "Explicitly authorize the BP02 production schema migration and geography import"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   actions: read
@@ -16,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.approve_production_release == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -28,13 +31,13 @@ jobs:
           python-version: "3.12"
       - name: Install pinned PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Download the exact package from the successful validation run
-        uses: actions/download-artifact@v4
-        with:
-          name: bp02-operational-geography-v1-package
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          path: build
+      - name: Require a previously validated BP02 package artifact
+        run: |
+          set -euo pipefail
+          echo "Production release is manually dispatched only after explicit approval."
+          echo "Download the reviewed package from the successful BP02 source-validation run into build/ before dispatch."
+          test -s build/bp02-operational-geography-v1.json.gz
+          test -s build/bp02-operational-geography-v1.manifest.json
       - name: Verify exact production Neon target and database identity
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
