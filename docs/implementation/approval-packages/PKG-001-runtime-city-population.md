@@ -1,5 +1,8 @@
 # PKG-001 — Shared runtime kernel and canonical city/population foundations
 
+> **Current population canon — SW-CANON-003 (2026-12-17):** Saltwater has no fixed or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Historical 10,000-person cap requirements and tests are superseded; valid resident and police-service admissions above 10,000 are accepted and reconciled by BP03.
+
+
 > **Population policy supersession — SW-CANON-003 (2026-12-17):** This dated record preserves the former 10,000-person ceiling and related test/production observations as historical evidence only. Current canon has no fixed or dynamic citywide population admission ceiling; 9,500 is the opening target, not a maximum. BP03 migration 0028 and SW_CORE migration 0029 remove legacy ceilings. These historical observations do not prove current uncapped acceptance or authorise production Neon writes.
 
 
