@@ -101,8 +101,9 @@ def assess_citywide_support_capacity(household, infrastructure, facility_service
     facility_status = (facility_service or {}).get("status", "SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
     return {
         "status": "NOT_ASSESSED",
-        "opening_phase_population_admission_limit": 10000,
-        "permanent_population_ceiling": None,
+        "population_admission_policy": "UNCAPPED",
+        "population_admission_limit": None,
+        "population_capacity_assessment": "ADVISORY_ONLY",
         "housing": household.get("status", "SOURCE_NOT_SUPPLIED_NOT_ASSESSED"),
         "utilities": utility_status,
         "facilities_and_services": facility_status,
@@ -115,7 +116,7 @@ def assess_citywide_support_capacity(household, infrastructure, facility_service
             "transport and port throughput with demand and operational constraints",
             "staffing, geographic access and service utilisation evidence",
         ],
-        "rule": "Do not raise the opening-phase admission limit or infer long-term population capacity until authoritative evidence is integrated and reviewed.",
+        "rule": "This assessment is advisory only. No fixed or dynamic citywide population admission ceiling applies; infrastructure and service capacity are planning inputs, never a global population rejection rule.",
     }
 
 
@@ -185,11 +186,11 @@ def build_estate_capacity_audit(geography, world, businesses, building_services=
         {"finding_id":"ESTATE-003","severity":"high","finding":"The current mapped extent is 108 square kilometres and the road/parcel estate must be assessed for port expansion, freight yards, customs, airport/intermodal interchange, financial district and high-density mixed-use capacity.","evidence":{"mapped_land_extent_km2":summary["mapped_land_extent_km2"],"districts":summary["district_count"],"neighbourhoods":summary["neighbourhood_count"]},"required_response":"Develop an integrated land-use and transport expansion plan within the single contiguous city-state; do not create a second city or off-map playable territory."}
       ],
       "design_constraints":{
-        "opening_phase_population_cap":10000,
-        "permanent_population_ceiling":None,
-        "population_capacity_model":"dynamic_supported_capacity",
+        "population_admission_policy":"UNCAPPED",
+        "population_admission_limit":None,
+        "population_capacity_model":"advisory_planning_only",
         "population_capacity_status":"NOT_ASSESSED",
-        "population_cap_does_not_limit":"business_entities, corporate scale, buildings, floor area, port throughput, cargo, vessel movements, passenger flows or transient activity",
+        "population_growth_policy":"uncapped; capacity indicators are advisory planning data and do not restrict admission",
         "one_city_only":True,"one_contiguous_city_state":True,
         "no_people_created":True,"no_geometry_mutated":True,
         "no_operational_property_records_created":True,

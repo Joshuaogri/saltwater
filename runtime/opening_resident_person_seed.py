@@ -23,7 +23,6 @@ SEED = 20261127
 TARGET_COUNT = 9000
 POLICE_COUNT = 500
 TOTAL_OPENING_COUNT = 9500
-POPULATION_CAP = 10000
 GENERATOR_VERSION = 1
 NORMALIZER_VERSION = 1
 CONFIG_VERSION = "saltwater-opening-civilian-resident-seed-v1"
@@ -171,8 +170,7 @@ def build_opening_resident_person_seed() -> dict[str, Any]:
             "civilian_usual_residents": TARGET_COUNT,
             "active_police_service_people": POLICE_COUNT,
             "distinct_opening_people_target": TOTAL_OPENING_COUNT,
-            "hard_population_cap": POPULATION_CAP,
-            "unused_opening_headroom": POPULATION_CAP - TOTAL_OPENING_COUNT,
+            "population_admission_policy": "UNCAPPED",
         },
         "police_seed_exclusion": {
             "dataset_id": "SW-OPENING-POLICE-PERSON-SEED-V1",

@@ -495,7 +495,7 @@ def build_property_world(source: dict) -> dict:
         "canon_status": "CANONICAL_FICTIONAL_GAME_WORLD",
         "generator": GENERATOR, "actor": ACTOR, "effective_tick": 0,
         "coordinate_reference": "SW-LOCAL-METRE-GRID-V1",
-        "city_population_hard_cap": 10000,
+        "population_admission_policy": "UNCAPPED",
         "summary": {
             "property_count": len(property_rows), "building_count": len(building_rows),
             "premises_count": len(premises_rows), "unit_count": len(unit_rows),
@@ -532,7 +532,7 @@ def build_property_world(source: dict) -> dict:
             "patrol": "Vehicle-capable access routes are explicitly identified; pedestrian routes remain separately typed.",
             "investigation": "Property, building, premises, unit, address, access point and route IDs are stable and cross-linked.",
             "occupancy": "Units are deliberately unassigned; population allocation is a separate population operation and no residents are created by this dataset.",
-            "population_cap": "No population records are created; the 10,000-person city cap is unaffected.",
+            "population_admission_policy": "No population records are created by this dataset; Saltwater population growth is uncapped.",
         },
         "limitations": [
             "All content is fictional Saltwater game canon.",
