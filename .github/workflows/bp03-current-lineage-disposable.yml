@@ -75,13 +75,31 @@ jobs:
           python scripts/migrate_bp02.py \
             --apply --expected-database saltwater_test --through-version 2
 
-      - name: Apply remaining global migrations 0010-0029 to disposable PostgreSQL
+      - name: Provision the disposable migration-login role required by global migration 0011
+        run: |
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "CREATE ROLE neondb_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+
+      - name: Apply BP03-relevant global migrations 0010-0011 to disposable PostgreSQL
         run: |
           set -euo pipefail
           python scripts/fresh_migrate.py \
-            --disposable --apply --through-version 29 \
-            --approval-reference github-actions:bp03-current-lineage-post-bp02 \
+            --disposable --apply --through-version 11 \
+            --approval-reference github-actions:bp03-current-lineage-bp03-foundation \
             --git-commit-sha "$GITHUB_SHA"
+
+      - name: Exercise the current BP03 uncapped and shared population-policy migrations in isolation
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+          SET ROLE sw_core_owner;
+          CREATE TABLE sw_core.world_config(
+            living_population_limit integer NOT NULL CHECK(living_population_limit=10000)
+          );
+          INSERT INTO sw_core.world_config VALUES(10000);
+          RESET ROLE;
+          SQL
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f db/migrations/0028_bp03_uncapped_population.sql
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -f db/migrations/0029_sw_core_uncapped_population_configuration.sql
 
       - name: Provision only owner roles required by the independent BP03 grants
         run: |
