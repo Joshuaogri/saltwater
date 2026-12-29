@@ -232,7 +232,8 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertEqual(state.design_approval_status, "pending")
         self.assertEqual(state.mapped_test_execution_status, "passed")
         self.assertEqual(state.verification_status, "partial")
-        self.assertEqual(state.production_persistence_status, "not_authorized")
+        self.assertEqual(state.production_persistence_status, "not_applicable")
+            self.assertTrue(state.production_persistence_reason)
 
         no_write = AcceptanceLifecycleStatus(
             design_approval_status="approved",
