@@ -134,5 +134,34 @@ class BP43QualityAssuranceTests(unittest.TestCase):
             self.qa.summary(("QA-AT-001", "QA-AT-001"))
 
 
+    def test_bp43_formal_criteria_are_present_in_authoritative_catalogue_and_crosswalk(self):
+        from pathlib import Path
+        import re
+
+        catalogue = Path(
+            "docs/blueprint/BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md"
+        ).read_text(encoding="utf-8")
+        crosswalk = Path(
+            "docs/implementation/BP36-44-source-to-streamlined-acceptance-crosswalk-2026-12-09.md"
+        ).read_text(encoding="utf-8")
+
+        catalogue_start = catalogue.index("## 29. BP43 — Testing and quality assurance (12)")
+        catalogue_end = catalogue.index("## 30. BP44 — Configuration and change control (12)", catalogue_start)
+        catalogue_section = catalogue[catalogue_start:catalogue_end]
+
+        crosswalk_start = crosswalk.index("## 9. BP43 — Testing and quality assurance (12)")
+        crosswalk_end = crosswalk.index("## 10. BP44 — Configuration and change control (12)", crosswalk_start)
+        crosswalk_section = crosswalk[crosswalk_start:crosswalk_end]
+
+        expected = {f"BP43-AT-{number:02d}" for number in range(1, 13)}
+        catalogue_ids = set(re.findall(r"BP43-AT-\\d{2}", catalogue_section))
+        crosswalk_ids = set(re.findall(r"BP43-AT-\\d{2}", crosswalk_section))
+
+        self.assertEqual(catalogue_ids, expected, "authoritative BP43 catalogue must contain exactly 12 criteria")
+        self.assertEqual(crosswalk_ids, expected, "every formal BP43 criterion must have a source-to-catalogue crosswalk row")
+        self.assertIn("runtime/bp43_quality_assurance.py", crosswalk_section)
+        self.assertIn("tests/pkg001/test_bp43_quality_assurance.py", crosswalk_section)
+
+
 if __name__ == "__main__":
     unittest.main()
