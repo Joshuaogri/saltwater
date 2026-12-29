@@ -82,6 +82,46 @@ class BP41MailboxTests(unittest.TestCase):
         self.assertEqual(self.mailbox.list_folder("sent", actor_ref=self.player), (item,))
         self.assertEqual(self.mailbox.list_folder("inbox", actor_ref=self.player), ())
 
+    def test_draft_is_durable_in_drafts_folder_and_not_sent(self):
+        item = self.mailbox.save_draft(
+            "person:1001", "Draft subject", "Draft body.", actor_ref=self.player,
+        )
+        self.assertEqual(item.message_kind, "draft")
+        self.assertEqual(self.mailbox.list_folder("drafts", actor_ref=self.player), (item,))
+        self.assertEqual(self.mailbox.list_folder("sent", actor_ref=self.player), ())
+        self.assertEqual(self.mailbox.list_folder("inbox", actor_ref=self.player), ())
+
+    def test_saved_draft_sends_once_and_moves_to_sent_folder(self):
+        draft = self.mailbox.save_draft(
+            "person:1001", "Approved subject", "Approved body.", actor_ref=self.player,
+        )
+        self.tick[0] += 1
+        sent = self.mailbox.send_draft(draft.message_id, actor_ref=self.player)
+        self.assertEqual(sent.message_id, draft.message_id)
+        self.assertEqual(sent.message_kind, "direct")
+        self.assertEqual(sent.created_tick, draft.created_tick)
+        self.assertEqual(self.mailbox.list_folder("drafts", actor_ref=self.player), ())
+        self.assertEqual(self.mailbox.list_folder("sent", actor_ref=self.player), (sent,))
+        replay = self.mailbox.send_draft(draft.message_id, actor_ref=self.player)
+        self.assertEqual(replay, sent)
+        self.assertEqual(len(self.mailbox.list_folder("sent", actor_ref=self.player)), 1)
+
+    def test_draft_save_and_send_recheck_authority_and_recipient(self):
+        denied = BP41MailboxService(
+            self.store, self.player, lambda: self.tick[0],
+            lambda ref: True, lambda ref: True,
+            authorize=lambda actor, action, resource, purpose: action != "mailbox.send",
+        )
+        with self.assertRaises(MailboxError):
+            denied.save_draft("person:1001", "No", "No.", actor_ref=self.player)
+        draft = self.mailbox.save_draft(
+            "person:1001", "Recipient removed", "Must not send.", actor_ref=self.player,
+        )
+        self.mailbox._recipient_exists = lambda ref: False
+        with self.assertRaises(MailboxError):
+            self.mailbox.send_draft(draft.message_id, actor_ref=self.player)
+        self.assertEqual(self.mailbox.list_folder("drafts", actor_ref=self.player)[0].message_kind, "draft")
+
     def test_npc_director_delivery(self):
         item = self.mailbox.receive_from_npc(
             "person:1001", "Incident update", "The report is filed.",
