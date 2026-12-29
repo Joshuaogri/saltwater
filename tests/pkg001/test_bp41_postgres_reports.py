@@ -88,6 +88,51 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
             restarted.get_report(report.report_id, actor_ref=self.player)
         self.assertEqual(restarted.list_reports(actor_ref=self.player), ())
 
+    def test_provider_delivery_receipt_is_durable_without_notification_content(self):
+        actor = "service:bp41-delivery"
+        service = NotificationReportService(
+            authorize=lambda _actor, _action, _resource, _purpose: True,
+            authorize_service=lambda service_actor, _action, _resource: service_actor == actor,
+            record_store=self.store,
+            tick_provider=lambda: 45,
+        )
+        notification = service.create_notification(
+            source_ref="incident:provider-receipt-test", rule_id="rule:provider-test",
+            recipient_ref="npc:officer:7", priority=__import__(
+                "runtime.bp41_notifications_reporting", fromlist=["Priority"]
+            ).Priority.INFORMATIONAL,
+            title="Provider receipt test", body="This body must not enter receipt storage.",
+            channel="external", actor_ref="npc-director:main", created_tick=40,
+            idempotency_key=f"{self.case_key}:provider-notification",
+        )
+        from runtime.bp41_notifications_reporting import DeliveryState
+        result = service.record_delivery(
+            notification.notification_id, DeliveryState.DELIVERED,
+            "provider:receipt:45", actor_ref=actor, provider_ref="provider:mail-gateway",
+        )
+        restarted = NotificationReportService(
+            authorize=lambda _actor, _action, _resource, _purpose: True,
+            authorize_service=lambda service_actor, _action, _resource: service_actor == actor,
+            record_store=self.store,
+            tick_provider=lambda: 46,
+        )
+        replay = restarted.record_delivery(
+            notification.notification_id, DeliveryState.DELIVERED,
+            "provider:receipt:45", actor_ref=actor, provider_ref="provider:mail-gateway",
+        )
+        self.assertEqual(replay, result)
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            row = conn.execute(
+                "SELECT count(*),min(payload_json->>'service_actor_ref'),"
+                "min(payload_json->>'provider_ref'),min(payload_json->>'receipt_ref'),"
+                "bool_or(payload_json ? 'body') "
+                "FROM sw_core.canonical_record WHERE owner_domain='bp41' "
+                "AND record_type='notification_delivery' "
+                "AND payload_json->>'notification_id'=%s",
+                (str(notification.notification_id),),
+            ).fetchone()
+        self.assertEqual(row, (1, actor, "provider:mail-gateway", "provider:receipt:45", False))
+
     def test_report_export_requires_a_separate_explicit_grant(self):
         report = self.issue()
         denied = self.new_service(
