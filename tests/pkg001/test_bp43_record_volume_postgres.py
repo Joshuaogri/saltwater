@@ -61,7 +61,7 @@ class BP43RecordVolumePostgresTests(unittest.TestCase):
         self.assertEqual(found[0].record_id, records[500].record_id)
 
         replay = store.create_record(
-            owner_domain="investigations",
+            owner_domain="bp43",
             record_type=record_type,
             schema_version=1,
             payload={"sequence": 500, "category": "scale_acceptance"},
@@ -75,7 +75,7 @@ class BP43RecordVolumePostgresTests(unittest.TestCase):
         self.assertEqual(replay.record_id, records[500].record_id)
         with self.assertRaises(RecordStoreError):
             store.create_record(
-                owner_domain="investigations",
+                owner_domain="bp43",
                 record_type=record_type,
                 schema_version=1,
                 payload={"sequence": 500, "category": "conflicting_replay"},
