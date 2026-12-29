@@ -11,7 +11,7 @@ This record closes the population-scope and foundational geography questions pre
 
 
 
-> **Supersession notice (SW-CANON-002):** The 10,000-person hard ceiling in Section 1 is retained only as the initial opening-phase admission limit. It is not Saltwater's permanent population ceiling. The exact opening target of 9,500 and the distinct-person counting rules remain in force. Long-term growth and expandable capacity are governed by [SW-CANON-002 — Scalable Primate-City Growth](SW-CANON-002-scalable-primate-city-growth.md).
+> **Supersession notice (SW-CANON-003, 2026-12-17):** The user later discontinued the fixed 10,000-person ceiling, including the temporary opening-phase/bootstrap limit described below. The 9,500 opening target and distinct-person counting formula remain; 9,500 is not a maximum. No admission may be rejected solely because the count exceeds 10,000. See [SW-CANON-003 — Uncapped Population Policy](SW-CANON-003-uncapped-population-policy.md).
 
 ## 1. Population count and 10,000-person opening-phase limit
 

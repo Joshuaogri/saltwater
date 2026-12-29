@@ -525,5 +525,28 @@ class BP43QualityAssuranceTests(unittest.TestCase):
             self.assertIn(name, workflow)
 
 
+    def test_uncapped_population_policy_and_bp03_migration_override_legacy_limit(self):
+        from pathlib import Path
+
+        decision = Path(
+            "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md"
+        ).read_text(encoding="utf-8")
+        migration = Path("db/migrations/0028_bp03_uncapped_population.sql").read_text(encoding="utf-8")
+        spec = Path(
+            "docs/blueprint/divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md"
+        ).read_text(encoding="utf-8")
+        workflow = Path(
+            ".github/workflows/bp43-population-uncapped-disposable.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("no fixed 10,000-person", decision.lower())
+        self.assertIn("2026-12-17", decision)
+        self.assertIn("DROP CONSTRAINT IF EXISTS population_counter_living_included_check", migration)
+        self.assertIn("DROP FUNCTION IF EXISTS sw_people.enforce_population_cap()", migration)
+        self.assertIn("adjusted_count<0", migration)
+        self.assertNotIn("adjusted_count>10000", migration)
+        self.assertIn("no fixed 10,000-person ceiling", spec.lower())
+        self.assertIn("0028_bp03_uncapped_population.sql", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -297,13 +297,17 @@
         "tests/pkg001/test_bp43_scale_acceptance.py",
         "tests/pkg001/population_atomic_admission_acceptance.sql",
         "tests/pkg001/bp06_population_cap_acceptance.sql",
-        "tests/pkg001/population_cap_fixture.sql"
+        "tests/pkg001/population_cap_fixture.sql",
+        "db/migrations/0028_bp03_uncapped_population.sql",
+        "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md",
+        "tests/pkg001/bp43_uncapped_population_baseline.sql",
+        ".github/workflows/bp43-population-uncapped-disposable.yml"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
       ],
-      "gap": "The approved policy is uncapped (user approval 2026-12-17); 9,500 is the opening count, not a ceiling. BP03 resident-admission SQL and BP06 police-appointment SQL explicitly test growth beyond 10,000, including 10,001. These owner SQL assets still need a successful disposable-PostgreSQL run recorded in the BP43 evidence registry. Persistent PostgreSQL general record-volume/reporting-scale remains outstanding.",
+      "gap": "The fixed 10,000 ceiling was discontinued by user approval on 2026-12-17. BP03 migration 0028 removes the old counter check and trigger ceiling while preserving nonnegative accounting. Disposable PostgreSQL resident-admission acceptance is being rerun; BP06 police appointment above-10,000 acceptance still needs a compatible disposable run.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -570,14 +574,17 @@
   "population_policy": {
     "status": "uncapped",
     "approval_date": "2026-12-17",
-    "approved_change": "The player explicitly approved discontinuing the 10,000-person population cap. The 9,500-person opening population is an expected starting count, not a hard ceiling.",
+    "decision_record": "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md",
+    "approved_change": "The user explicitly discontinued the fixed 10,000-person ceiling, including the opening-phase/bootstrap ceiling. The 9,500 opening count remains a target, not a maximum.",
+    "migration_path": "db/migrations/0028_bp03_uncapped_population.sql",
+    "migration_status": "implemented_on_main; disposable PostgreSQL verification pending; not applied to production Neon",
     "acceptance_assets": [
+      "tests/pkg001/population_cap_fixture.sql",
+      "tests/pkg001/bp43_uncapped_population_baseline.sql",
       "tests/pkg001/population_atomic_admission_acceptance.sql",
-      "tests/pkg001/bp06_population_cap_acceptance.sql",
-      "tests/pkg001/population_cap_fixture.sql"
+      "tests/pkg001/bp06_population_cap_acceptance.sql"
     ],
-    "acceptance_scope": "BP03 resident admissions above 10,000 and BP06 police appointments that reconcile the living-person population to 10,001.",
-    "bp43_execution_status": "Owner SQL assets are mapped but have not yet been executed by the BP43 focused workflow; obtain a successful disposable-PostgreSQL run before counting this evidence as current."
+    "bp43_execution_status": "BP03 resident admission acceptance is being rerun against fresh schema plus migration 0028. BP06 police appointment above-10,000 acceptance remains separately mapped and needs its own compatible disposable PostgreSQL run."
   },
   "release_gate_assessment": {
     "release_ready": false,

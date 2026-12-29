@@ -3,7 +3,7 @@
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
-**Status:** `IMPLEMENTED — CRITERION ACCEPTANCE COMPLETE` — design approved; 51/51 criteria passed, with 0 partial and 0 unverified (2026-12-07)  
+**Status:** `IMPLEMENTED BASELINE — UNCAPPED POLICY REACCEPTANCE IN PROGRESS` — the 2026-12-07 51/51 result was under the superseded 10,000 ceiling; SW-CANON-003 and BP03 migration 0028 require fresh disposable acceptance  
 **Date:** 2026-11-22  
 **Owner:** BP-03  
 **Dependencies:** BP-01, BP-02, BP-04, BP-06–BP-08, BP-17–BP-18, BP-30, BP-33, BP-35–BP-39, BP-42–BP-44  
@@ -13,7 +13,10 @@
 
 ## 1. Purpose
 
-BP-03 defines the population accounting system and individual-person simulation architecture. It establishes the authoritative identity for every person in Saltwater's counted population, the 10,000-person hard cap, lifecycle and demographic facts, population membership, residence and movement links, household interfaces, individual attributes, processing tiers, persistent promotion, and reconciliation controls.
+> **Binding policy amendment — SW-CANON-003 (2026-12-17):** The user discontinued the fixed 10,000-person population ceiling, including the former opening-phase/bootstrap limit. The opening cohort remains 9,000 civilian usual residents plus 500 active police personnel (9,500 unique living people); this is an opening count, not a maximum. No admission, birth, arrival or police appointment may be rejected solely because the distinct living-person count exceeds 10,000. Distinct-person identity, atomic updates, nonnegative counter integrity, lifecycle history and reconciliation remain mandatory. The historical 10,000-cap acceptance results below are superseded for current policy. Migration `0028_bp03_uncapped_population.sql` removes the legacy database check and trigger; it has been tested only on disposable PostgreSQL and has not been applied to production Neon.
+
+
+BP-03 defines the population accounting system and individual-person simulation architecture. It establishes the authoritative identity for every person in Saltwater's counted population, uncapped distinct-person accounting, lifecycle and demographic facts, population membership, residence and movement links, household interfaces, individual attributes, processing tiers, persistent promotion, and reconciliation controls.
 
 The population is not a decorative headcount. People must be coherent individuals whose identities, histories, roles, schedules, needs, relationships, employment and relevant activities can support the police simulation and persistent city world.
 
@@ -35,18 +38,18 @@ Those divisions link to the canonical person ID; they must never create parallel
 
 | Rule | Binding value |
 |---|---|
-| Total living population ceiling | **10,000** |
+| Total living population ceiling | **No fixed 10,000-person ceiling** |
 | Opening resident count | **9,000** |
 | Opening police count | **500** |
 | Opening total | **9,500** |
-| Opening headroom | **500** |
-| Police accounting | Included within 10,000; never added separately |
+| Opening arithmetic difference | **500** (not a ceiling or reserved capacity) |
+| Police accounting | Included in the distinct living-person count; never added separately |
 | Person identity | One stable canonical identity per individual |
 | Population count | Distinct living person identities, not roles or memberships |
 | Capacity changes | Atomic, validated and auditable |
 | Persistent promotion | Permanent; never downgrade or erase established facts |
 
-The 500 headroom is unused capacity, not a second population. The initial total must reconcile exactly: 9,000 residents + 500 police = 9,500 living people. The system must not silently fill the remaining 500.
+The 500 difference between the 9,500 opening population and the former 10,000 limit is arithmetic history only; it is not a maximum, reserved capacity or second population. The initial total must reconcile exactly: 9,000 residents + 500 police = 9,500 living people.
 
 No event may produce 10,001 living countable persons. A failed admission/birth transaction must leave no partial person, membership, job, residence, relationship or downstream event.
 
@@ -204,7 +207,7 @@ Entry events include birth, migration/arrival, change of residence, or first phy
 1. resolve whether the person already exists;
 2. check current population-scope status;
 3. check whether the event changes the count;
-4. atomically validate capacity;
+4. atomically validate identity, lifecycle and counter integrity;
 5. create or update the canonical person record;
 6. create dated membership/address/role records;
 7. emit an auditable event;
@@ -240,7 +243,7 @@ Every count-changing event is one atomic transaction:
 - evaluate current authoritative count;
 - validate unique person and state;
 - determine count delta;
-- reject if resulting count exceeds 10,000 or falls below zero;
+- reject if the resulting distinct-person counter would become negative or any identity/lifecycle invariant fails; do not impose a fixed 10,000 ceiling;
 - apply person/lifecycle/membership changes;
 - append immutable population event;
 - update/rebuild projections safely;
@@ -519,7 +522,7 @@ Event contract: each population-changing event includes unique event ID, person 
 ### A. Population baseline and cap
 - **AC-A01:** Opening count equals exactly 9,500: 9,000 residents + 500 police.
 - **AC-A02:** Headroom equals exactly 500; reserve is not counted as population.
-- **AC-A03:** Maximum living population never exceeds 10,000.
+- **AC-A03:** The distinct living-person population counter remains accurate and nonnegative above 10,000; no fixed 10,000 ceiling is enforced.
 - **AC-A04:** Police are included exactly once in the population total.
 - **AC-A05:** Multi-role persons count once.
 - **AC-A06:** Every countable person has a canonical person ID and population status.
@@ -527,7 +530,7 @@ Event contract: each population-changing event includes unique event ID, person 
 - **AC-A08:** Population reports reconcile to unique living included person identities.
 
 ### B. Atomicity and concurrency
-- **AC-B01:** Arrival/birth at capacity is rejected without partial records.
+- **AC-B01:** Valid arrival/birth above 10,000 is admitted atomically, with person identity, qualification history and population counters reconciled.
 - **AC-B02:** Two concurrent admissions for one remaining slot result in at most one successful admission.
 - **AC-B03:** Failed transaction leaves person, memberships, employment, residence and event ledger unchanged.
 - **AC-B04:** Death/permanent departure releases capacity exactly once.
@@ -625,7 +628,7 @@ The first naming implementation slice attaches a `PERSON` canonical full-name re
 ## 21. Completion and acceptance status
 
 **Design status:** `COMPLETE` — BP-03 is approved under the BP-01–BP-44 master blueprint; binding population canon is adopted by SW-CANON-001.  
-**Source foundation:** `IMPLEMENTED` — canonical population accounting/cap, person identity and naming, 9,000 civilian and 500 police-subset candidate identities, residence allocation, household interfaces, individual simulation tiers, routines/movement, knowledge boundary, sourced attribute claims, reference-only health/education history and population reconciliation are present on `main`.  
+**Source foundation:** `IMPLEMENTED BASELINE; UNCAPPED POLICY MIGRATION PENDING` — canonical uncapped population accounting, person identity and naming, 9,000 civilian and 500 police-subset candidate identities, residence allocation, household interfaces, individual simulation tiers, routines/movement, knowledge boundary, sourced attribute claims, reference-only health/education history and population reconciliation are present on `main`.  
 **Criterion acceptance:** `COMPLETE — 51/51 PASS` — the current criterion-to-test reconciliation records 0 partial and 0 unverified criteria. The full BP03 disposable PostgreSQL acceptance passed in [run 47930342367](https://github.com/Joshuaogri/saltwater/actions/runs/47930342367); reference-only health/education, BP42 privacy and population-reconciliation acceptance passed in [run 47932021548](https://github.com/Joshuaogri/saltwater/actions/runs/47932021548); household/address acceptance passed in [run 47932920091](https://github.com/Joshuaogri/saltwater/actions/runs/47932920091); routine conflict and reference regression passed in [run 47933509450](https://github.com/Joshuaogri/saltwater/actions/runs/47933509450); BP30 civil-registration authority and BP03 reference acceptance passed in [run 47934785155](https://github.com/Joshuaogri/saltwater/actions/runs/47934785155); the population ledger also reconciled across rollback and BP39 checkpoint recovery in [run 47937638869](https://github.com/Joshuaogri/saltwater/actions/runs/47937638869). Hidden-truth profile/dialogue and BP02/BP37/BP10 route interface regressions also passed in [run 47935626359](https://github.com/Joshuaogri/saltwater/actions/runs/47935626359); BP42 personal-profile access matrix and seeded population discrepancy reconciliation passed in [run 47937252285](https://github.com/Joshuaogri/saltwater/actions/runs/47937252285). These runs prove the stated test boundaries for all 51 criteria; BP03 criterion acceptance is complete.  
 **Remaining criterion work:** none. All 51 BP03 acceptance criteria have passing evidence.
 **Remaining operational work:** production readiness review (migration-ledger/schema reconciliation and verification of all 9,000 allocation references against active BP-02 addresses/parcels), any separately approved production Neon seeding, and downstream BP-05–BP-08 personnel integration. The 9,000-row residence materialisation itself is now proven in disposable PostgreSQL by [run 49616857229](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229); it is no longer outstanding. No production write is authorised by this document.

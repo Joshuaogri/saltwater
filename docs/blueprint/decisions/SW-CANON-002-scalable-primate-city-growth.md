@@ -3,7 +3,7 @@
 **Decision ID:** SW-CANON-002  
 **Date:** 2026-12-13  
 **Authority:** User approval to make 9,500 the opening population rather than a lifetime ceiling, and to allow Saltwater to grow into a major primate city  
-**Status:** ADOPTED FOR BLUEPRINT DESIGN; runtime capacity expansion and production persistence are not yet implemented  
+**Status:** ADOPTED FOR BLUEPRINT DESIGN; opening-phase 10,000 limit superseded by SW-CANON-003 on 2026-12-17  
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main` only
 
@@ -11,7 +11,7 @@
 
 Saltwater is designed to grow from its small opening population into a dominant national primate city and international maritime/logistics centre. **There is no fixed lifetime population ceiling.** Population growth is earned through the development of the city and its capacity.
 
-This decision supersedes only the permanent 10,000-person ceiling in SW-CANON-001. It does not change the population identity rules, opening population target, island geography, or single-city scope.
+This decision originally superseded the permanent ceiling in SW-CANON-001. Its remaining temporary opening-phase 10,000 limit was later discontinued by SW-CANON-003 (2026-12-17). The population identity rules, opening population target, island geography and single-city scope remain unchanged.
 
 ## 2. Opening state
 
@@ -20,7 +20,7 @@ The opening population remains exactly:
 - 500 active Saltwater Police Service personnel;
 - 9,500 distinct living countable people in total.
 
-The existing 10,000-person limit is retained as a temporary **opening-phase/bootstrap admission ceiling**, providing 500 initial places of headroom. It must not be treated as the permanent city limit. Before the opening phase is exhausted, the game must be able to expand the approved capacity through the ordinary city-development systems.
+The temporary 10,000-person opening-phase/bootstrap admission ceiling in this original decision was discontinued by SW-CANON-003 on 2026-12-17. The exact 9,500 opening population remains the target, but no fixed 10,000-person admission ceiling applies.
 
 ## 3. How capacity grows
 
@@ -61,7 +61,7 @@ Population density and infrastructure must remain plausible for the built form. 
 ## 6. Implementation constraints
 
 - Keep the opening target and distinct-person counting formula unchanged.
-- Replace the fixed 10,000 runtime/database ceiling with a configurable, auditable capacity limit only after the dynamic capacity source is implemented and tested.
+- Do not reintroduce a fixed 10,000 runtime/database ceiling. Any future dynamic capacity constraint must be sourced from approved housing/infrastructure inputs and must not be a disguised fixed 10,000 limit.
 - Preserve atomic, concurrency-safe admission checks and idempotent lifecycle events.
 - Capacity changes must be attributable, effective-dated and traceable to approved housing/infrastructure records.
 - Capacity reductions must not delete, evict or silently reclassify existing people; they should constrain further admissions and trigger gameplay consequences or planned remediation.

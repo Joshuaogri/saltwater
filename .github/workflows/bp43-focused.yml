@@ -23,6 +23,8 @@ on:
       - "data/business/saltwater-business-registry-v1.json.gz"
       - "docs/implementation/BP43-criterion-test-evidence-map.json"
       - "docs/implementation/*crosswalk*"
+      - "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md"
+      - "docs/blueprint/divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md"
       - "db/migrations/0028_bp03_uncapped_population.sql"
       - "db/schema-manifests/0028.json"
       - ".github/workflows/bp43-population-uncapped-disposable.yml"
