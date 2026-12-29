@@ -127,7 +127,7 @@ jobs:
             tests: "tests.pkg001.test_bp43_quality_assurance"
           - name: game-security
             # BP42 single-player/NPC Director access separation, default deny and exact reveal gate.
-            tests: "tests.pkg001.test_bp42_game_access tests.pkg001.test_authorization tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_redaction"
+            tests: "tests.pkg001.test_bp42_game_access tests.pkg001.test_authorization tests.pkg001.test_hidden_truth_firewall tests.pkg001.test_redaction tests.pkg001.test_postgres_session_lifecycle"
           - name: notifications-reporting
             # BP41 source-linked notifications, delivery/interaction separation and redacted versioned reports.
             tests: "tests.pkg001.test_bp41_notifications_reporting"

@@ -17,11 +17,41 @@ class Cursor:
         return self.row
 
 
+class IssuanceCursor:
+    def __init__(self):
+        self.responses = [("active",), ("BP42-PLAYER-BASELINE-V1",)]
+        self.calls = []
+
+    def execute(self, sql, params=None):
+        self.calls.append((sql, params))
+
+    def fetchone(self):
+        return self.responses.pop(0)
+
+
 class PostgresSessionLifecycleTests(unittest.TestCase):
     def setUp(self):
         self.session_id = uuid4()
         self.principal_id = uuid4()
         self.now = datetime.now(timezone.utc)
+
+    def test_session_issuance_uses_select_only_principal_and_policy_reads(self):
+        cursor = IssuanceCursor()
+        issued = PostgresSessionLifecycle(lambda: None).issue_in_transaction(
+            cursor, self.principal_id, now=self.now,
+        )
+
+        self.assertTrue(issued.credential)
+        self.assertEqual(issued.principal_id, self.principal_id)
+        self.assertEqual(issued.policy_version, "BP42-PLAYER-BASELINE-V1")
+        self.assertEqual(len(cursor.calls), 3)
+        principal_sql = cursor.calls[0][0].upper()
+        policy_sql = cursor.calls[1][0].upper()
+        self.assertIn("FROM SW_AUTH.PRINCIPAL", principal_sql)
+        self.assertIn("FROM SW_AUTH.POLICY_VERSION", policy_sql)
+        self.assertNotIn("FOR SHARE", principal_sql)
+        self.assertNotIn("FOR SHARE", policy_sql)
+        self.assertIn("INSERT INTO SW_AUTH.SESSION", cursor.calls[2][0].upper())
 
     def test_transaction_revoke_is_session_and_principal_scoped(self):
         cursor = Cursor((self.session_id,))
