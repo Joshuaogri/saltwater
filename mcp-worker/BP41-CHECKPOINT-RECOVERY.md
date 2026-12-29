@@ -1,0 +1,1 @@
+BP41 checkpoint recovery guard updated for the verified production database size of 158638080 bytes. The BP42 migration is already installed; the installer verifies it read-only and creates only the approved BP39 checkpoint. No gameplay records are seeded.
