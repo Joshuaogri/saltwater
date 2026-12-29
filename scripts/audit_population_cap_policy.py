@@ -1,5 +1,3 @@
-    re.compile(r"population_cap_guard", re.I),
-    re.compile(r"sw_people\\.enforce_population_cap", re.I),
 #!/usr/bin/env python3
 """Audit active population-admission ceilings across Saltwater's tracked repository.
 
@@ -23,6 +21,8 @@ CORE_RETIRE = "db/migrations/0029_sw_core_uncapped_population_configuration.sql"
 POLICY = "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md"
 ACTIVE_ROOTS = ("api/", "runtime/", "scripts/", "db/domain-migrations/", "db/migrations/", "tests/", ".github/workflows/")
 FORBIDDEN = [
+    re.compile(r"population_cap_guard", re.I),
+    re.compile(r"sw_people\\.enforce_population_cap", re.I),
     re.compile(r"adjusted_count\s*>\s*10_?000", re.I),
     re.compile(r"CREATE\s+TRIGGER\s+population_cap_guard", re.I),
     re.compile(r"CREATE\s+FUNCTION\s+sw_people\.enforce_population_cap", re.I),
