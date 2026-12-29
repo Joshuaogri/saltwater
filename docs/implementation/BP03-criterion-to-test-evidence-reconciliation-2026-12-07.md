@@ -1,4 +1,6 @@
-# BP03 criterion-to-test evidence reconciliation — 2026-12-07
+> **Current-state supersession notice — 2026-12-29:** This is a historical criterion-to-test reconciliation, not a current gameplay-readiness certificate. Its 51/51 bounded criteria and older acceptance runs must not be read as proof that household membership, routines, movement, or live NPC Director gameplay are installed. The old proposal-based acceptance workflows have been retired because their referenced `db/proposals/` files are absent from current `main`. Current production and interface status is recorded in [BP03 current gameplay-readiness and repository closeout](BP03-current-gameplay-readiness-and-repository-closeout-2026-12-29.md). No production write is authorised by that report.
+
+# BP03 criterion-to-test evidence reconciliation — 2026-12-07 (historical evidence)
 
 > **Population policy supersession — SW-CANON-003 (2026-12-17):** References in this dated record to a 10,000-person ceiling, 500-person headroom, cap enforcement or cap rejection describe the former policy and historical evidence only. Current canon has no fixed or dynamic citywide population admission ceiling; the 9,500 opening cohort remains a target, not a maximum. BP03 migration 0028 and SW_CORE migration 0029 remove legacy database ceilings; fresh disposable acceptance is required. This notice does not authorise a production Neon write.
 
