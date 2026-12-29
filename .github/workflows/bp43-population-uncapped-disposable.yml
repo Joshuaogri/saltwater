@@ -17,6 +17,11 @@ on:
       - "db/migrations/0009_bp03_person_population_foundation.sql"
       - "db/migrations/0010_bp03_person_residence_unit_reference.sql"
       - "db/migrations/0028_bp03_uncapped_population.sql"
+      - "db/migrations/0040_game_execution_roles.sql"
+      - "db/proposals/0003_actor_session_authorization.sql"
+      - "db/domain-migrations/bp06/**"
+      - "scripts/migrate_bp06.py"
+      - "tests/pkg001/bp06_population_cap_acceptance.sql"
       - "db/schema-manifests/0028.json"
       - "tests/pkg001/population_cap_fixture.sql"
       - "tests/pkg001/bp43_uncapped_population_baseline.sql"
@@ -75,6 +80,37 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0009_bp03_person_population_foundation.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0028_bp03_uncapped_population.sql
+      - name: Install BP06 disposable migration runner dependency
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Apply BP06 game execution and standalone-player authorization prerequisites
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0040_game_execution_roles.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/proposals/0003_actor_session_authorization.sql
+      - name: Create minimal BP30 rank and authorised-post fixtures for BP06 disposable acceptance
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
+          SET ROLE sw_police_owner;
+          CREATE TABLE IF NOT EXISTS sw_police.rank_definition(
+            rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order smallint NOT NULL
+          );
+          INSERT INTO sw_police.rank_definition(rank_code,rank_title,rank_order)
+          VALUES ('CONSTABLE','Constable',1) ON CONFLICT(rank_code) DO NOTHING;
+          CREATE TABLE IF NOT EXISTS sw_police.position_definition(position_id text PRIMARY KEY);
+          INSERT INTO sw_police.position_definition(position_id) VALUES ('CONSTABLE') ON CONFLICT DO NOTHING;
+          CREATE TABLE IF NOT EXISTS sw_police.authorised_post(
+            post_id text PRIMARY KEY,post_code text NOT NULL,
+            position_id text REFERENCES sw_police.position_definition(position_id),
+            component_id text
+          );
+          INSERT INTO sw_police.authorised_post(post_id,post_code,position_id,component_id)
+          VALUES ('BP43-DISPOSABLE-POST','BP43-DISPOSABLE-POST','CONSTABLE','BP43')
+          ON CONFLICT(post_id) DO NOTHING;
+          RESET ROLE;
+          SQL
+      - name: Apply BP06 personnel, service and qualification migrations to disposable PostgreSQL
+        run: python scripts/migrate_bp06.py --apply --allow-disposable --approval-reference BP43-DISPOSABLE-CI --through-version 12
+      - name: Verify BP06 police appointment above 10,000 and principal identity remains non-counting
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp06_population_cap_acceptance.sql
       - name: Stage 9,999 living people with canonical event and accounting triggers enabled
         run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/population_cap_fixture.sql
       - name: Establish exactly 10,000 living people

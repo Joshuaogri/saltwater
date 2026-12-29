@@ -1,5 +1,5 @@
--- BP06 police appointments remain valid above 10,000 living people.
--- The 9,999-person fixture and both appointments are disposable and rolled back.
+-- BP06 police appointments remain valid above the former 10,000-person ceiling.
+-- Legacy filename retained; the 9,999-person fixture and appointments are disposable and rolled back.
 \set ON_ERROR_STOP on
 BEGIN;
 \i tests/pkg001/population_cap_fixture.sql
@@ -28,7 +28,7 @@ BEGIN
 
   v_first_person:=sw_people.create_person(
     'NPC','CapCloser','BP06-CAP:PERSON:ONE','simulation:npc-director',
-    'Create canonical NPC whose police service reaches 10,000',NULL
+    'Create canonical NPC whose police service establishes the 10,000 baseline',NULL
   );
   INSERT INTO sw_core.simulation_event(
     event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
@@ -56,7 +56,7 @@ BEGIN
        SELECT 1 FROM sw_police.personnel_service_current
        WHERE personnel_id=v_first_personnel AND service_state='active'
      ) THEN
-    RAISE EXCEPTION 'first BP06 service admission did not reach exactly 10,000 living persons';
+    RAISE EXCEPTION 'first BP06 service admission did not establish exactly 10,000 living persons';
   END IF;
 
   -- An additional login principal and role assignment must reference an
@@ -70,7 +70,7 @@ BEGIN
   IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
      OR (SELECT count(*) FROM sw_people.person)<>10000
      OR (SELECT active_police_service_members FROM sw_people.population_summary)<>1 THEN
-    RAISE EXCEPTION 'principal or role creation changed canonical population at the 10,000-person cap';
+    RAISE EXCEPTION 'principal or role creation changed canonical population at the 10,000-person baseline';
   END IF;
 
   BEGIN
@@ -84,7 +84,7 @@ BEGIN
   IF NOT v_orphan_rejected
      OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
      OR (SELECT count(*) FROM sw_people.person)<>10000 THEN
-    RAISE EXCEPTION 'an unbound account bypassed canonical person identity or the population ceiling';
+    RAISE EXCEPTION 'an unbound account bypassed canonical person identity or changed the uncapped population count';
   END IF;
 
   v_second_person:=sw_people.create_person(
