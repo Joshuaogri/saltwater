@@ -1,5 +1,7 @@
 ## Saltwater private test website
 
+> **Binding population policy — SW-CANON-003:** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The opening cohort target is 9,000 civilian residents plus 500 police-service people (9,500 distinct living people); this is not a maximum. All older 10,000-person cap/headroom statements in this README are historical and superseded. Valid people are counted once in the canonical population ledger; capacity metrics are advisory and cannot impose a citywide admission limit.
+
 > **MANDATORY FIRST READ — NO FEATURE EXPANSION:** Before any Saltwater task or work session, read [Project Operating Rules](docs/PROJECT-OPERATING-RULES.md). Feature expansion is frozen. Only fix, finish, integrate, test, audit, or document already-approved scope. Preserve completed work; do not duplicate it.
 
 > **MANDATORY GITHUB–NEON PARITY:** Every Saltwater schema or migration change committed to GitHub must also be applied to its explicitly intended Neon branch and verified there. A GitHub commit or disposable test alone is not database completion. Production Neon writes still require specific user approval and a measured size report in MB. See [Project Operating Rules §5B](docs/PROJECT-OPERATING-RULES.md).
@@ -253,7 +255,7 @@ Migrations `0048_universal_name_registry.sql` through `0054_bp03_person_knowledg
 
 ## BP03 production deployment preparation — qualification union migration 0049 authored (2026-11-28)
 
-Migration `0049_bp03_population_qualification_union.sql` is on `main`. It adapts proposal 0010 and follows 0041/0048. It adds three independently tracked population qualifications (usual resident, physically present, active police service) counted as a distinct-person union under the 10,000 cap; append-only qualification history; population summary; and controlled canonical person creation, qualification and death transitions. The preflight requires empty person and population-state tables and exactly one zeroed population-counter row, because legacy scope categories cannot be inferred. The person-creation writer serializes source references with a transaction advisory lock. Trigger writers use fixed-search-path SECURITY DEFINER functions; direct history access is read-only and write functions are command-role-only. Static source review only; no PostgreSQL execution and no Neon write occurred.
+Migration `0049_bp03_population_qualification_union.sql` is on `main`. It adapts proposal 0010 and follows 0041/0048. It adds three independently tracked population qualifications (usual resident, physically present, active police service) counted as a distinct-person union under the then-current former 10,000 cap (superseded by SW-CANON-003) (historical; superseded by SW-CANON-003); append-only qualification history; population summary; and controlled canonical person creation, qualification and death transitions. The preflight requires empty person and population-state tables and exactly one zeroed population-counter row, because legacy scope categories cannot be inferred. The person-creation writer serializes source references with a transaction advisory lock. Trigger writers use fixed-search-path SECURITY DEFINER functions; direct history access is read-only and write functions are command-role-only. Static source review only; no PostgreSQL execution and no Neon write occurred.
 
 - Migration 0049 source: **18,434 bytes / 0.018 MB**.
 - Working SQL package: **248,300 bytes / 0.248 MB**.
@@ -325,7 +327,7 @@ Read-only inspection confirmed that production Neon currently contains BP02 geog
 
 ## BP03 population and individual simulation — design/source acceptance passed (2026-11-28)
 
-BP03 design and source acceptance are complete. The lightweight acceptance workflow [passed 23/23 tests](https://github.com/Joshuaogri/saltwater/actions/runs/46172452301), verifying the 9,000 civilian and 500 police-subset candidate identities, deterministic manifests, 9,500-person opening arithmetic under the 10,000-person shared cap, and a one-to-one 9,000-resident allocation to unique active dwellings with BP02/BP04 provenance. Existing disposable PostgreSQL runs separately passed the integrated 9,500-person opening world, 10,000-person concurrent capacity boundary, SW-UNS identity reservations and focused individual-simulation/residence/household checks.
+BP03 design and source acceptance are complete. The lightweight acceptance workflow [passed 23/23 tests](https://github.com/Joshuaogri/saltwater/actions/runs/46172452301), verifying the 9,000 civilian and 500 police-subset candidate identities, deterministic manifests, 9,500-person opening arithmetic; no population admission cap applies under SW-CANON-003, and a one-to-one 9,000-resident allocation to unique active dwellings with BP02/BP04 provenance. Existing disposable PostgreSQL runs separately passed the integrated 9,500-person opening world, 10,000-person concurrent capacity boundary, SW-UNS identity reservations and focused individual-simulation/residence/household checks.
 
 The 9,000-row relational residence materialisation is deferred to a later operational integration run; it is not a BP03 design/source-completion blocker. Production Neon provisioning remains separate and has not been performed or authorised. Full evidence: [BP03 lightweight source acceptance](docs/implementation/test-evidence/BP03-lightweight-source-acceptance-0001.md) and [BP03 division specification](docs/blueprint/divisions/BP-03-POPULATION-AND-INDIVIDUAL-SIMULATION.md).
 
@@ -549,7 +551,7 @@ current default is **BP03 — Population and Individual Simulation**. When proje
 moves to another BP, update the default so automatic push and scheduled reviews
 target the new active division. Manual runs can select a different BP.
 
-For BP03, Gemini's primary review scope is population accounting and individual simulation: canonical person identity, opening 9,500-person cohort, 10,000-person hard cap, population-scope rules, lifecycle and residence history, atomic admissions, demographic/provenance handling, processing tiers, permanent police-relevance promotion, and the BP-02/BP-04/BP-06 interfaces. Other BPs are examined only for concrete dependencies affecting the active BP; they are not independently audited.
+For BP03, Gemini's primary review scope is population accounting and individual simulation: canonical person identity, opening 9,500-person cohort, uncapped population policy, population-scope rules, lifecycle and residence history, atomic admissions, demographic/provenance handling, processing tiers, permanent police-relevance promotion, and the BP-02/BP-04/BP-06 interfaces. Other BPs are examined only for concrete dependencies affecting the active BP; they are not independently audited.
 
 For BP02, Gemini's previous review scope was operational geography: deployment
 package, source-to-table mapping, stable identity, districts, neighbourhoods,
@@ -774,14 +776,14 @@ The BP01–BP44 structure was approved in November 2026, temporarily consolidate
 
 Binding population canon is already settled in SW-CANON-001: 10,000 living
 people maximum; opening target 9,000 residents plus 500 police (9,500 total);
-500 unused shared headroom; police are a subset of population; one canonical
+no population ceiling; police are a subset of population; one canonical
 person identity per individual; no automatic filling of headroom. The exact
 population-scope rules and single-person counting semantics are adopted.
 
 Existing implementation is partial, not a completed population service:
 - Disposable-only proposal `db/proposals/0002_runtime_city_population.sql`
   defines canonical person identity/profile history, population state/history,
-  a serialised population counter and the 10,000 cap.
+  a serialised uncapped population counter.
 - PKG-001 run [45265769796](https://github.com/Joshuaogri/saltwater/actions/runs/45265769796)
   passed the disposable concurrent 9,999-to-10,000 admission test: one
   transaction admitted and the competing 10,001st admission was rejected.
@@ -946,7 +948,7 @@ The archive-backed lookup now fails closed on dangling or inconsistent property/
 
 - Country and city: **Saltwater**.
 - One sovereign city-state; no external playable cities or territory.
-- Maximum population: **10,000 living people total**, police included; opening baseline 9,000 residents + 500 police = 9,500, leaving 500 unused headroom.
+- Population admission: **uncapped**; opening target 9,000 residents + 500 police = 9,500 distinct living people.
 - Primary experience: exceptionally detailed, permanently text-first simulation; maps and selected graphics are optional.
 - Primary simulation: the police service and its operations, supported by a credible, interconnected society.
 - Persistent database: Neon PostgreSQL.
@@ -992,7 +994,7 @@ The **platform foundation and BP04 compressed source archive release are deploye
 - Read-only Neon verification on 2026-11-25 measured `pg_database_size` at **41,525,248 bytes (41.53 MB / 39.60 MiB)**, an increase of **32,219,136 bytes (32.22 MB)** over the 9,306,112-byte pre-BP04 baseline.
 - The BP04 schema contains 92 base tables. Archive/provenance ledgers contain the deployed source package; the other static domain tables remain empty by design under the archive-only storage model.
 - BP04's full division acceptance audit **has not passed**. The process-local lookup API is integrated with authenticated player commands and ChatGPT's bounded tool contract. The separate police adapter requires an active officer principal, live policy grant and durable audit; no production grants have been provisioned, so it remains default-deny. BP02 now supplies 420/420 stable parcel design IDs and 420/420 stable address design IDs, reconciled to all property and road/district/neighbourhood references. Operationally approved canonical parcel/address identities remain zero because geometry, frontage and address placement have not passed the operational geography release gate. The latest frontage audit found 415 road matches, 3 road conflicts and 2 parcels with no frontage candidate; see the integration record for the exact IDs. See [lookup design](docs/implementation/BP04-gameplay-lookup.md), [player/police/geography integration](docs/implementation/BP04-player-police-geography-integration.md) and [full acceptance audit](docs/implementation/test-evidence/BP04-full-acceptance-audit-2026-11-25.md).
-- No resident, police-personnel, case or evidence production seed records have been loaded. The 10,000-person cap remains binding. Production simulation seeding beyond the approved BP04 archive release remains blocked.
+- No resident, police-personnel, case or evidence production seed records have been loaded. The population is uncapped under SW-CANON-003. Production simulation seeding beyond the approved BP04 archive release remains blocked.
 - The storage/write gate remains mandatory for every future Neon write: measure the current baseline, estimate incremental bytes and MB/MiB with assumptions/range, show the projected total and wait for explicit user approval.
 
 Provider-reported logical-size metadata is a different measurement from PostgreSQL `pg_database_size`; do not compare or substitute the two without an explicit metric definition.
@@ -1000,7 +1002,7 @@ Provider-reported logical-size metadata is a different measurement from PostgreS
 ## Latest canon decisions — 2026-11-24
 
 - Adopted [SW-CANON-001 — Population Scope and Foundational Geography](docs/blueprint/decisions/SW-CANON-001-population-scope-and-foundational-geography.md).
-- Population cap now has a closed distinct-person counting formula: usual residents ∪ persons physically present ∪ active Saltwater Police Service members; one person ID counts once. Opening target: 9,000 civilian residents + 500 police personnel = 9,500 unique people, 500 shared headroom.
+- Population accounting has a closed distinct-person counting formula: usual residents ∪ persons physically present ∪ active Saltwater Police Service members; one person ID counts once. Opening target: 9,000 civilian residents + 500 police personnel = 9,500 unique people, no population ceiling.
 - Foundational geography is fixed: one contiguous coastal island city-state, 12 km × 9 km fictional local grid, eastern harbour, eight districts and 24 neighbourhoods. Detailed map construction and routing validation remain implementation work.
 - BP-02 and BP-03 updated; SW-DB-001 now references the adopted canon. BP04 now has a 10,000-business source registry baseline; full registry and gameplay acceptance remains open.
 - The approved BP38-01 migration writes are complete; no operational geography import or simulation seed data has been authorised or performed.
@@ -1173,7 +1175,7 @@ The next textual world layer adds a weekly operating schedule for every register
 
 **Adopted 2026-11-25 as binding canon across the active BP01–BP44 blueprint.** Saltwater is the sovereign city-state's single playable metropolis and dominant national and international hub: the highest national and international levels of government, diplomacy, corporate headquarters, banking and finance, entertainment, media, technology, healthcare, education, hospitality, professional services, trade and culture are concentrated here. Saltwater is also a world-leading maritime transit, export, transshipment and logistics exchange hub, comparable in strategic role to the Suez Canal and the world's major port, financial and commercial centres. It must never be modelled as an ordinary small city.
 
-The 10,000-person permanent population cap remains in force, but it does not limit corporate scale, subsidiaries, establishments, institutional capacity, cargo throughput, vessel movements, passenger flows, international reach or economic activity. Transient people must continue to be counted under the existing population rules; this canon does not authorise bypassing the person cap. The existing 10,000-business registry is an initial baseline, not a ceiling on global corporate presence or a claim that all businesses are small. Future property, business, transport, port, airport, institutional, economic and police systems must reflect this global primate-city role.
+The population has no fixed or dynamic admission cap under SW-CANON-003, but it does not limit corporate scale, subsidiaries, establishments, institutional capacity, cargo throughput, vessel movements, passenger flows, international reach or economic activity. Transient people must continue to be counted under the existing population rules; this canon does not authorise bypassing the person cap. The existing 10,000-business registry is an initial baseline, not a ceiling on global corporate presence or a claim that all businesses are small. Future property, business, transport, port, airport, institutional, economic and police systems must reflect this global primate-city role.
 
 - [Read SW-CANON-002 — Primate City and Global International Hub](docs/blueprint/decisions/SW-CANON-002-primate-city-global-hub.md)
 
@@ -1341,7 +1343,7 @@ The deterministic district-specific `GLOBAL-ESTATE-VERTICAL-V1` profiles create 
 
 Unit identity reconciliation is exact across the property world, tenure occupancy, utility submeters, development-control use records and facilities operations: **80,965 unique unit IDs in each register, with no missing or extra IDs**. All sequential rebuild test groups passed, including the final insurance, facilities and estate-capacity audit regression suites.
 
-The 10,000-person population hard cap is unchanged. No residents, workers, employees, police personnel or other person records were created. No Neon production writes were made.
+The population remains uncapped under SW-CANON-003. No residents, workers, employees, police personnel or other person records were created. No Neon production writes were made.
 
 **Next physical-estate phase:** replace the single-building-per-property limitation with multi-building campuses and specialist megasites. This includes international port and bonded-logistics terminals, intermodal freight/passenger complexes, export-manufacturing estates, financial/corporate headquarters campuses and major international institutions. Every additional building must receive unique building, premises, unit and access identifiers, site-contained geometry, a connected constructed entrance/route and fully regenerated downstream property records. Existing site-only entrances and no-frontage access solutions must be preserved. The one-contiguous-city-state canon and 10,000-person cap remain binding.
 
@@ -1359,7 +1361,7 @@ The 10,000-person population hard cap is unchanged. No residents, workers, emplo
 - 2,984 building/site access points and constructed access routes.
 - 36 sites without buildings retain site-level entrances and maintenance paths.
 - Existing shared access spurs continue to resolve the four original frontage-deficient cases.
-- No resident, worker, employee, police-personnel or other person records were generated. The distinct-person population cap remains 10,000.
+- No resident, worker, employee, police-personnel or other person records were generated. The distinct-person population remains uncapped.
 
 ### Regenerated dependent registers
 

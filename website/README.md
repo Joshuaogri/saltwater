@@ -58,7 +58,7 @@ The map is the existing read-only 1.44 MB SVG atlas generated from accepted BP02
 - The browser has no direct Neon connection and contains no database credentials.
 - No production Neon writes, migrations, imports or population/business/property seeds are performed by the website.
 - No fabricated business total, organisation count, population count, training cohort, course result or qualification is displayed as live data.
-- Saltwater's living population ceiling is 10,000 total people, including police and all NPC roles. Property dwelling capacity is not resident count.
+- Saltwater has no fixed or dynamic citywide population admission ceiling. The opening target is 9,500 distinct people (9,000 civilian residents plus 500 police); all valid living people are counted once. Property dwelling capacity is not a population cap.
 - The canon requires at least 10,000 distinct businesses; the actual authoritative registry total is not asserted until verified.
 - Navigation, map viewing and page rendering do not advance simulation time.
 - The command console does not fake command execution. It remains disconnected until a trusted server-side player-session and command gateway are connected.
