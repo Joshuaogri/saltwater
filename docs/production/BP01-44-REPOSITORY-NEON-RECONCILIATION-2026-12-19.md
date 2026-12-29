@@ -1,5 +1,8 @@
 # BP01–BP44 repository-to-production-Neon reconciliation
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Any 10,000-person benchmark or boundary described here is a historical workload/test scenario, not an admission cap. Current migrations 0028 and 0029 retire legacy database ceilings; no production Neon write is implied.
+
+
 **Audit date:** 2026-12-19  
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main`  
@@ -107,7 +110,7 @@ The physical schema order must respect the active domain ownership matrix and fo
 
 1. **BP01:** no separate domain schema is justified by its specification; it establishes global rules and explicitly does not own detailed domain schemas.
 2. **BP02:** geography schema is already present as `sw_geo`; do not rebuild or duplicate it.
-3. **BP03:** first missing canonical identity domain. Build `sw_people` from the BP03 specification, current BP03 acceptance SQL and runtime call signatures. Include the one-person identity/population-cap authority and the specifically required residence/simulation records. Do not import the 9,000 residents as part of a schema migration.
+3. **BP03:** first missing canonical identity domain. Build `sw_people` from the BP03 specification, current BP03 acceptance SQL and runtime call signatures. Include the canonical one-person identity and uncapped distinct-person ledger authority, plus the specifically required residence/simulation records. Do not import the 9,000 residents as part of a schema migration.
 4. **BP04:** build the property/built-world owner schema only from BP04's approved source/property requirements; then connect the existing disabled SW-UNS owner contracts.
 5. **BP05–BP08:** build police architecture, personnel, career and unit/deployment records in dependency order, using BP03 person IDs and BP05 structural identities; do not seed fictional personnel in schema migrations.
 6. **BP09–BP15:** build resources, patrol, communications, incident, crime taxonomy, crime occurrence/hidden truth and case ledger under their actual owners. In particular BP14 owns hidden occurrence truth; BP15 owns case records; BP42 controls the exact `bingo` reveal permission. Do not store hidden truth in ordinary case/report/person projections.

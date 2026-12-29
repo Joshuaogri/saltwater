@@ -1,5 +1,8 @@
 # Neon + GitHub integration
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Any 10,000-person benchmark or boundary described here is a historical workload/test scenario, not an admission cap. Current migrations 0028 and 0029 retire legacy database ceilings; no production Neon write is implied.
+
+
 This repository uses the Neon project Saltwater (misty-breeze-20463094) and its default production branch.
 
 ## Pull-request database branching
@@ -67,7 +70,7 @@ A read-only query against production branch `br-bitter-rain-bdz9ddid`, database 
 - `pg_database_size(current_database())`: **9,306,112 bytes** (9.306 MB decimal; 8.875 MiB).
 - User relation footprint: **188,416 bytes**.
 - Five user tables: `sw_core.world_config`, `sw_core.event_type`, `sw_core.simulation_event`, `sw_ops.schema_migration`, `sw_ops.storage_operation`.
-- `world_config` contains one Saltwater row (one playable city; 10,000-person cap); `event_type` and `simulation_event` contain zero rows.
+- `world_config` contains one Saltwater row (one playable city); the historical `living_population_limit` field is retired by migration 0029 and must not be treated as current policy. `event_type` and `simulation_event` contain zero rows.
 - No resident, police, business, case or evidence domain tables or production seed records are present.
 
 The provider-reported logical-size metadata (approximately 33.6 MB in the 2026-11-22 project metadata) is a distinct metric from the SQL `pg_database_size` reading above. Do not treat the two as interchangeable.

@@ -1,5 +1,8 @@
 # Saltwater lifecycle storage-capacity assessment
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Any 10,000-person benchmark or boundary described here is a historical workload/test scenario, not an admission cap. Current migrations 0028 and 0029 retire legacy database ceilings; no production Neon write is implied.
+
+
 Status: 1 GB Neon production capacity NOT APPROVED pending narrative-quality sign-off and final capacity/reserve assessment. No production simulation data has been seeded.
 
 ## 1. Verified starting point
@@ -28,7 +31,7 @@ A small initial database, a row-count estimate alone, or a generic PostgreSQL ru
 The benchmark must represent the full 10,000-resident, one-city-state world and the deep police simulation.
 
 ### World and population
-- Exactly 10,000 living residents at the hard population ceiling.
+- 10,000 living residents are retained as a benchmark workload scenario; this is not a population ceiling.
 - Individual identities and persistent biographies.
 - Households, families, relationships, contacts, addresses, residences and movement history.
 - Employment, education, businesses, organisations and institutional affiliations.

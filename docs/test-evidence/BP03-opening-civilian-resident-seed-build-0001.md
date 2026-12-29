@@ -1,5 +1,8 @@
 # BP03 Opening Civilian Resident Identity Candidate Seed — Build 0001
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Any 10,000-person benchmark or boundary described here is a historical workload/test scenario, not an admission cap. Current migrations 0028 and 0029 retire legacy database ceilings; no production Neon write is implied.
+
+
 **Dataset:** `SW-OPENING-CIVILIAN-RESIDENT-SEED-V1`  
 **Build workflow:** [46016834874 — success](https://github.com/Joshuaogri/saltwater/actions/runs/46016834874)  
 **Source commit:** `6feb2becb68fca921d1b17b7ec822ec64ea6eb73`  
@@ -25,8 +28,8 @@
 | Civilian usual residents | 9,000 |
 | Active police-service people | 500 |
 | Distinct opening target | 9,500 |
-| Hard population ceiling | 10,000 |
-| Unused headroom | 500 |
+| Former hard population ceiling | 10,000 (historical; superseded by SW-CANON-003) |
+| Unused population headroom | Not applicable; population is uncapped |
 
 The two candidate cohorts are deliberately disjoint. The opening police people are not added on top of the 10,000 ceiling.
 
