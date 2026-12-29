@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { confirmationFor, isAllowedWorkflow, isDispatchableWorkflow } from "../.test-build/github-actions.js";
+import { BP41_APPROVED_CHAT_REFERENCE, confirmationFor, isAllowedWorkflow, isDispatchableWorkflow } from "../.test-build/github-actions.js";
 
 // Completed production installs and focused validations stay read-only in workflow history.
 // BP41's production preflight is dispatchable but itself performs no production writes.
@@ -94,4 +94,11 @@ test("BP41 production install remains allowlisted for the explicitly approved re
   assert.equal(isAllowedWorkflow(workflow), true);
   assert.equal(isDispatchableWorkflow(workflow), true);
   assert.equal(confirmationFor(workflow), "DISPATCH_BP41_PRODUCTION_INSTALL");
+});
+
+test("BP41 production install guard is pinned to the explicit December 29 migration 0027 and 1 MiB approval", () => {
+  assert.equal(
+    BP41_APPROVED_CHAT_REFERENCE,
+    "CHAT-AUTHORIZATION-2026-12-29-BP41-NEON-INSTALL-0027-APPROVE-1MIB"
+  );
 });
