@@ -49,6 +49,11 @@ def verify(conn,items):
         if present!=len(expected): raise RuntimeError(f"BP44 table verification failed: {present}/{len(expected)}")
         owner=conn.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_change_control'").fetchone()[0]
         if owner!=OWNER: raise RuntimeError(f"BP44 schema owner mismatch: {owner}")
+        runtime_role=conn.execute("SELECT to_regrole('sw_change_control_runtime') IS NOT NULL").fetchone()[0]
+        if not runtime_role: raise RuntimeError("BP44 runtime role is missing")
+        access=conn.execute("SELECT has_schema_privilege('sw_change_control_runtime','sw_change_control','USAGE'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','SELECT'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','INSERT'), has_column_privilege('sw_change_control_runtime','sw_change_control.change_request','change_id','UPDATE')").fetchone()
+        if access!=(True,True,True,True): raise RuntimeError(f"BP44 runtime role verification failed: {access}")
+
         triggers=conn.execute("""SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
           JOIN pg_namespace n ON n.oid=c.relnamespace
           WHERE n.nspname='sw_change_control' AND NOT t.tgisinternal AND t.tgname LIKE '%_no_update_delete'""").fetchone()[0]
@@ -66,6 +71,14 @@ def ensure_owner_and_schema(conn):
         conn.execute(f"GRANT {OWNER} TO CURRENT_USER")
     profile=conn.execute("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit FROM pg_roles WHERE rolname=%s",(OWNER,)).fetchone()
     if profile is None or any(profile): raise RuntimeError("BP44 owner role must be NOLOGIN, NOINHERIT and non-privileged")
+    if not conn.execute("SELECT to_regrole('sw_change_control_runtime') IS NOT NULL").fetchone()[0]:
+        can_create=conn.execute("SELECT rolcreaterole FROM pg_roles WHERE rolname=current_user").fetchone()[0]
+        if not can_create: raise RuntimeError("migration principal cannot create BP44 runtime role")
+        conn.execute("CREATE ROLE sw_change_control_runtime NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
+    runtime_profile=conn.execute("SELECT rolcanlogin,rolsuper,rolcreatedb,rolcreaterole,rolreplication,rolbypassrls,rolinherit FROM pg_roles WHERE rolname='sw_change_control_runtime'").fetchone()
+    if runtime_profile is None or any(runtime_profile): raise RuntimeError("BP44 runtime role must be NOLOGIN, NOINHERIT and non-privileged")
+    if conn.execute("SELECT to_regrole('sw_game_command') IS NOT NULL").fetchone()[0]:
+        conn.execute("GRANT sw_change_control_runtime TO sw_game_command")
     schema=conn.execute("SELECT nspowner FROM pg_namespace WHERE nspname='sw_change_control'").fetchone()
     if schema is None:
         conn.execute(f"CREATE SCHEMA sw_change_control AUTHORIZATION {OWNER}")
