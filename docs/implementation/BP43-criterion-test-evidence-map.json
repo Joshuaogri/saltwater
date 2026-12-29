@@ -12,34 +12,34 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52566353234",
-    "commit": "541fdcf895f8e0d74ce83da4bf96061d76ba6295",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52567169497",
+    "commit": "44e02a5459171d6f3fa8f7800e7e09095feb0bf8",
     "evidence_integrity": {
-      "run_id": "52566353234",
+      "run_id": "52567169497",
       "status": "completed",
       "conclusion": "success",
-      "head_sha": "541fdcf895f8e0d74ce83da4bf96061d76ba6295",
-      "expected_commit": "541fdcf895f8e0d74ce83da4bf96061d76ba6295",
-      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52566353234",
+      "head_sha": "44e02a5459171d6f3fa8f7800e7e09095feb0bf8",
+      "expected_commit": "44e02a5459171d6f3fa8f7800e7e09095feb0bf8",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52567169497",
       "environment": "GitHub Actions ubuntu-latest; Python 3.12",
-      "test_command": "BP43 QA/reconciliation; 44-division source inventory; live GitHub API verification of registered workflow evidence and artifacts; 10k-business benchmark; event/report scale; NPC action scale; security/reporting/recovery contracts",
-      "created_at": "2026-12-29T16:41:37Z",
-      "updated_at": "2026-12-29T16:42:17Z",
+      "test_command": "BP43 QA/reconciliation (42 tests); 44-division source inventory and 121 acceptance-ID audit (6 tests); live GitHub evidence verification (16 runs, 4 artifacts); 10k-business benchmark; 1k-event/500-report scale; 4k NPC actions; security/reporting/recovery contracts (125 tests)",
+      "created_at": "2026-12-29T16:46:01Z",
+      "updated_at": "2026-12-29T16:46:59Z",
       "output_sha256": null,
-      "artifact_id": 18161724875,
-      "artifact_name": "bp43-evidence-52566353234",
-      "artifact_digest": "sha256:1ac803aaae7fdb7a1e0f0915aa4185d6d3515702c5add9fc17e35f4d951ee882",
-      "artifact_expires_at": "2027-01-28T16:42:12Z"
+      "artifact_id": 18164192930,
+      "artifact_name": "bp43-evidence-52567169497",
+      "artifact_digest": "sha256:74a2c211cbfb6081a067692e275ffaac4294504c5721b30724e7318b052d5699",
+      "artifact_expires_at": "2027-01-28T16:46:56Z"
     },
     "scope": [
-      "BP43 compilation and QA/governance/traceability suite",
-      "44-division blueprint source inventory and BP43 acceptance-ID integrity",
-      "Live GitHub Actions API verification of all registered run metadata and retained artifact digests",
+      "BP43 compilation and QA/reconciliation suites (42 tests)",
+      "44-division blueprint source inventory and all 121 BP43 acceptance-ID integrity checks (6 tests)",
+      "Live GitHub Actions API verification of all 16 previously registered successful runs and 4 retained artifact digests",
       "10,000-business/1,000-query gameplay search benchmark",
       "1,000-event queue and 500-report volume acceptance",
       "4,000 unique NPC actions with stable owner handlers and prerequisites",
-      "Security, hidden-truth, NPC-knowledge, reporting and recovery contract suites",
-      "Checksummed execution logs, live-verification report and manifest retained as GitHub Actions artifact"
+      "Security, hidden-truth, NPC-knowledge, reporting and recovery contract suites (125 tests)",
+      "Checksummed logs, live-verification report and manifest retained in artifact bp43-evidence-52567169497"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
@@ -83,8 +83,10 @@
     },
     "traceability_inventory": {
       "division_count": 44,
+      "bp43_acceptance_ids": 121,
+      "bp43_acceptance_ids_unique": true,
       "bp09_bp16_crosswalk_paths_validated": 73,
-      "coverage": "all 44 division source specifications inventoried; BP09–BP16 crosswalk paths validated; not full criterion-to-current-run proof"
+      "coverage": "all 44 division source specifications inventoried; all 121 BP43 acceptance IDs unique and sequential; BP09–BP16 crosswalk paths validated; full criterion-to-current-run mapping across all 44 divisions remains incomplete"
     },
     "population_policy": {
       "status": "uncapped",
@@ -93,7 +95,13 @@
       "owner_sql_execution_in_bp43_run": false,
       "disposable_population_acceptance_run": "52546270697"
     },
-    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, durable production persistence, full disposable PostgreSQL restore/checkpoint recovery, or production Neon migration. Population SQL was verified in separate disposable run 52546270697."
+    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, durable production persistence, full disposable PostgreSQL restore/checkpoint recovery, or production Neon migration. Population SQL was verified in separate disposable run 52546270697.",
+    "lifecycle_gate_correction": {
+      "production_persistence": "not_applicable",
+      "reason": "BP43 explicitly prohibits production writes; durable record ownership belongs to BP38/BP39.",
+      "blocked_reason_count": 32,
+      "release_ready": false
+    }
   },
   "criteria": [
     {
@@ -645,6 +653,23 @@
       "artifact_name": "bp43-evidence-52566353234",
       "artifact_digest": "sha256:1ac803aaae7fdb7a1e0f0915aa4185d6d3515702c5add9fc17e35f4d951ee882",
       "artifact_expires_at": "2027-01-28T16:42:12Z"
+    },
+    "52567169497": {
+      "run_id": "52567169497",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "44e02a5459171d6f3fa8f7800e7e09095feb0bf8",
+      "expected_commit": "44e02a5459171d6f3fa8f7800e7e09095feb0bf8",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52567169497",
+      "environment": "GitHub Actions ubuntu-latest; Python 3.12",
+      "test_command": "BP43 QA/reconciliation (42 tests); 44-division source inventory and 121 acceptance-ID audit (6 tests); live GitHub evidence verification (16 runs, 4 artifacts); 10k-business benchmark; 1k-event/500-report scale; 4k NPC actions; security/reporting/recovery contracts (125 tests)",
+      "created_at": "2026-12-29T16:46:01Z",
+      "updated_at": "2026-12-29T16:46:59Z",
+      "output_sha256": null,
+      "artifact_id": 18164192930,
+      "artifact_name": "bp43-evidence-52567169497",
+      "artifact_digest": "sha256:74a2c211cbfb6081a067692e275ffaac4294504c5721b30724e7318b052d5699",
+      "artifact_expires_at": "2027-01-28T16:46:56Z"
     }
   },
   "population_policy": {
