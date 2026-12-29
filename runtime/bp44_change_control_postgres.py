@@ -303,7 +303,8 @@ class PostgresBP44ControlRegister:
                        VALUES (%s,%s,%s,'internal')""",
                     (snapshot_id, value.key, Jsonb(value.value)),
                 )
-        return ConfigSnapshot(snapshot_id, environment, str(version), source_commit,\n                              tuple(sorted(values, key=lambda value: value.key)), digest)
+        return ConfigSnapshot(snapshot_id, environment, str(version), source_commit,
+                              tuple(sorted(values, key=lambda value: value.key)), digest)
 
     def get_change(self, change_id: str) -> ChangeRequest:
         with self._connection() as conn:
