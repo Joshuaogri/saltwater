@@ -1,5 +1,8 @@
 # BP03 production deployment preparation — 2026-11-28
 
+> **Population policy supersession — SW-CANON-003 (2026-12-17):** References in this dated record to a 10,000-person ceiling, 500-person headroom, cap enforcement or cap rejection describe the former policy and historical evidence only. Current canon has no fixed or dynamic citywide population admission ceiling; the 9,500 opening cohort remains a target, not a maximum. BP03 migration 0028 and SW_CORE migration 0029 remove legacy database ceilings; fresh disposable acceptance is required. This notice does not authorise a production Neon write.
+
+
 ## Status
 
 Preparation only. Production Neon schema changes, seed imports and database writes have not been performed. Production migration sources 0040–0055 have been adapted from disposable proposals and committed on `main`; they have not been applied.
