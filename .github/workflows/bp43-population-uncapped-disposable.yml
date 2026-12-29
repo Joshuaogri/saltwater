@@ -45,18 +45,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_bp43_population_test
+      DATABASE_URL: postgresql://saltwater:disposable-only-password@localhost:5432/saltwater_test
     services:
       postgres:
         image: postgres:18
         env:
           POSTGRES_USER: saltwater
           POSTGRES_PASSWORD: disposable-only-password
-          POSTGRES_DB: saltwater_bp43_population_test
+          POSTGRES_DB: saltwater_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U saltwater -d saltwater_bp43_population_test"
+          --health-cmd "pg_isready -U saltwater -d saltwater_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 12
@@ -67,29 +67,29 @@ jobs:
           PGPASSWORD: disposable-only-password
         run: |
           set -euo pipefail
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0001_database_bootstrap.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0002_sw_uns_registry_storage.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0003_sw_uns_registry_routines.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0004_bp02_geography.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0001_database_bootstrap.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0002_sw_uns_registry_storage.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0003_sw_uns_registry_routines.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0004_bp02_geography.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test <<'SQL'
           SET ROLE sw_geo_owner;
           \i db/domain-migrations/bp02/0001_source_archive.sql
           \i db/domain-migrations/bp02/0002_operational_geography.sql
           RESET ROLE;
           SQL
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0005_bp38_canonical_record_store.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0009_bp03_person_population_foundation.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0028_bp03_uncapped_population.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0005_bp38_canonical_record_store.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0006_bp38_schema_contracts_and_read_models.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0008_bp35_runtime_event_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0009_bp03_person_population_foundation.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0028_bp03_uncapped_population.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test <<'SQL'
           SET ROLE sw_core_owner;
           CREATE TABLE sw_core.world_config(living_population_limit integer NOT NULL CHECK(living_population_limit=10000));
           INSERT INTO sw_core.world_config VALUES(10000);
           RESET ROLE;
           SQL
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0029_sw_core_uncapped_population_configuration.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test -f db/migrations/0029_sw_core_uncapped_population_configuration.sql
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_config_acceptance.sql
       - name: Install BP06 and BP38 disposable PostgreSQL test dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
@@ -101,7 +101,7 @@ jobs:
         env:
           PGPASSWORD: disposable-only-password
         run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test <<'SQL'
+          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_test <<'SQL'
           SET ROLE sw_police_owner;
           CREATE TABLE IF NOT EXISTS sw_police.rank_definition(
             rank_code text PRIMARY KEY,rank_title text NOT NULL,rank_order smallint NOT NULL
