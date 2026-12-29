@@ -2,7 +2,8 @@
 
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main`  
-**Inspected commit:** `41bb1d92ff6df119dcd0f91f42e71e7b337d0f81`  
+**Initial inspection commit:** `41bb1d92ff6df119dcd0f91f42e71e7b337d0f81`  
+**Follow-up acceptance commit:** `b24edd112244b95e9eb09394610d1ab805f15f8a`  
 **Production target:** Neon `misty-breeze-20463094 / br-still-cloud-bdvaw8u4 / neondb`  
 **Scope:** Repository, current migration lineage, two legacy BP03 workflows, owner interfaces and read-only production schema/count verification.  
 **Writes:** No Neon writes, seeds, imports, Vercel operations or Render operations were performed.
@@ -97,7 +98,28 @@ The older `BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md` records
 
 The current blueprint status now points to this report. The 51/51 result remains a statement about the bounded criteria evidenced in that historical reconciliation; it does not establish household/routine/movement installation or live NPC gameplay.
 
+## 6. Current-lineage disposable acceptance — successful
+
+The replacement workflow is now present at `.github/workflows/bp03-current-lineage-disposable.yml`, with SQL acceptance at `tests/database/bp03_current_lineage_acceptance.sql`.
+
+**Successful run:** [BP03 current-lineage disposable acceptance — run 52623872599](https://github.com/Joshuaogri/saltwater/actions/runs/52623872599)  
+**Tested commit:** `b24edd112244b95e9eb09394610d1ab805f15f8a`
+
+All workflow steps passed:
+- Fresh global migrations 0001–0009.
+- BP02 operational geography owner migrations 0001–0002, applied before dependent global migration 0010 fingerprinting.
+- Global BP03-relevant migrations 0010–0011.
+- BP03 uncapped population migration 0028 and shared configuration migration 0029 executed as isolated disposable SQL artifacts.
+- BP03 owner migrations 0001–0005 and BP02/BP03 checksum verification.
+- Canonical person creation and exact replay; one active SW-UNS reservation.
+- BP02/BP04 residence crosswalk, exact replay, population qualification/counter, append-only and access boundaries.
+- Civilian candidate, dwelling allocation and separate 500-person police candidate source unit tests.
+- Fixture rollback and unchanged tick-zero runtime state.
+
+**Scope limitation:** this is a BP03-focused migration acceptance, not a full 0001–0029 global installation. Global migrations 0012–0027 were intentionally not applied because they require unrelated BP05/BP06/BP07/BP37/BP42 owner interfaces and fixtures. Migrations 0028–0029 were executed directly as disposable test artifacts and were not inserted into the global migration ledger in this focused workflow. This run proves the BP03-specific contracts tested above; it does not replace a full all-blueprint fresh-install acceptance.
+
 ## 7. Readiness decision
+
 
 | Readiness layer | Decision |
 |---|---|
@@ -114,9 +136,8 @@ The current blueprint status now points to this report. The 51/51 result remains
 
 ## 8. Required next implementation sequence
 
-1. Create a current-lineage BP03 disposable acceptance workflow that applies the real migration chain and tests production-shaped population/residence contracts.
-2. Decide explicitly whether household membership, routines and movement are still BP03 deliverables in the current approved scope; if yes, implement them as BP03-owned domain migrations with owner-boundary tests. Do not infer household membership from addresses.
-3. Add an NPC Director end-to-end acceptance using the existing Director and BP35/BP37 mechanisms: population discovery, eligibility, one BP03/BP33-owned handler outcome, idempotent replay, and pause/resume.
-4. Reconcile all evidence and only then issue a gameplay-ready declaration.
+1. Decide explicitly whether household membership, routines and movement remain BP03 deliverables in the current approved scope; if yes, implement them as BP03-owned migrations with owner-boundary tests. Do not infer household membership from addresses.
+2. Add NPC Director end-to-end acceptance using existing Director and BP35/BP37 mechanisms: population discovery, eligibility, one BP03/BP33-owned handler outcome, idempotent replay, and pause/resume.
+3. Reconcile the focused BP03 acceptance with the full all-blueprint fresh-install acceptance and then issue a gameplay-ready declaration only if both required boundaries pass.
 
 **No production migration, data change, tick change or import is authorised by this report.**
