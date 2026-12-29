@@ -148,7 +148,10 @@ def _create_source_record(owner: str, payload: Mapping[str, Any], *,
             case_ref=investigation.case_id, exhibit_refs=_refs(payload, "exhibit_refs"),
             purpose=_text(payload, "purpose"), question=_text(payload, "question"),
             discipline=_text(payload, "discipline"), method_ref=_text(payload, "method_ref"),
-            authority_ref=authority_ref, actor_ref=actor_ref, tick=tick, event_id=event_id)
+            authority_ref=authority_ref, actor_ref=actor_ref, tick=tick, event_id=event_id,
+            submission_refs=_refs(payload, "submission_refs"),
+            exhibit_version_refs=_refs(payload, "exhibit_version_refs"),
+            condition_refs=_refs(payload, "condition_refs"))
     if owner == "BP25":
         action = _text(payload, "action").lower()
         if action == "warrant":
