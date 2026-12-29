@@ -1,4 +1,5 @@
 import unittest
+from uuid import UUID, uuid4
 
 from runtime.bp41_notifications_reporting import (
     BP41Error, DeliveryState, InteractionState, NotificationReportService, Priority, ReportState,
@@ -141,7 +142,6 @@ class BP41Tests(unittest.TestCase):
 
     def test_durable_receipt_reload_rejects_malformed_contract_payloads(self):
         from types import SimpleNamespace
-        from uuid import uuid4
 
         notification_id = str(uuid4())
         valid = {
@@ -181,7 +181,7 @@ class BP41Tests(unittest.TestCase):
                 )
                 with self.assertRaises(BP41Error):
                     service.get_delivery_result(
-                        __import__("uuid").UUID(notification_id),
+                        UUID(notification_id),
                         actor_ref="service:bp41-delivery",
                     )
 
