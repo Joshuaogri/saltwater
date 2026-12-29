@@ -5,7 +5,7 @@ DO $roles$
 DECLARE r text;
 BEGIN
   FOREACH r IN ARRAY ARRAY[
-    'sw_auth_owner','sw_governance_owner','sw_police_career_owner',
+    'sw_police_owner','sw_auth_owner','sw_governance_owner','sw_police_career_owner',
     'sw_police_personnel_owner','sw_hr_owner','sw_training_owner'
   ] LOOP
     IF to_regrole(r) IS NULL THEN
@@ -18,6 +18,8 @@ GRANT sw_police_owner,sw_people_owner,sw_runtime_owner,sw_core_owner,
       sw_auth_owner,sw_governance_owner,sw_police_career_owner,
       sw_police_personnel_owner,sw_hr_owner,sw_training_owner TO saltwater;
 
+CREATE SCHEMA IF NOT EXISTS sw_police AUTHORIZATION sw_police_owner;
+ALTER SCHEMA sw_police OWNER TO sw_police_owner;
 CREATE SCHEMA IF NOT EXISTS sw_auth AUTHORIZATION sw_auth_owner;
 CREATE SCHEMA IF NOT EXISTS sw_governance AUTHORIZATION sw_governance_owner;
 
