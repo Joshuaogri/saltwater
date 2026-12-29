@@ -99,11 +99,11 @@ jobs:
               ],
           }
           (root / "manifest.json").write_text(
-              json.dumps(manifest, indent=2, sort_keys=True) + "\\n",
+              json.dumps(manifest, indent=2, sort_keys=True) + "\n",
               encoding="utf-8",
           )
           PY
-          (cd build/bp43-evidence && sha256sum *.log manifest.json > SHA256SUMS)
+          (cd build/bp43-evidence && { compgen -G "*.log" >/dev/null && sha256sum *.log manifest.json || sha256sum manifest.json; } > SHA256SUMS)
       - name: Retain BP43 execution evidence
         if: always()
         uses: actions/upload-artifact@v4
