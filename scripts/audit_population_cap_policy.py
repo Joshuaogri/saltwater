@@ -68,6 +68,8 @@ def main():
             and "DROP FUNCTION IF EXISTS sw_people.enforce_population_cap()" in contents.get(BP03_RETIRE, "")
         ),
         "sw_core_retires_legacy_limit": (
+            "ALTER COLUMN living_population_limit DROP NOT NULL" in contents.get(CORE_RETIRE, "")
+            and "SET living_population_limit=NULL" in contents.get(CORE_RETIRE, "")
         ),
         "binding_policy_is_uncapped": "no population admission cap of any kind" in contents.get(POLICY, "").lower(),
     }
@@ -77,6 +79,8 @@ def main():
         if not name.startswith(ACTIVE_ROOTS) or name in {LEGACY, BP03_RETIRE, CORE_RETIRE, "scripts/audit_population_cap_policy.py"}:
             continue
         for line_no, line in enumerate(content.splitlines(), 1):
+            if "assertNotIn(" in line or "assert_not_in(" in line:
+                continue
             if any(pattern.search(line) for pattern in FORBIDDEN):
                 active_code.append({"path": name, "line": line_no, "text": line.strip()[:400]})
 
