@@ -350,7 +350,8 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         for item in mapping["criteria"]:
             state = AcceptanceLifecycleStatus(**item["lifecycle_status"])
             self.assertEqual(state.verification_status, item["status"])
-            self.assertEqual(state.production_persistence_status, "not_authorized")
+            self.assertEqual(state.production_persistence_status, "not_applicable")
+            self.assertTrue(state.production_persistence_reason)
             if item["evidence"]:
                 self.assertEqual(state.mapped_test_execution_status, "passed")
         evidence = WorkflowExecutionEvidence.from_payload(
