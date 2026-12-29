@@ -243,21 +243,45 @@ class BP41DailyInvestigationReportHandler:
             )
 
 
+class BP41DailyInvestigationReportScheduleRegistrar:
+    """Register recurring report work only after the canonical runtime is active."""
+
+    def __init__(
+        self, scheduler: TickScheduler, reader: PostgresBP41InvestigationReportReader,
+        reports: Any, director: Any, *, interval_ticks: int = _INTERVAL_TICKS,
+    ):
+        if type(interval_ticks) is not int or interval_ticks < 1:
+            raise ValueError("interval_ticks must be positive")
+        self._scheduler = scheduler
+        self._interval_ticks = interval_ticks
+        self.handler = BP41DailyInvestigationReportHandler(reader, reports, director)
+        self.schedule_id: int | None = None
+        scheduler.register_subject_handler(_OWNER, _SUBJECT, self.handler)
+
+    def schedule_due_terms(self) -> int | None:
+        state = self._scheduler.kernel.status()
+        if state.lifecycle.value != "running" or not state.player_present:
+            return self.schedule_id
+        if self.schedule_id is None:
+            self.schedule_id = self._scheduler.register(ScheduleDefinition(
+                owner_domain=_OWNER,
+                subject_ref=_SUBJECT,
+                due_tick=state.world_tick + self._interval_ticks,
+                interval_ticks=self._interval_ticks,
+                idempotency_key="saltwater:bp41:daily-investigation-overdue:recurring-v1",
+                priority=60,
+            ))
+        return self.schedule_id
+
+
 def register_bp41_daily_investigation_report_schedule(
     scheduler: TickScheduler, reader: PostgresBP41InvestigationReportReader,
     reports: Any, director: Any, *, interval_ticks: int = _INTERVAL_TICKS,
 ) -> tuple[int, BP41DailyInvestigationReportHandler]:
-    if type(interval_ticks) is not int or interval_ticks < 1:
-        raise ValueError("interval_ticks must be positive")
-    handler = BP41DailyInvestigationReportHandler(reader, reports, director)
-    scheduler.register_subject_handler(_OWNER, _SUBJECT, handler)
-    current_tick = scheduler.kernel.status().world_tick
-    schedule_id = scheduler.register(ScheduleDefinition(
-        owner_domain=_OWNER,
-        subject_ref=_SUBJECT,
-        due_tick=current_tick + interval_ticks,
-        interval_ticks=interval_ticks,
-        idempotency_key="saltwater:bp41:daily-investigation-overdue:recurring-v1",
-        priority=60,
-    ))
-    return schedule_id, handler
+    registrar = BP41DailyInvestigationReportScheduleRegistrar(
+        scheduler, reader, reports, director, interval_ticks=interval_ticks,
+    )
+    schedule_id = registrar.schedule_due_terms()
+    if schedule_id is None:
+        raise ValueError("runtime must be running before immediate BP41 schedule registration")
+    return schedule_id, registrar.handler
