@@ -767,7 +767,10 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
                      "exhibit_refs":["BP23:EXH-24"],
                      "purpose":"Examine a fictional document",
                      "question":"What visible features can be recorded?",
-                     "discipline":"DOCUMENT","method_ref":"METHOD:DOC-1"},
+                     "discipline":"DOCUMENT","method_ref":"METHOD:DOC-1",
+                     "submission_refs":["BP23:SUB-24"],
+                     "exhibit_version_refs":["BP23:EXH-24:v1"],
+                     "condition_refs":["BP23:COND-24"]},
             actor_ref="player", tick=3, event_id="EV24-REQUEST",
             access_policy=self.access_policy)
         registry, accepted = progress_bp24_examination(investigation, registry,
@@ -836,6 +839,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(quality_reviewed.quality_reviews[0].result, "PASS")
         self.assertEqual(reviewed.status, "REVIEWED")
         self.assertEqual(issued.status, "ISSUED")
+        self.assertEqual(issued.reports[0].exhibit_version_refs, ("BP23:EXH-24:v1",))
         self.assertEqual(amended.reports[0].version, 2)
         self.assertEqual(len(amended.reports[0].finding_ids), 1)
         owner, ref, persisted = retrieve_specialist_record(investigation, registry,
