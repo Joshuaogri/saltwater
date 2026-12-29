@@ -1,5 +1,8 @@
 # Saltwater Master Blueprint
 
+> **Current canon — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. All valid living people are counted once in BP03's canonical ledger; infrastructure capacity is advisory, not a population limit.
+
+
 > **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Tests and configuration must validate identity, lifecycle, nonnegative counters and reconciliation without imposing an upper population threshold.
 
 
@@ -27,7 +30,7 @@ The 52-division source JSON remains immutable source wording. The 52→44 crossw
 
 ## Binding Saltwater canon
 - Fictional sovereign **city-state** named Saltwater; one city, one sovereign jurisdiction; no second playable city, territory or world expansion.
-- Population ceiling **10,000 living people total**, police included. Initial design: 9,000 residents + 500 police = 9,500; 500 capacity reserve. Entries/deaths/permanent exits reconcile atomically.
+- Population admission is **uncapped**; police are included once in the distinct-person ledger. Opening target: 9,000 residents + 500 police = 9,500. Valid entries, deaths and permanent exits reconcile atomically.
 - At least **10,000 businesses**; all entities have stable IDs and coherent premises, people, schedules and records.
 - **SW-UNS-001 Universal Naming Standard is CORE and mandatory across all 44 active divisions and every named entity.** One shared registry enforces globally unique canonical names, normalization, collision prevention, permanent reservations and immutable name history. The sole user-approved shared-name exception permits the sovereign territory and playable city to both be named Saltwater while retaining separate IDs; no other entity may use that canonical name. [SW-UNS-001](decisions/SW-UNS-001-universal-naming-standard.md).
 - Police is the deepest simulation; all other systems function sufficiently to support and affect policing, without equal simulation depth.
@@ -42,7 +45,7 @@ The 52-division source JSON remains immutable source wording. The 52→44 crossw
 |---|---|---|
 | BP-01 | Game Identity, Foundations and Governing Rules | Canon, experience, agency, boundaries, authority and change control |
 | BP-02 | Sovereign City-State and Geographical Architecture | Jurisdiction, districts, parcels, addresses, terrain, roads and spatial IDs |
-| BP-03 | Population and Individual Simulation | 10k cap, identity, lifecycle, demographics, persistent NPCs and processing tiers |
+| BP-03 | Population and Individual Simulation | uncapped population ledger, identity, lifecycle, demographics, persistent NPCs and processing tiers |
 | BP-04 | Built World, Property, Businesses and Organisations | Buildings, premises, ownership, tenancy, 10k+ businesses, public bodies, infrastructure and supporting city services |
 | BP-05 | Police Architecture | Mandate, hierarchy, ranks, divisions, units, authority and command |
 | BP-06 | Police Personnel | Individual employee records, recruitment, service, status and history |

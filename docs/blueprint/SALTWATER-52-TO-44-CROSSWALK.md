@@ -1,5 +1,8 @@
 # Saltwater 52→44 Requirement Crosswalk
 
+> **Current canon — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. All valid living people are counted once in BP03's canonical ledger; infrastructure capacity is advisory, not a population limit.
+
+
 **Version:** 1.4 — restored active 44-division traceability register  
 **Original date:** 2026-11-22  
 **Restoration reaffirmed:** 2026-12-01 (SW-CANON-003)  
@@ -27,7 +30,7 @@ Notation: `R: Snn.Rnn→BP-xx` maps every requirement; `T: Snn.Tnn→BP-xx` maps
 |---|---|---|---|---|
 | S01 | Sovereignty, jurisdiction and constitutional order | R: S01.R01→BP-01,BP-02,BP-30,BP-44; S01.R02→BP-01,BP-27,BP-30,BP-42; S01.R03→BP-01,BP-02,BP-44 | T: S01.T01→BP-02,BP-44; S01.T02→BP-01,BP-30,BP-42 | BP-01 owns canon; BP-02 owns the single bounded territory; BP-30 owns institutions and authority; BP-27 covers legal hierarchy/process; BP-44 controls change and forbids expansion. |
 | S02 | Geography, land and spatial reference | R: S02.R01→BP-02; S02.R02→BP-02,BP-04,BP-10,BP-12,BP-22,BP-35; S02.R03→BP-02,BP-40 | T: S02.T01→BP-02; S02.T02→BP-02,BP-04,BP-35 | BP-02 owns canonical spatial IDs and geometry; consumers reference, never redefine, locations. |
-| S03 | Population accounting and demographic model | R: S03.R01→BP-01,BP-03,BP-06; S03.R02→BP-03,BP-38; S03.R03→BP-03,BP-36,BP-37; S03.R04→BP-03,BP-35,BP-38; S03.R05→BP-03,BP-06,BP-33 | T: S03.T01→BP-03,BP-38; S03.T02→BP-03,BP-35; S03.T03→BP-03,BP-06 | BP-03 owns the single population ledger and atomic cap enforcement; police/personnel systems are subsets, not parallel population counts. |
+| S03 | Population accounting and demographic model | R: S03.R01→BP-01,BP-03,BP-06; S03.R02→BP-03,BP-38; S03.R03→BP-03,BP-36,BP-37; S03.R04→BP-03,BP-35,BP-38; S03.R05→BP-03,BP-06,BP-33 | T: S03.T01→BP-03,BP-38; S03.T02→BP-03,BP-35; S03.T03→BP-03,BP-06 | BP-03 owns the single uncapped population ledger and atomic identity/counter enforcement; police/personnel systems are subsets, not parallel population counts. |
 | S04 | Person identity and life records | R: S04.R01→BP-03,BP-04,BP-33,BP-36,BP-37; S04.R02→BP-03,BP-35,BP-38; S04.R03→BP-03,BP-15,BP-16,BP-17,BP-18,BP-35 | T: S04.T01→BP-03,BP-38; S04.T02→BP-03,BP-35,BP-38 | BP-03 owns person identity/lifecycle; domain records hold specialised attributes; relevance promotion is permanent and cannot erase history. |
 | S05 | Households, relationships and social networks | R: S05.R01→BP-03,BP-36; S05.R02→BP-03,BP-36,BP-37,BP-38; S05.R03→BP-14,BP-17,BP-18,BP-21,BP-35,BP-36 | T: S05.T01→BP-03,BP-36,BP-38 | BP-36 owns relationship semantics; BP-03 owns identity and lifecycle; case roles remain distinct from guilt or proof. |
 | S06 | Housing, property and tenancy | R: S06.R01→BP-04,BP-34; S06.R02→BP-04,BP-33,BP-34,BP-38; S06.R03→BP-04,BP-20,BP-22,BP-35,BP-37 | T: S06.T01→BP-04,BP-35,BP-37 | BP-04 owns property, ownership, occupancy and access rights; time-valid occupancy/access is shared with BP-20/BP-22 evidence timelines. |
@@ -107,9 +110,9 @@ The first crosswalk's 168 requirement and 60 test IDs covered the division array
 | C02 | `/canon/world`: no external playable city/territory; off-map references only | BP-01,BP-02,BP-44 |
 | C03 | `/canon/population/initial`: 9,000 residents + 500 police = 9,500 | BP-01 owns binding baseline; BP-03 owns authoritative count; BP-06 owns police subset |
 | C04 | `/canon/population/reserve`: 500 headroom, not extra population | BP-01,BP-03 |
-| C05 | `/canon/population/hard_cap`: 10,000 living people maximum | BP-01,BP-03,BP-38,BP-43 |
+| C05 | `/canon/population/admission_policy`: uncapped; no citywide population admission ceiling | BP-01,BP-03,BP-38,BP-43 |
 | C06 | `/canon/population/counting` and `/canon/population/rule`: count every qualifying living person once; atomic entries/exits/deaths; never exceed cap | BP-01,BP-03,BP-35,BP-38,BP-43 |
-| C07 | `/canon/police/approx_strength` and `/scope`: approx. 500 individually persistent police; police is within population cap | BP-01,BP-05,BP-06,BP-08,BP-30 |
+| C07 | `/canon/police/approx_strength` and `/scope`: approx. 500 individually persistent police; police is counted once within the uncapped population ledger | BP-01,BP-05,BP-06,BP-08,BP-30 |
 | C08 | `/canon/interface`: permanent text-first; detailed narrative/records/dialogue/evidence/chronology; visuals optional | BP-01,BP-40,BP-43 |
 | C09 | `/canon/priority`: canon/player agency → fidelity → continuity/integrity → minimum lossless storage → performance | BP-01,BP-38,BP-43,BP-44 |
 
@@ -186,7 +189,7 @@ After this crosswalk passes its audit, develop BP-01 through BP-44 in the fixed 
 ## 6. Known design constraints to carry through all 44 divisions
 
 - One sovereign city-state and one city only; external references are off-map context, never expansion.
-- Maximum 10,000 living people in total, including police; initial target 9,000 residents + 500 police, with 500 headroom.
+- No population maximum; initial target 9,000 residents + 500 police = 9,500 distinct living people.
 - At least 10,000 distinct, coherent businesses.
 - Police is the deepest simulation; supporting city systems must still be operationally credible and causally connected.
 - Text is the complete primary interface; maps/graphics are optional.
