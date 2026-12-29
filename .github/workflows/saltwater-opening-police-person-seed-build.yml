@@ -1,5 +1,12 @@
 name: Saltwater Opening Person Cohorts Build
 on:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/opening_resident_person_seed.py"
+      - "tests/pkg001/test_opening_resident_person_seed.py"
+      - ".github/workflows/saltwater-opening-police-person-seed-build.yml"
+      - "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md"
   workflow_dispatch:
 permissions:
   contents: write
