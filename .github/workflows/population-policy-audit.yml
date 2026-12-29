@@ -1,0 +1,28 @@
+name: Saltwater population policy repository audit
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: saltwater-population-policy-audit
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan every tracked text document and source file
+        run: python scripts/audit_population_cap_policy.py
+      - name: Retain complete audit inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: population-policy-audit-${{ github.run_id }}
+          path: build/population-policy-audit/population-cap-audit.json
+          if-no-files-found: error
+          retention-days: 30
