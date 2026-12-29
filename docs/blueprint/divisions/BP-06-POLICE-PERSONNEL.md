@@ -1,4 +1,7 @@
 > **MANDATORY SPECIFICATION STANDARD — READ BEFORE EDITING ANY BLUEPRINT**
+
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person, including police personnel, is counted once in BP-03's canonical ledger. Resource capacity remains domain-specific and advisory; it cannot impose a citywide population limit.
+
 >
 > **Use the original BP-01–BP-44 division specifications only. BP-44 is the required structural and documentation standard for all division work.** Follow its level of detail and control discipline: purpose, binding canon, scope and exclusions, ownership, entities/data, lifecycle and state transitions, rules/invariants, inputs/outputs and interfaces, dependencies, permissions, exceptions, cross-system effects, acceptance criteria/tests, evidence, and change control. Tailor sections to the domain; do not copy BP-44's domain content into other divisions.
 >
@@ -60,9 +63,9 @@ If an ownership conflict occurs, the originating domain owns the decision and tr
 
 ### 3.1 Countability
 
-All police personnel are part of the single 10,000-person living-population ceiling. A serving officer is not an additional population unit on top of their resident/person record. Personnel records reference one canonical BP-03 person ID. The personnel headcount is a view over eligible service relationships, never an independent population.
+All police personnel are part of the single uncapped living-person population ledger. A serving officer is not an additional population unit on top of their resident/person record. Personnel records reference one canonical BP-03 person ID. The personnel headcount is a view over eligible service relationships, never an independent population.
 
-The planning baseline remains approximately 500 police personnel within the initial 9,500-person total (9,000 other residents plus 500 police), leaving 500 total-population capacity. This is a planning assumption, not a permanent quota, minimum staffing level or permission to exceed the 10,000 living-person ceiling. Any revised allocation must reconcile against BP-03 before it is adopted.
+The planning baseline remains approximately 500 police personnel within the initial 9,500-person total (9,000 other residents plus 500 police), The 9,500 total is an opening planning target, not a ceiling, reserved headroom, quota or minimum staffing level. Any revised allocation must reconcile against BP-03's uncapped distinct-person ledger before it is adopted.
 
 ### 3.2 Personnel categories
 
@@ -330,7 +333,7 @@ BP-06 provides reliable personnel counts by service state, category, sworn/civil
 
 Counts must be derived from person-linked appointments and effective-dated status. No vacancy, post, rank slot, roster slot or organisation record counts as a person. A seconded-out employee remains one living person in the total population and must not be counted twice. A seconded-in person must be reconciled with the canonical population and the one-city/one-jurisdiction rule; the system must not invent off-city living persons to fill staffing needs.
 
-When headcount approaches the 10,000-person ceiling, BP-03 is authoritative for admission/exit accounting. BP-06 must not independently create or admit a person to bypass the cap. Workforce planning must operate within the shared population budget.
+BP-03 is authoritative for distinct-person admission/exit accounting. BP-06 must not create duplicate identities or bypass the canonical ledger. No citywide population ceiling or shared population budget applies.
 
 ## 15. Separation, retirement, death and re-engagement
 
@@ -432,7 +435,7 @@ The design must handle, without silent corruption:
 22. An upstream system is unavailable or returns stale data.
 23. A restricted file is requested by an unauthorised user.
 24. A personnel record is exported without required redactions.
-25. A person reaches the population ceiling during recruitment.
+25. A person is validly admitted during recruitment when the city population already exceeds the former 10,000 threshold.
 26. A vacancy is incorrectly counted as a person.
 27. A former employee is rehired and a new identity is created.
 28. An appointment is rescinded after downstream permissions were granted.
@@ -470,7 +473,7 @@ The following tests are mandatory before BP-06 can be marked tested. Test execut
 | PERS-019 | Rehire former employee | Same person and dossier; distinct appointment history |
 | PERS-020 | Backdate a correction | Effective and recorded times both retained; projections reconciled |
 | PERS-021 | Count personnel | Count derives from person-linked service engagements, not posts or roster slots |
-| PERS-022 | Reach 10,000 population ceiling | New admission blocked/held by BP-03; no cap bypass |
+| PERS-022 | Population already exceeds former 10,000 threshold | Valid recruit admission succeeds; identity and ledger remain reconciled |
 | PERS-023 | Request restricted personnel file | Access denied unless BP-42 authorises; attempt audited |
 | PERS-024 | Export directory | Only permitted fields exported; purpose and actor logged |
 | PERS-025 | Restore personnel history | Events and projections recover without duplicate or lost history |
@@ -515,7 +518,7 @@ Primary source areas:
 - S50 — testing, validation and simulation quality (BP-43);
 - S52 — canon, versioning and change control (BP-44).
 
-Cross-cutting requirements X01–X10 apply, particularly population cap, stable identity, no time advancement while absent, hidden information, provenance, player agency, efficient storage and no unapproved database writes. The 52→44 crosswalk remains the detailed source-to-target mapping authority; this specification does not replace or narrow it.
+Cross-cutting requirements X01–X10 apply, particularly uncapped population accounting, stable identity, no time advancement while absent, hidden information, provenance, player agency, efficient storage and no unapproved database writes. The 52→44 crosswalk remains the detailed source-to-target mapping authority; this specification does not replace or narrow it.
 
 ## 22. Decisions and delegated policy ownership
 
@@ -523,7 +526,7 @@ The project blueprint is approved; this section is not an approval gate for impl
 7. Whether Saltwater has formal secondments, temporary contracts or volunteer personnel.
 8. Exact field-level retention periods and archival treatment.
 9. Which personnel profile fields appear in the default directory.
-10. Final headcount allocation within the 10,000-person total; the 500 police figure remains a planning baseline, not a fixed quota.
+10. Final headcount allocation within the uncapped population; the 500 police figure remains a planning baseline, not a fixed quota.
 
 These decisions do not prevent the core data model, identity linkage, lifecycle, provenance, separation of ownership and test design from being specified.
 

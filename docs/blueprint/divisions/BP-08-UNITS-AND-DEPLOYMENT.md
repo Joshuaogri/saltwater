@@ -1,5 +1,8 @@
 > **Active BP-08 division specification — restored under SW-CANON-003 on 2026-12-01.** This original division remains independently active within BP01–BP44. The BP01–BP15 consolidation is historical only; any evidence produced under it must be mapped to this division's original requirements and acceptance catalogue and cannot replace them.
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person, including police personnel, is counted once in BP-03's canonical ledger. Resource capacity remains domain-specific and advisory; it cannot impose a citywide population limit.
+
+
 # BP-08 — Units and Deployment
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
@@ -68,7 +71,7 @@ BP-08 owns the organisational membership, planned police duty roster and deploym
 15. No simulation time advances while the player is absent. Membership and deployment durations, rotation, temporary attachments and scheduled transitions freeze with the simulation clock.
 16. Every material change is attributable, versioned and historically recoverable. Corrections supersede; they do not erase.
 17. Player and NPC personnel are governed by the same unit and deployment rules.
-18. The hard population cap remains 10,000 living people total, including police personnel. Unit creation does not create people; recruitment is controlled by BP-03/BP-33.
+18. The living-person population is uncapped; all people, including police personnel, are counted once. Unit creation does not create people; recruitment is controlled by BP-03/BP-33.
 19. Hidden case facts and offender identities must not be exposed through unit rosters, deployment screens or operational summaries without legitimate access. The exact command bingo remains the only reveal trigger for culprit/accomplice/perpetrator identity.
 20. The fixed 44-division blueprint structure is not changed by this specification.
 
@@ -146,7 +149,7 @@ Establishment is not actual staffing. A unit may be:
 
 Assignment checks the active establishment at the effective time. Over-strength assignment is rejected unless a competent authority records the exception, scope, reason, duration and funding/HR implications where required. Temporary surge capacity must be separately represented and expire or be reviewed; it must not permanently inflate establishment through repeated informal extensions.
 
-The overall police headcount is constrained by the 10,000 total living-person cap and the approved population model. BP-08 cannot create a personnel identity or bypass BP-03 population admission.
+The overall police headcount is determined by approved establishment, staffing and operational requirements; no citywide population cap applies. BP-08 cannot create a personnel identity or bypass BP-03 population admission.
 
 ### 5.3 Posts versus people
 
@@ -368,7 +371,7 @@ A user may not infer a protected assignment from a generic unit roster. Administ
 33. Unit has no approved establishment: it cannot receive substantive staffing until authorised.
 34. Employee separates or dies: close membership/deployment through authoritative personnel event; retain history.
 35. A confidential specialist assignment is queried by unauthorised player: deny without revealing existence where policy requires.
-36. Population cap reached: unit structure changes cannot create extra people; any recruitment remains subject to population controls.
+36. No population cap applies: unit structure changes cannot create duplicate people; recruitment remains subject to identity, eligibility and appointment controls.
 37. Unit is temporarily suspended: block new tasking and resolve active tasks under command decision.
 38. Emergency redeployment conflicts with existing critical task: require explicit priority decision and record displaced risk.
 39. A post changes but unit membership does not: preserve separate post and membership histories.
@@ -430,7 +433,7 @@ Each test stores fixture IDs, policy version, source events, expected/actual res
 | UNIT-032 | Emergency surge deployment | Authority, duration, review and displaced risk recorded |
 | UNIT-033 | Unit suspended | Block new tasking and resolve active work |
 | UNIT-034 | Employee separates | Close membership/deployment; retain history |
-| UNIT-035 | Population cap reached | No additional living personnel admitted |
+| UNIT-035 | Population above former 10,000 threshold | Valid living personnel remain admissible; no population ceiling applies |
 | UNIT-036 | Player preference conflicts with organisational order | Apply valid authorised order and record it |
 | UNIT-037 | Simulation paused | No time-based deployment/membership transition |
 | UNIT-038 | Unauthorised roster query | Deny protected information and audit |

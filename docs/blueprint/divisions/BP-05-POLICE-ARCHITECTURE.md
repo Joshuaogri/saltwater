@@ -1,5 +1,8 @@
 # BP-05 — Police Architecture
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person, including police personnel, is counted once in BP-03's canonical ledger. Resource capacity remains domain-specific and advisory; it cannot impose a citywide population limit.
+
+
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.2  
@@ -39,7 +42,7 @@ BP-05 defines the structural framework within which those divisions operate. It 
 1. Saltwater has one police service for its single sovereign city-state and one playable city.
 2. The police department is the deepest and primary institutional simulation.
 3. The department must be alive, internally coherent, persistent and operationally functional.
-4. The planning baseline is approximately **500 individually recorded police personnel**, all included within the 10,000-person total population cap. The police count is a subset, never an additional population.
+4. The planning baseline is approximately **500 individually recorded police personnel**, all included once in the uncapped distinct-person population ledger. The police count is a subset, never an additional population.
 5. Every officer/personnel member has one canonical BP-03 person identity and one authoritative BP-06 personnel record. A rank, post, position, assignment or role never creates another person.
 6. Rank, position, grade, authority, powers, clearance, qualification, appointment and assignment are separate concepts. They must never be treated as interchangeable.
 7. Organisational need may require deployment outside an officer's preference, but deployment must respect the applicable authority, competence, qualification, safety, staffing and other recorded constraints.
@@ -377,7 +380,7 @@ Closing a unit does not close its cases automatically. Cases, incidents, personn
 
 BP-05 defines authorised establishment and structural staffing requirements; BP-06 owns individual police personnel records; BP-07 career; BP-08 assignment/rosters; BP-09 resources; BP-33 employment/attendance.
 
-The approximate 500-person police baseline must be represented as distinct individual personnel records, not anonymous headcount alone. All are part of the 10,000 population cap. This specification does not seed or allocate those people.
+The approximate 500-person police baseline must be represented as distinct individual personnel records, not anonymous headcount alone. All are part of the uncapped distinct-person population ledger. This specification does not seed or allocate those people.
 
 Staffing measures must distinguish:
 - authorised posts;
@@ -586,7 +589,7 @@ The system must preserve the last valid structure, reject invalid authority tran
 - **AC-C01:** Every authorised post has duties, eligibility, reporting line and status.
 - **AC-C02:** Vacant, frozen, funded, filled and abolished posts are distinct.
 - **AC-C03:** Every filled post links to one canonical BP-03 person and BP-06 personnel record.
-- **AC-C04:** Approximately 500 individually recorded police personnel reconcile as a subset of the 10,000 population cap.
+- **AC-C04:** Approximately 500 individually recorded police personnel reconcile as a subset of the uncapped distinct-person population ledger.
 - **AC-C05:** Staffing summaries reconcile to BP-06, BP-08 and BP-33 without duplicate counts.
 - **AC-C06:** Ineligible/underqualified appointments are rejected or recorded only under a valid exception.
 - **AC-C07:** Exclusive posts cannot be double-filled.

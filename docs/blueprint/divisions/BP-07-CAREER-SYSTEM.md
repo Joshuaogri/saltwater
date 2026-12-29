@@ -1,5 +1,8 @@
 > **Active BP-07 division specification — restored under SW-CANON-003 on 2026-12-01.** This original division remains independently active within BP01–BP44. The BP01–BP15 consolidation is historical only; any evidence produced under it must be mapped to this division's original requirements and acceptance catalogue and cannot replace them.
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person, including police personnel, is counted once in BP-03's canonical ledger. Resource capacity remains domain-specific and advisory; it cannot impose a citywide population limit.
+
+
 # BP-07 — Career System
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
@@ -37,7 +40,7 @@ The player may begin as a recruit. Player and NPC careers use the same rules. Ca
 7. No progression is inferred from narrative, wall-clock time, elapsed real-world time or an unverified generated event.
 8. No simulation time advances while the player is absent. Probation, acting terms, service duration and career schedules freeze with the simulation clock.
 9. Career termination never deletes the person or career history.
-10. Police personnel count inside the hard 10,000 living-person population cap; career entry cannot bypass population admission or double-count a person.
+10. Police personnel count once inside the uncapped living-person ledger; career entry cannot bypass identity validation or double-count a person.
 11. Policy versions and effective dates are retained. A later rule change does not silently rewrite an earlier decision.
 12. Career records cannot leak protected case facts or hidden offender identity. In applicable investigations, the exact user command bingo remains the only authorised reveal trigger.
 13. The fixed BP-01–BP-44 structure cannot be changed without explicit user approval.
@@ -260,7 +263,7 @@ NPC career decisions may be simulated without disclosing private motives. Player
 23. Concurrent assignments: permit only when explicitly compatible.
 24. NPC progression trigger occurs while game paused: no progression/time advancement.
 25. Policy changes during an open promotion: apply explicit transition rule; retain both policy versions.
-26. Population already at 10,000: no new living person may be admitted through recruitment; resolve through BP-03/BP-33 vacancy/admission rules.
+26. Population already exceeds 10,000: valid recruit admission still proceeds through BP-03 identity, lifecycle and BP-33 appointment rules; no population threshold blocks entry.
 27. Rank/position catalogue retired: preserve historical references; future use requires active or grandfathered rule.
 28. Candidate appeals: preserve original decision and pause only affected transition where policy says.
 29. Service start corrected: recalculate projections, preserve original and correction provenance, notify affected authorities.
@@ -276,7 +279,7 @@ NPC career decisions may be simulated without disclosing private motives. Player
 
 ## 14. Cross-system effects
 
-- BP-03 counts all police employees inside the 10,000 living-person cap.
+- BP-03 counts all police employees once in the uncapped living-person ledger.
 - BP-05 supplies rank/position/authority definitions and Chief appointment structure.
 - BP-06 supplies personnel identity and master employment record.
 - BP-08 executes posting/deployment consequences; BP-07 does not dispatch.
@@ -330,7 +333,7 @@ Each test must retain fixture IDs, policy version, input events, expected and ac
 | CAREER-032 | Player declines promotion | Choice recorded; no fabricated promotion |
 | CAREER-033 | NPC career trigger while game paused | No progression |
 | CAREER-034 | Policy changes during open promotion | Explicit version transition; prior basis retained |
-| CAREER-035 | Recruitment would exceed 10,000 living people | Block pending valid population resolution |
+| CAREER-035 | Recruitment above the former 10,000 threshold | Admit when valid; reconcile canonical identity and population ledger |
 | CAREER-036 | Rank differs from position | Independent values/history preserved |
 | CAREER-037 | Acting title conflicts with clearance | No clearance escalation |
 | CAREER-038 | Rebuild projection from events | Deterministic same result |
