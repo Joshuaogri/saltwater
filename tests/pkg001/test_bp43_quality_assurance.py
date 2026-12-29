@@ -417,5 +417,91 @@ class BP43QualityAssuranceTests(unittest.TestCase):
             self.assertIn(f"**BP{number:02d}", middle)
 
 
+    def test_blueprint_release_gate_requires_all_lifecycle_stages(self):
+        from runtime.bp43_quality_assurance import (
+            AcceptanceLifecycleStatus, assess_blueprint_release,
+        )
+
+        complete = AcceptanceLifecycleStatus(
+            design_approval_status="approved",
+            implementation_status="implemented",
+            mapped_test_execution_status="passed",
+            verification_status="verified",
+            production_persistence_status="persisted",
+            production_persistence_evidence="evidence:production-migration-0001",
+        )
+        result = assess_blueprint_release(("BP43-AT-04",), {"BP43-AT-04": complete})
+        self.assertTrue(result.release_ready)
+        self.assertEqual(result.blocked_reasons, ())
+
+    def test_blueprint_release_gate_blocks_partial_or_unpersisted_criteria(self):
+        from runtime.bp43_quality_assurance import (
+            AcceptanceLifecycleStatus, assess_blueprint_release,
+        )
+
+        partial = AcceptanceLifecycleStatus(
+            design_approval_status="pending",
+            implementation_status="partial",
+            mapped_test_execution_status="passed",
+            verification_status="partial",
+            production_persistence_status="not_authorized",
+        )
+        result = assess_blueprint_release(("BP43-AT-01",), {"BP43-AT-01": partial})
+        self.assertFalse(result.release_ready)
+        self.assertGreaterEqual(len(result.blocked_reasons), 4)
+
+    def test_blueprint_release_gate_requires_bp44_reference_and_residual_risk_for_exceptions(self):
+        from runtime.bp43_quality_assurance import (
+            AcceptanceLifecycleStatus, assess_blueprint_release,
+        )
+
+        partial = AcceptanceLifecycleStatus(
+            design_approval_status="pending",
+            implementation_status="partial",
+            mapped_test_execution_status="passed",
+            verification_status="partial",
+            production_persistence_status="not_authorized",
+        )
+        with self.assertRaises(QAError):
+            assess_blueprint_release(
+                ("BP43-AT-01",), {"BP43-AT-01": partial},
+                approved_exceptions={"BP43-AT-01":{"reference":"BP43:EX-1","residual_risk":"risk"}},
+            )
+        with self.assertRaises(QAError):
+            assess_blueprint_release(
+                ("BP43-AT-01",), {"BP43-AT-01": partial},
+                approved_exceptions={"BP43-AT-01":{"reference":"BP44:EX-1","residual_risk":" "}},
+            )
+        result = assess_blueprint_release(
+            ("BP43-AT-01",), {"BP43-AT-01": partial},
+            approved_exceptions={"BP43-AT-01":{
+                "reference":"BP44:CR-0001",
+                "residual_risk":"BP43 remains non-production-persisted until a separately approved install.",
+            }},
+        )
+        self.assertTrue(result.release_ready)
+        self.assertEqual(result.excepted_criteria, ("BP43-AT-01",))
+
+    def test_current_bp43_lifecycle_map_does_not_claim_release_readiness(self):
+        import json
+        from pathlib import Path
+        from runtime.bp43_quality_assurance import (
+            AcceptanceLifecycleStatus, assess_blueprint_release,
+        )
+
+        mapping = json.loads(Path(
+            "docs/implementation/BP43-criterion-test-evidence-map.json"
+        ).read_text(encoding="utf-8"))
+        statuses = {
+            item["id"]: AcceptanceLifecycleStatus(**item["lifecycle_status"])
+            for item in mapping["criteria"]
+        }
+        result = assess_blueprint_release(
+            tuple(statuses), statuses,
+        )
+        self.assertFalse(result.release_ready)
+        self.assertEqual(len(result.blocked_reasons), len(statuses) * 3)
+
+
 if __name__ == "__main__":
     unittest.main()

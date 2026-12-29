@@ -160,6 +160,70 @@ class AcceptanceLifecycleStatus:
 
 
 @dataclass(frozen=True, slots=True)
+class BlueprintReleaseGateResult:
+    release_ready: bool
+    required_criteria: tuple[str, ...]
+    blocked_reasons: tuple[str, ...]
+    excepted_criteria: tuple[str, ...]
+
+
+def assess_blueprint_release(
+    required_criteria: tuple[str, ...] | list[str],
+    lifecycle_statuses: dict[str, AcceptanceLifecycleStatus],
+    *,
+    approved_exceptions: dict[str, dict[str, str]] | None = None,
+) -> BlueprintReleaseGateResult:
+    """Require complete lifecycle evidence or an explicit BP44 exception per criterion."""
+    if not isinstance(required_criteria, (tuple, list)) or not required_criteria:
+        raise QAError("release gate requires at least one formal criterion")
+    criteria = tuple(required_criteria)
+    if len(criteria) != len(set(criteria)) or any(not isinstance(item, str) or not item.strip() for item in criteria):
+        raise QAError("release gate criterion identifiers must be unique non-empty strings")
+    if not isinstance(lifecycle_statuses, dict):
+        raise QAError("release gate lifecycle status map must be an object")
+    exceptions = approved_exceptions or {}
+    if not isinstance(exceptions, dict):
+        raise QAError("approved exceptions must be an object")
+    blocked: list[str] = []
+    excepted: list[str] = []
+    for criterion in criteria:
+        state = lifecycle_statuses.get(criterion)
+        failures: list[str] = []
+        if state is None:
+            failures.append("missing lifecycle status")
+        else:
+            if state.design_approval_status != "approved":
+                failures.append(f"design approval is {state.design_approval_status}")
+            if state.implementation_status != "implemented":
+                failures.append(f"implementation is {state.implementation_status}")
+            if state.mapped_test_execution_status != "passed":
+                failures.append(f"mapped test execution is {state.mapped_test_execution_status}")
+            if state.verification_status != "verified":
+                failures.append(f"verification is {state.verification_status}")
+            if state.production_persistence_status != "persisted":
+                failures.append(f"production persistence is {state.production_persistence_status}")
+        exception = exceptions.get(criterion)
+        if exception is not None:
+            if not isinstance(exception, dict):
+                raise QAError(f"BP44 exception for {criterion} must be an object")
+            reference = exception.get("reference")
+            residual_risk = exception.get("residual_risk")
+            if (not isinstance(reference, str)
+                    or re.fullmatch(r"BP44:[A-Za-z0-9][A-Za-z0-9._/-]{0,100}", reference) is None
+                    or not isinstance(residual_risk, str) or not residual_risk.strip()):
+                raise QAError(f"BP44 exception for {criterion} requires a valid reference and residual risk")
+            excepted.append(criterion)
+        elif failures:
+            blocked.extend(f"{criterion}: {failure}" for failure in failures)
+    return BlueprintReleaseGateResult(
+        release_ready=not blocked,
+        required_criteria=criteria,
+        blocked_reasons=tuple(blocked),
+        excepted_criteria=tuple(excepted),
+    )
+
+
+@dataclass(frozen=True, slots=True)
 class QualitySummary:
     total: int
     passed: int
