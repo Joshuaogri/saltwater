@@ -3,7 +3,7 @@
 
 ## Current production ledger — 2026-12-28
 
-Neon production is at BP42 migration **18/18**. Migrations 0001–0018 are installed and checksum-verified. The latest owner migration is 0018 (BP27 Legal Processes).
+Neon production is at BP42 migration **19/19**. Migrations 0001–0019 are installed and checksum-verified. The latest owner migration is 0019 (BP41 mailbox player grants).
 
 BP27 migration 0018 contributes 31 scoped legal workflow/linked-reference grants, 8 BP38 canonical-record permissions and 1 player gameplay command grant. It grants no hidden-truth access and creates no production legal records.
 
@@ -38,6 +38,14 @@ Migration 0018 adds 40 BP27 player permission grants:
 - 1 player gameplay grant for the legal-process command.
 
 Production guarded workflow [52323798896](https://github.com/Joshuaogri/saltwater/actions/runs/52323798896) applied migration 0018 and verified BP42 ledger version 18, all 31 scoped BP27 grants, all 8 canonical-record permissions, the gameplay grant, and zero hidden-truth grants. No legal referral, charge or court record was seeded.
+
+### 0019 BP41 mailbox and reports permissions
+
+Migration 0019 adds the player permission grants required for BP41 mailbox and
+reports access. It is installed in Neon production and checksum-verified.
+The BP41 production installation verified BP42 ledger version 19 alongside
+global migration 27. No mailbox, report, notification or delivery-receipt
+records were seeded by this permission migration.
 
 ## Migrations
 
