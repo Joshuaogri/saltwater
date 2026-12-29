@@ -88,11 +88,11 @@ jobs:
             --approval-reference github-actions:bp03-current-lineage-bp03-foundation \
             --git-commit-sha "$GITHUB_SHA"
 
-      - name: Apply BP02 resolver and BP03 consumer grant migrations 0003-0006
+      - name: Apply BP02 resolver and BP03 consumer grant migrations through the appended owner grant
         run: |
           set -euo pipefail
           python scripts/migrate_bp02.py \
-            --apply --expected-database saltwater_test --through-version 6
+            --apply --expected-database saltwater_test --through-version 10
 
       - name: Exercise the current BP03 uncapped and shared population-policy migrations in isolation
         run: |
