@@ -93,22 +93,33 @@ The Neon production branch `production` was queried directly. Its
 Version 19 (`bp42_bp41_mailbox_player_grants`) was applied at
 2026-12-29 11:21:22 UTC.
 
-The current production record inventory is:
+The initial production inventory was principal 0, session 0, policy_version 1,
+principal_role 0, permission_grant 397, audit 0 and player_profile 0.
 
-- `principal`: 0
-- `session`: 0
-- `policy_version`: 1
-- `principal_role`: 0
-- `permission_grant`: 397
-- `audit`: 0
-- `player_profile`: 0
+Following explicit player-identity provisioning approval, the canonical
+standalone player identity was registered through the BP42-owned
+`sw_auth.register_standalone_player` function on this production branch:
 
-Therefore the permission catalogue and schema are installed, but there is
-not yet a populated production player principal, session, role assignment,
-profile or authorization audit history. The presence of 397 grants does not
-mean a player session is active or that provider-backed login is complete.
-The session-bound permission reader remains fail-closed for a player without
-a verified session and matching grant.
+- `principal`: 1 active player principal (`saltwater-game` issuer); `person_id`
+  remains NULL, so the player is not incorrectly bound to a police personnel
+  record before recruitment acceptance.
+- `player_profile`: 1 profile for display name `Winnersroadmap`.
+- `session`: 0 at the time of verification; a session is issued atomically by
+  the existing API bootstrap/OAuth token path when the configured runtime
+  authenticates against this same database.
+- `principal_role`: 0; player access is currently driven by the explicit
+  principal-kind permission grants, not a manually assigned role.
+- `policy_version`: 1; `permission_grant`: 397; `audit`: 0 at the time of
+  verification.
+
+The production identity exists, but an active production session and a
+verified end-to-end live-runtime connection are not yet evidenced. The
+separate `saltwater-game-runtime` Neon branch has the base principal/session
+tables but no `player_profile` table and no BP42 migration ledger; do not
+assume the live API is configured to use the production branch. The presence
+of 397 grants does not itself prove a live session or provider-backed login.
+The session-bound permission reader remains fail-closed without a verified
+session and matching grant.
 
 The separate `saltwater-game-runtime` Neon branch was also checked and does
 not contain `sw_auth.bp42_schema_migration`; this 19/19 installation claim
