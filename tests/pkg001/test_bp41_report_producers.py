@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from runtime.bp41_report_producers import (
     BP41DailyInvestigationReportHandler,
+    BP41DailyInvestigationReportScheduleRegistrar,
     BP41InvestigationReportDataset,
     PostgresBP41InvestigationReportReader,
     register_bp41_daily_investigation_report_schedule,
@@ -227,6 +228,34 @@ class BP41ReportProducerTests(unittest.TestCase):
         self.assertEqual(recurring["status"], "pending")
         self.assertEqual(recurring["definition"].due_tick, 2880)
         self.assertEqual(handler.last_report_id, reports.items[0].report_id)
+
+    def test_schedule_registrar_defers_creation_until_player_present_runtime(self):
+        dataset = BP41InvestigationReportDataset(
+            ("bp16-task-overdue:abc",), ("v1",), "summary", (), "reconciled", "query",
+        )
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
+        reports = _Reports()
+        director = _Director(reports)
+        registrar = BP41DailyInvestigationReportScheduleRegistrar(
+            scheduler, _Reader(dataset), reports, director,
+        )
+
+        self.assertIsNone(registrar.schedule_id)
+        self.assertIsNone(registrar.schedule_due_terms())
+        self.assertEqual(scheduler.store._rows, {})
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        self.assertIsNone(registrar.schedule_due_terms())
+        self.assertEqual(scheduler.store._rows, {})
+
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        first = registrar.schedule_due_terms()
+        second = registrar.schedule_due_terms()
+        self.assertEqual(first, 1)
+        self.assertEqual(second, first)
+        self.assertEqual(scheduler.store.inspect(first)["definition"].due_tick, 1440)
+        self.assertEqual(len(scheduler.store._rows), 1)
 
     def test_registration_uses_shared_pause_aware_bp37_scheduler(self):
         dataset = BP41InvestigationReportDataset(
