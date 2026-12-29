@@ -88,6 +88,88 @@ class BP41Tests(unittest.TestCase):
         )
         self.assertEqual(replay, delivered)
 
+    def test_provider_delivery_receipt_is_durable_and_replayable_after_service_restart(self):
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        store = InMemoryRecordStore()
+        authorize_service = lambda actor, action, resource: actor == "service:bp41-delivery"
+        service = NotificationReportService(
+            authorize=lambda actor, action, resource, purpose: True,
+            authorize_service=authorize_service,
+            record_store=store,
+            tick_provider=lambda: 44,
+        )
+        item = service.create_notification(
+            source_ref="incident:durable", rule_id="rule:durable",
+            recipient_ref="npc:officer:7", priority=Priority.INFORMATIONAL,
+            title="Delivery status", body="Provider metadata only.",
+            channel="external", actor_ref="npc-director:main", created_tick=40,
+            idempotency_key="durable-provider-receipt",
+        )
+        delivered = service.record_delivery(
+            item.notification_id, DeliveryState.DELIVERED, "provider:receipt:44",
+            actor_ref="service:bp41-delivery", provider_ref="provider:mail-gateway",
+        )
+        self.assertEqual(delivered.delivery_state, DeliveryState.DELIVERED)
+        self.assertEqual(delivered.provider_ref, "provider:mail-gateway")
+        self.assertEqual(delivered.delivery_receipt_ref, "provider:receipt:44")
+        self.assertFalse(hasattr(delivered, "body"))
+
+        restarted = NotificationReportService(
+            authorize=lambda actor, action, resource, purpose: True,
+            authorize_service=authorize_service,
+            record_store=store,
+            tick_provider=lambda: 45,
+        )
+        replay = restarted.record_delivery(
+            item.notification_id, DeliveryState.DELIVERED, "provider:receipt:44",
+            actor_ref="service:bp41-delivery", provider_ref="provider:mail-gateway",
+        )
+        self.assertEqual(replay, delivered)
+        self.assertEqual(
+            restarted.get_delivery_result(
+                item.notification_id, actor_ref="service:bp41-delivery",
+            ), delivered,
+        )
+        records = store.list_records(
+            "bp41", "notification_delivery", actor_ref="npc-director:main",
+        )
+        self.assertEqual(len(records), 1)
+        payload = records[0].payload()
+        self.assertEqual(payload["service_actor_ref"], "service:bp41-delivery")
+        self.assertNotIn("body", payload)
+
+    def test_durable_provider_receipt_requires_provider_identity_and_trusted_tick(self):
+        from runtime.bp38_record_store import InMemoryRecordStore
+
+        store = InMemoryRecordStore()
+        service = NotificationReportService(
+            authorize=lambda actor, action, resource, purpose: True,
+            authorize_service=lambda actor, action, resource: True,
+            record_store=store,
+            tick_provider=None,
+        )
+        item = service.create_notification(
+            source_ref="incident:durable2", rule_id="rule:durable",
+            recipient_ref="npc:officer:7", priority=Priority.INFORMATIONAL,
+            title="Delivery status", body="No external provider configured.",
+            channel="external", actor_ref="npc-director:main", created_tick=40,
+            idempotency_key="durable-provider-receipt-2",
+        )
+        with self.assertRaises(BP41Error):
+            service.record_delivery(
+                item.notification_id, DeliveryState.FAILED,
+                actor_ref="service:bp41-delivery",
+            )
+        with self.assertRaises(BP41Error):
+            service.record_delivery(
+                item.notification_id, DeliveryState.FAILED,
+                actor_ref="service:bp41-delivery", provider_ref="provider:mail-gateway",
+            )
+        self.assertEqual(store.list_records(
+            "bp41", "notification_delivery", actor_ref="npc-director:main",
+        ), ())
+
     def test_test_delivery_fixture_cannot_open_external_network_connections(self):
         import socket
         from unittest.mock import patch
