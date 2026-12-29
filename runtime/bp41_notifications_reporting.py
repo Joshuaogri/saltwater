@@ -6,7 +6,7 @@ Report snapshots use the injected BP38 record store when configured.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import hashlib
 import json
 from enum import Enum
@@ -80,6 +80,7 @@ class Notification:
     delivery_state: DeliveryState = DeliveryState.QUEUED
     interaction_state: InteractionState = InteractionState.UNREAD
     delivery_receipt_ref: str | None = None
+    delivery_provider_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +90,7 @@ class DeliveryResult:
     delivery_state: DeliveryState
     interaction_state: InteractionState
     delivery_receipt_ref: str | None = None
+    provider_ref: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -120,13 +122,16 @@ class NotificationReportService:
         authorize: Callable[[str, str, str, str], bool] | None = None,
         authorize_service: Callable[[str, str, str], bool] | None = None,
         record_store=None,
+        tick_provider: Callable[[], int] | None = None,
     ) -> None:
         self._authorize = authorize
         self._authorize_service = authorize_service
         self._record_store = record_store
+        self._tick_provider = tick_provider
         self._lock = RLock()
         self._notifications: dict[UUID, Notification] = {}
         self._notification_keys: dict[str, UUID] = {}
+        self._delivery_receipts: dict[UUID, DeliveryResult] = {}
         self._reports: dict[UUID, ReportSnapshot] = {}
         self._latest_report: dict[tuple[str, str], UUID] = {}
 
@@ -313,8 +318,36 @@ class NotificationReportService:
             self._notification_keys[idempotency_key] = item.notification_id
             return item
 
+    def _load_delivery_receipts(self, actor_ref: str) -> None:
+        if self._record_store is None:
+            return
+        try:
+            records = self._record_store.list_records(
+                "bp41", "notification_delivery",
+                actor_ref=self._store_authority_actor(actor_ref),
+            )
+            decoded = []
+            for record in records:
+                payload = record.payload()
+                item = DeliveryResult(
+                    UUID(payload["notification_id"]),
+                    DeliveryState(payload["delivery_state"]),
+                    InteractionState.UNREAD,
+                    payload.get("receipt_ref"),
+                    payload["provider_ref"],
+                )
+                decoded.append(item)
+        except Exception as exc:
+            raise BP41Error("durable provider receipt store is unavailable") from exc
+        with self._lock:
+            for item in decoded:
+                self._delivery_receipts[item.notification_id] = item
+
     def record_delivery(self, notification_id: UUID, state: DeliveryState,
-                        receipt_ref: str | None = None, *, actor_ref: str) -> DeliveryResult:
+                        receipt_ref: str | None = None, *, actor_ref: str,
+                        provider_ref: str | None = None) -> DeliveryResult:
+        if not isinstance(notification_id, UUID):
+            raise BP41Error("notification ID must be a UUID")
         if not isinstance(state, DeliveryState) or state == DeliveryState.QUEUED:
             raise BP41Error("delivery result must be delivered, failed or unknown")
         if state == DeliveryState.DELIVERED:
@@ -323,21 +356,90 @@ class NotificationReportService:
             raise BP41Error("only confirmed delivery may carry a provider receipt")
         self._require_service_access(actor_ref, "notification.delivery.record",
                                      f"notification:{notification_id}")
+        if self._record_store is not None:
+            provider_ref = _required(provider_ref or "", "provider reference", 160)
+            self._load_delivery_receipts(actor_ref)
+            with self._lock:
+                prior = self._delivery_receipts.get(notification_id)
+                if prior is not None:
+                    if (prior.delivery_state, prior.delivery_receipt_ref, prior.provider_ref) == (
+                        state, receipt_ref, provider_ref,
+                    ):
+                        return prior
+                    raise BP41Error("delivery outcome is already recorded; reconcile before retry")
+                item = self._get_notification(notification_id)
+                if item.delivery_state != DeliveryState.QUEUED:
+                    raise BP41Error("delivery outcome is already recorded; reconcile before retry")
+            if not callable(self._tick_provider):
+                raise BP41Error("durable provider receipts require a trusted simulation tick provider")
+            tick = self._tick_provider()
+            if type(tick) is not int or tick < 0:
+                raise BP41Error("provider receipt tick is unavailable")
+            payload = {
+                "notification_id": str(notification_id),
+                "delivery_state": state.value,
+                "provider_ref": provider_ref,
+                "receipt_ref": receipt_ref,
+                "service_actor_ref": actor_ref,
+                "recorded_tick": tick,
+                "idempotency_key": f"bp41-delivery:{notification_id}",
+            }
+            try:
+                self._record_store.create_record(
+                    owner_domain="bp41", record_type="notification_delivery",
+                    schema_version=1, payload=payload, references=(),
+                    source_ref=f"notification:{notification_id}",
+                    actor_ref=self._store_actor(actor_ref), recorded_tick=tick,
+                    idempotency_key=f"bp41-delivery:{notification_id}",
+                    authorization_actor_ref=self._store_authority_actor(actor_ref),
+                )
+            except Exception as exc:
+                raise BP41Error("provider delivery receipt could not be persisted") from exc
+            result = DeliveryResult(
+                notification_id, state, item.interaction_state, receipt_ref, provider_ref,
+            )
+            with self._lock:
+                self._delivery_receipts[notification_id] = result
+                self._notifications[notification_id] = replace(
+                    item, delivery_state=state, delivery_receipt_ref=receipt_ref,
+                    delivery_provider_ref=provider_ref,
+                )
+            return result
+
         with self._lock:
             item = self._get_notification(notification_id)
             if item.delivery_state != DeliveryState.QUEUED:
                 if (item.delivery_state, item.delivery_receipt_ref) == (state, receipt_ref):
                     return DeliveryResult(item.notification_id, item.delivery_state,
-                                          item.interaction_state, item.delivery_receipt_ref)
+                                          item.interaction_state, item.delivery_receipt_ref,
+                                          provider_ref)
                 raise BP41Error("delivery outcome is already recorded; reconcile before retry")
-            updated = Notification(**{**item.__dict__, "delivery_state": state,
-                                      "delivery_receipt_ref": receipt_ref}) if hasattr(item, "__dict__") else None
-            if updated is None:
-                from dataclasses import replace
-                updated = replace(item, delivery_state=state, delivery_receipt_ref=receipt_ref)
+            updated = replace(
+                item, delivery_state=state, delivery_receipt_ref=receipt_ref,
+                delivery_provider_ref=provider_ref,
+            )
             self._notifications[notification_id] = updated
             return DeliveryResult(updated.notification_id, updated.delivery_state,
-                                  updated.interaction_state, updated.delivery_receipt_ref)
+                                  updated.interaction_state, updated.delivery_receipt_ref,
+                                  provider_ref)
+
+    def get_delivery_result(self, notification_id: UUID, *, actor_ref: str) -> DeliveryResult:
+        if not isinstance(notification_id, UUID):
+            raise BP41Error("notification ID must be a UUID")
+        self._require_service_access(actor_ref, "notification.delivery.read",
+                                     f"notification:{notification_id}")
+        self._load_delivery_receipts(actor_ref)
+        with self._lock:
+            if self._record_store is not None:
+                try:
+                    return self._delivery_receipts[notification_id]
+                except KeyError as exc:
+                    raise BP41Error("provider delivery receipt not found") from exc
+            item = self._get_notification(notification_id)
+            return DeliveryResult(
+                item.notification_id, item.delivery_state, item.interaction_state,
+                item.delivery_receipt_ref, item.delivery_provider_ref,
+            )
 
     def interact(self, notification_id: UUID, recipient_ref: str,
                  state: InteractionState, *, actor_ref: str) -> Notification:
