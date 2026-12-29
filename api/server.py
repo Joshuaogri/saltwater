@@ -747,6 +747,28 @@ def health():
     return {"ok": True, "service": "saltwater-player-api"}
 
 
+def _player_bootstrap_diagnostics(exc: BaseException) -> tuple[str, str]:
+    """Return bounded exception type and PostgreSQL SQLSTATE only.
+
+    Never include exception messages, connection details, credentials, or SQL
+    parameters in authentication diagnostics.
+    """
+    chain: list[str] = []
+    sqlstate = "none"
+    current: BaseException | None = exc
+    seen: set[int] = set()
+    for _ in range(8):
+        if current is None or id(current) in seen:
+            break
+        seen.add(id(current))
+        chain.append(type(current).__name__)
+        candidate = getattr(current, "sqlstate", None)
+        if isinstance(candidate, str) and re.fullmatch(r"[0-9A-Z]{5}", candidate):
+            sqlstate = candidate
+        current = current.__cause__ or current.__context__
+    return "->".join(chain) or "unknown", sqlstate
+
+
 @app.post("/api/player/bootstrap")
 def bootstrap(payload: SignInRequest, request: Request, response: Response):
     client_key = request.client.host if request.client else "unknown-client"
@@ -760,8 +782,10 @@ def bootstrap(payload: SignInRequest, request: Request, response: Response):
     try:
         expected = _required("SALTWATER_PLAYER_ACCESS_KEY")
     except RuntimeError:
+        logger.error("player bootstrap unavailable stage=missing_access_key")
         raise HTTPException(status_code=503, detail="Player session unavailable.")
     if len(expected) < 13:
+        logger.error("player bootstrap unavailable stage=invalid_access_key_configuration")
         raise HTTPException(status_code=503, detail="Player session unavailable.")
     if not hmac.compare_digest(payload.access_key, expected):
         player_sign_in_limiter.record_failure(client_key)
@@ -779,7 +803,14 @@ def bootstrap(payload: SignInRequest, request: Request, response: Response):
         }
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
+        exception_chain, postgres_sqlstate = _player_bootstrap_diagnostics(exc)
+        logger.error(
+            "player bootstrap unavailable stage=session_issue "
+            "exception_chain=%s postgres_sqlstate=%s",
+            exception_chain,
+            postgres_sqlstate,
+        )
         raise HTTPException(status_code=503, detail="Player session unavailable.")
 
 
