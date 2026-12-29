@@ -6,7 +6,7 @@ BEGIN
      OR (SELECT total_living_countable FROM sw_people.population_summary)<>10002
      OR (SELECT count(*) FROM sw_people.population_state
          WHERE life_status=1 AND (usual_resident OR physically_present OR active_police_service))<>10002
-     OR (SELECT count(*) FROM sw_people.person WHERE given_name IN ('ConcurrentOne','ConcurrentTwo'))<>2 THEN
+     OR (SELECT count(*) FROM sw_people.person WHERE family_name IN ('ConcurrentOne','ConcurrentTwo'))<>2 THEN
     RAISE EXCEPTION 'two concurrent valid admissions did not both commit with exact 10,002 reconciliation';
   END IF;
 END
