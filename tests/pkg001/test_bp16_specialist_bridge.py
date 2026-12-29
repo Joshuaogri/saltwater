@@ -775,7 +775,13 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             tick=4, access_policy=self.access_policy, operation="STATE",
             event_id="EV24-ACCEPT", new_status="ACCEPTED",
             examiner_ref="npc-director:document-examiner",
-            method_ref="METHOD:DOC-1", method_version="1.0", reason="Qualified examiner accepts scoped request")
+            method_ref="METHOD:DOC-1", method_version="1.0",
+            equipment_ref="EQUIPMENT:DOC-1",
+            reference_standard_ref="STANDARD:DOC-1",
+            competence_ref="COMPETENCE:DOC-1",
+            validation_ref="VALIDATION:DOC-1",
+            method_limitations="Visual document examination only.",
+            reason="Qualified examiner accepts scoped request")
         registry, active = progress_bp24_examination(investigation, registry,
             request_id="REQ-BP24-PROGRESS", actor_ref="npc-director:forensic-lead",
             tick=5, access_policy=self.access_policy, operation="STATE",
@@ -809,6 +815,9 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
             event_id="EV24-ADDENDUM", report_id="REPORT-24-1",
             addendum_text="Clarification: annotations were not attributed to a named author.")
         self.assertEqual(accepted.status, "ACCEPTED")
+        self.assertEqual(accepted.method_record.equipment_ref, "EQUIPMENT:DOC-1")
+        self.assertEqual(accepted.method_record.reference_standard_ref, "STANDARD:DOC-1")
+        self.assertEqual(accepted.method_record.validation_ref, "VALIDATION:DOC-1")
         self.assertEqual(active.status, "IN_PROGRESS")
         self.assertEqual(with_finding.findings[0].limitation,
                          "Visual description only; authorship and date are not established.")
