@@ -520,7 +520,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("retention-days: 30", workflow)
         for name in (
             "qa-reconciliation.log", "business-search-scale.log",
-            "event-report-scale.log", "security-reporting-recovery.log",
+            "event-report-scale.log", "npc-action-scale.log", "security-reporting-recovery.log",
         ):
             self.assertIn(name, workflow)
 

@@ -10,6 +10,11 @@ on:
       - "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       - "tests/pkg001/bp04_business_search_performance.py"
       - "tests/pkg001/test_bp43_scale_acceptance.py"
+      - "tests/pkg001/test_bp43_npc_action_scale.py"
+      - "tests/pkg001/test_npc_action_domain_handlers.py"
+      - "runtime/npc_action_catalogue.py"
+      - "runtime/npc_action_extension_catalogue.py"
+      - "runtime/npc_action_domain_handlers.py"
       - "tests/pkg001/test_bp41_report_producers.py"
       - "tests/pkg001/test_bp11_recovery.py"
       - "tests/pkg001/test_recovery.py"
@@ -69,6 +74,10 @@ jobs:
         run: |
           set -euo pipefail
           python -m unittest tests.pkg001.test_bp43_scale_acceptance -v 2>&1 | tee build/bp43-evidence/event-report-scale.log
+      - name: Run 4,000-action NPC catalogue and domain-handler scale contracts
+        run: |
+          set -euo pipefail
+          python -m unittest tests.pkg001.test_bp43_npc_action_scale tests.pkg001.test_npc_action_domain_handlers -v 2>&1 | tee build/bp43-evidence/npc-action-scale.log
       - name: Run security, hidden-truth, NPC-knowledge and reporting contracts
         run: |
           set -euo pipefail

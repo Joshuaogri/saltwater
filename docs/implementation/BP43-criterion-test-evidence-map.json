@@ -225,13 +225,15 @@
         "tests/pkg001/test_bp16_postgres_integration.py",
         "tests/pkg001/test_bp36_postgres_integration.py",
         "tests/pkg001/test_bp41_postgres_integration.py",
-        "tests/pkg001/test_bp42_game_access_postgres.py"
+        "tests/pkg001/test_bp42_game_access_postgres.py",
+        "tests/pkg001/test_npc_action_domain_handlers.py",
+        "runtime/npc_action_domain_handlers.py"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
       ],
-      "gap": "Verified boundary suites now have reproducible evidence: BP15/BP16/BP35 disposable PostgreSQL integration and BP42 cross-division authorization run. Full producer/consumer boundary inventory across all 44 divisions remains incomplete.",
+      "gap": "BP15/BP16/BP35 disposable PostgreSQL integration and BP42 authorization boundaries have passing run evidence. BP10 patrol and BP11 dispatch NPC action handlers are now included in focused cross-owner integration contracts. Full producer/consumer boundary inventory and every owner-specific live integration remain partial.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -302,13 +304,16 @@
         "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md",
         "tests/pkg001/bp43_uncapped_population_baseline.sql",
         ".github/workflows/bp43-population-uncapped-disposable.yml",
-        "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
+        "tests/pkg001/bp43_uncapped_police_population_acceptance.sql",
+        "tests/pkg001/test_bp43_npc_action_scale.py",
+        "runtime/npc_action_catalogue.py",
+        "runtime/npc_action_extension_catalogue.py"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
       ],
-      "gap": "BP03 migration 0028 removes the legacy fixed ceiling. Disposable PostgreSQL acceptance now covers valid resident admissions above 10,000 and active-police-service population accounting at 10,001 with rollback/reconciliation. BP06's full personnel appointment, role and principal integration still needs a compatible disposable run; persistent PostgreSQL general record/reporting scale remains outstanding.",
+      "gap": "Scale coverage now includes 10,000 businesses/1,000 queries, 1,000 events, 500 reports and 4,000 unique NPC action catalogue entries. Only 120 of the 2,000 extension actions are enabled with canonical BP10/BP11 handlers; 1,880 remain explicitly unavailable. BP03 uncapped resident/police population accounting is tested on disposable PostgreSQL; BP06 full appointment integration and persistent PostgreSQL record/report scale remain outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
