@@ -1,3 +1,5 @@
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic population admission ceiling. The opening cohort is 9,000 residents plus 500 police (9,500 distinct living people), a target rather than a maximum; there is no reserved headroom. All older 10,000-person cap, headroom and final-slot rejection results preserved in this historical implementation log are superseded. Current uncapped resident and police-service acceptance is recorded in [BP43 disposable run 52544811553](https://github.com/Joshuaogri/saltwater/actions/runs/52544811553). This notice does not authorise production Neon writes.
+
 # Saltwater implementation sequence and dependency plan
 
 **Current status (2026-12-07):** The original plan below is retained as historical evidence. The current execution plan is the BP01–BP44 closeout sequence in section 10. The active structure is BP01–BP44 under [SW-CANON-003](../blueprint/decisions/SW-CANON-003-restore-44-blueprint-framework.md); the BP01–BP15 consolidation is historical only.  
