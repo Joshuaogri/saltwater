@@ -1,10 +1,10 @@
 {
   "allocated_candidate_count": 9000,
   "candidate_count": 9000,
-  "compressed_bytes": 311689,
+  "compressed_bytes": 311691,
   "dataset_id": "SW-OPENING-RESIDENT-DWELLING-ALLOCATION-V1",
   "eligible_dwelling_count": 55558,
-  "manifest_sha256": "22fe2c5a90d87f831ce75f04ac196c6c5fdb03e475c9da12fa86a526cd7506f1",
+  "manifest_sha256": "0b55ed563852e2f8407fff4bcad4d43d353e90ac3db952ee4dd88b923e9bb8a1",
   "materialisation_status": "CANDIDATE_DWELLING_MATCHES_ONLY_NO_CANONICAL_PERSON_RESIDENCE_OR_HOUSEHOLD_ROWS",
   "neighbourhood_count": 8,
   "occupancy_capacity_status": "NOT_ASSESSED",
@@ -13,7 +13,7 @@
   "source_datasets": {
     "bp02_identity_rule": "SWP- + first 16 uppercase SHA-256 hex characters of source_candidate_parcel_id; SWA- + first 16 uppercase SHA-256 hex characters of BP04 address_id",
     "property_world": {
-      "compressed_sha256": "426e62cbf112f2d5db8b7e3d67d4faf3e85a61e6d8695dc9a83484aa184c1d49",
+      "compressed_sha256": "abfe87ae984cd5b03601684eb303fd97c2fb132335c69c9e13f20f33fa0ffdea",
       "dataset_id": "SW-PROPERTY-WORLD-V1"
     },
     "resident_candidates": {
