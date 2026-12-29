@@ -9,6 +9,7 @@ on:
       - "tests/pkg001/test_bp43_quality_assurance.py"
       - "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
       - "tests/pkg001/bp04_business_search_performance.py"
+      - "tests/pkg001/test_bp43_scale_acceptance.py"
       - "data/property/saltwater-property-world-v1.json.gz"
       - "data/business/saltwater-business-registry-v1.json.gz"
       - "docs/implementation/BP43-criterion-test-evidence-map.json"
@@ -38,3 +39,5 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp43_quality_assurance tests.pkg001.test_bp16_bp43_evidence_reconciliation -v
       - name: Run 10k-business search scale benchmark
         run: python -m unittest tests.pkg001.bp04_business_search_performance -v
+      - name: Run event queue and reporting scale acceptance
+        run: python -m unittest tests.pkg001.test_bp43_scale_acceptance -v

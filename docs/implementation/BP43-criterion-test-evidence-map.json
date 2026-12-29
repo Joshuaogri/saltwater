@@ -36,7 +36,7 @@
       },
       "result": "PASS"
     },
-    "does_not_prove": "Population-cap boundary/concurrency/import acceptance, event-queue scale, general record-volume, reporting-scale, or full 44-division traceability; these remain separate gaps."
+    "does_not_prove": "Population-cap boundary/concurrency/import acceptance and persistent database record-volume/reporting-scale; the new event and report tests are bounded in-memory service tests."
   },
   "criteria": [
     {
@@ -138,12 +138,13 @@
       "title": "Scale testing",
       "status": "partial",
       "tests": [
-        "tests/pkg001/bp04_business_search_performance.py"
+        "tests/pkg001/bp04_business_search_performance.py",
+        "tests/pkg001/test_bp43_scale_acceptance.py"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529400045"
       ],
-      "gap": "The focused run passes the existing 10,000-business/1,000-query search benchmark, correctness comparison and p95/p99 latency budgets (p95 0.4874 ms; p99 0.8508 ms). Population-cap boundary/concurrency/import acceptance, event-queue scale, general record-volume and reporting-scale remain unimplemented or unevidenced."
+      "gap": "The focused BP43 suite now includes a 10,000-business/1,000-query search benchmark plus 1,000-event dispatch and 500-report volume tests. These are bounded in-memory service tests. Population-cap boundary/concurrency/import acceptance and persistent database record-volume/reporting-scale tests remain outstanding."
     },
     {
       "id": "BP43-AT-09",
