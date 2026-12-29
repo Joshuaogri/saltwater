@@ -12,46 +12,43 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990",
-    "commit": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52546270812",
+    "commit": "34963e68e73e4dcf8854f6242138429511e56d98",
     "evidence_integrity": {
-      "run_id": "52532945990",
+      "run_id": "52546270812",
       "status": "completed",
       "conclusion": "success",
-      "head_sha": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
-      "expected_commit": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
-      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990",
+      "head_sha": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "expected_commit": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52546270812",
       "environment": "GitHub Actions ubuntu-latest; Python 3.12",
-      "test_command": "BP43 QA/governance/traceability; business-search benchmark; event/report scale; security/reporting/recovery contracts",
-      "created_at": "2026-12-29T13:40:54Z",
-      "updated_at": "2026-12-29T13:41:37Z",
+      "test_command": "BP43 QA/governance; 10,000-business/1,000-query search benchmark; 1,000-event queue; 500-report volume; 4,000-action NPC catalogue/domain-handler contracts; security/reporting/recovery contracts",
+      "created_at": "2026-12-29T14:54:50Z",
+      "updated_at": "2026-12-29T14:55:26Z",
       "output_sha256": null,
-      "artifact_id": 18148743295,
-      "artifact_name": "bp43-evidence-52532945990",
-      "artifact_digest": "sha256:bce1063292f29d3389d6fd99ec054d2ea2e0f2d8041c85ff5da9f8d938efb8ce",
-      "artifact_expires_at": "2027-01-28T13:41:34Z"
+      "artifact_id": 18154294958,
+      "artifact_name": "bp43-evidence-52546270812",
+      "artifact_digest": "sha256:77a4c9bb4fa93c1d6ab52ecc2074515a4fe4fd5a2d71a778ccd69ebc282d83b7",
+      "artifact_expires_at": "2027-01-28T14:55:21Z"
     },
     "scope": [
-      "BP43 compilation and QA/governance/traceability tests (37)",
-      "Uncapped population policy and BP03/BP06 above-10,000 acceptance asset guard",
-      "10,000-business/1,000-query search benchmark",
-      "1,000-event queue submission/idempotency/exactly-once dispatch",
-      "500-report snapshot issue/list volume",
-      "Security, hidden-truth, NPC-knowledge and reporting contracts (90)",
-      "Event-engine failure/retry/quarantine and recovery contracts (125)",
-      "Workflow evidence registry, lifecycle status and blueprint release-gate tests",
-      "Checksummed execution logs and manifest retained as a GitHub Actions artifact"
+      "BP43 compilation and QA/governance/traceability suite (41 tests)",
+      "10,000-business/1,000-query gameplay search benchmark (2 tests)",
+      "1,000-event queue and 500-report volume acceptance (11 tests across scale suites)",
+      "4,000 unique NPC actions with stable owner handlers and prerequisites",
+      "Security, hidden-truth, NPC-knowledge, reporting and recovery contract suites (125 tests)",
+      "Checksummed execution logs and manifest retained as GitHub Actions artifact"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
       "business_count": 10000,
       "query_count": 1000,
       "result_rows_returned": 20000,
-      "index_build_ms": 3749.28,
-      "search_p50_ms": 0.0736,
-      "search_p95_ms": 0.3285,
-      "search_p99_ms": 0.5172,
-      "search_max_ms": 0.6869,
+      "index_build_ms": 5027.57,
+      "search_p50_ms": 0.1192,
+      "search_p95_ms": 0.4762,
+      "search_p99_ms": 0.8184,
+      "search_max_ms": 1.2409,
       "budget": {
         "p95_ms_max": 10,
         "p99_ms_max": 25
@@ -61,9 +58,7 @@
     "scale_service_results": {
       "event_engine": {
         "submitted": 1000,
-        "idempotent_replays": 1000,
-        "completed": 1000,
-        "duplicate_dispatches": 0,
+        "dispatched": 1000,
         "result": "PASS"
       },
       "reporting": {
@@ -71,12 +66,18 @@
         "report_snapshots_listed": 500,
         "reconciled": 500,
         "result": "PASS"
+      },
+      "npc_actions": {
+        "unique_actions": 4000,
+        "stable_owner_handlers": true,
+        "prerequisites": true,
+        "result": "PASS"
       }
     },
     "recovery_contract_results": {
       "tests": 125,
       "result": "PASS",
-      "scope": "unit/contract recovery, event retry/quarantine, stale claim, checkpoint gates, BP11 unfinished-work snapshot; no disposable PostgreSQL restore claim"
+      "scope": "security, hidden-truth, NPC-knowledge, reporting, event-engine retry/quarantine and recovery contracts; no disposable PostgreSQL restore claim"
     },
     "traceability_inventory": {
       "division_count": 44,
@@ -87,26 +88,10 @@
       "status": "uncapped",
       "approval_date": "2026-12-17",
       "owner_sql_assets_mapped": true,
-      "owner_sql_execution_in_bp43_run": false
+      "owner_sql_execution_in_bp43_run": false,
+      "disposable_population_acceptance_run": "52546270697"
     },
-    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, BP03/BP06 uncapped-population SQL execution, persistent PostgreSQL reporting/record-volume, full disposable PostgreSQL restore/checkpoint recovery.",
-    "artifact_metadata": {
-      "id": 18148743295,
-      "name": "bp43-evidence-52532945990",
-      "digest": "sha256:bce1063292f29d3389d6fd99ec054d2ea2e0f2d8041c85ff5da9f8d938efb8ce",
-      "size_bytes": 7258,
-      "created_at": "2026-12-29T13:41:34Z",
-      "expires_at": "2027-01-28T13:41:34Z",
-      "contents": [
-        "compile.log",
-        "qa-reconciliation.log",
-        "business-search-scale.log",
-        "event-report-scale.log",
-        "security-reporting-recovery.log",
-        "manifest.json",
-        "SHA256SUMS"
-      ]
-    }
+    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, durable production persistence, full disposable PostgreSQL restore/checkpoint recovery, or production Neon migration. Population SQL was verified in the separate disposable run 52546270697."
   },
   "criteria": [
     {
@@ -582,6 +567,36 @@
       "artifact_name": "bp43-evidence-52532945990",
       "artifact_digest": "sha256:bce1063292f29d3389d6fd99ec054d2ea2e0f2d8041c85ff5da9f8d938efb8ce",
       "artifact_expires_at": "2027-01-28T13:41:34Z"
+    },
+    "52546270697": {
+      "run_id": "52546270697",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "expected_commit": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52546270697",
+      "environment": "GitHub Actions ubuntu-latest; PostgreSQL 18 disposable service",
+      "test_command": "BP03/BP06/SW_CORE uncapped population migrations; 1,000 canonical record volume; BP06 appointment; resident and police admissions above 10,000; rollback; two-session concurrent admission",
+      "created_at": "2026-12-29T14:54:50Z",
+      "updated_at": "2026-12-29T14:55:47Z",
+      "output_sha256": null
+    },
+    "52546270812": {
+      "run_id": "52546270812",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "expected_commit": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52546270812",
+      "environment": "GitHub Actions ubuntu-latest; Python 3.12",
+      "test_command": "BP43 QA/governance; 10,000-business/1,000-query search benchmark; 1,000-event queue; 500-report volume; 4,000-action NPC catalogue/domain-handler contracts; security/reporting/recovery contracts",
+      "created_at": "2026-12-29T14:54:50Z",
+      "updated_at": "2026-12-29T14:55:26Z",
+      "output_sha256": null,
+      "artifact_id": 18154294958,
+      "artifact_name": "bp43-evidence-52546270812",
+      "artifact_digest": "sha256:77a4c9bb4fa93c1d6ab52ecc2074515a4fe4fd5a2d71a778ccd69ebc282d83b7",
+      "artifact_expires_at": "2027-01-28T14:55:21Z"
     }
   },
   "population_policy": {
