@@ -146,8 +146,8 @@ DECLARE
   v_end_minute integer;
   v_day_count integer;
   v_unique_day_count integer;
-  v_existing sw_people.person_routine%ROWTYPE;
-  v_superseded sw_people.person_routine%ROWTYPE;
+  v_existing record;
+  v_superseded record;
   v_event_type smallint;
   v_event_id bigint;
   v_routine_id bigint;
@@ -305,7 +305,7 @@ DECLARE
   v_to_spatial_id integer;
   v_latest_tick bigint;
   v_latest_to_ref text;
-  v_existing sw_people.person_movement_event%ROWTYPE;
+  v_existing record;
   v_event_type smallint;
   v_event_id bigint;
   v_movement_id bigint;
