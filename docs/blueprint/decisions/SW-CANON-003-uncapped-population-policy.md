@@ -48,3 +48,11 @@ This decision changes policy and authorizes implementation and disposable testin
 - BP03 disposable PostgreSQL test stages 9,999 people, establishes a reconciled 10,000 baseline, admits additional residents above 10,000, verifies exact identity/counter/summary reconciliation and verifies rollback restores the baseline.
 - BP06 disposable PostgreSQL test verifies an active police appointment can raise the distinct living-person count to 10,001 while principal/role creation does not create duplicate people.
 - Both tests must use the current fresh schema and the BP03 uncapped migration. Historical tests that enforced the 10,000 ceiling are superseded.
+
+## 7. Repository-wide compliance audit and production state (2026-12-29)
+
+The repository-wide policy audit passed on `main` in [run 52547587057](https://github.com/Joshuaogri/saltwater/actions/runs/52547587057): 2,245 tracked text files scanned; zero active code-enforcement findings across application/runtime/database/test/workflow sources; zero unqualified document claims; and all legacy migration-retirement checks passed. The immutable legacy bootstrap migration 0009 remains as historical migration history; migration 0028 removes its former counter ceiling and trigger.
+
+Disposable PostgreSQL verification passed in [run 52546270697](https://github.com/Joshuaogri/saltwater/actions/runs/52546270697): BP03 resident admissions above 10,000, BP06 police appointment and identity checks, police population accounting at 10,001, rollback reconciliation, and two concurrent valid resident admissions above 10,000 both committed.
+
+**Live production caveat:** Read-only inspection of the canonical production Neon branch on 2026-12-29 found the old `living_included <= 10000` check and `population_cap_guard` trigger still present; global migration ledger version 28 is not recorded. Source and disposable acceptance are uncapped, but production remains capped until the separate production migration is explicitly authorised and installed. See [Live Neon Status — Uncapped Population Policy](../../production/POPULATION-POLICY-LIVE-NEON-STATUS-2026-12-29.md).
