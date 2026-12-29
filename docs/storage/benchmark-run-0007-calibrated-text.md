@@ -4,7 +4,7 @@ Status: disposable PostgreSQL 16 validation succeeded on run 45057029582. The ca
 
 ## Purpose and fixed world
 
-Retain the approved 10,000-resident and 10,000-business targets. This benchmark recalibrates the text workload after 0006 showed that 237,000 documents distributed broadly across 2,000 cases produced an implausibly dense case-history distribution.
+Retain the 10,000-resident and 10,000-business benchmark workload sizes. The resident number is a test volume, not a population ceiling or opening target. This benchmark recalibrates the text workload after 0006 showed that 237,000 documents distributed broadly across 2,000 cases produced an implausibly dense case-history distribution.
 
 The underlying integrated world remains the 0005 synthetic dataset. The 35-year date span is only a capacity-sizing scenario, not an approved game-duration or retention limit.
 
@@ -61,7 +61,7 @@ The disposable workflow reports whether the relation footprint is at or below 79
 
 ## Decision
 
-No capacity approval is made until the workflow completes and measured results are reviewed. The 10,000-resident and 10,000-business design targets remain unchanged.
+No capacity approval is made until the workflow completes and measured results are reviewed. The 10,000-resident and 10,000-business benchmark workload sizes remain unchanged; neither imposes a population admission ceiling.
 
 
 ## First successful measured run (2026-11-22)
@@ -120,4 +120,4 @@ Read-only Neon baseline workflow: https://github.com/Joshuaogri/saltwater/action
 
 ## Decision after corrected gate
 
-The 10,000-resident and 10,000-business targets remain unchanged. The calibrated workload passes the disposable relation-footprint gate and the live Neon baseline is small, but the 1 GB capacity decision remains **provisional / not approved** until a second benchmark uses substantially higher text entropy and measures realistic PostgreSQL heap, indexes, TOAST and full-text search behaviour. Production seeding remains blocked pending that test and a reviewed reserve calculation.
+The 10,000-resident and 10,000-business benchmark workload sizes remain unchanged; the resident workload size is not a population ceiling. The calibrated workload passes the disposable relation-footprint gate and the live Neon baseline is small, but the 1 GB capacity decision remains **provisional / not approved** until a second benchmark uses substantially higher text entropy and measures realistic PostgreSQL heap, indexes, TOAST and full-text search behaviour. Production seeding remains blocked pending that test and a reviewed reserve calculation.
