@@ -163,5 +163,37 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("tests/pkg001/test_bp43_quality_assurance.py", crosswalk_section)
 
 
+    def test_bp43_machine_readable_criterion_map_is_complete_and_paths_exist(self):
+        import json
+        from pathlib import Path
+
+        mapping_path = Path("docs/implementation/BP43-criterion-test-evidence-map.json")
+        mapping = json.loads(mapping_path.read_text(encoding="utf-8"))
+        expected = {f"BP43-AT-{number:02d}" for number in range(1, 13)}
+        criteria = mapping["criteria"]
+
+        self.assertEqual({item["id"] for item in criteria}, expected)
+        self.assertEqual(len(criteria), 12)
+        self.assertEqual(
+            {item["status"] for item in criteria},
+            {"verified", "partial", "not_evidenced"},
+        )
+        self.assertIn("does_not_prove", mapping["latest_bp43_focused_execution"])
+
+        for item in criteria:
+            self.assertTrue(item["title"])
+            self.assertTrue(item["gap"])
+            self.assertTrue(item["tests"])
+            for test_path in item["tests"]:
+                self.assertTrue(
+                    Path(test_path).is_file(),
+                    f"{item['id']} references missing test/workflow asset: {test_path}",
+                )
+            if item["status"] == "verified":
+                self.assertTrue(item["evidence"], f"{item['id']} verified without execution evidence")
+            if item["status"] == "not_evidenced":
+                self.assertFalse(item["evidence"], f"{item['id']} has no-evidence status but cites execution evidence")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "blueprint": "BP43",
+  "title": "Testing and Quality Assurance",
+  "source_catalogue": "docs/blueprint/BP17-44-STREAMLINED-ACCEPTANCE-CATALOGUE.md",
+  "source_crosswalk": "docs/implementation/BP36-44-source-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+  "runtime": "runtime/bp43_quality_assurance.py",
+  "status_vocabulary": [
+    "verified",
+    "partial",
+    "not_evidenced"
+  ],
+  "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
+  "latest_bp43_focused_execution": {
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
+    "commit": "cd45bb76508c154122c415e7ed9099275781bbec",
+    "scope": [
+      "BP43 Python compilation",
+      "BP43 QA register tests",
+      "BP16/BP43 evidence reconciliation tests"
+    ],
+    "does_not_prove": "Execution or acceptance of all mapped cross-blueprint test files."
+  },
+  "criteria": [
+    {
+      "id": "BP43-AT-01",
+      "title": "Traceability",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp43_quality_assurance.py",
+        "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      ],
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+      ],
+      "gap": "The focused run verifies the BP43 catalogue/crosswalk mapping guard. Complete 44-blueprint criterion-to-test-to-current-run evidence remains incomplete."
+    },
+    {
+      "id": "BP43-AT-02",
+      "title": "Evidence integrity",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp43_quality_assurance.py",
+        "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      ],
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+      ],
+      "gap": "Register invariants cover evidence references and timezone-aware provenance. Workflow artifact/checksum ingestion and complete retained evidence verification are not established."
+    },
+    {
+      "id": "BP43-AT-03",
+      "title": "Status accuracy",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp43_quality_assurance.py",
+        "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      ],
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+      ],
+      "gap": "Compact register and reconciliation tests distinguish evidence-backed results; full dashboard/source/runtime status reconciliation is outstanding."
+    },
+    {
+      "id": "BP43-AT-04",
+      "title": "Fast feedback",
+      "status": "verified",
+      "tests": [
+        ".github/workflows/bp43-focused.yml",
+        "tests/pkg001/test_bp43_quality_assurance.py",
+        "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      ],
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+      ],
+      "gap": "Verified only for the independent BP43 focused CI path and its current run; this does not establish fast feedback for every blueprint."
+    },
+    {
+      "id": "BP43-AT-05",
+      "title": "Integration coverage",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp16_postgres_integration.py",
+        "tests/pkg001/test_bp36_postgres_integration.py",
+        "tests/pkg001/test_bp41_postgres_integration.py",
+        "tests/pkg001/test_bp42_game_access_postgres.py"
+      ],
+      "evidence": [],
+      "gap": "These are identified integration-boundary suites, but a complete producer/consumer boundary inventory and current passing execution evidence are not yet recorded here."
+    },
+    {
+      "id": "BP43-AT-06",
+      "title": "Database verification",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp16_postgres_integration.py",
+        "tests/pkg001/test_bp36_postgres_integration.py",
+        "tests/pkg001/test_bp38_postgres_integration.py",
+        "tests/pkg001/test_bp41_postgres_integration.py",
+        "tests/pkg001/test_temporal_postgres.py"
+      ],
+      "evidence": [],
+      "gap": "Disposable PostgreSQL test assets exist. This mapping does not prove the complete schema, transaction, constraint, concurrency and rollback matrix or production Neon connectivity."
+    },
+    {
+      "id": "BP43-AT-07",
+      "title": "Adversarial testing",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp42_game_access.py",
+        "tests/pkg001/test_postgres_security.py",
+        "tests/pkg001/test_bp14_case_hidden_truth_revealer.py",
+        "tests/pkg001/test_bp19_npc_knowledge_context.py",
+        "tests/pkg001/test_bp16_access.py"
+      ],
+      "evidence": [],
+      "gap": "Selected access-denial, hidden-truth and NPC-knowledge tests exist; the complete invalid-authority, duplicate-event and conflicting-source adversarial matrix is not evidenced."
+    },
+    {
+      "id": "BP43-AT-08",
+      "title": "Scale testing",
+      "status": "not_evidenced",
+      "tests": [
+        "tests/pkg001/bp04_business_search_performance.py"
+      ],
+      "evidence": [],
+      "gap": "A business-search performance asset exists, but no evidenced agreed-volume run covers population, records, event queues, search and reporting together."
+    },
+    {
+      "id": "BP43-AT-09",
+      "title": "Regression protection",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp16_compact_acceptance_catalogue.py",
+        "tests/pkg001/test_bp43_quality_assurance.py"
+      ],
+      "evidence": [],
+      "gap": "Regression suites and catalogue mapping guards exist. A complete assertion-preservation comparison proving consolidation did not weaken or delete useful coverage is not recorded."
+    },
+    {
+      "id": "BP43-AT-10",
+      "title": "Failure/recovery testing",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_recovery.py",
+        "tests/pkg001/test_bp39_bp18_restore_integration.py",
+        "tests/pkg001/test_bp11_recovery.py",
+        "tests/pkg001/bp39_recovery_acceptance.sql"
+      ],
+      "evidence": [],
+      "gap": "Bounded recovery assets exist; complete failure injection, restore, checkpoint and data-integrity execution evidence remains outstanding."
+    },
+    {
+      "id": "BP43-AT-11",
+      "title": "Reproducibility",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp43_quality_assurance.py",
+        "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      ],
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+      ],
+      "gap": "The register tests enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete."
+    },
+    {
+      "id": "BP43-AT-12",
+      "title": "Release gate",
+      "status": "partial",
+      "tests": [
+        "tests/pkg001/test_bp43_quality_assurance.py",
+        "tests/pkg001/test_bp44_change_control.py"
+      ],
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
+      ],
+      "gap": "The compact gate blocks incomplete/failed results and requires an approved BP44 exception for NOT_APPLICABLE. Full all-blueprint mapped coverage and exception lifecycle evidence remain outstanding."
+    }
+  ]
+}
