@@ -613,8 +613,9 @@ name registry, qualification transitions, death handling, idempotency keys,
 and append-only qualification history. The disposable acceptance checks cover
 single-category counting, overlapping categories counting once, removal of
 one qualification while another remains, exit/separation, death, and refusal
-to requalify a deceased identity. The existing 9,999-to-10,000 concurrent
-admission test now qualifies its test people explicitly as usual residents.
+to requalify a deceased identity. The old 9,999-to-10,000 final-slot test is
+historical under the superseded ceiling; current acceptance must admit valid
+people above 10,000 and reconcile the distinct-person ledger.
 
 The migration refuses to infer categories for existing population rows and
 requires an empty population state/counter. Existing scope_status values alone
@@ -659,7 +660,7 @@ generated and committed the resident dataset to `main` at
   duplicates; final global/near-duplicate reservation remains the responsibility
   of the authoritative SW-UNS registry.
 - Opening arithmetic is exactly **9,000 + 500 = 9,500** distinct people, with
-  **500 unused places** below the 10,000-person ceiling.
+  **No population ceiling or reserved headroom** applies; 9,500 is the opening target.
 - Resident dataset manifest SHA-256:
   `e8dcfca02f7a3f2d80d53a90a79eae1b572be135d68653f57a3c451f014dbe43`.
   Readable JSON is 4,603,381 bytes; deterministic gzip is 253,572 bytes.
@@ -2541,7 +2542,7 @@ DeepSeek's current run `45905783120` was reached successfully but the API return
 
 ### Latest PKG-001 population fixture measurement (2026-11-26)
 
-Successful run [45901786454](https://github.com/Joshuaogri/saltwater/actions/runs/45901786454) completed both Python and disposable PostgreSQL jobs. The set-based population baseline fixture ran from approximately 22:21:48 to 22:38:48 UTC (about 17 minutes). The concurrent admission test then passed in under one second. Backup/restore reconciliation matched exactly: 10,000 people, 10,000 population states, 10,000 population-history rows, 30,115 name reservations and 60,233 name events. The deliberate extra admission at the extra admission was rejected under the former 10,000 ceiling; this historical result is superseded.
+Successful run [45901786454](https://github.com/Joshuaogri/saltwater/actions/runs/45901786454) completed both Python and disposable PostgreSQL jobs. The set-based population baseline fixture ran from approximately 22:21:48 to 22:38:48 UTC (about 17 minutes). The concurrent admission test then passed in under one second. Backup/restore reconciliation matched exactly: 10,000 people, 10,000 population states, 10,000 population-history rows, 30,115 name reservations and 60,233 name events. The deliberate extra admission was rejected under the former 10,000 ceiling; this historical result is superseded by SW-CANON-003.
 
 This elapsed interval identifies a high-priority optimisation target but is not yet a phase-level profile. Do not infer the precise hot operation from elapsed time alone. The next safe experiment is to add phase timings around staging generation, event insertion, person insertion/name-registry trigger work, population-state insertion and final reconciliation in the disposable fixture; preserve all canonical triggers, exact/near-duplicate checks, history and concurrency assertions. Then use Gemini's independent review on this successful run. DeepSeek review remains blocked until the DeepSeek API account has sufficient balance.
 
@@ -2748,7 +2749,7 @@ The dedicated [BP03 Opening Identity Registry Acceptance](https://github.com/Jos
 
 ## BP03 former 10,000-person cap and concurrency — historical; superseded by SW-CANON-003
 
-The focused [BP03 Individual Simulation Acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165) passed on 2026-11-27. The disposable fixture reached 9,999 people, then raced two concurrent admissions for the final slot: exactly one succeeded and the other was rejected. Final counts reconciled to 10,000 canonical people, 10,000 included living people, 10,000 tier states, 10,000 tier-history rows and a population counter of 10,000. The disposable database measured **37,592,087 bytes**; proposal 0036 schema-only growth was **139,264 bytes**. These are PostgreSQL 16.16 disposable measurements, not Neon estimates. Full evidence: [BP03 10,000-person cap and concurrency](docs/implementation/test-evidence/BP03-10000-person-cap-concurrency-acceptance-0001.md).
+The focused [BP03 Individual Simulation Acceptance](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165) passed on 2026-11-27 under the former cap. The disposable fixture reached 9,999 people, then raced two concurrent admissions for the final slot: exactly one succeeded and the other was rejected. This is historical evidence only; current policy admits valid concurrent admissions above 10,000. Final counts reconciled to 10,000 canonical people, 10,000 included living people, 10,000 tier states, 10,000 tier-history rows and a population counter of 10,000. The disposable database measured **37,592,087 bytes**; proposal 0036 schema-only growth was **139,264 bytes**. These are PostgreSQL 16.16 disposable measurements, not Neon estimates. Full evidence: [BP03 10,000-person cap and concurrency](docs/implementation/test-evidence/BP03-10000-person-cap-concurrency-acceptance-0001.md).
 
 
 ## BP03 integrated opening world — passed
