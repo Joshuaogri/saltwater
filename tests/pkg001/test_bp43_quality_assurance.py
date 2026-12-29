@@ -154,8 +154,8 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         crosswalk_section = crosswalk[crosswalk_start:crosswalk_end]
 
         expected = {f"BP43-AT-{number:02d}" for number in range(1, 13)}
-        catalogue_ids = set(re.findall(r"BP43-AT-\\d{2}", catalogue_section))
-        crosswalk_ids = set(re.findall(r"BP43-AT-\\d{2}", crosswalk_section))
+        catalogue_ids = set(re.findall(r"BP43-AT-\d{2}", catalogue_section))
+        crosswalk_ids = set(re.findall(r"BP43-AT-\d{2}", crosswalk_section))
 
         self.assertEqual(catalogue_ids, expected, "authoritative BP43 catalogue must contain exactly 12 criteria")
         self.assertEqual(crosswalk_ids, expected, "every formal BP43 criterion must have a source-to-catalogue crosswalk row")
