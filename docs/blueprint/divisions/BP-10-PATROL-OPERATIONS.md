@@ -1,5 +1,8 @@
 # BP-10 — Patrol Operations
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger. Capacity indicators cannot impose a citywide population limit.
+
+
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-10 of the fixed 44-division structure  
 **Specification:** COMPLETE | **Implementation:** COMPLETE | **Test:** PASS — fast feedback 7/7 jobs; disposable PostgreSQL 72/72 executed steps (2 conditional steps skipped); consolidated BP10 SQL gate PASS | **Verification:** PASS — NPC scheduling, BP02 route feasibility, evidence-gated access resolution, shift handover, coverage variance, field reports/review and PAT-001–PAT-090 reconciliation
@@ -77,7 +80,7 @@ BP-10 owns patrol execution and field-operation records. It does not own dispatc
 ## 3. Binding invariants
 
 1. Saltwater is one fictional sovereign city-state, one city and one police jurisdiction. No patrol route or response creates another playable territory.
-2. The hard cap is 10,000 living people total, including police. Patrol cannot create uncounted officers, callers, witnesses, bystanders or responders.
+2. The living-person population is uncapped; all people, including police, callers, witnesses, bystanders and responders, are counted once. Patrol cannot create uncounted officers, callers, witnesses, bystanders or responders.
 3. Police is the deepest simulation; supporting systems remain proportionate but causally credible.
 4. Text is the complete primary interface. Maps/visuals are optional and derived from canonical records.
 5. No simulation time advances while the player is outside the simulation. Movement, shifts, response clocks, weather, NPC activity and timers freeze.
@@ -433,7 +436,7 @@ BP-42 owns access control. Roles include patrol officer, acting supervisor, shif
 68. Public event cancelled/relocated: authorised update; preserve prior assignment.
 69. Interagency request lacks authority/acceptance: queue or reject.
 70. Off-map supplier reference: external context only; no patrol expansion.
-71. New person would exceed 10,000 cap: BP-03 blocks creation.
+71. New person would raise population above the former 10,000 threshold: BP-03 still admits the valid person and reconciles the ledger.
 72. Police staffing counted separately: prevent population double count.
 73. Patrol consumes stock: BP-09 movement; no negative stock.
 74. Task requests absent resource: unavailable and escalated.
@@ -585,7 +588,7 @@ All tests use fictional fixtures and controlled simulation time. Evidence includ
 | PAT-063 | Unauthorised lookup | Deny and audit |
 | PAT-064 | Hidden culprit exists internally | No player disclosure absent exact bingo |
 | PAT-065 | Materially connected person | BP-03 permanent promotion/reference |
-| PAT-066 | Population cap reached | New person blocked |
+| PAT-066 | Population above former 10,000 threshold | Valid new person admitted; canonical identity and ledger reconciled |
 | PAT-067 | Player exits | All patrol time/activity freezes |
 | PAT-068 | Player resumes | No hidden elapsed time |
 | PAT-069 | Duplicate event replay | Idempotent |
@@ -619,7 +622,7 @@ All tests use fictional fixtures and controlled simulation time. Evidence includ
 - Epistemic integrity: source, observation, allegation, inference, intelligence, evidence and finding remain separate.
 - Player agency: consequential player actions require explicit choice.
 - NPC realism: knowledge, authority, capability, workload and resources bound behaviour.
-- Population integrity: all persons counted once under BP-03; hard cap 10,000 including police.
+- Population integrity: all persons counted once under BP-03; uncapped population, with all people counted once including police.
 - Resource integrity: BP-09 controls actual vehicles, equipment, stock and facilities.
 - Auditability: decisions, status changes, overrides, handovers and amendments have actor/time/reason.
 - Replay safety: duplicate events do not duplicate tasks, movement, reports or stock consumption.

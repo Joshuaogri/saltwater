@@ -1,5 +1,8 @@
 > **Active BP-09 division specification — restored under SW-CANON-003 on 2026-12-01.** This original division remains independently active within BP01–BP44. The BP01–BP15 consolidation is historical only; any evidence produced under it must be mapped to this division's original requirements and acceptance catalogue and cannot replace them.
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger. Capacity indicators cannot impose a citywide population limit.
+
+
 # BP-09 — Police Resources
 
 **Project:** Saltwater, fictional sovereign city-state; one city and one jurisdiction  
@@ -79,7 +82,7 @@ BP-09 owns police resource records and their operational lifecycle. It does not 
 10. Maintenance, repair, calibration and inspection may remove an asset from availability; they cannot be bypassed by a dispatch or player command.
 11. A vehicle is not dispatchable merely because it exists or is assigned to a unit; required serviceability, inspection, crew, fuel/charge and legal/operational restrictions must be met.
 12. A resource request does not guarantee allocation. Shortages and conflicts must be represented truthfully.
-13. Resource records never create additional living people. Police personnel remain within the hard 10,000 living-person cap.
+13. Resource records never create additional living people. Police personnel are included once in the uncapped distinct-person population ledger.
 14. Saltwater is one city-state and one jurisdiction. Police assets and facilities cannot establish another playable city or external policing jurisdiction.
 15. No simulation time advances while the player is absent. Time-based reservations, leases, maintenance intervals, expiry and service schedules freeze with the simulation clock.
 16. Historical facts are append-preserving. Corrections supersede or amend with provenance; they do not erase.
@@ -479,7 +482,7 @@ BP-42 controls access. Roles may include asset custodian, storekeeper, fleet man
 61. A person is qualified but not assigned/authorised: no resource privilege by qualification alone.
 62. A resource is assigned but user is no longer eligible: block use and trigger return/reassignment.
 63. A resource is needed for a protected case: restrict assignment metadata and location to authorised roles.
-64. City population reaches 10,000: no resource process may create additional living people; vendors/technicians are already counted under population rules.
+64. Population exceeds the former 10,000 threshold: resource processes may still admit valid people through BP-03; vendors/technicians must use canonical person identities and be counted once.
 65. External location appears on a vendor/service record: store as external supplier context only; do not create another playable territory.
 66. A device's clock differs from simulation time: preserve raw device timestamp separately and reconcile under BP-37; never rewrite authoritative simulation time.
 67. A work order is cancelled after parts are consumed: retain consumption and cancellation reason.
@@ -572,7 +575,7 @@ Each test records fixture IDs, model/policy version, source events, expected/act
 | RES-054 | Resource request denied | Reason and resubmission path retained |
 | RES-055 | Facility critical utility failure | Affected readiness accurately degraded |
 | RES-056 | Historical incident references disposed asset | Reference remains resolvable |
-| RES-057 | Resource operation attempts population over-cap | Person creation blocked by BP-03 |
+| RES-057 | Resource operation creates or references a person | BP-03 validates identity and counts the person once; no population ceiling applies |
 | RES-058 | Resource process runs while simulation paused | No time-dependent state advances |
 
 ## 21. Non-functional and operational requirements

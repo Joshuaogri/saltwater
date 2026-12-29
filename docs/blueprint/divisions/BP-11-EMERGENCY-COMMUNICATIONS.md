@@ -1,5 +1,8 @@
 # BP-11 — Emergency Communications
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger. Capacity indicators cannot impose a citywide population limit.
+
+
 **Project:** Saltwater — fictional sovereign city-state, one city, one jurisdiction  
 **Blueprint division:** BP-11 of the fixed 44-division structure  
 **Specification:** DESIGNED_APPROVED (operating decisions resolved 2026-12-06) | **Implementation:** COMPLETE FOR ACCEPTED DATABASE SCOPE | **Test:** PASS (fresh-schema disposable PostgreSQL owner acceptance + focused runtime tests) | **Verification:** BP11 17/17 SHA-256 migrations installed in production Neon; owner, ACL, empty-table and cross-blueprint checks passed; COM-001–COM-120 direct source mappings closed. BP12 incident-master and BP38/BP39 retention interfaces remain explicitly gated; whole-blueprint semantic audit remains a separate project-wide activity.
@@ -71,7 +74,7 @@ BP-11 owns communications-centre intake, CAD tasking and message transport recor
 ## 3. Binding Saltwater invariants
 
 1. Saltwater is one fictional sovereign city-state, one city and one police jurisdiction. No call creates a second playable city or external territory.
-2. Total living population is capped at 10,000, including police, callers, staff, responders, residents and bystanders. Count each person once.
+2. Total living population is uncapped, including police, callers, staff, responders, residents and bystanders. Count each canonical person once.
 3. At least 10,000 businesses exist in the city; business callers and premises reference BP-04 rather than duplicate records.
 4. Police is the deepest simulation; other emergency services are modelled sufficiently to support credible coordination.
 5. Text is the complete primary interface. Maps are optional representations; audio and bodycam media are excluded.
@@ -412,7 +415,7 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 39. Caller asks for confidentiality: explain only configured policy; restrict access appropriately.
 40. Sensitive location reported: apply restricted dissemination.
 41. Caller identity matched to wrong resident: correct by append-only process; preserve original match.
-42. Person not in database: do not exceed 10,000 cap; creation controlled by BP-03.
+42. Person not in database: create a canonical BP-03 person when identity and lifecycle requirements are satisfied; no population ceiling applies.
 43. Caller is already counted resident: reuse stable person ID.
 44. Business caller: reference BP-04 business and named caller separately.
 45. Alarm activation with no caller: alarm source is not proof of crime.
@@ -522,7 +525,7 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 149. Caller retracts allegation: preserve original report and retraction separately.
 150. Player asks for restricted transcript: deny and explain permission boundary.
 151. Player attempts to dispatch outside city canon: reject playable destination; external referral only.
-152. Population cap would be exceeded by new caller: use anonymous/unknown source unless verified creation is permitted within cap.
+152. Caller is not yet linked to a canonical person: retain the source as unlinked until BP-03 identity requirements are met; do not use anonymity merely to avoid population accounting.
 153. Police personnel counted twice as residents: reconcile one person identity/count.
 154. Service outage occurs while player is absent: time remains frozen; no hidden outage progression.
 155. Communications text record has no integrity metadata: flag evidential limitation; do not claim verified integrity.
@@ -566,7 +569,7 @@ Access is least-privilege. Read does not imply amend, dispatch, export or disclo
 193. A caller requests an ambulance but police are first available: dispatch according to authorised protocol; no service substitution without authority.
 194. A unit cannot acknowledge because device failed: show communication uncertainty, not refusal.
 195. An incident has no assigned commander: BP-12 escalation; BP-11 does not self-appoint command.
-196. A new caller would exceed 10,000 people: do not create person record; retain unlinked call source.
+196. A new caller arrives after population exceeds 10,000: create/link the valid canonical BP-03 person and retain the call source.
 197. An NPC operator has a relationship to caller: conflict/recusal rules apply where configured; audit.
 198. A call contains information from a restricted source: retain source restrictions in all onward referrals.
 199. A dispatcher uses stale beat coverage data: flag version/staleness and request current BP-08/BP-10 state.
@@ -674,7 +677,7 @@ All tests use fictional fixtures and controlled simulation time. Each test recor
 | COM-084 | Hidden culprit exists internally | No disclosure absent exact bingo |
 | COM-085 | Player exits simulation | All call/dispatch/radio time freezes |
 | COM-086 | Player resumes | No hidden elapsed time or arrivals |
-| COM-087 | Population cap reached | No new person creation beyond 10,000 |
+| COM-087 | Population above former 10,000 threshold | Valid caller/person admission remains allowed; count once |
 | COM-088 | Police person counted twice | Population reconciliation |
 | COM-089 | Business caller | BP-04 stable reference |
 | COM-090 | Materially connected person | BP-03 permanent promotion/reference |
@@ -724,7 +727,7 @@ Metrics must define clock endpoints, inclusion/exclusion, priority, time window 
 - **Epistemic integrity:** caller report, operator summary, dispatch assessment, field observation and verified fact remain distinct.
 - **Player agency:** consequential player decisions require explicit input.
 - **NPC realism:** workload, qualification, knowledge and equipment bound behaviour.
-- **Population integrity:** maximum 10,000 living people, counted once.
+- **Population integrity:** uncapped living population, with every person counted once.
 - **Auditability:** immutable source, versioned corrections, access and override history.
 - **Replay safety:** idempotent delivery and recovery.
 - **Security:** least privilege, purpose limitation and restricted channel/content handling.

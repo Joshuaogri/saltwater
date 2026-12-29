@@ -1,5 +1,8 @@
 # BP-16 — Investigation
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Every valid living person is counted once in BP-03's canonical ledger. Capacity indicators cannot impose a citywide population limit.
+
+
 **Project:** Saltwater  
 **Blueprint structure:** Fixed BP-01–BP-44  
 **Division:** BP-16  
@@ -99,7 +102,7 @@ A handoff does not transfer ownership of the source record. A reference is not a
 7. **Source integrity:** BP-16 references authoritative source records; it never silently edits, overwrites or upgrades them.
 8. **Historical integrity:** investigative actions, decisions and state transitions are append-only or versioned. Corrections supersede; they do not erase history.
 9. **Attribution:** every material action, decision, assignment, status transition and review has an actor/system identity, canonical time, authority basis and reason.
-10. **Population integrity:** any materially case-connected person is promoted to persistent full-detail status through BP-03 and is never downgraded; the 10,000 living-person cap remains absolute.
+10. **Population integrity:** any materially case-connected person is promoted to persistent full-detail status through BP-03 and is never downgraded; the population remains uncapped; identity and permanent-promotion rules remain absolute.
 11. **Time freeze:** no investigative task, NPC activity, deadline, automated analysis, background process or scheduled action advances while the player is outside the simulation. No hidden elapsed time on resume.
 12. **Single-city canon:** investigation geography is limited to Saltwater. External places may appear only as off-map references or contextual records and do not create playable territory.
 13. **Text completeness:** every essential investigative action and result is available in text. Maps, diagrams, timelines and forensic visuals are optional and derived from canonical records.
@@ -580,7 +583,7 @@ The system must handle, without data loss or false success:
 
 A failed write must not partially commit related records. Retried operations must be idempotent where appropriate. A conflict must preserve both proposed changes for authorised resolution. The system must never resolve ambiguity by silently merging people or records.
 
-If a relevant person cannot be added because the 10,000-person living cap is reached, BP-03 must block the addition and require a canon-compliant population event (death or permanent exit) before entry. BP-16 must not bypass the cap by creating a temporary duplicate, anonymous person record or uncounted shadow identity. The event that establishes relevance must remain recorded.
+A relevant person must be admitted and permanently promoted through BP-03 when identity and lifecycle requirements are valid, regardless of total population. BP-16 must not bypass the canonical ledger by creating a temporary duplicate, anonymous person record or uncounted shadow identity. If identity validation fails, retain the source event and resolve the identity before promotion.
 
 ## 18. Dependencies and event contracts
 
@@ -775,7 +778,7 @@ The following are required acceptance tests. They are design criteria only; none
 - **INV-AT-084** — External references do not create additional playable geography.
 - **INV-AT-085** — A newly relevant person is promoted to persistent full-detail status through BP-03.
 - **INV-AT-086** — A promoted person is never downgraded after the case closes.
-- **INV-AT-087** — Population admission is rejected if it would exceed the 10,000 living-person cap.
+- **INV-AT-087** — Valid population admission above 10,000 is accepted and reconciled by the uncapped BP-03 ledger.
 - **INV-AT-088** — Police personnel are counted once in the total population ledger.
 - **INV-AT-089** — No duplicate or uncounted shadow identity is created to bypass the cap.
 
@@ -811,7 +814,7 @@ The following are required acceptance tests. They are design criteria only; none
 - **INV-AT-114** — A reviewer cannot access restricted material solely by being assigned as a reviewer.
 - **INV-AT-115** — A player cannot obtain protected truth through a sequence of otherwise individually permitted queries.
 - **INV-AT-116** — A system-generated event records causation/correlation and can be replayed deterministically where required.
-- **INV-AT-117** — A population-cap rejection leaves the original investigation and source records intact.
+- **INV-AT-117** — An identity/lifecycle validation failure leaves the original investigation and source records intact.
 - **INV-AT-118** — A reopened lead preserves its prior disposition and records the reopening decision.
 - **INV-AT-119** — A completed investigation can be audited from source, through actions and decisions, to its summary without missing provenance.
 - **INV-AT-120** — No acceptance test is marked passed until reproducible evidence is linked under BP-43.
@@ -888,7 +891,7 @@ These defaults do not usurp BP15, BP27, BP30, BP35, BP37, BP38, BP42 or BP44. Wh
 | Conflicting source records are silently reconciled | Preserve source versions and competing accounts; explicit review only. |
 | Task completion falsely implies success | Store actual result categories and output references. |
 | Paused game advances in background | Freeze event engine, queues, deadlines and NPC work under BP-35/BP-37. |
-| Population cap bypassed by case records | BP-03 single ledger and atomic admission check. |
+| Population ledger bypassed by case records | BP-03 single ledger and atomic admission check. |
 | Case closure destroys unresolved work | Retain investigation history and require explicit disposition. |
 | Storage optimisation removes meaning | Preserve full semantic content; compress only representation. |
 
@@ -905,7 +908,7 @@ A reviewer must verify all items before changing specification status from DESIG
 - [ ] Player agency, no unsolicited hints and exact reveal gate are preserved across every output path.
 - [ ] NPC knowledge is plausible and provenance-backed.
 - [ ] Time freeze and resume semantics are explicit.
-- [ ] Population cap and permanent person promotion are enforced by BP-03.
+- [ ] Uncapped population accounting and permanent person promotion are enforced by BP-03.
 - [ ] Security, confidentiality and access controls are defined with BP-42.
 - [ ] Storage, persistence, recovery and audit responsibilities are allocated.
 - [ ] Acceptance tests cover positive, negative, boundary, adversarial, concurrency, replay, scale and integration cases.
