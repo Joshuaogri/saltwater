@@ -213,7 +213,7 @@ jobs:
                   growth=after-baseline
                   assert 0<=growth<=ceiling,(growth,after,baseline,ceiling)
                   with open(os.environ["GITHUB_ENV"],"a") as env:
-                    env.write(f"BP41_EXPECTED_CHECKPOINT_COUNT={state[2]+1}\\n")
+                    env.write(f"BP41_EXPECTED_CHECKPOINT_COUNT={state[2]+1}\n")
                   print(json.dumps({"checkpoint_id":str(checkpoint_id),"checkpoint_state":row,
                     "record_groups":groups,"validation":str(validation),
                     "domain_validation":str(domain_validation),"database_bytes_after":after,
