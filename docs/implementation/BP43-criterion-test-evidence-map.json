@@ -12,14 +12,15 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
-    "commit": "7ff6f4018f37bdf3a904ba2062bd7dbdce2111f4",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52530532386",
+    "commit": "70ad3758dc6befb9ec7e07dd34bfb7b4c1bbcf95",
     "scope": [
-      "BP43 Python compilation and QA/evidence reconciliation (23 tests)",
-      "10,000-business/1,000-query search benchmark with correctness comparison",
-      "1,000-event queue submission, idempotency and exactly-once dispatch test",
-      "500-report snapshot issue/list volume test",
-      "Security, hidden-truth, NPC-knowledge and reporting contract suites (90 tests)"
+      "BP43 compilation and QA/evidence reconciliation tests (23)",
+      "10,000-business/1,000-query search benchmark",
+      "1,000-event queue submission, idempotency and exactly-once dispatch",
+      "500-report snapshot issue/list volume",
+      "Security, hidden-truth, NPC-knowledge and reporting contracts (90 tests)",
+      "Event-engine failure/retry/quarantine, recovery contracts and BP11 recovery reader (125 tests)"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
@@ -52,7 +53,12 @@
         "result": "PASS"
       }
     },
-    "does_not_prove": "10,000-person population-cap boundary/concurrency/import acceptance, persistent PostgreSQL record-volume/reporting-scale, complete 44-division current-run traceability, and full failure/recovery lifecycle."
+    "recovery_contract_results": {
+      "tests": 125,
+      "result": "PASS",
+      "scope": "unit/contract recovery, event retry/quarantine, stale claim, checkpoint gates, BP11 unfinished-work snapshot; no disposable PostgreSQL restore claim"
+    },
+    "does_not_prove": "10,000-person hard-cap boundary/concurrency/import, persistent PostgreSQL reporting/record-volume, full disposable PostgreSQL restore/checkpoint recovery, complete 44-division current-run traceability."
   },
   "criteria": [
     {
@@ -201,8 +207,10 @@
         "tests/pkg001/test_event_engine.py",
         "tests/pkg001/bp39_recovery_acceptance.sql"
       ],
-      "evidence": [],
-      "gap": "Focused verification now executes event-engine failure/retry/quarantine and stale-claim tests plus BP11 and BP39 recovery contract tests. Full disposable-PostgreSQL checkpoint/restore, failure injection, claim recovery and population-integrity acceptance remains outstanding."
+      "evidence": [
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530532386"
+      ],
+      "gap": "The focused run passes event-engine failure/retry/quarantine and stale-claim tests plus BP11 recovery-reader and BP39 checkpoint/recovery contract tests (125 tests across the combined contract suite). Full disposable-PostgreSQL checkpoint/restore, failure injection, abandoned-claim recovery and population-integrity acceptance remains outstanding."
     },
     {
       "id": "BP43-AT-11",
