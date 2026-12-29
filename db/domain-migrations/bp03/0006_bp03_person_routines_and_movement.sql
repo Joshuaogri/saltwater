@@ -133,7 +133,7 @@ CREATE FUNCTION sw_people.record_person_routine(
   p_reason text
 ) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_people,sw_runtime,sw_core,sw_geo
+SET search_path = pg_catalog, sw_people, sw_runtime, sw_core, sw_geo
 AS $fn$
 DECLARE
   v_tick bigint;
@@ -293,7 +293,7 @@ CREATE FUNCTION sw_people.record_person_movement(
   p_reason text
 ) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_people,sw_runtime,sw_core,sw_geo
+SET search_path = pg_catalog, sw_people, sw_runtime, sw_core, sw_geo
 AS $fn$
 DECLARE
   v_tick bigint;
