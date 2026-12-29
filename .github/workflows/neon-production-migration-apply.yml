@@ -11,9 +11,9 @@ on:
           - preflight
           - apply
       through_version:
-        description: "Highest contiguous migration version (currently 11)"
+        description: "Highest contiguous migration version (use 28 for the approved BP03 uncapped-population migration)"
         required: true
-        default: "11"
+        default: "28"
         type: string
       expected_plan_sha256:
         description: "Exact plan SHA-256 printed by preflight (apply mode only)"
@@ -25,6 +25,10 @@ on:
         type: string
       approval_reference:
         description: "Must equal APPROVED:<exact preflight plan SHA-256> (apply mode only)"
+        required: false
+        type: string
+      max_growth_bytes:
+        description: "Maximum permitted total database growth in bytes (apply mode only; set after reviewing the preflight)"
         required: false
         type: string
 
@@ -83,6 +87,7 @@ jobs:
           EXPECTED_PLAN_SHA256: ${{ inputs.expected_plan_sha256 }}
           EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
           APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+          MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
           SOURCE_COMMIT: ${{ github.sha }}
         run: |
           set -euo pipefail
@@ -90,11 +95,13 @@ jobs:
           [[ "$EXPECTED_PLAN_SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::A valid preflight plan SHA-256 is required"; exit 1; }
           [[ "$EXPECTED_DATABASE_BYTES" =~ ^[0-9]+$ ]] || { echo "::error::The exact preflight database byte baseline is required"; exit 1; }
           test "$APPROVAL_REFERENCE" = "APPROVED:$EXPECTED_PLAN_SHA256" || { echo "::error::Approval reference does not match the exact plan SHA"; exit 1; }
+          [[ "$MAX_GROWTH_BYTES" =~ ^[0-9]+$ ]] || { echo "::error::A reviewed maximum database-growth byte ceiling is required"; exit 1; }
           python scripts/fresh_migrate.py --apply \
             --through-version "$THROUGH_VERSION" \
             --approval-reference "$APPROVAL_REFERENCE" \
             --expected-plan-sha256 "$EXPECTED_PLAN_SHA256" \
             --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
             --git-commit-sha "$SOURCE_COMMIT"
 
       - name: Verify production parity after apply
