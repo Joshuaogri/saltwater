@@ -64,15 +64,21 @@ class PostgresSessionLifecycle:
         session_id = uuid4()
         correlation_id = uuid4()
 
+        # The runtime API role intentionally has SELECT-only access to
+        # principal and policy_version. PostgreSQL requires UPDATE privilege
+        # for SELECT row-lock clauses such as FOR SHARE, so keep these reads
+        # unlocked. PostgresSessionVerifier rechecks principal status and
+        # policy activity on every credential use, preserving fail-closed
+        # authorization without granting the API role UPDATE privileges.
         cur.execute(
-            "SELECT status FROM sw_auth.principal WHERE principal_id=%s FOR SHARE",
+            "SELECT status FROM sw_auth.principal WHERE principal_id=%s",
             (principal_id,),
         )
         principal = cur.fetchone()
         if principal is None or principal[0] != "active":
             raise PermissionError("principal is missing or not active")
         cur.execute(
-            "SELECT policy_version FROM sw_auth.policy_version WHERE active=true FOR SHARE"
+            "SELECT policy_version FROM sw_auth.policy_version WHERE active=true"
         )
         policy = cur.fetchone()
         if policy is None:
