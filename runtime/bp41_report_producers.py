@@ -123,14 +123,14 @@ class PostgresBP41InvestigationReportReader:
                 f"Source references are capped at {_SOURCE_LIMIT} task records.",
             )
             content = (
-                f"At least {len(overdue)} overdue investigative tasks were observed.\\n"
-                f"Observed status breakdown: {breakdown}.\\n"
+                f"At least {len(overdue)} overdue investigative tasks were observed.\n"
+                f"Observed status breakdown: {breakdown}.\n"
                 f"Detailed source references: {len(refs)} (cap {_SOURCE_LIMIT})."
             )
         else:
             content = (
-                f"Overdue investigative tasks: {len(overdue)}.\\n"
-                f"Status breakdown: {breakdown}.\\n"
+                f"Overdue investigative tasks: {len(overdue)}.\n"
+                f"Status breakdown: {breakdown}.\n"
                 f"Source references: {len(refs)}."
             )
         if not refs:
