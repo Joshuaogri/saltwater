@@ -230,17 +230,7 @@ BEGIN
   END IF;
 
   v_intake := sw_police.request_recruit_intake(v_second_player,'Second Player','pkg003-request-0002');
-  UPDATE sw_people.population_counter SET living_included=10000 WHERE singleton=1;
-  BEGIN
-    PERFORM sw_police.accept_recruit_intake(v_intake,v_person_a,'At-cap appointment','pkg003-at-cap',v_admin,'Second');
-    RAISE EXCEPTION 'recruit admission unexpectedly exceeded the population cap';
-  EXCEPTION WHEN OTHERS THEN
-    IF SQLERRM = 'recruit admission unexpectedly exceeded the population cap' THEN RAISE; END IF;
-  END;
-  IF (SELECT count(*) FROM sw_people.person) <> 3 THEN
-    RAISE EXCEPTION 'at-cap recruit failure left a partial canonical person';
-  END IF;
-  UPDATE sw_people.population_counter SET living_included=3 WHERE singleton=1;
+  -- Pause rejection remains a runtime-state rule, independent of population size.
   UPDATE sw_runtime.state SET state=3 WHERE singleton=1;
   SELECT world_tick INTO v_tick FROM sw_runtime.state WHERE singleton=1;
   BEGIN
@@ -252,8 +242,21 @@ BEGIN
   IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1) <> v_tick THEN
     RAISE EXCEPTION 'world tick changed while paused';
   END IF;
+  UPDATE sw_runtime.state SET state=2 WHERE singleton=1;
 
-  RAISE NOTICE 'PKG003_ACCEPTANCE_PASS people=3 population=3 career=%',v_career;
+  -- Synthetic counter boundary: a valid recruitment must still succeed when
+  -- the ledger already exceeds the former 10,000 threshold.
+  UPDATE sw_people.population_counter SET living_included=10000 WHERE singleton=1;
+  v_career := sw_police.accept_recruit_intake(
+    v_intake,v_person_a,'Recruitment above former 10,000 threshold',
+    'pkg003-above-former-threshold',v_admin,'Second Player','Second','Player'
+  );
+  IF (SELECT count(*) FROM sw_people.person) <> 4
+     OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) <> 10001 THEN
+    RAISE EXCEPTION 'valid recruitment above former 10,000 threshold was not admitted and counted';
+  END IF;
+
+  RAISE NOTICE 'PKG003_ACCEPTANCE_PASS people=4 population_counter=10001 uncapped_recruitment=true career=%',v_career;
 END
 $accept$;
 ROLLBACK;
