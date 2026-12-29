@@ -155,8 +155,8 @@ export async function dispatchWorkflow(
     if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL") {
       throw new Error("BP41 production installation requires the exact explicit chat authorization reference.");
     }
-    if (expectedDatabaseBytes !== "158629888") {
-      throw new Error("BP41 recovery installation requires the exact verified post-migration database size of 158629888 bytes.");
+    if (expectedDatabaseBytes !== "158638080") {
+      throw new Error("BP41 recovery installation requires the exact verified post-migration database size of 158638080 bytes.");
     }
     if (maxGrowthBytes !== "1048576") {
       throw new Error("BP41 installation growth ceiling must remain exactly 1048576 bytes (1 MiB from the original baseline).");
