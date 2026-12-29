@@ -80,8 +80,10 @@ jobs:
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0009_bp03_person_population_foundation.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0010_bp03_person_residence_unit_reference.sql
           psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0028_bp03_uncapped_population.sql
-      - name: Install BP06 disposable migration runner dependency
+      - name: Install BP06 and BP38 disposable PostgreSQL test dependency
         run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Verify 1,000 canonical records and audit events at volume
+        run: python -m unittest tests.pkg001.test_bp43_record_volume_postgres -v
       - name: Apply BP06 game execution and standalone-player authorization prerequisites
         env:
           PGPASSWORD: disposable-only-password

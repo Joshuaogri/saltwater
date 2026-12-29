@@ -37,6 +37,7 @@ on:
       - "tests/pkg001/population_atomic_admission_acceptance.sql"
       - "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
       - "tests/pkg001/bp06_population_cap_acceptance.sql"
+      - "tests/pkg001/test_bp43_record_volume_postgres.py"
       - "tests/pkg001/population_cap_fixture.sql"
       - "scripts/migrate_bp06.py"
       - "db/domain-migrations/bp06/**"

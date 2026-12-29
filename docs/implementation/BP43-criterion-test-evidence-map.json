@@ -251,13 +251,14 @@
         "tests/pkg001/test_bp36_postgres_integration.py",
         "tests/pkg001/test_bp38_postgres_integration.py",
         "tests/pkg001/test_bp41_postgres_integration.py",
-        "tests/pkg001/test_temporal_postgres.py"
+        "tests/pkg001/test_temporal_postgres.py",
+        "tests/pkg001/test_bp43_record_volume_postgres.py"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
       ],
-      "gap": "Disposable PostgreSQL migration, transaction, correction, rollback and authorization integration suites have passing evidence. Full schema/constraint/concurrency/restore matrix and canonical production Neon connectivity are not proven by these disposable runs.",
+      "gap": "Disposable PostgreSQL now exercises BP03 uncapped population admission and BP38 1,000-record/1,000-event volume, listing, idempotency and conflict rejection. BP15/BP16/BP35 and BP42 integration runs are registered. Full concurrency/restore/backup and every owner schema/constraint matrix remain partial.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -307,13 +308,14 @@
         "tests/pkg001/bp43_uncapped_police_population_acceptance.sql",
         "tests/pkg001/test_bp43_npc_action_scale.py",
         "runtime/npc_action_catalogue.py",
-        "runtime/npc_action_extension_catalogue.py"
+        "runtime/npc_action_extension_catalogue.py",
+        "tests/pkg001/test_bp43_record_volume_postgres.py"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
       ],
-      "gap": "Scale coverage now includes 10,000 businesses/1,000 queries, 1,000 events, 500 reports and 4,000 unique NPC action catalogue entries. Only 120 of the 2,000 extension actions are enabled with canonical BP10/BP11 handlers; 1,880 remain explicitly unavailable. BP03 uncapped resident/police population accounting is tested on disposable PostgreSQL; BP06 full appointment integration and persistent PostgreSQL record/report scale remain outstanding.",
+      "gap": "Scale coverage includes 10,000 businesses/1,000 queries, 1,000 events, 500 reports, 4,000 unique NPC action catalogue entries, and 1,000 durable canonical records/events. BP03 resident/police population accounting above 10,000 is tested on disposable PostgreSQL; BP06 full appointment integration and persistent production-scale reporting remain outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",

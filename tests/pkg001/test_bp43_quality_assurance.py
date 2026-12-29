@@ -566,5 +566,15 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("ROLLBACK", police_sql)
 
 
+    def test_uncapped_population_disposable_workflow_runs_record_volume_acceptance(self):
+        from pathlib import Path
+
+        workflow = Path(
+            ".github/workflows/bp43-population-uncapped-disposable.yml"
+        ).read_text(encoding="utf-8")
+        self.assertIn("test_bp43_record_volume_postgres", workflow)
+        self.assertIn("1,000 canonical records", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()
