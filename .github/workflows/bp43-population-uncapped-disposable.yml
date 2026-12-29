@@ -20,8 +20,7 @@ on:
       - "db/migrations/0029_sw_core_uncapped_population_configuration.sql"
       - "db/schema-manifests/0029.json"
       - "tests/pkg001/bp43_uncapped_config_acceptance.sql"
-      - "db/migrations/0040_game_execution_roles.sql"
-      - "db/proposals/0003_actor_session_authorization.sql"
+      - "tests/pkg001/bp43_bp06_minimum_dependencies.sql"
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
       - "tests/pkg001/bp06_uncapped_population_acceptance.sql"
@@ -96,12 +95,8 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Verify 1,000 canonical records and audit events at volume
         run: python -m unittest tests.pkg001.test_bp43_record_volume_postgres -v
-      - name: Apply BP06 game execution and standalone-player authorization prerequisites
-        env:
-          PGPASSWORD: disposable-only-password
-        run: |
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/migrations/0040_game_execution_roles.sql
-          psql -v ON_ERROR_STOP=1 -h localhost -U saltwater -d saltwater_bp43_population_test -f db/proposals/0003_actor_session_authorization.sql
+      - name: Create minimal BP42/BP30 dependencies for disposable BP06 acceptance
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_bp06_minimum_dependencies.sql
       - name: Create minimal BP30 rank and authorised-post fixtures for BP06 disposable acceptance
         env:
           PGPASSWORD: disposable-only-password
