@@ -1914,7 +1914,14 @@ def _normalise_bp02_domain_routine_acl(key, acl):
             raise FingerprintError(f"Duplicate reviewed BP02 routine ACL overlay {overlay!r} on {key!r}")
         if count == 1:
             entries.remove(overlay)
-    return "{" + ",".join(entries) + "}"
+    normalized = "{" + ",".join(entries) + "}"
+    expected = BP02_DOMAIN_ROUTINES.get(key)
+    if expected is not None and normalized != expected["acl"]:
+        raise FingerprintError(
+            f"BP02 resolver routine ACL drift after reviewed overlay normalization: "
+            f"{key!r}; expected={expected['acl']!r}; actual={normalized!r}"
+        )
+    return normalized
 
 
 def exclude_bp02_domain_objects(catalogue: dict[str, Any]) -> dict[str, Any]:
