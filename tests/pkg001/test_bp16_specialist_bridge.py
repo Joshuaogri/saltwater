@@ -839,7 +839,7 @@ class BP16SpecialistBridgeTests(unittest.TestCase):
         self.assertEqual(quality_reviewed.quality_reviews[0].result, "PASS")
         self.assertEqual(reviewed.status, "REVIEWED")
         self.assertEqual(issued.status, "ISSUED")
-        self.assertEqual(issued.reports[0].exhibit_version_refs, ("BP23:EXH-24:v1",))
+        self.assertEqual(issued.reports[0].source_exhibit_version_refs, ("BP23:EXH-24:v1",))
         self.assertEqual(amended.reports[0].version, 2)
         self.assertEqual(len(amended.reports[0].finding_ids), 1)
         owner, ref, persisted = retrieve_specialist_record(investigation, registry,
