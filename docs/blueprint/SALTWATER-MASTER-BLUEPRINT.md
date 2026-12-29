@@ -3,8 +3,6 @@
 > **Current canon — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. All valid living people are counted once in BP03's canonical ledger; infrastructure capacity is advisory, not a population limit.
 
 
-> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Tests and configuration must validate identity, lifecycle, nonnegative counters and reconciliation without imposing an upper population threshold.
-
 
 > **MANDATORY SPECIFICATION STANDARD — READ BEFORE EDITING ANY BLUEPRINT**
 >

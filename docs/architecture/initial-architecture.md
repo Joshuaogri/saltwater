@@ -1,5 +1,8 @@
 # Saltwater technical architecture (initial)
 
+> **Current canon — SW-CANON-003:** No fixed or dynamic citywide population admission ceiling applies. The 9,500 opening cohort is a target, not a maximum.
+
+
 **Status:** Initial implementation baseline; subject to revision as requirements are tested.
 
 ## System responsibilities
@@ -16,7 +19,7 @@
 - The country and city are both named Saltwater.
 - Saltwater is an independent sovereign city-state.
 - The playable world contains one city only.
-- The hard ceiling is 10,000 living residents. A new resident may only be added when a place is available under the population rules.
+- Population admission is uncapped. A valid new resident may be admitted at any population size; a specific dwelling assignment is handled separately and cannot impose a citywide population limit.
 - Text is the primary interface. Maps and a limited number of diagrams/illustrations support navigation and comprehension.
 - The police service receives the deepest simulation. Other institutions and society are modelled sufficiently to support credible police work and interconnected cases.
 

@@ -31,7 +31,7 @@
 | Former hard population ceiling | 10,000 (historical; superseded by SW-CANON-003) |
 | Unused population headroom | Not applicable; population is uncapped |
 
-The two candidate cohorts are deliberately disjoint. The opening police people are not added on top of the 10,000 ceiling.
+The two candidate cohorts are deliberately disjoint. The 500 opening police people are counted once as part of the 9,500 opening target; they are not a second population. No population ceiling applies.
 
 ## Data boundary
 
