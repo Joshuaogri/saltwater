@@ -47,8 +47,8 @@ from runtime.bp42_game_access import (
 from runtime.bp41_mailbox import BP41MailboxService, PostgresBP41PersonnelDirectory
 from runtime.bp41_notifications_reporting import NotificationReportService
 from runtime.bp41_report_producers import (
+    BP41DailyInvestigationReportScheduleRegistrar,
     PostgresBP41InvestigationReportReader,
-    register_bp41_daily_investigation_report_schedule,
 )
 from runtime.postgres_case_port import PostgresCasePort
 from runtime.bp19_interviews import PostgresInterviewStore
@@ -244,6 +244,7 @@ class PostgresPlayerApplication:
     bp41_reports: NotificationReportService | None = None
     bp41_report_schedule_id: int | None = None
     bp41_report_schedule_handler: Any | None = None
+    bp41_report_schedule_registrar: BP41DailyInvestigationReportScheduleRegistrar | None = None
     bp13_classification: PostgresBP13ClassificationService | None = None
 
     def restart_reconciliation_snapshot(self) -> dict:
@@ -1380,13 +1381,16 @@ def create_postgres_player_application(
     # authoritative investigation snapshots and runs on the shared BP37 clock.
     bp41_report_schedule_id = None
     bp41_report_schedule_handler = None
+    bp41_report_schedule_registrar = None
     if bp41_reports is not None:
-        bp41_report_schedule_id, bp41_report_schedule_handler = (
-            register_bp41_daily_investigation_report_schedule(
-                scheduler, PostgresBP41InvestigationReportReader(connect),
-                bp41_reports, simulation_director, interval_ticks=1440,
-            )
+        # Schedule creation is deferred until the first canonical running tick.
+        # Application construction happens during bootstrap, when BP37 correctly
+        # refuses to register gameplay work.
+        bp41_report_schedule_registrar = BP41DailyInvestigationReportScheduleRegistrar(
+            scheduler, PostgresBP41InvestigationReportReader(connect),
+            bp41_reports, simulation_director, interval_ticks=1440,
         )
+        bp41_report_schedule_handler = bp41_report_schedule_registrar.handler
 
     bp13_classification.bind_access_policy(simulation_director.game_access_policy)
 
@@ -1404,9 +1408,11 @@ def create_postgres_player_application(
         )
     retirement_tick_coordinator = RetirementTickCoordinator(
         kernel, scheduler, retirement_registrar, director=simulation_director,
-        additional_registrars=(
-            chief_term_schedule_registrar, chief_renewal_appointment_registrar,
-            chief_succession_cycle_registrar,
+        additional_registrars=tuple(
+            item for item in (
+                chief_term_schedule_registrar, chief_renewal_appointment_registrar,
+                chief_succession_cycle_registrar, bp41_report_schedule_registrar,
+            ) if item is not None
         ),
     )
     if profile.officer_person_id is not None:
@@ -1442,6 +1448,7 @@ def create_postgres_player_application(
         bp41_reports=bp41_reports,
         bp41_report_schedule_id=bp41_report_schedule_id,
         bp41_report_schedule_handler=bp41_report_schedule_handler,
+        bp41_report_schedule_registrar=bp41_report_schedule_registrar,
         bp13_classification=bp13_classification,
         simulation_director=simulation_director,
         event_engine=event_engine,
