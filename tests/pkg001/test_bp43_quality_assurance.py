@@ -392,5 +392,30 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("INV-AT", content)
 
 
+    def test_full_traceability_inventory_includes_all_44_blueprint_crosswalk_groups(self):
+        from pathlib import Path
+
+        paths = (
+            "docs/implementation/BP02-BP01-criterion-evidence-crosswalk-2026-12-12.md",
+            "docs/implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md",
+            "docs/implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md",
+            "docs/implementation/BP05-criterion-to-test-traceability-2026-11-30.md",
+            "docs/implementation/BP06-BP08-CANONICAL-TEST-TRACEABILITY-2026-12-01.md",
+            "docs/implementation/BP09-16-source-to-test-traceability-crosswalk-2026-12-29.md",
+            "docs/implementation/BP17-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+            "docs/implementation/BP18-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+            "docs/implementation/BP19-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+            "docs/implementation/BP20-27-source-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+            "docs/implementation/BP28-35-source-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+            "docs/implementation/BP36-44-source-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+        )
+        self.assertEqual(len(paths), 12)
+        for path in paths:
+            self.assertTrue(Path(path).is_file(), path)
+        middle = Path(paths[5]).read_text(encoding="utf-8")
+        for number in range(9, 17):
+            self.assertIn(f"**BP{number:02d}", middle)
+
+
 if __name__ == "__main__":
     unittest.main()

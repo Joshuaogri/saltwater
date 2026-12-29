@@ -12,40 +12,41 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531315007",
-    "commit": "733d65b0e780618df24a8995b7a73117f1636d01",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699",
+    "commit": "06beef1950f1b623798edb96fba561c426d7feb5",
     "evidence_integrity": {
-      "run_id": "52531315007",
+      "run_id": "52531844699",
       "status": "completed",
       "conclusion": "success",
-      "head_sha": "733d65b0e780618df24a8995b7a73117f1636d01",
-      "expected_commit": "733d65b0e780618df24a8995b7a73117f1636d01",
-      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531315007",
+      "head_sha": "06beef1950f1b623798edb96fba561c426d7feb5",
+      "expected_commit": "06beef1950f1b623798edb96fba561c426d7feb5",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699",
       "environment": "GitHub Actions ubuntu-latest; Python 3.12",
-      "test_command": "BP43 compile + QA/reconciliation; 10k-business benchmark; 1k-event/500-report scale; security/reporting/recovery contracts",
-      "created_at": "2026-12-29T13:31:27Z",
-      "updated_at": "2026-12-29T13:31:56Z",
+      "test_command": "BP43 QA/reconciliation and source-path guards; 10k-business benchmark; 1k-event/500-report scale; security/reporting/recovery contract suites",
+      "created_at": "2026-12-29T13:34:31Z",
+      "updated_at": "2026-12-29T13:35:02Z",
       "output_sha256": null
     },
     "scope": [
-      "BP43 Python compilation and QA/evidence reconciliation (30 tests)",
-      "10,000-business/1,000-query search benchmark with correctness comparison",
-      "1,000-event queue submission, idempotency and exactly-once dispatch",
+      "BP43 compilation and QA/evidence reconciliation (32 tests)",
+      "BP09–BP16 source-to-test crosswalk path validation (73 referenced paths exist)",
+      "10,000-business/1,000-query search benchmark",
+      "1,000-event queue submission/idempotency/exactly-once dispatch",
       "500-report snapshot issue/list volume",
       "Security, hidden-truth, NPC-knowledge and reporting contracts (90 tests)",
-      "Event-engine failure/retry/quarantine, recovery contracts and BP11 recovery reader (125 tests)",
-      "Five-stage acceptance lifecycle and final-success workflow evidence validation"
+      "Event-engine failure/retry/quarantine and recovery contracts (125 tests)",
+      "Workflow evidence registry and five-stage lifecycle status validation"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
       "business_count": 10000,
       "query_count": 1000,
       "result_rows_returned": 20000,
-      "index_build_ms": 4683.988,
-      "search_p50_ms": 0.1004,
-      "search_p95_ms": 0.4091,
-      "search_p99_ms": 0.715,
-      "search_max_ms": 0.885,
+      "index_build_ms": 4644.974,
+      "search_p50_ms": 0.1341,
+      "search_p95_ms": 0.5403,
+      "search_p99_ms": 0.9448,
+      "search_max_ms": 1.1903,
       "budget": {
         "p95_ms_max": 10,
         "p99_ms_max": 25
@@ -72,7 +73,12 @@
       "result": "PASS",
       "scope": "unit/contract recovery, event retry/quarantine, stale claim, checkpoint gates, BP11 unfinished-work snapshot; no disposable PostgreSQL restore claim"
     },
-    "does_not_prove": "10,000-person hard-cap boundary/concurrency/import, persistent PostgreSQL reporting/record-volume, full disposable PostgreSQL restore/checkpoint recovery, complete 44-division current-run traceability."
+    "traceability_inventory": {
+      "division_count": 44,
+      "bp09_bp16_crosswalk_paths_validated": 73,
+      "coverage": "source and test asset inventory; not full criterion-to-current-run proof"
+    },
+    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, 10,000-person hard-cap boundary/concurrency/import, persistent PostgreSQL reporting/record-volume, full disposable PostgreSQL restore/checkpoint recovery."
   },
   "criteria": [
     {
@@ -80,15 +86,27 @@
       "title": "Traceability",
       "status": "partial",
       "tests": [
+        "docs/implementation/BP09-16-source-to-test-traceability-crosswalk-2026-12-29.md",
         "tests/pkg001/test_bp43_quality_assurance.py",
-        "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+        "docs/implementation/BP02-BP01-criterion-evidence-crosswalk-2026-12-12.md",
+        "docs/implementation/BP03-criterion-to-test-evidence-reconciliation-2026-12-07.md",
+        "docs/implementation/BP04-criterion-to-test-traceability-register-2026-11-28.md",
+        "docs/implementation/BP05-criterion-to-test-traceability-2026-11-30.md",
+        "docs/implementation/BP06-BP08-CANONICAL-TEST-TRACEABILITY-2026-12-01.md",
+        "docs/implementation/BP17-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+        "docs/implementation/BP18-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+        "docs/implementation/BP19-legacy-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+        "docs/implementation/BP20-27-source-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+        "docs/implementation/BP28-35-source-to-streamlined-acceptance-crosswalk-2026-12-09.md",
+        "docs/implementation/BP36-44-source-to-streamlined-acceptance-crosswalk-2026-12-09.md"
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699"
       ],
-      "gap": "The focused run verifies the BP43 catalogue/crosswalk mapping guard. Complete 44-blueprint criterion-to-test-to-current-run evidence remains incomplete.",
+      "gap": "Source-to-test crosswalk assets now cover BP01–BP44, including a new BP09–BP16 crosswalk whose 73 referenced source/test paths are validated by the current run. Full criterion-level one-to-one test mapping and exact current passing execution evidence for every mapped owner criterion remain outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -109,7 +127,8 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699"
       ],
       "gap": "The latest successful run now records exact run ID, completed/success conclusion, tested commit, environment, commands, timestamps and workflow output reference. Artifact/checksum ingestion and complete retained evidence verification remain outstanding.",
       "lifecycle_status": {
@@ -130,7 +149,8 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699"
       ],
       "gap": "A five-dimension lifecycle model and map guard now keep design approval, implementation, mapped-test execution, verification and production persistence distinct. Full dashboard/source/runtime status reconciliation across all 44 divisions remains outstanding.",
       "lifecycle_status": {
@@ -310,7 +330,8 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699"
       ],
       "gap": "Workflow evidence validation now rejects queued/in-progress, cancelled, skipped, failed, malformed, stale-commit and invalid-time evidence. Automated ingestion from GitHub's live API and retained artifact verification remain outstanding.",
       "lifecycle_status": {
@@ -478,6 +499,19 @@
       "test_command": "BP43 compile + QA/reconciliation; 10k-business benchmark; 1k-event/500-report scale; security/reporting/recovery contracts",
       "created_at": "2026-12-29T13:31:27Z",
       "updated_at": "2026-12-29T13:31:56Z",
+      "output_sha256": null
+    },
+    "52531844699": {
+      "run_id": "52531844699",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "06beef1950f1b623798edb96fba561c426d7feb5",
+      "expected_commit": "06beef1950f1b623798edb96fba561c426d7feb5",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699",
+      "environment": "GitHub Actions ubuntu-latest; Python 3.12",
+      "test_command": "BP43 QA/reconciliation and source-path guards; 10k-business benchmark; 1k-event/500-report scale; security/reporting/recovery contract suites",
+      "created_at": "2026-12-29T13:34:31Z",
+      "updated_at": "2026-12-29T13:35:02Z",
       "output_sha256": null
     }
   }
