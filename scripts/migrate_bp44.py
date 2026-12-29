@@ -51,8 +51,8 @@ def verify(conn,items):
         if owner!=OWNER: raise RuntimeError(f"BP44 schema owner mismatch: {owner}")
         runtime_role=conn.execute("SELECT to_regrole('sw_change_control_runtime') IS NOT NULL").fetchone()[0]
         if not runtime_role: raise RuntimeError("BP44 runtime role is missing")
-        access=conn.execute("SELECT has_schema_privilege('sw_change_control_runtime','sw_change_control','USAGE'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','SELECT'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','INSERT'), has_column_privilege('sw_change_control_runtime','sw_change_control.change_request','change_id','UPDATE')").fetchone()
-        if access!=(True,True,True,True): raise RuntimeError(f"BP44 runtime role verification failed: {access}")
+        access=conn.execute("SELECT has_schema_privilege('sw_change_control_runtime','sw_change_control','USAGE'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','SELECT'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','INSERT'), has_table_privilege('sw_change_control_runtime','sw_change_control.change_request','UPDATE')").fetchone()
+        if access!=(True,True,True,False): raise RuntimeError(f"BP44 runtime role verification failed: {access}")
 
         triggers=conn.execute("""SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
           JOIN pg_namespace n ON n.oid=c.relnamespace
