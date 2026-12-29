@@ -622,7 +622,7 @@
       "environment": "GitHub Actions ubuntu-latest; Python 3.12",
       "test_command": "BP43 QA/reconciliation; 44-division source inventory; acceptance ID integrity; 10k-business benchmark; event/report scale; NPC action scale; security/reporting/recovery contracts",
       "created_at": "2026-12-29T16:40:12Z",
-      "updated_at": "2026-12-29T16:40:42Z",
+      "updated_at": "2026-12-29T16:40:46Z",
       "output_sha256": null,
       "artifact_id": 18162977654,
       "artifact_name": "bp43-evidence-52566088314",
