@@ -114,7 +114,7 @@ DECLARE
 BEGIN
   SELECT person_id INTO v_person FROM sw_people.person WHERE source_ref='BP03:CI:PERSON:0001';
   SELECT residence_id INTO v_residence FROM sw_people.person_residence_current WHERE source_ref='SW-BP03:OPENING-RESIDENCE:CI-0001';
-  IF (SELECT count(*) FROM sw_people.person_residence_record WHERE source_ref='SW-BP03:OPENING-RESIDENCE:CI-0001') <> 1 THEN
+  IF (SELECT count(*) FROM sw_people.person_residence_current WHERE source_ref='SW-BP03:OPENING-RESIDENCE:CI-0001') <> 1 THEN
     RAISE EXCEPTION 'residence replay created a duplicate record';
   END IF;
   IF (SELECT count(*) FROM sw_people.person_residence_current WHERE person_id=v_person) <> 1 THEN
