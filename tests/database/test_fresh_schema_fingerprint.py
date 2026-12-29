@@ -321,7 +321,7 @@ $function$
         _normalise_pre_0012_acl_overlay(catalogue, {"sw_police_owner"}, only_groups={"schemas"})
         self.assertEqual(
             catalogue["schemas"][0][2],
-            "{sw_geo_owner=UC/sw_geo_owner,sw_game_command=U/sw_geo_owner,sw_game_readonly=U/sw_geo_owner,sw_schema_verifier=U/sw_geo_owner,sw_names_owner=U/sw_geo_owner,sw_people_owner=U/sw_geo_owner}",
+            "{sw_geo_owner=UC/sw_geo_owner,sw_game_command=U/sw_geo_owner,sw_game_readonly=U/sw_geo_owner,sw_schema_verifier=U/sw_geo_owner,sw_names_owner=U/sw_geo_owner}",
         )
 
     def test_bp37_removes_only_its_added_core_event_insert_privilege(self):
@@ -441,7 +441,7 @@ $function$
 
     def test_bp02_routine_acl_overlay_is_normalized_by_exact_signature(self):
         row = ["sw_geo", "resolve_bp02_location", "p_location_ref text"] + [""] * 9 + [
-            "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_occurrence_owner=X/sw_geo_owner}"
+            "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_occurrence_owner=X/sw_geo_owner,sw_people_owner=X/sw_geo_owner}"
         ]
         catalogue = {"routines": [row]}
         _normalise_pre_0012_acl_overlay(catalogue, set(), only_groups={"routines"})
