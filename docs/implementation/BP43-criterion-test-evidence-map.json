@@ -198,10 +198,11 @@
         "tests/pkg001/test_recovery.py",
         "tests/pkg001/test_bp39_bp18_restore_integration.py",
         "tests/pkg001/test_bp11_recovery.py",
+        "tests/pkg001/test_event_engine.py",
         "tests/pkg001/bp39_recovery_acceptance.sql"
       ],
       "evidence": [],
-      "gap": "Bounded recovery assets exist; complete failure injection, restore, checkpoint and data-integrity execution evidence remains outstanding."
+      "gap": "Focused verification now executes event-engine failure/retry/quarantine and stale-claim tests plus BP11 and BP39 recovery contract tests. Full disposable-PostgreSQL checkpoint/restore, failure injection, claim recovery and population-integrity acceptance remains outstanding."
     },
     {
       "id": "BP43-AT-11",

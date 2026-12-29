@@ -11,6 +11,9 @@ on:
       - "tests/pkg001/bp04_business_search_performance.py"
       - "tests/pkg001/test_bp43_scale_acceptance.py"
       - "tests/pkg001/test_bp41_report_producers.py"
+      - "tests/pkg001/test_bp11_recovery.py"
+      - "tests/pkg001/test_recovery.py"
+      - "tests/pkg001/test_event_engine.py"
       - "tests/pkg001/test_bp41_notifications_reporting.py"
       - "tests/pkg001/test_bp16_access.py"
       - "tests/pkg001/test_bp19_npc_knowledge_context.py"
@@ -55,4 +58,7 @@ jobs:
           tests.pkg001.test_bp19_npc_knowledge_context
           tests.pkg001.test_bp16_access
           tests.pkg001.test_bp41_notifications_reporting
-          tests.pkg001.test_bp41_report_producers -v
+          tests.pkg001.test_bp41_report_producers
+          tests.pkg001.test_event_engine
+          tests.pkg001.test_recovery
+          tests.pkg001.test_bp11_recovery -v
