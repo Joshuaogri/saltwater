@@ -475,3 +475,14 @@ The player mailbox now supports durable addressed drafts: save, list/reopen, and
 The first scheduled official report is implemented in `runtime/bp41_report_producers.py`. It reads BP16's authoritative investigation snapshots, emits a redacted overdue-task count/status summary, carries source references and source versions, caps large scans as partial, and uses a stable per-period idempotency key. It is registered with the shared BP37 scheduler at 1,440 simulation-tick intervals and issues through the existing BP42-authorised Simulation Director and BP38-backed BP41 report service. The focused workflow [52513732274](https://github.com/Joshuaogri/saltwater/actions/runs/52513732274) passed all six producer tests and the complete BP41 focused suite.
 
 **Remaining work:** Verify actual scheduled execution and report retrieval in the running game; add further official report producers; implement external-provider delivery attempts and durable provider receipt persistence. No external provider is configured. The implementation is committed to `main`; it has not been deployed as a new runtime release, and no live scheduled report execution or provider delivery is claimed. BP41 remains **PARTIAL**.
+
+
+## 22. Durable provider delivery receipt ledger — 2026-12-29
+
+BP41 now has a BP38-backed terminal delivery-outcome record. Migration 0027 registers the restricted `bp41.notification_delivery` schema contract and the BP41 `notification` source namespace; schema manifest 0027 records the migration inventory. A delivery outcome stores only notification ID, provider reference, delivery state, receipt reference, service actor and simulation tick. It does not copy notification title, body or source content.
+
+The delivery service requires a named service actor and a provider identity. A confirmed `delivered` result must carry a provider receipt; `failed` and `unknown` outcomes cannot carry a success receipt. The BP38 idempotency key prevents duplicate records, and the service can recover the result after restart. Conflicting terminal outcomes fail closed. The running application still denies all provider service authorization; no provider is configured and this work does not initiate network delivery.
+
+Focused verification [52514212552](https://github.com/Joshuaogri/saltwater/actions/runs/52514212552) and disposable PostgreSQL verification [52514324311](https://github.com/Joshuaogri/saltwater/actions/runs/52514324311) passed. The PostgreSQL test confirms one durable receipt record survives service recreation and contains no notification body.
+
+**Production gate:** Migration 0027 has not been applied to production Neon. The prior approval covered only global migration 0026 and BP42 migration 0019; migration 0027 requires a separate explicit production approval and preflight. External provider configuration/activation and live delivery remain disabled. BP41 remains **PARTIAL**.
