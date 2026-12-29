@@ -246,7 +246,7 @@ END
 $acl$;
 
 -- Paused simulation rejects new routine/movement records; no tick is advanced.
-UPDATE sw_runtime.state SET state=1,player_present=false
+UPDATE sw_runtime.state SET state=3,player_present=false
  WHERE singleton=1 AND state=2 AND world_tick=0;
 SET LOCAL ROLE sw_game_command;
 DO $paused$
