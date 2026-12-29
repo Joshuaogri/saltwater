@@ -70,8 +70,8 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   summary=self.data["summary"]
   assessment=summary["citywide_support_capacity_assessment"]
   self.assertEqual(assessment["status"],"NOT_ASSESSED")
-  self.assertEqual(assessment["opening_phase_population_admission_limit"],10000)
-  self.assertIsNone(assessment["permanent_population_ceiling"])
+  self.assertEqual(assessment["population_admission_policy"],"UNCAPPED")
+  self.assertIsNone(assessment["population_admission_limit"])
   self.assertEqual(assessment["admission_authority"],"NOT_AUTHORISED_BY_THIS_ASSESSMENT")
   self.assertEqual(assessment["housing"],"PLANNING_ESTIMATE_ONLY_NOT_ADMISSION_CAPACITY")
   self.assertEqual(assessment["facilities_and_services"],"SOURCE_NOT_SUPPLIED_NOT_ASSESSED")
@@ -85,7 +85,7 @@ class GlobalEstateCapacityAuditTests(unittest.TestCase):
   result=assess_citywide_support_capacity(household,infrastructure,facilities)
   self.assertEqual(result["utilities"],infrastructure["status"])
   self.assertEqual(result["status"],"NOT_ASSESSED")
-  self.assertEqual(result["opening_phase_population_admission_limit"],10000)
+  self.assertEqual(result["population_admission_policy"],"UNCAPPED")
 
  def test_missing_facility_registry_is_explicitly_not_assessed(self):
   result=self.data["summary"]["facility_service_capacity_assessment"]
