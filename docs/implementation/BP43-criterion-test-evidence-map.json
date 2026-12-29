@@ -74,7 +74,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
-      "gap": "The focused run verifies the BP43 catalogue/crosswalk mapping guard. Complete 44-blueprint criterion-to-test-to-current-run evidence remains incomplete."
+      "gap": "The focused run verifies the BP43 catalogue/crosswalk mapping guard. Complete 44-blueprint criterion-to-test-to-current-run evidence remains incomplete.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-02",
@@ -89,7 +96,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
-      "gap": "Register invariants cover evidence references and timezone-aware provenance. Workflow artifact/checksum ingestion and complete retained evidence verification are not established."
+      "gap": "Register invariants cover evidence references and timezone-aware provenance. Workflow artifact/checksum ingestion and complete retained evidence verification are not established.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-03",
@@ -102,7 +116,14 @@
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52527838117"
       ],
-      "gap": "Compact register and reconciliation tests distinguish evidence-backed results; full dashboard/source/runtime status reconciliation is outstanding."
+      "gap": "Compact register and reconciliation tests distinguish evidence-backed results; full dashboard/source/runtime status reconciliation is outstanding.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-04",
@@ -118,7 +139,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
-      "gap": "Verified only for the independent BP43 focused CI path and its current run; this does not establish fast feedback for every blueprint."
+      "gap": "Verified only for the independent BP43 focused CI path and its current run; this does not establish fast feedback for every blueprint.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "implemented",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "verified",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-05",
@@ -134,7 +162,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
       ],
-      "gap": "Verified boundary suites now have reproducible evidence: BP15/BP16/BP35 disposable PostgreSQL integration and BP42 cross-division authorization run. Full producer/consumer boundary inventory across all 44 divisions remains incomplete."
+      "gap": "Verified boundary suites now have reproducible evidence: BP15/BP16/BP35 disposable PostgreSQL integration and BP42 cross-division authorization run. Full producer/consumer boundary inventory across all 44 divisions remains incomplete.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-06",
@@ -151,7 +186,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
       ],
-      "gap": "Disposable PostgreSQL migration, transaction, correction, rollback and authorization integration suites have passing evidence. Full schema/constraint/concurrency/restore matrix and canonical production Neon connectivity are not proven by these disposable runs."
+      "gap": "Disposable PostgreSQL migration, transaction, correction, rollback and authorization integration suites have passing evidence. Full schema/constraint/concurrency/restore matrix and canonical production Neon connectivity are not proven by these disposable runs.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-07",
@@ -168,7 +210,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52522609515"
       ],
-      "gap": "Passing selected access-denial, hidden-truth, NPC-knowledge, reporting authorization and cross-division BP42 suites are now recorded. Complete invalid-authority, duplicate-event, conflicting-source and all-owner adversarial matrix remains incomplete."
+      "gap": "Passing selected access-denial, hidden-truth, NPC-knowledge, reporting authorization and cross-division BP42 suites are now recorded. Complete invalid-authority, duplicate-event, conflicting-source and all-owner adversarial matrix remains incomplete.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-08",
@@ -181,7 +230,14 @@
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461"
       ],
-      "gap": "Verified: 10,000-business/1,000-query search benchmark; 1,000 event-engine work items dispatched exactly once; 500 report snapshots issued and listed. Still partial: canonical 10,000-person cap boundary/concurrency/import and persistent PostgreSQL record-volume/reporting-scale are not proven. Existing population SQL assets conflict with the approved 10,000-person hard cap by accepting admissions above 10,000; BP03/BP06 owners must reconcile this before a valid cap acceptance can pass."
+      "gap": "Verified: 10,000-business/1,000-query search benchmark; 1,000 event-engine work items dispatched exactly once; 500 report snapshots issued and listed. Still partial: canonical 10,000-person cap boundary/concurrency/import and persistent PostgreSQL record-volume/reporting-scale are not proven. Existing population SQL assets conflict with the approved 10,000-person hard cap by accepting admissions above 10,000; BP03/BP06 owners must reconcile this before a valid cap acceptance can pass.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-09",
@@ -194,7 +250,14 @@
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/51124154285"
       ],
-      "gap": "The BP16 compact catalogue regression suite passes and asserts preservation of all 120 original criteria and exactly 30 active suites; a repository-wide assertion-preservation audit across every blueprint remains outstanding."
+      "gap": "The BP16 compact catalogue regression suite passes and asserts preservation of all 120 original criteria and exactly 30 active suites; a repository-wide assertion-preservation audit across every blueprint remains outstanding.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-10",
@@ -210,7 +273,14 @@
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530532386"
       ],
-      "gap": "The focused run passes event-engine failure/retry/quarantine and stale-claim tests plus BP11 recovery-reader and BP39 checkpoint/recovery contract tests (125 tests across the combined contract suite). Full disposable-PostgreSQL checkpoint/restore, failure injection, abandoned-claim recovery and population-integrity acceptance remains outstanding."
+      "gap": "The focused run passes event-engine failure/retry/quarantine and stale-claim tests plus BP11 recovery-reader and BP39 checkpoint/recovery contract tests (125 tests across the combined contract suite). Full disposable-PostgreSQL checkpoint/restore, failure injection, abandoned-claim recovery and population-integrity acceptance remains outstanding.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-11",
@@ -225,7 +295,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
-      "gap": "Passing QA register and reconciliation suites enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete."
+      "gap": "Passing QA register and reconciliation suites enforce commit/environment/time provenance and append-only retry history. Automated ingestion/rejection of stale, cancelled, skipped and pending workflow results is not complete.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     },
     {
       "id": "BP43-AT-12",
@@ -240,7 +317,14 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530013343",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453"
       ],
-      "gap": "Passing register tests prove incomplete/failed results block release and NOT_APPLICABLE requires a BP44 exception. Full all-blueprint mapped coverage and exception lifecycle evidence remain outstanding."
+      "gap": "Passing register tests prove incomplete/failed results block release and NOT_APPLICABLE requires a BP44 exception. Full all-blueprint mapped coverage and exception lifecycle evidence remain outstanding.",
+      "lifecycle_status": {
+        "design_approval_status": "pending",
+        "implementation_status": "partial",
+        "mapped_test_execution_status": "passed",
+        "verification_status": "partial",
+        "production_persistence_status": "not_authorized"
+      }
     }
   ],
   "known_domain_conflicts": [

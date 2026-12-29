@@ -111,6 +111,36 @@ class WorkflowExecutionEvidence:
 
 
 @dataclass(frozen=True, slots=True)
+class AcceptanceLifecycleStatus:
+    """Keep design, implementation, test, verification and persistence distinct."""
+
+    design_approval_status: str
+    implementation_status: str
+    mapped_test_execution_status: str
+    verification_status: str
+    production_persistence_status: str
+    production_persistence_evidence: str | None = None
+
+    def __post_init__(self):
+        allowed = {
+            "design_approval_status": {"pending", "approved", "rejected", "not_applicable"},
+            "implementation_status": {"not_implemented", "partial", "implemented"},
+            "mapped_test_execution_status": {"not_run", "passed", "failed", "blocked", "skipped", "not_applicable"},
+            "verification_status": {"not_verified", "partial", "verified"},
+            "production_persistence_status": {"not_checked", "persisted", "not_persisted", "not_authorized"},
+        }
+        for field, values in allowed.items():
+            if getattr(self, field) not in values:
+                raise QAError(f"invalid {field}")
+        if self.verification_status == "verified" and self.mapped_test_execution_status != "passed":
+            raise QAError("verified status requires passing mapped test execution")
+        if self.production_persistence_status == "persisted" and not self.production_persistence_evidence:
+            raise QAError("production-persisted status requires production evidence")
+        if self.production_persistence_status != "persisted" and self.production_persistence_evidence:
+            raise QAError("production evidence cannot be attached to a non-persisted status")
+
+
+@dataclass(frozen=True, slots=True)
 class QualitySummary:
     total: int
     passed: int

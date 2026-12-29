@@ -220,6 +220,42 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertIn("not executed", conflict["bp43_disposition"].lower())
 
 
+    def test_acceptance_lifecycle_keeps_five_status_dimensions_separate(self):
+        from runtime.bp43_quality_assurance import AcceptanceLifecycleStatus
+
+        state = AcceptanceLifecycleStatus(
+            design_approval_status="pending",
+            implementation_status="partial",
+            mapped_test_execution_status="passed",
+            verification_status="partial",
+            production_persistence_status="not_authorized",
+        )
+        self.assertEqual(state.design_approval_status, "pending")
+        self.assertEqual(state.mapped_test_execution_status, "passed")
+        self.assertEqual(state.verification_status, "partial")
+        self.assertEqual(state.production_persistence_status, "not_authorized")
+
+    def test_acceptance_lifecycle_rejects_unsupported_status_promotion(self):
+        from runtime.bp43_quality_assurance import AcceptanceLifecycleStatus
+
+        invalid = [
+            dict(design_approval_status="pending", implementation_status="partial",
+                 mapped_test_execution_status="not_run", verification_status="verified",
+                 production_persistence_status="not_authorized"),
+            dict(design_approval_status="pending", implementation_status="implemented",
+                 mapped_test_execution_status="passed", verification_status="verified",
+                 production_persistence_status="persisted"),
+            dict(design_approval_status="pending", implementation_status="partial",
+                 mapped_test_execution_status="passed", verification_status="partial",
+                 production_persistence_status="not_authorized",
+                 production_persistence_evidence="neon://record"),
+        ]
+        for values in invalid:
+            with self.subTest(values=values):
+                with self.assertRaises(QAError):
+                    AcceptanceLifecycleStatus(**values)
+
+
     def test_workflow_execution_evidence_accepts_only_final_success_for_exact_commit(self):
         from runtime.bp43_quality_assurance import WorkflowExecutionEvidence
 
