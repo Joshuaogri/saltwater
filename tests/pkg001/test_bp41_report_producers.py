@@ -9,7 +9,7 @@ from runtime.bp41_report_producers import (
     PostgresBP41InvestigationReportReader,
     register_bp41_daily_investigation_report_schedule,
 )
-from runtime.kernel import Lifecycle
+from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 from runtime.scheduling import InMemoryScheduleStore, TickScheduler
 
 
@@ -196,6 +196,37 @@ class BP41ReportProducerTests(unittest.TestCase):
         result = handler(wrong, world_tick=10)
         self.assertFalse(result.success)
         self.assertEqual(director.calls, [])
+
+    def test_registered_daily_report_runs_only_when_the_canonical_clock_reaches_due_tick(self):
+        dataset = BP41InvestigationReportDataset(
+            ("bp16-task-overdue:abc",), ("v1",), "summary", (), "reconciled", "query",
+        )
+        reader = _Reader(dataset)
+        reports = _Reports()
+        director = _Director(reports)
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        scheduler = TickScheduler(kernel, InMemoryScheduleStore(), {})
+
+        schedule_id, handler = register_bp41_daily_investigation_report_schedule(
+            scheduler, reader, reports, director,
+        )
+        self.assertFalse(scheduler.dispatch_one())
+        self.assertEqual(reader.ticks, [])
+        for _ in range(1440):
+            kernel.advance_tick()
+
+        self.assertEqual(kernel.status().world_tick, 1440)
+        self.assertTrue(scheduler.dispatch_one())
+        self.assertEqual(reader.ticks, [1440])
+        self.assertEqual(len(director.calls), 1)
+        self.assertTrue(scheduler.last_dispatch_succeeded)
+        recurring = scheduler.store.inspect(schedule_id)
+        self.assertEqual(recurring["status"], "pending")
+        self.assertEqual(recurring["definition"].due_tick, 2880)
+        self.assertEqual(handler.last_report_id, reports.items[0].report_id)
 
     def test_registration_uses_shared_pause_aware_bp37_scheduler(self):
         dataset = BP41InvestigationReportDataset(
