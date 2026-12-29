@@ -30,6 +30,7 @@ class MailMessage:
     created_tick: int
     read_tick: int | None
     archived: bool
+    message_kind: str = "direct"
 
     @property
     def unread(self) -> bool:
@@ -228,6 +229,7 @@ class BP41MailboxService:
             UUID(data["message_id"]), data["sender_ref"], data["recipient_ref"],
             data["subject"], data["body"], data["created_tick"],
             data.get("read_tick"), bool(data.get("archived", False)),
+            data.get("message_kind", "direct"),
         )
 
     def list_recipients(self, query: str = "", *, actor_ref: str) -> tuple[dict, ...]:
@@ -286,6 +288,69 @@ class BP41MailboxService:
             idempotency_key=f"bp41-message:{message_id}",
         )
         return self._decode(record)
+
+    def save_draft(self, recipient_ref: str, subject: str, body: str, *, actor_ref: str) -> MailMessage:
+        """Persist an addressed draft without delivering it to the recipient."""
+        self._require_access(actor_ref, "mailbox.send", "mailbox:outbound", "mailbox_send")
+        recipient_ref = self._text(recipient_ref, "recipient reference", 160)
+        if not _REF.fullmatch(recipient_ref) or recipient_ref == self._player_ref:
+            raise MailboxError("select an existing department recipient")
+        if self._recipient_exists(recipient_ref) is not True:
+            raise MailboxError("recipient is not present in the authoritative personnel directory")
+        self._require_access(actor_ref, "mailbox.recipient.read", recipient_ref, "mailbox_send")
+        subject = self._text(subject, "subject", 200)
+        body = self._text(body, "message", 8000)
+        tick = self._now()
+        message_id = uuid4()
+        payload = {
+            "message_id": str(message_id), "sender_ref": self._player_ref,
+            "recipient_ref": recipient_ref, "subject": subject, "body": body,
+            "created_tick": tick, "read_tick": None, "archived": False,
+            "message_kind": "draft",
+        }
+        record = self._store.create_record(
+            owner_domain=self.OWNER, record_type=self.RECORD_TYPE,
+            schema_version=1, payload=payload,
+            references=(self._player_ref, recipient_ref),
+            source_ref=f"message:{message_id}", actor_ref="player", recorded_tick=tick,
+            authorization_actor_ref=actor_ref,
+            idempotency_key=f"bp41-draft:{message_id}",
+        )
+        return self._decode(record)
+
+    def send_draft(self, message_id: UUID, *, actor_ref: str) -> MailMessage:
+        """Send a saved draft once; repeated calls return its already-sent version."""
+        if not isinstance(message_id, UUID):
+            raise MailboxError("message ID must be a UUID")
+        self._require_access(actor_ref, "mailbox.send", "mailbox:outbound", "mailbox_send")
+        record = next((row for row in self._store.list_records(
+            self.OWNER, self.RECORD_TYPE, actor_ref=actor_ref
+        ) if row.payload().get("message_id") == str(message_id)), None)
+        if record is None:
+            raise MailboxError("draft not found")
+        data = record.payload()
+        if data.get("sender_ref") != self._player_ref:
+            raise MailboxError("only the author can send this draft")
+        if data.get("message_kind") == "direct":
+            return self._decode(record)
+        if data.get("message_kind") != "draft" or data.get("recipient_ref") == self._player_ref:
+            raise MailboxError("message is not a sendable draft")
+        recipient_ref = data.get("recipient_ref")
+        if not isinstance(recipient_ref, str) or not _REF.fullmatch(recipient_ref):
+            raise MailboxError("draft recipient is invalid")
+        if self._recipient_exists(recipient_ref) is not True:
+            raise MailboxError("draft recipient is no longer in the authoritative personnel directory")
+        self._require_access(actor_ref, "mailbox.recipient.read", recipient_ref, "mailbox_send")
+        tick = self._now()
+        data["message_kind"] = "direct"
+        corrected = self._store.correct_record(
+            record.record_id, payload=data, source_ref=record.source_ref,
+            actor_ref="player", recorded_tick=tick,
+            authorization_actor_ref=actor_ref,
+            reason="player sent saved mailbox draft",
+            idempotency_key=f"bp41-send-draft:{message_id}",
+        )
+        return self._decode(corrected)
 
     def notify_completed_event(self, work: Any, world_tick: int, *, actor_ref: str) -> MailMessage | None:
         """Persist one player notification for a completed, allow-listed simulation event."""
@@ -376,8 +441,8 @@ class BP41MailboxService:
             raise MailboxError("BP42 mailbox access denied")
 
     def list_folder(self, folder: str = "inbox", *, actor_ref: str) -> tuple[MailMessage, ...]:
-        if folder not in {"inbox", "sent", "archive", "notifications"}:
-            raise MailboxError("folder must be inbox, sent, archive or notifications")
+        if folder not in {"inbox", "sent", "archive", "notifications", "drafts"}:
+            raise MailboxError("folder must be inbox, sent, archive, notifications or drafts")
         records = self._store.list_records(self.OWNER, self.RECORD_TYPE, actor_ref=actor_ref)
         items: list[MailMessage] = []
         for row in records:
@@ -385,7 +450,9 @@ class BP41MailboxService:
             sender, recipient = data.get("sender_ref"), data.get("recipient_ref")
             archived = bool(data.get("archived", False))
             kind = data.get("message_kind", "direct")
-            if folder == "inbox":
+            if folder == "drafts":
+                visible = sender == self._player_ref and not archived and kind == "draft"
+            elif folder == "inbox":
                 visible = recipient == self._player_ref and not archived and kind == "direct"
             elif folder == "notifications":
                 visible = recipient == self._player_ref and not archived and kind == "notification"
