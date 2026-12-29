@@ -102,7 +102,7 @@ PRE_0012_ACL_REMOVALS = {
         ("sw_core", "simulation_event", "event_id"): {"sw_runtime_owner=r/sw_core_owner", "sw_police_personnel_owner=rx/sw_core_owner", "sw_professional_standards_owner=rx/sw_core_owner"},
     },
     "routines": {
-        ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner"},
+        ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {"sw_occurrence_owner=X/sw_geo_owner", "sw_people_owner=X/sw_geo_owner"},
     },
     "default_privileges": {
         ("neondb_owner", "public", "r"): {"saltwater_player_api=r/neondb_owner"},
@@ -1893,7 +1893,7 @@ BP02_DOMAIN_ROUTINES = {
     ("sw_geo", "resolve_bp02_location", "p_location_ref text"): {
         "return_type": "integer",
         "owner": "sw_geo_owner",
-        "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner,sw_people_owner=X/sw_geo_owner}",
+        "acl": "{sw_geo_owner=X/sw_geo_owner,sw_game_command=X/sw_geo_owner,sw_game_readonly=X/sw_geo_owner}",
         "definition_sha256": "8281004e032382ec363386802f3224c17597b6910e59f64c84d35cc67bedda03",
     },
     ("sw_geo", "resolve_bp02_location_record", "p_location_ref text"): {
