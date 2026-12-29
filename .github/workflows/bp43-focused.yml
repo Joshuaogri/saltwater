@@ -8,6 +8,7 @@ on:
       - "runtime/bp43_quality_assurance.py"
       - "tests/pkg001/test_bp43_quality_assurance.py"
       - "tests/pkg001/test_bp16_bp43_evidence_reconciliation.py"
+      - "tests/pkg001/test_bp43_acceptance_inventory.py"
       - "tests/pkg001/bp04_business_search_performance.py"
       - "tests/pkg001/test_bp43_scale_acceptance.py"
       - "tests/pkg001/test_bp43_npc_action_scale.py"
@@ -73,6 +74,10 @@ jobs:
         run: |
           set -euo pipefail
           python -m unittest tests.pkg001.test_bp43_quality_assurance tests.pkg001.test_bp16_bp43_evidence_reconciliation -v 2>&1 | tee build/bp43-evidence/qa-reconciliation.log
+      - name: Audit BP43 acceptance inventory and evidence integrity
+        run: |
+          set -euo pipefail
+          python -m unittest tests.pkg001.test_bp43_acceptance_inventory -v 2>&1 | tee build/bp43-evidence/acceptance-inventory.log
       - name: Run 10k-business search scale benchmark
         run: |
           set -euo pipefail
