@@ -158,4 +158,10 @@ if __name__ == "__main__":
         main()
     except Exception as exc:
         print(f"BP03 migration runner failed: {exc}", file=sys.stderr)
+        diag = getattr(exc, "diag", None)
+        if diag is not None:
+            for field in ("context", "statement_position", "internal_position", "internal_query", "schema_name", "table_name", "column_name", "constraint_name"):
+                value = getattr(diag, field, None)
+                if value:
+                    print(f"BP03 database diagnostic {field}: {value}", file=sys.stderr)
         raise SystemExit(1)
