@@ -23,6 +23,8 @@ ALTER SCHEMA sw_police OWNER TO sw_police_owner;
 CREATE SCHEMA IF NOT EXISTS sw_auth AUTHORIZATION sw_auth_owner;
 CREATE SCHEMA IF NOT EXISTS sw_governance AUTHORIZATION sw_governance_owner;
 
+GRANT USAGE ON SCHEMA sw_people TO sw_auth_owner;
+GRANT SELECT,REFERENCES ON TABLE sw_people.person TO sw_auth_owner;
 SET ROLE sw_auth_owner;
 CREATE TABLE IF NOT EXISTS sw_auth.principal (
   principal_id uuid PRIMARY KEY,
