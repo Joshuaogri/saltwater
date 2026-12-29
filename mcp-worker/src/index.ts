@@ -433,7 +433,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
         expected_database_bytes: z.string().regex(/^\d{1,15}$/).optional(),
         max_growth_bytes: z.string().regex(/^\d{1,15}$/).optional(),
         mode: z.enum(["preflight", "apply"]).optional(),
-        through_version: z.literal("28").optional(),
+        through_version: z.literal("29").optional(),
         expected_plan_sha256: z.string().regex(/^[a-f0-9]{64}$/).optional()
       }
     },
