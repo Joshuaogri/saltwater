@@ -22,6 +22,7 @@ on:
       - "website/tests/bp41-inbox.test.js"
       - "tests/test_bp41_mailbox.py"
       - "tests/pkg001/test_bp41_mailbox.py"
+      - "tests/pkg001/test_player_commands.py"
       - "tests/pkg001/test_event_engine.py"
       - "tests/pkg001/test_simulation_director.py"
       - "tests/pkg001/test_player_http_mailbox.py"
@@ -67,6 +68,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_bp41_notifications_reporting -v
       - name: Run BP41 mailbox tests
         run: python -m unittest tests.pkg001.test_bp41_mailbox -v
+      - name: Run player command parser tests
+        run: python -m unittest tests.pkg001.test_player_commands -v
       - name: Run event engine completion listener tests
         run: python -m unittest tests.pkg001.test_event_engine -v
       - name: Run BP05 Chief lifecycle event bridge tests
