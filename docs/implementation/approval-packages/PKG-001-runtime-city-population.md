@@ -16,7 +16,7 @@ Approve the bounded implementation scope below so that code, isolated disposable
 The package is divided into two deliverables:
 
 - **PKG-001A — Shared runtime kernel:** runtime lifecycle, pause/presence gate, fictional clock, event envelope, idempotency and causal links, transaction contract, persistence/recovery interfaces and permission enforcement points.
-- **PKG-001B — Canonical city and population substrate:** one Saltwater sovereign/city identity, versioned spatial entities, canonical person identity, population/life-state ledger, residence history and hard cap enforcement.
+- **PKG-001B — Canonical city and population substrate:** one Saltwater sovereign/city identity, versioned spatial entities, canonical person identity, uncapped population/life-state ledger and residence history.
 
 ## 2. Existing verified foundation
 
@@ -24,7 +24,7 @@ As of the latest repository audit:
 
 - Migration `0001_foundation.sql` is applied and recorded as schema version 1.
 - Existing tables: `sw_core.world_config`, `sw_core.event_type`, `sw_core.simulation_event`, `sw_ops.schema_migration`, `sw_ops.storage_operation`.
-- World configuration identifies one Saltwater city-state/city and fixes the population ceiling at 10,000.
+- World configuration identifies one Saltwater city-state/city; no fixed or dynamic citywide population admission ceiling applies.
 - `event_type` and `simulation_event` are empty; there are no resident/person, geography-domain, business, case or evidence records.
 - Direct SQL baseline: `pg_database_size = 9,306,112 bytes` (9.306 MB decimal; 8.875 MiB); user relations = 188,416 bytes.
 - Provider logical-size metadata of 33,611,776 bytes is a different metric and must not be compared with `pg_database_size`.
@@ -43,7 +43,7 @@ As of the latest repository audit:
 | Test evidence | BP-43 | Disposable DB test suite, invariant/concurrency/storage/recovery tests |
 | Change approval | BP-44 | Versioned package, decision record, implementation-vs-deployment approval separation |
 | Canonical geography | BP-02 | City-state/city identity, versioned spatial hierarchy and future geometry interface |
-| Population | BP-03 | Person identity, life/population state, residence, history, cap enforcement |
+| Population | BP-03 | Person identity, life/population state, residence, history and uncapped admission accounting |
 
 **Interfaces only; not implemented here:** BP-04 business/property records; BP-36 relationship semantics; BP-40 player interface; BP-41 notifications. Their contracts must be respected and their implementation follows in dependency order.
 
@@ -51,8 +51,8 @@ As of the latest repository audit:
 
 1. One sovereign city-state, one playable city, one jurisdiction. No external playable geography.
 2. The exact city boundary, map dimensions, districts, neighbourhood counts, roads and geometry are not yet approved. Do not invent or seed them.
-3. Living population hard cap: **10,000 total**, including police and every other role.
-4. Opening population target: **9,000 residents + 500 police = 9,500**. The remaining 500 is unused headroom, not an automatic generation target.
+3. Population admission is **uncapped**. Police and every other countable role are included once in the canonical distinct-person ledger.
+4. Opening population target: **9,000 residents + 500 police = 9,500**. This is an opening target, not a maximum; no reserved headroom applies.
 5. A person has one canonical identity. Roles, employment, memberships and relationships never create duplicate people or extra population counts.
 6. A failed population admission must leave no partial person, state, residence, job, relationship or event.
 7. Every case-relevant person is permanently promoted to full persistent detail; no detail already established may be discarded.
@@ -151,7 +151,7 @@ No production seed is part of this package. No schema migration may be run again
 | G-004 | Spatial version correction | Prior version and historical references remain resolvable |
 | P-001 | Canonical person identity | One person row per individual; mutable name does not change ID |
 | P-002 | Population count | Counts living included person identities exactly once |
-| P-003 | 10,000 boundary | 10,000 accepted; 10,001st rejected |
+| P-003 | Uncapped admission | Valid resident/police admissions above 10,000 are accepted and the distinct-person ledger remains reconciled |
 | P-004 | Concurrent admission race | Two simultaneous admissions cannot exceed cap |
 | P-005 | Failed admission atomicity | No partial identity/state/history/residence/event remains |
 | P-006 | Unresolved/excluded scope | Not silently counted or silently promoted |
@@ -174,7 +174,7 @@ The first benchmark will report:
 - bytes per canonical person row plus population-state row and required indexes;
 - bytes per lifecycle/event/history transition;
 - 9,500-person projected opening baseline using representative names and state distribution;
-- 10,000-person cap test;
+- Uncapped population admission and reconciliation test above 10,000;
 - low/median/high narrative and source-reference overhead separately.
 
 The 9,500-person seed estimate is not established by this sample and is not a seed authorisation. No production capacity approval is inferred.
