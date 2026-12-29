@@ -153,7 +153,7 @@ DECLARE
   v_routine_id bigint;
 BEGIN
   IF p_person_id IS NULL OR p_person_id<=0
-     OR p_routine_kind IS NULL OR p_routine_kind !~ '^[a-z][a-z0-9_.-]{1,63}$'
+     OR p_routine_kind IS NULL
      OR p_location_ref IS NULL OR length(btrim(p_location_ref)) NOT BETWEEN 1 AND 200
      OR p_schedule IS NULL OR jsonb_typeof(p_schedule)<>'object'
      OR p_effective_tick IS NULL OR p_effective_tick<0
