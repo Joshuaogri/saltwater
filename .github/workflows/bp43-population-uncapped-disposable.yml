@@ -30,6 +30,9 @@ on:
       - "tests/pkg001/bp43_uncapped_population_baseline.sql"
       - "tests/pkg001/population_atomic_admission_acceptance.sql"
       - "tests/pkg001/bp43_uncapped_police_population_acceptance.sql"
+      - "tests/pkg001/bp43_uncapped_concurrent_admission_one.sql"
+      - "tests/pkg001/bp43_uncapped_concurrent_admission_two.sql"
+      - "tests/pkg001/bp43_uncapped_concurrent_admission_verify.sql"
       - ".github/workflows/bp43-population-uncapped-disposable.yml"
   workflow_dispatch:
 
@@ -135,7 +138,7 @@ jobs:
       - name: Verify rollback restored the exact 10,000 baseline
         run: |
           psql -v ON_ERROR_STOP=1 "$DATABASE_URL" <<'SQL'
-          DO $$
+          DO $
           BEGIN
             IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) <> 10000
                OR (SELECT total_living_countable FROM sw_people.population_summary) <> 10000
@@ -145,6 +148,19 @@ jobs:
               RAISE EXCEPTION 'uncapped admission rollback did not restore reconciled 10,000 baseline';
             END IF;
           END
-          $$;
+          $;
           SELECT 'BP43 uncapped resident population acceptance passed' AS result;
           SQL
+      - name: Race two valid resident admissions above 10,000 in separate PostgreSQL sessions
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_concurrent_admission_one.sql > /tmp/bp43-concurrent-one.log 2>&1 &
+          first_pid=$!
+          psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_concurrent_admission_two.sql > /tmp/bp43-concurrent-two.log 2>&1 &
+          second_pid=$!
+          wait "$first_pid"
+          wait "$second_pid"
+          cat /tmp/bp43-concurrent-one.log
+          cat /tmp/bp43-concurrent-two.log
+      - name: Verify both concurrent admissions committed and reconciled
+        run: psql -v ON_ERROR_STOP=1 "$DATABASE_URL" -f tests/pkg001/bp43_uncapped_concurrent_admission_verify.sql
