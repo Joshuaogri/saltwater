@@ -988,6 +988,7 @@ def create_postgres_player_application(
         authorize=bp41_report_authorize,
         authorize_service=lambda _actor_ref, _action, _resource: False,
         record_store=bp38_records,
+        tick_provider=lambda: kernel.status().world_tick,
     )
     # BP19 uses the existing in-game BP42 Simulation Director policy. Its
     # canonical UUID actor is separately auditable in Neon; no new service
