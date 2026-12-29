@@ -304,16 +304,17 @@ def saltwater_command(command_text: str, ctx: Context) -> CallToolResult:
         len(expected) >= 13
         and hmac.compare_digest(supplied, expected)
     )
+    verified_session = None
     if not legacy_key_valid:
         try:
             principal_id = UUID(_required("SALTWATER_PLAYER_PRINCIPAL_ID"))
-            verified = PostgresSessionVerifier(_connect).verify(supplied)
+            verified_session = PostgresSessionVerifier(_connect).verify(supplied)
             valid = (
-                verified is not None
-                and verified.principal_id == principal_id
-                and verified.principal_status == PrincipalStatus.ACTIVE
-                and verified.session_status == SessionStatus.ACTIVE
-                and verified.expires_at > datetime.now(timezone.utc)
+                verified_session is not None
+                and verified_session.principal_id == principal_id
+                and verified_session.principal_status == PrincipalStatus.ACTIVE
+                and verified_session.session_status == SessionStatus.ACTIVE
+                and verified_session.expires_at > datetime.now(timezone.utc)
             )
         except Exception:
             valid = False
@@ -329,9 +330,11 @@ def saltwater_command(command_text: str, ctx: Context) -> CallToolResult:
         )
     try:
         command = HostCommandRequest(command_text)
-        session = _issue_player_session()
+        # Reuse a verified bearer session; only the legacy access-key path
+        # bootstraps a new session. This prevents one new DB session per command.
+        credential = supplied if verified_session is not None else _issue_player_session().credential
         context = TrustedHostContext(
-            host_session_ref=session.credential,
+            host_session_ref=credential,
             expires_at=datetime.now(timezone.utc) + timedelta(minutes=2),
         )
         result = _adapter().execute(context, command)
