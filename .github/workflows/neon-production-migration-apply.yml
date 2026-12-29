@@ -112,4 +112,4 @@ jobs:
         run: |
           set -euo pipefail
           python scripts/neon_target_guard.py --read-only
-          python scripts/fresh_migrate.py
+          python scripts/fresh_migrate.py --allow-pending
