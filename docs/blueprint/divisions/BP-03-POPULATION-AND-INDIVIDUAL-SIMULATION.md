@@ -49,7 +49,7 @@ Those divisions link to the canonical person ID; they must never create parallel
 | Police accounting | Included in the distinct living-person count; never added separately |
 | Person identity | One stable canonical identity per individual |
 | Population count | Distinct living person identities, not roles or memberships |
-| Capacity changes | Atomic, validated and auditable |
+| Population ledger updates | Atomic, validated and auditable |
 | Persistent promotion | Permanent; never downgrade or erase established facts |
 
 The opening population is 9,500 distinct people; no maximum, reserved admission capacity or second population exists. The initial total must reconcile exactly: 9,000 residents + 500 police = 9,500 living people.
@@ -101,7 +101,7 @@ P(t)=\left|\{person\_id:\ status(t)=LIVING \land population\_scope(t)=INCLUDED\}
 Required invariant:
 
 [
-0\leq P(t)\leq 10{,}000
+0\leq P(t)
 ]
 
 Opening invariant:
@@ -110,11 +110,7 @@ Opening invariant:
 P(t_0)=9{,}000+500=9{,}500
 ]
 
-Headroom:
-
-[
-H(t)=10{,}000-P(t)
-]
+Population admission is uncapped; no headroom variable is defined.
 
 Membership rows, role counts, employment counts, household counts and police strength summaries must never be summed to derive total population.
 
@@ -534,7 +530,7 @@ Event contract: each population-changing event includes unique event ID, person 
 
 ### B. Atomicity and concurrency
 - **AC-B01:** Valid arrival/birth above 10,000 is admitted atomically, with person identity, qualification history and population counters reconciled.
-- **AC-B02:** Two concurrent admissions for one remaining slot result in at most one successful admission.
+- **AC-B02:** Concurrent valid admissions all succeed; the distinct-person counter remains atomic and each canonical person contributes exactly once.
 - **AC-B03:** Failed transaction leaves person, memberships, employment, residence and event ledger unchanged.
 - **AC-B04:** Death/permanent departure decrements the distinct living-person ledger exactly once.
 - **AC-B05:** Duplicate exit or retry does not decrement the distinct living-person ledger twice.
@@ -685,7 +681,7 @@ The integrated disposable PostgreSQL job in [SW-DB-001 run 46060435097](https://
 
 ## BP03 Gemini independent review — completed (2026-11-27)
 
-The active-blueprint engineering review [run 46061236478](https://github.com/Joshuaogri/saltwater/actions/runs/46061236478) completed successfully and produced the artifact `gemini-saltwater-project-review-46061236478`. Gemini was explicitly assigned **BP03 — Population and Individual Simulation**. It reviewed 27 changed files across 13 focused slices, including historical population accounting and former cap enforcement, (superseded by SW-CANON-003), SW-UNS identity registry, residence and household linkage, individual simulation tiers, routines/movement, knowledge and sourced attributes, candidate identity/dwelling allocation, and the disposable resident materialiser.
+The active-blueprint engineering review [run 46061236478](https://github.com/Joshuaogri/saltwater/actions/runs/46061236478) completed successfully and produced the artifact `gemini-saltwater-project-review-46061236478`. Gemini was explicitly assigned **BP03 — Population and Individual Simulation**. It reviewed 27 changed files across 13 focused slices, including historical population accounting and the former cap enforcement (superseded by SW-CANON-003), SW-UNS identity registry, residence and household linkage, individual simulation tiers, routines/movement, knowledge and sourced attributes, candidate identity/dwelling allocation, and the disposable resident materialiser.
 
 The report found **no confirmed defects** in the reviewed BP03 scope. It supports the architectural review of the candidate data and runtime code, but explicitly states that it is independent review evidence—not proof of test execution or live production inspection. Its recommendations include continued disposable integration verification of candidate-to-canonical identity foreign keys and downstream BP06 links. The integrated SW-DB-001 run [46060435097](https://github.com/Joshuaogri/saltwater/actions/runs/46060435097) has passed 25 of 33 PostgreSQL steps; the 9,000-resident materialisation and tampered-dwelling replay rejection are currently running. Resident idempotency, latency, backup/restore, population-ledger concurrency and final reconciliation remain pending. No BP03 completion is claimed, and production Neon remains untouched.
 
