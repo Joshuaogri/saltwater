@@ -160,13 +160,13 @@ BEGIN
      OR (p_end_tick IS NOT NULL AND p_end_tick<=p_effective_tick)
      OR p_source_ref IS NULL OR p_actor_ref IS NULL OR p_reason IS NULL THEN
     RAISE EXCEPTION 'canonical person, routine, BP02 location, schedule and bounded provenance are required'
-      USING ERRCODE='22023';
+;
   END IF;
   IF jsonb_array_length(p_schedule->'days')<1
      OR p_schedule->>'start' IS NULL
      OR p_schedule->>'end' IS NULL THEN
     RAISE EXCEPTION 'routine schedule requires at least one weekday and start/end times'
-      USING ERRCODE='22023';
+;
   END IF;
   v_start_minute:=extract(hour FROM (p_schedule->>'start')::time)::integer*60
                   +extract(minute FROM (p_schedule->>'start')::time)::integer;
@@ -174,7 +174,7 @@ BEGIN
                 +extract(minute FROM (p_schedule->>'end')::time)::integer;
   IF v_start_minute>=v_end_minute THEN
     RAISE EXCEPTION 'routine schedule must end later on the same simulation day'
-      USING ERRCODE='22023';
+;
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('BP03:ROUTINE:'||p_person_id,0));
@@ -323,7 +323,7 @@ BEGIN
      OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
      OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
     RAISE EXCEPTION 'canonical person, BP02 endpoints, movement certainty, mode, tick and bounded provenance are required'
-      USING ERRCODE='22023';
+;
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('BP03:MOVEMENT:'||p_person_id,0));
