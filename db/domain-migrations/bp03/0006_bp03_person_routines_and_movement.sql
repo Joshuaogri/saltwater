@@ -107,25 +107,18 @@ SELECT person_id,count(*)::bigint AS movement_event_count,
 FROM sw_people.person_movement_event
 GROUP BY person_id;
 
-CREATE FUNCTION sw_people.reject_person_routine_movement_mutation()
-RETURNS trigger LANGUAGE plpgsql AS $guard$
-BEGIN
-  RAISE EXCEPTION 'Append-only history';
-END
-$guard$;
-
 CREATE TRIGGER person_routine_no_update_delete
 BEFORE UPDATE OR DELETE ON sw_people.person_routine
-FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
+FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
 CREATE TRIGGER person_routine_no_truncate
 BEFORE TRUNCATE ON sw_people.person_routine
-FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
+FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
 CREATE TRIGGER person_movement_no_update_delete
 BEFORE UPDATE OR DELETE ON sw_people.person_movement_event
-FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
+FOR EACH ROW EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
 CREATE TRIGGER person_movement_no_truncate
 BEFORE TRUNCATE ON sw_people.person_movement_event
-FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_routine_movement_mutation();
+FOR EACH STATEMENT EXECUTE FUNCTION sw_people.reject_person_detail_promotion_mutation();
 
 CREATE FUNCTION sw_people.record_person_routine(
   p_person_id integer,
@@ -430,7 +423,6 @@ REVOKE ALL ON FUNCTION sw_people.record_person_routine(
 REVOKE ALL ON FUNCTION sw_people.record_person_movement(
   integer,text,text,text,text,numeric,bigint,text,text,text
 ) FROM PUBLIC;
-REVOKE ALL ON FUNCTION sw_people.reject_person_routine_movement_mutation() FROM PUBLIC;
 
 GRANT SELECT ON sw_people.person_routine,sw_people.person_routine_current,
   sw_people.person_movement_event,sw_people.person_movement_summary
@@ -442,6 +434,8 @@ GRANT EXECUTE ON FUNCTION sw_people.record_person_movement(
   integer,text,text,text,text,numeric,bigint,text,text,text
 ) TO sw_game_command;
 
+COMMENT ON FUNCTION sw_people.reject_person_detail_promotion_mutation() IS
+  'Shared append-only guard for BP03 person-detail, routine and movement histories.';
 COMMENT ON TABLE sw_people.person_routine IS
   'BP03 append-only planned routine references. BP33 employment rosters and attendance remain separate; a routine is not proof of attendance.';
 COMMENT ON VIEW sw_people.person_routine_current IS
