@@ -22,6 +22,7 @@ on:
       - "db/domain-migrations/bp06/**"
       - "scripts/migrate_bp06.py"
       - "tests/pkg001/bp06_population_cap_acceptance.sql"
+      - "tests/pkg001/test_bp43_record_volume_postgres.py"
       - "db/schema-manifests/0028.json"
       - "tests/pkg001/population_cap_fixture.sql"
       - "tests/pkg001/bp43_uncapped_population_baseline.sql"
