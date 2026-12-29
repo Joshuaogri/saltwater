@@ -110,7 +110,7 @@ GROUP BY person_id;
 CREATE FUNCTION sw_people.reject_person_routine_movement_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
 BEGIN
-  RAISE EXCEPTION USING ERRCODE='55000';
+  RAISE EXCEPTION 'Append-only history';
 END
 $guard$;
 
