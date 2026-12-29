@@ -83,6 +83,10 @@ class WorkflowExecutionEvidence:
     created_at: datetime
     updated_at: datetime
     output_sha256: str | None = None
+    artifact_id: int | None = None
+    artifact_name: str | None = None
+    artifact_digest: str | None = None
+    artifact_expires_at: datetime | None = None
 
     def __post_init__(self):
         if not isinstance(self.run_id, str) or not self.run_id.isdigit() or int(self.run_id) < 1:
@@ -108,6 +112,16 @@ class WorkflowExecutionEvidence:
             raise QAError("workflow update time cannot precede creation time")
         if self.output_sha256 is not None and re.fullmatch(r"[0-9a-f]{64}", self.output_sha256) is None:
             raise QAError("workflow output checksum must be a SHA-256 hex digest")
+        artifact_values = (self.artifact_id, self.artifact_name, self.artifact_digest, self.artifact_expires_at)
+        if any(value is not None for value in artifact_values):
+            if (type(self.artifact_id) is not int or self.artifact_id < 1
+                    or self.artifact_name != f"bp43-evidence-{self.run_id}"
+                    or not isinstance(self.artifact_digest, str)
+                    or re.fullmatch(r"sha256:[0-9a-f]{64}", self.artifact_digest) is None
+                    or not isinstance(self.artifact_expires_at, datetime)
+                    or self.artifact_expires_at.tzinfo is None
+                    or self.artifact_expires_at <= self.created_at):
+                raise QAError("workflow artifact metadata must include a matching ID, name, digest and expiry")
 
 
 
@@ -125,6 +139,10 @@ class WorkflowExecutionEvidence:
             values["updated_at"] = datetime.fromisoformat(
                 values["updated_at"].replace("Z", "+00:00")
             )
+            if values.get("artifact_expires_at") is not None:
+                values["artifact_expires_at"] = datetime.fromisoformat(
+                    values["artifact_expires_at"].replace("Z", "+00:00")
+                )
             return cls(**values)
         except (KeyError, TypeError, ValueError) as exc:
             raise QAError("workflow evidence payload is incomplete or malformed") from exc

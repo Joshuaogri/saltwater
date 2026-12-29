@@ -12,20 +12,24 @@
   ],
   "interpretation": "This is a traceability inventory, not a declaration that mapped domain tests have run or that criteria have passed. A mapped test path is not execution evidence. Statuses describe the strength of currently identified coverage.",
   "latest_bp43_focused_execution": {
-    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742",
-    "commit": "c2a59be743ced80fe3a583f51efa85736f413b91",
+    "run_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990",
+    "commit": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
     "evidence_integrity": {
-      "run_id": "52532415742",
+      "run_id": "52532945990",
       "status": "completed",
       "conclusion": "success",
-      "head_sha": "c2a59be743ced80fe3a583f51efa85736f413b91",
-      "expected_commit": "c2a59be743ced80fe3a583f51efa85736f413b91",
-      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742",
+      "head_sha": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
+      "expected_commit": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990",
       "environment": "GitHub Actions ubuntu-latest; Python 3.12",
-      "test_command": "BP43 QA/governance/traceability tests; 10k-business benchmark; 1k-event/500-report scale; security/reporting/recovery contract suites",
-      "created_at": "2026-12-29T13:37:48Z",
-      "updated_at": "2026-12-29T13:38:13Z",
-      "output_sha256": null
+      "test_command": "BP43 QA/governance/traceability; business-search benchmark; event/report scale; security/reporting/recovery contracts",
+      "created_at": "2026-12-29T13:40:54Z",
+      "updated_at": "2026-12-29T13:41:37Z",
+      "output_sha256": null,
+      "artifact_id": 18148743295,
+      "artifact_name": "bp43-evidence-52532945990",
+      "artifact_digest": "sha256:bce1063292f29d3389d6fd99ec054d2ea2e0f2d8041c85ff5da9f8d938efb8ce",
+      "artifact_expires_at": "2027-01-28T13:41:34Z"
     },
     "scope": [
       "BP43 compilation and QA/governance/traceability tests (37)",
@@ -35,7 +39,8 @@
       "500-report snapshot issue/list volume",
       "Security, hidden-truth, NPC-knowledge and reporting contracts (90)",
       "Event-engine failure/retry/quarantine and recovery contracts (125)",
-      "Workflow evidence registry, lifecycle status and blueprint release-gate tests"
+      "Workflow evidence registry, lifecycle status and blueprint release-gate tests",
+      "Checksummed execution logs and manifest retained as a GitHub Actions artifact"
     ],
     "benchmark_results": {
       "dataset": "SW-BUSINESS-REGISTRY-V1",
@@ -84,7 +89,24 @@
       "owner_sql_assets_mapped": true,
       "owner_sql_execution_in_bp43_run": false
     },
-    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, BP03/BP06 uncapped-population SQL execution, persistent PostgreSQL reporting/record-volume, full disposable PostgreSQL restore/checkpoint recovery."
+    "does_not_prove": "Full criterion-level test mapping and current passing execution for all 44 divisions, BP03/BP06 uncapped-population SQL execution, persistent PostgreSQL reporting/record-volume, full disposable PostgreSQL restore/checkpoint recovery.",
+    "artifact_metadata": {
+      "id": 18148743295,
+      "name": "bp43-evidence-52532945990",
+      "digest": "sha256:bce1063292f29d3389d6fd99ec054d2ea2e0f2d8041c85ff5da9f8d938efb8ce",
+      "size_bytes": 7258,
+      "created_at": "2026-12-29T13:41:34Z",
+      "expires_at": "2027-01-28T13:41:34Z",
+      "contents": [
+        "compile.log",
+        "qa-reconciliation.log",
+        "business-search-scale.log",
+        "event-report-scale.log",
+        "security-reporting-recovery.log",
+        "manifest.json",
+        "SHA256SUMS"
+      ]
+    }
   },
   "criteria": [
     {
@@ -136,9 +158,10 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990"
       ],
-      "gap": "The latest successful run now records exact run ID, completed/success conclusion, tested commit, environment, commands, timestamps and workflow output reference. Artifact/checksum ingestion and complete retained evidence verification remain outstanding.",
+      "gap": "The latest run retains compile, QA, scale, security, reporting and recovery logs plus a SHA-256 manifest in a 30-day GitHub Actions artifact. Earlier runs are registry-validated but not all have retained artifacts; full long-term evidence ingestion/retention remains outstanding.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -346,7 +369,8 @@
         "https://github.com/Joshuaogri/saltwater/actions/runs/52530310453",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52531104036",
         "https://github.com/Joshuaogri/saltwater/actions/runs/52531844699",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990"
       ],
       "gap": "Workflow evidence validation now rejects queued/in-progress, cancelled, skipped, failed, malformed, stale-commit and invalid-time evidence. Automated ingestion from GitHub's live API and retained artifact verification remain outstanding.",
       "lifecycle_status": {
@@ -524,6 +548,23 @@
       "created_at": "2026-12-29T13:37:48Z",
       "updated_at": "2026-12-29T13:38:13Z",
       "output_sha256": null
+    },
+    "52532945990": {
+      "run_id": "52532945990",
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
+      "expected_commit": "0656227b90079bcc3cd0cbc8134adacb9a7a3ef9",
+      "workflow_url": "https://github.com/Joshuaogri/saltwater/actions/runs/52532945990",
+      "environment": "GitHub Actions ubuntu-latest; Python 3.12",
+      "test_command": "BP43 QA/governance/traceability; business-search benchmark; event/report scale; security/reporting/recovery contracts",
+      "created_at": "2026-12-29T13:40:54Z",
+      "updated_at": "2026-12-29T13:41:37Z",
+      "output_sha256": null,
+      "artifact_id": 18148743295,
+      "artifact_name": "bp43-evidence-52532945990",
+      "artifact_digest": "sha256:bce1063292f29d3389d6fd99ec054d2ea2e0f2d8041c85ff5da9f8d938efb8ce",
+      "artifact_expires_at": "2027-01-28T13:41:34Z"
     }
   },
   "population_policy": {

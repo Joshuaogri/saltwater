@@ -342,6 +342,8 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         self.assertEqual(evidence.head_sha, evidence.expected_commit)
         self.assertEqual(evidence.status, "completed")
         self.assertEqual(evidence.conclusion, "success")
+        self.assertIsNotNone(evidence.artifact_id)
+        self.assertTrue(evidence.artifact_digest.startswith("sha256:"))
 
 
     def test_evidence_run_registry_contains_only_final_success_for_exact_commits(self):
