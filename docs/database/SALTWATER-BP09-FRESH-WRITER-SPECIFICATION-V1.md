@@ -15,7 +15,7 @@ This document translates the surviving requirements into a fresh writer inventor
 - Fresh migration numbering begins at `0001`; historical proposal numbers are not reused.
 - Production Neon remains unchanged absent specific write approval and a measured artifact-size report.
 - No resource catalogue, asset, stock, person, property, facility or other gameplay seed/import is implied.
-- BP09 must not create person identities or exceed the BP03 population cap.
+- BP09 must not create duplicate person identities or bypass BP03's uncapped distinct-person ledger.
 - No routine NPC/player approval workflow is added; existing NPC Director and domain authorities remain the actors.
 - A reservation, allocation, issue, dispatch permission and operational readiness are distinct concepts.
 
@@ -75,7 +75,7 @@ The test file is not evidence that its dedicated workflow has a verified complet
 
 | Contract | BP owner | BP09 writer obligation |
 |---|---|---|
-| Person identity and 10,000 living-population cap | BP03 | Reference canonical person IDs only. Never create duplicate people or count an asset/entitlement as a person. |
+| Person identity and uncapped living-population ledger | BP03 | Reference canonical person IDs only. Never create duplicate people or count an asset/entitlement as a person. |
 | Property/building/facility identity | BP02/BP04 | Store typed references to canonical property/building/facility records. Do not create or claim ownership of premises. |
 | Employment/separation | BP06 | Validate current personnel relationship through the owning interface; recover issued assets through BP09 custody records. |
 | Unit membership and duty eligibility | BP08 | Check current unit membership where issue/use policy requires it; do not author BP08 roster or membership. |

@@ -692,7 +692,7 @@ No BP33–BP36 tests were executed in this review. BP35 and BP36 have stronger p
 | BP38-AT-02 | `test_rejects_untyped_refs_and_duplicate_refs`; invalid/missing reference tests |
 | BP38-AT-03 | `test_payload_size_and_schema_version_are_bounded`; schema-version contract |
 | BP38-AT-04 | Domain lifecycle tests and BP38 correction/monotonic tick tests; global owner-by-owner enforcement remains to be reconciled |
-| BP38-AT-05 | BP03 population concurrency/cap and BP04 business registry/import acceptance suites |
+| BP38-AT-05 | BP03 uncapped population-accounting concurrency and BP04 business registry/import acceptance suites |
 | BP38-AT-06 | `test_history_and_reference_lookup`; provenance and exact source-version tests across owner modules |
 | BP38-AT-07 | `test_correction_appends_version_and_preserves_original`; correction replay/provenance tests |
 | BP38-AT-08 | BP36 PostgreSQL rollback-on-event-failure test; BP34 journal/commitment atomicity tests; broader owner transaction coverage required |
