@@ -130,6 +130,64 @@ class BP41PostgresReportIntegrationTests(unittest.TestCase):
             ).fetchone()
         self.assertEqual(row, (1, actor, "provider:mail-gateway", "provider:receipt:45", False))
 
+    def test_failed_and_unknown_delivery_outcomes_are_durable_and_never_claim_success(self):
+        actor = "service:bp41-delivery"
+        service = NotificationReportService(
+            authorize=lambda _actor, _action, _resource, _purpose: True,
+            authorize_service=lambda service_actor, _action, _resource: service_actor == actor,
+            record_store=self.store,
+            tick_provider=lambda: 52,
+        )
+        outcomes = {}
+        for state in (DeliveryState.FAILED, DeliveryState.UNKNOWN):
+            notification = service.create_notification(
+                source_ref=f"incident:provider-{state.value}",
+                rule_id="rule:provider-terminal-test",
+                recipient_ref="npc:officer:7",
+                priority=Priority.INFORMATIONAL,
+                title="Provider outcome test",
+                body="This content must not enter the delivery ledger.",
+                channel="external",
+                actor_ref="npc-director:main",
+                created_tick=50,
+                idempotency_key=f"{self.case_key}:provider-{state.value}",
+            )
+            outcomes[notification.notification_id] = state
+            result = service.record_delivery(
+                notification.notification_id, state,
+                actor_ref=actor, provider_ref="provider:mail-gateway",
+            )
+            self.assertEqual(result.delivery_state, state)
+            self.assertIsNone(result.delivery_receipt_ref)
+
+        restarted = NotificationReportService(
+            authorize=lambda _actor, _action, _resource, _purpose: True,
+            authorize_service=lambda service_actor, _action, _resource: service_actor == actor,
+            record_store=self.store,
+            tick_provider=lambda: 53,
+        )
+        for notification_id, state in outcomes.items():
+            recovered = restarted.get_delivery_result(notification_id, actor_ref=actor)
+            self.assertEqual(recovered.delivery_state, state)
+            self.assertIsNone(recovered.delivery_receipt_ref)
+            with self.assertRaises(BP41Error):
+                restarted.record_delivery(
+                    notification_id, DeliveryState.DELIVERED, "provider:late-success",
+                    actor_ref=actor, provider_ref="provider:mail-gateway",
+                )
+
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            rows = conn.execute(
+                "SELECT count(*),count(*) FILTER (WHERE payload_json->>'delivery_state' IN ('failed','unknown')),"
+                "bool_or(payload_json ? 'body'),bool_or(payload_json->>'receipt_ref' IS NOT NULL) "
+                "FROM sw_core.canonical_record WHERE owner_domain='bp41' "
+                "AND record_type='notification_delivery' "
+                "AND payload_json->>'service_actor_ref'=%s "
+                "AND payload_json->>'notification_id' = ANY(%s)",
+                (actor, [str(item) for item in outcomes]),
+            ).fetchone()
+        self.assertEqual(rows, (2, 2, False, False))
+
     def test_report_export_requires_a_separate_explicit_grant(self):
         report = self.issue()
         denied = self.new_service(
