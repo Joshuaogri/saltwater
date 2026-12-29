@@ -96,7 +96,7 @@ CREATE TABLE sw_people.person_movement_event (
   event_id bigint NOT NULL UNIQUE REFERENCES sw_core.simulation_event(event_id) ON DELETE RESTRICT,
   recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp(),
   CHECK (from_location_ref<>to_location_ref),
-  CHECK (from_spatial_id<>to_spatial_id),
+  CHECK (from_spatial_id<>to_spatial_id)
 );
 CREATE INDEX person_movement_person_tick_idx
   ON sw_people.person_movement_event(person_id,effective_tick,movement_id);
