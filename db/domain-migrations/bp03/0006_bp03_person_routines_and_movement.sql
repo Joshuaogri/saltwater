@@ -108,12 +108,9 @@ FROM sw_people.person_movement_event
 GROUP BY person_id;
 
 CREATE FUNCTION sw_people.reject_person_routine_movement_mutation()
-RETURNS trigger LANGUAGE plpgsql
-SET search_path=pg_catalog,sw_people
-AS $guard$
+RETURNS trigger LANGUAGE plpgsql AS $guard$
 BEGIN
-  RAISE EXCEPTION 'BP03 routine and movement history is append-only; record a successor instead'
-    USING ERRCODE='55000';
+  RAISE EXCEPTION 'BP03 routine and movement history is append-only; record a successor instead';
 END
 $guard$;
 
