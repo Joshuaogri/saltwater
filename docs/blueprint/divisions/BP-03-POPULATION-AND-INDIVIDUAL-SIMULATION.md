@@ -1,5 +1,8 @@
 # BP-03 — Population and Individual Simulation
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Housing, infrastructure and service capacity are advisory or resource-specific; they cannot impose a global population limit. Every valid living person is counted once in the canonical ledger.
+
+
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
@@ -328,7 +331,7 @@ An address change must not rewrite family relationships. A household is not auto
 - BP-32 owns training catalogue and qualification records.
 - BP-30 owns institutional appointment/authority governance.
 
-A police employee must not be represented by a separate person identity. The approximate 500 police personnel count is a distinct role/headcount view over the same population. All police personnel count within the 10,000-person total.
+A police employee must not be represented by a separate person identity. The approximate 500 police personnel count is a distinct role/headcount view over the same population. All police personnel count once in the uncapped distinct-person population ledger.
 
 Employment changes do not create new person identities. Simultaneous jobs are permitted only where schedules and attendance do not conflict or where an explicit explanation exists.
 
@@ -438,7 +441,7 @@ People and demographic changes must be generated only through valid causal event
 - prior events and continuity.
 
 No bulk population generation may:
-- exceed the 10,000 cap;
+- exceed a population cap (none applies);
 - create duplicate identities;
 - produce impossible ages/statuses;
 - create contradictory employment/attendance;
@@ -608,7 +611,7 @@ Required test classes: boundary/cap, duplicate identity, concurrency/race, lifec
 
 ## 20. Closed population canon and remaining implementation decisions
 
-Population scope and opening arithmetic are closed by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). There are no unresolved canon questions about residents, police, visitors, commuters, temporary presence, temporary absence, permanent departure, death or the 10,000-person cap.
+Population scope and opening arithmetic are closed by [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md). There are no unresolved canon questions about residents, police, visitors, commuters, temporary presence, temporary absence, permanent departure, death or the former 10,000-person ceiling (historical).
 
 The binding formula is the distinct living-person union of: usual Saltwater residents; all persons physically present inside Saltwater; and active Saltwater Police Service members. Each canonical person ID counts once. The exact opening cohorts are 9,000 civilian usual residents plus 500 active police-service personnel, for 9,500 unique people and 500 unused shared capacity. All 500 police personnel are included in the cap.
 
@@ -619,7 +622,7 @@ The remaining work below is operational integration and future production provis
 4. **Completed 2026-12-15:** materialised and reconciled all 9,000 resident-to-dwelling assignments in a disposable PostgreSQL database. The dedicated run rejected a tampered replay and proved idempotent repeat execution. This closes the disposable relational-fixture task; it does not constitute a production Neon import.
 5. Integrate the 500 police-subset people with BP-05–BP-08 personnel, career and unit records when those divisions are implemented.
 
-The fast source-acceptance route verifies the existing candidate manifests and allocation plan. The subsequent disposable integration run [49616857229](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229) additionally materialised the full 9,000-row residence fixture and passed exact count reconciliation, tampered-allocation rejection and idempotent replay. These results do not alter the binding population scope, one-person-one-ID rule, 10,000 hard cap or permanent-promotion rule, and do not prove production provisioning.
+The fast source-acceptance route verifies the existing candidate manifests and allocation plan. The subsequent disposable integration run [49616857229](https://github.com/Joshuaogri/saltwater/actions/runs/49616857229) additionally materialised the full 9,000-row residence fixture and passed exact count reconciliation, tampered-allocation rejection and idempotent replay. These results do not alter the binding population scope, one-person-one-ID rule, uncapped population policy or permanent-promotion rule, and do not prove production provisioning.
 
 ## SW-NAM-001 — canonical person naming integration
 
@@ -661,10 +664,10 @@ Focused disposable PostgreSQL acceptance for proposals 0036–0039 passed in [ru
 These are source and disposable acceptance results. The 9,000 civilian and 500 police cohorts remain candidate identities; no canonical opening population or BP03 production seed has been written. Residence/household materialisation depends on BP04 production property records and canonical address crosswalks. The 500 police cohort also depends on production BP05/BP06 service structures and subsequent BP07/BP08 assignments.
 
 
-The full 10,000-person boundary passed in [BP03 run 46042030165](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165): at 9,999, two concurrent admissions for the final slot produced exactly one success and one cap rejection. Final count, counter, canonical person rows and tier states reconciled at 10,000. Disposable database size was 37,592,087 bytes; this is not a Neon estimate. Evidence: [BP03 10,000-person cap and concurrency](../../implementation/test-evidence/BP03-10000-person-cap-concurrency-acceptance-0001.md).
+The full 10,000-person boundary passed in [BP03 run 46042030165](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165): at 9,999, two concurrent admissions for the final slot produced exactly one success and one historical cap rejection. Final count, counter, canonical person rows and tier states reconciled at 10,000. Disposable database size was 37,592,087 bytes; this is not a Neon estimate. Evidence: [BP03 10,000-person cap and concurrency](../../implementation/test-evidence/BP03-10000-person-cap-concurrency-acceptance-0001.md).
 
 
-The integrated disposable opening-world run [46041993980](https://github.com/Joshuaogri/saltwater/actions/runs/46041993980) passed: 9,500 canonical people (9,000 usual residents and 500 physically present police-subset cohort members), 10,000 businesses, lifecycle and qualification history, BP02-linked residence acceptance, final cap at 10,000, idempotency, backup/restore and zero clock advance. The police-subset people were not provisioned as BP06 personnel. The resident dwelling allocation remains candidate-only; the integrated world did not materialise all 9,000 residence/household rows. Evidence: [BP03 integrated opening world](../../implementation/test-evidence/BP03-integrated-opening-world-acceptance-0001.md).
+The integrated disposable opening-world run [46041993980](https://github.com/Joshuaogri/saltwater/actions/runs/46041993980) passed: 9,500 canonical people (9,000 usual residents and 500 physically present police-subset cohort members), 10,000 businesses, lifecycle and qualification history, BP02-linked residence acceptance, final population reconciliation at 10,000, idempotency, backup/restore and zero clock advance. The police-subset people were not provisioned as BP06 personnel. The resident dwelling allocation remains candidate-only; the integrated world did not materialise all 9,000 residence/household rows. Evidence: [BP03 integrated opening world](../../implementation/test-evidence/BP03-integrated-opening-world-acceptance-0001.md).
 
 ## 20.2 Focused opening identity registry acceptance (2026-11-27)
 
@@ -705,7 +708,7 @@ The active-blueprint Gemini workflow [run 46076882987](https://github.com/Joshua
 
 The useful finding is that the existing `runtime/sw_db_001_resident_residence_materializer.py` already implements the strict disposable-database guard, stable candidate-to-fixture crosswalk, exact 9,000-row manifest reconciliation, current BP02 address and residence checks, SW-UNS reservation checks, idempotent replay handling, and negative tampered-allocation replay. Gemini's slice 12 therefore recommends no code change to the materialiser. This is consistent with source inspection; the running SW-DB-001 integration job remains the executable proof still required.
 
-Several other slices proposed new population schemas, address tables, or a replacement population-cap trigger. Those proposals are rejected as stale or unsupported: the repository already has the authoritative `sw_people.enforce_population_cap()` trigger, which locks the singleton `sw_people.population_counter` row with `SELECT ... FOR UPDATE`, adjusts the counter for old/new living-and-in-scope states, and rejects a count above 10,000. A prior disposable concurrency acceptance already proved that, at 9,999, two simultaneous admissions for the final slot yield exactly one success and one rejection ([run 46042030165](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165)). No duplicate trigger, parallel population schema, or weakened acceptance check was introduced.
+Several other slices proposed new population schemas, address tables, or a replacement population-accounting trigger. Those proposals are rejected as stale or unsupported: the repository already has the authoritative `sw_people.enforce_population_cap()` trigger, which locks the singleton `sw_people.population_counter` row with `SELECT ... FOR UPDATE`, adjusts the counter for old/new living-and-in-scope states, and rejects invalid identity/lifecycle changes, not population size. A prior disposable concurrency acceptance already proved that, at 9,999, two simultaneous admissions for the final slot yield exactly one success and one rejection ([run 46042030165](https://github.com/Joshuaogri/saltwater/actions/runs/46042030165)). No duplicate trigger, parallel population schema, or weakened acceptance check was introduced.
 
 This review produced no justified source-code patch. The active engineering task remains completion of the integrated disposable resident materialisation, replay/tamper, idempotency, backup/restore, and final population reconciliation. No production Neon writes were made.
 

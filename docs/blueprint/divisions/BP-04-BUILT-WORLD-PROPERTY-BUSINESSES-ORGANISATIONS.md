@@ -1,5 +1,8 @@
 # BP-04 — Built World, Property, Businesses and Organisations
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Housing, infrastructure and service capacity are advisory or resource-specific; they cannot impose a global population limit. Every valid living person is counted once in the canonical ledger.
+
+
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
@@ -21,7 +24,7 @@ The police department receives the deepest simulation. BP-04 supplies a complete
 
 The central rule is **one canonical identity per real in-game entity, with separately owned facts and explicit links**:
 - BP-02 owns geography, parcel identity, address topology, roads and spatial geometry.
-- BP-03 owns person identity, life status and the 10,000-person population ledger.
+- BP-03 owns person identity, life status and the uncapped distinct-person population ledger.
 - BP-04 owns property/building/premises/business/organisation/facility identity and the built-world relationships defined here.
 - BP-33 owns employment contracts, staff attendance, leave and general HR.
 - BP-34 owns finance, accounting, rent/payment transactions, procurement and financial balances.
@@ -485,7 +488,7 @@ A staff-role link may include:
 - status;
 - source and confidence.
 
-Do not duplicate employee biographies, payroll, leave or attendance in BP-04. Do not create fictional staff solely to make every business appear busy. Staffing must respect the 10,000-person cap, approved population composition, schedules and employment capacity.
+Do not duplicate employee biographies, payroll, leave or attendance in BP-04. Do not create fictional staff solely to make every business appear busy. Staffing must respect valid person identity, approved population composition, schedules and employment capacity; no citywide population cap applies.
 
 A business can exist with no currently recorded employees, unknown staffing, an owner-operated model or automated/outsourced operation. Missing staff records must not be filled with invented people.
 
@@ -670,7 +673,7 @@ The system must explicitly handle:
 - historical location/address change;
 - business count falling below 10,000;
 - attempted local entity creation outside Saltwater;
-- population-cap pressure from proposed staffing/visitors;
+- population-accounting integrity for proposed staffing/visitors;
 - database failure during multi-record business/property transaction.
 
 Failures must retain the last valid state, record the exception and prevent partial or contradictory updates. Unknown remains unknown; no fabricated owner, tenant, occupant, employee, opening time, keyholder, stock quantity or payment status.
@@ -726,7 +729,7 @@ A compact record is acceptable only if all required meaning, history, provenance
 - **AC-A04:** Duplicate/placeholder/off-map entities cannot inflate the local minimum.
 - **AC-A05:** Business count reports distinguish total registry identities from active operating businesses.
 - **AC-A06:** Business records do not create people or increase population count.
-- **AC-A07:** Business staffing and visitors remain subject to BP-03's 10,000-person cap.
+- **AC-A07:** Business staffing and visitors remain subject to BP-03's uncapped population ledger.
 
 ### B. Property and premises integrity
 - **AC-B01:** Every property links to a valid BP-02 parcel/address or explicit unresolved state.
@@ -781,7 +784,7 @@ A compact record is acceptable only if all required meaning, history, provenance
 - **AC-G06:** No Neon write occurs without baseline, byte/MiB estimate, assumptions, uncertainty, projected total and explicit user approval.
 - **AC-G07:** Actual post-write growth is measured and compared with the approved estimate.
 
-Required test classes: identity/duplicate detection, minimum registry, entity relationship integrity, temporal ownership/tenancy, multi-tenant buildings, occupancy conflict, access-control history, schedule/time validity, population-cap interaction, off-map containment, supply disruption, transaction atomicity, permissions, police evidence interfaces, 10k-scale query performance, storage benchmarks, backup/restore and regression.
+Required test classes: identity/duplicate detection, minimum registry, entity relationship integrity, temporal ownership/tenancy, multi-tenant buildings, occupancy conflict, access-control history, schedule/time validity, uncapped population-ledger interaction, off-map containment, supply disruption, transaction atomicity, permissions, police evidence interfaces, 10k-scale query performance, storage benchmarks, backup/restore and regression.
 
 ## 22. Source traceability
 

@@ -1,5 +1,8 @@
 # BP-01 — Game Identity, Foundations and Governing Rules
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Housing, infrastructure and service capacity are advisory or resource-specific; they cannot impose a global population limit. Every valid living person is counted once in the canonical ledger.
+
+
 **Project:** Saltwater  
 **Blueprint:** Saltwater Master Blueprint BP-01–BP-44  
 **Version:** 1.0  
@@ -59,7 +62,7 @@ These are hard constraints, not targets that may be exceeded by convenience.
 
 ### 3.2 Population
 - The exact population membership formula, transient-person treatment, opening cohorts and atomic lifecycle rules are fixed by adopted decision [SW-CANON-001](../decisions/SW-CANON-001-population-scope-and-foundational-geography.md); BP-03 implements the authoritative ledger.
-- Maximum: **10,000 living people in total**, including police and every other countable person.
+- Population admission: **uncapped**; every valid living person, including police and every other countable person, is included in the distinct-person ledger.
 - Opening baseline: **9,000 civilian usual residents + 500 active police-service members = 9,500 distinct living people**. The cohorts are mutually exclusive for the opening reconciliation.
 - Remaining capacity at opening: **500**. This is headroom, not an additional population.
 - Police are included in the total and must never be added a second time.
@@ -68,14 +71,14 @@ These are hard constraints, not targets that may be exceeded by convenience.
 - Births and arrivals consume capacity; deaths and qualifying permanent exits release capacity. Capacity-changing transactions must be atomic and auditable.
 - An operation that would create 10,001 living people must be rejected without partial side effects.
 - The opening police-service cohort is exactly 500; subsequent staffing changes reconcile through BP-03. Each police employee has an individual persistent record and is part of the same population ledger.
-- BP-03 owns population identity/counting/capacity; BP-06 owns police-personnel records; BP-38 owns integrity constraints; BP-43 verifies boundaries.
+- BP-03 owns population identity and distinct-person accounting; BP-06 owns police-personnel records; BP-38 owns integrity constraints; BP-43 verifies the uncapped ledger.
 
 ### 3.3 Businesses
 - Saltwater must contain at least **10,000 distinct businesses at the opening baseline**. This is a minimum, not a maximum; the registry may grow beyond 10,000.
 - A business must be a coherent identifiable entity, not a duplicate placeholder created only to reach a count.
 - Each active business must have a stable ID, status, sector, ownership/operator basis and a valid premises, mobile or virtual operating basis.
 - Business records must support the functions relevant to policing and city coherence: people, employment, premises, hours, access, services, assets, transactions, records and lifecycle.
-- The 10,000-business minimum is a separate entity-count requirement; it does not create additional people or alter the population cap.
+- The 10,000-business minimum is a separate entity-count requirement; it does not create people or alter the uncapped population policy.
 - BP-04 owns business identity and operations; BP-38 owns shared identity/data standards.
 
 ### 3.4 Simulation depth
@@ -330,8 +333,8 @@ No Neon migration, schema change, seed, import, bulk write or upload is authoris
 The following are prohibited or out of scope unless the user explicitly changes canon:
 - a second playable city or external territory;
 - expansion beyond the single Saltwater city-state;
-- a population above 10,000 living people;
-- counting police outside the population cap;
+- a population count that omits or double-counts a valid living person;
+- counting police as duplicate people or omitting active police-service members from the ledger;
 - a second, hidden or parallel population registry;
 - fewer than 10,000 active/valid business entities at the required baseline;
 - indistinguishable filler businesses used only to satisfy the count;
@@ -423,7 +426,7 @@ BP-01 is design-complete only when all applicable criteria below are specified a
 ### A. Identity, world and scope
 - **A01:** Game is identified as fictional sovereign Saltwater city-state; one city and one jurisdiction only.
 - **A02:** No external location can become playable without explicit canon amendment.
-- **A03:** 10,000 living-person cap includes police; opening ledger is 9,000 + 500 = 9,500 with 500 headroom.
+- **A03:** The living-person ledger includes police exactly once and has no upper ceiling; opening target is 9,000 + 500 = 9,500.
 - **A04:** A 10,001st person creation/arrival is rejected atomically; no partial record, duplicate or side effect remains.
 - **A05:** Police are counted once in total population and have individual persistent personnel records.
 - **A06:** At least 10,000 distinct coherent businesses are required; duplicate/filler entities fail acceptance.
@@ -488,7 +491,7 @@ This division owns the global charter interpretation for the following source re
 
 | Source IDs | BP-01 obligation |
 |---|---|
-| C01–C09 | Binding canon, population/business limits, police depth, interface and priority |
+| C01–C09 | Binding canon, uncapped population accounting, business minimums, police depth, interface and priority |
 | P01–P10 | Global governing principles |
 | M01–M09 | Authority, source status, dependency, completion, change and traceability governance |
 | S01.R01–R03; S01.T01–T02 | Sovereignty, jurisdiction, authority and no expansion |

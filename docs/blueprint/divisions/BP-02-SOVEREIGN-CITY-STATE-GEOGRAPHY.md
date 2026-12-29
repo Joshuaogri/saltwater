@@ -1,5 +1,8 @@
 # BP-02 — Sovereign City-State and Geographical Architecture
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** Saltwater has no fixed, temporary, configurable or dynamic citywide population admission ceiling. The 9,500 opening cohort is a target, not a maximum. Housing, infrastructure and service capacity are advisory or resource-specific; they cannot impose a global population limit. Every valid living person is counted once in the canonical ledger.
+
+
 **Project:** Saltwater  
 **Blueprint:** BP-01–BP-44  
 **Version:** 0.1  
@@ -325,7 +328,7 @@ No off-map record may:
 - receive local district/neighbourhood/parcel membership;
 - create local residents or police staff;
 - create a routable local road network;
-- be used to bypass the 10,000-person limit;
+- be used to bypass canonical person identity or distinct-person population accounting;
 - become a second city or jurisdiction through generated narrative.
 
 A travel event to/from off-map context is represented as an event and reference, not as an extension of the playable map.
