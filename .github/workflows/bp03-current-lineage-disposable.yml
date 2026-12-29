@@ -60,12 +60,27 @@ jobs:
       - name: Install PostgreSQL driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
 
-      - name: Apply the exact current global migration chain 0001-0029 to disposable PostgreSQL
+      - name: Apply global migrations 0001-0009 to disposable PostgreSQL
+        run: |
+          set -euo pipefail
+          python scripts/fresh_migrate.py \
+            --disposable --apply --through-version 9 \
+            --approval-reference github-actions:bp03-current-lineage-pre-bp02 \
+            --git-commit-sha "$GITHUB_SHA"
+
+      - name: Install BP02 domain prerequisites before global migration 0010 fingerprinting
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "GRANT sw_geo_owner TO saltwater_test"
+          python scripts/migrate_bp02.py \
+            --apply --expected-database saltwater_test --through-version 2
+
+      - name: Apply remaining global migrations 0010-0029 to disposable PostgreSQL
         run: |
           set -euo pipefail
           python scripts/fresh_migrate.py \
             --disposable --apply --through-version 29 \
-            --approval-reference github-actions:bp03-current-lineage-disposable \
+            --approval-reference github-actions:bp03-current-lineage-post-bp02 \
             --git-commit-sha "$GITHUB_SHA"
 
       - name: Provision only owner roles required by the independent BP03 grants
@@ -82,15 +97,8 @@ jobs:
             END IF;
           END
           $roles$;
-          GRANT sw_geo_owner TO saltwater_test;
           GRANT sw_people_owner TO saltwater_test;
           SQL
-
-      - name: Apply BP02 operational geography migrations 0001-0002 to disposable PostgreSQL
-        run: |
-          set -euo pipefail
-          python scripts/migrate_bp02.py \
-            --apply --expected-database saltwater_test --through-version 2
 
       - name: Apply all current BP03 owner migrations 0001-0005 to disposable PostgreSQL
         run: |
