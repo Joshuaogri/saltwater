@@ -316,9 +316,11 @@
       ],
       "evidence": [
         "https://github.com/Joshuaogri/saltwater/actions/runs/52529801461",
-        "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742"
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52532415742",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52546270697",
+        "https://github.com/Joshuaogri/saltwater/actions/runs/52546270812"
       ],
-      "gap": "Uncapped resident admission, BP06 active police-service admission, SW_CORE legacy-limit removal, and two-session concurrent admissions above 10,000 are covered by disposable PostgreSQL acceptance. Full BP43 cross-division criterion evidence and production persistence remain incomplete; this focused proof does not close the 12-criterion blueprint release gate.",
+      "gap": "The focused scale and uncapped population suites now pass, including 10,000-business search, 1,000-event queue, 500-report volume, 4,000-action NPC catalogue contracts, 1,000 canonical records, BP03 resident admission, BP06 police appointment, rollback and concurrent admissions above 10,000. BP43 remains partial because full 44-division criterion-level evidence, broader persistence/restore and production persistence are incomplete or not authorised.",
       "lifecycle_status": {
         "design_approval_status": "pending",
         "implementation_status": "partial",
@@ -588,7 +590,7 @@
     "decision_record": "docs/blueprint/decisions/SW-CANON-003-uncapped-population-policy.md",
     "approved_change": "The user explicitly discontinued the fixed 10,000-person ceiling, including the opening-phase/bootstrap ceiling. The 9,500 opening count remains a target, not a maximum.",
     "migration_path": "db/migrations/0028_bp03_uncapped_population.sql",
-    "migration_status": "implemented_on_main; disposable PostgreSQL verification pending; not applied to production Neon",
+    "migration_status": "implemented_on_main; disposable PostgreSQL verified in run 52546270697; not applied to production Neon",
     "acceptance_assets": [
       "tests/pkg001/population_baseline_fixture.sql",
       "tests/pkg001/bp43_uncapped_population_baseline.sql",
@@ -599,7 +601,25 @@
       "tests/pkg001/bp43_uncapped_concurrent_admission_two.sql",
       "tests/pkg001/bp43_uncapped_concurrent_admission_verify.sql"
     ],
-    "bp43_execution_status": "BP03 resident admission above 10,000 and active-police-service population accounting at 10,001 are exercised on disposable PostgreSQL by the uncapped population workflow; BP06's full appointment/role/personnel acceptance remains separately mapped and needs its own compatible disposable run."
+    "bp43_execution_status": "PASS on disposable PostgreSQL: 1,000 canonical record/audit-event volume; BP06 active police appointment and principal identity; resident admissions above 10,000; police-service qualification at 10,001; rollback reconciliation; and two simultaneous valid resident admissions above 10,000 both committed. Production Neon remains unchanged.",
+    "disposable_execution": {
+      "run_id": "52546270697",
+      "url": "https://github.com/Joshuaogri/saltwater/actions/runs/52546270697",
+      "commit": "34963e68e73e4dcf8854f6242138429511e56d98",
+      "status": "completed",
+      "conclusion": "success",
+      "database": "disposable PostgreSQL 18; no Neon connection",
+      "passed_steps": [
+        "Fresh global schema and BP03 migrations 0028/0029",
+        "1,000 canonical records and audit events",
+        "BP06 service/personnel migration and active police appointment",
+        "Principal/role identity does not mint duplicate person",
+        "Resident population baseline and admissions above 10,000",
+        "Active police service counts once at 10,001",
+        "Rollback restores baseline",
+        "Two concurrent resident admissions above 10,000 both commit and reconcile"
+      ]
+    }
   },
   "release_gate_assessment": {
     "release_ready": false,
