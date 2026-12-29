@@ -104,7 +104,7 @@ test("BP41 production install guard is pinned to the explicit December 29 migrat
 });
 
 
-test("Neon production migration workflow is allowlisted but pinned to the approved BP03 migration 0028", () => {
+test("Neon production migration workflow is allowlisted for the explicitly approved BP03 migration 0029", () => {
   const workflow = "neon-production-migration-apply.yml";
   assert.equal(isAllowedWorkflow(workflow), true);
   assert.equal(isDispatchableWorkflow(workflow), true);
