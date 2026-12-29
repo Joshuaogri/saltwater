@@ -532,7 +532,14 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
                               limitation: str | None = None,
                               raw_result: str | None = None,
                               report_id: str | None = None,
-                              addendum_text: str | None = None
+                              addendum_text: str | None = None,
+                              review_id: str | None = None,
+                              reviewer_ref: str | None = None,
+                              checklist_ref: str | None = None,
+                              review_result: str | None = None,
+                              validation_refs: tuple[str, ...] = (),
+                              deviations: str | None = None,
+                              corrective_action: str | None = None
                               ) -> tuple[SpecialistRegistry, Any]:
     """Progress BP24 examination, findings and reporting through BP24 owner APIs."""
     if not isinstance(investigation, Investigation) or not isinstance(registry, SpecialistRegistry):
@@ -568,6 +575,20 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
                 kind=finding_kind, text=finding_text, limitation=limitation,
                 actor_ref=actor_ref, tick=tick, event_id=event_id,
                 raw_result=raw_result)
+        elif operation == "QUALITY_REVIEW":
+            if not all(isinstance(x, str) and x.strip() for x in (
+                review_id, reviewer_ref, checklist_ref, review_result,
+                deviations, corrective_action,
+            )) or not isinstance(validation_refs, tuple) or not validation_refs:
+                raise SpecialistDispatchError(
+                    "quality review requires identity, independent reviewer, checklist, result, validation references and dispositions"
+                )
+            changed = bp24.record_quality_review(
+                exam, review_id=review_id, reviewer_ref=reviewer_ref,
+                checklist_ref=checklist_ref, result=review_result,
+                validation_refs=validation_refs, deviations=deviations,
+                corrective_action=corrective_action, tick=tick, event_id=event_id,
+            )
         elif operation == "REPORT":
             if not isinstance(report_id, str) or not report_id.strip():
                 raise SpecialistDispatchError("report issue requires report_id")
@@ -580,7 +601,7 @@ def progress_bp24_examination(investigation: Investigation, registry: Specialist
                 text=addendum_text, actor_ref=actor_ref, tick=tick,
                 event_id=event_id)
         else:
-            raise SpecialistDispatchError("BP24 operation must be STATE, FINDING, REPORT or ADDENDUM")
+            raise SpecialistDispatchError("BP24 operation must be STATE, FINDING, QUALITY_REVIEW, REPORT or ADDENDUM")
     except SpecialistDispatchError:
         raise
     except Exception as exc:
