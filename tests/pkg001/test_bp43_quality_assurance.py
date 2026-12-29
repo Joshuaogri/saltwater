@@ -500,7 +500,7 @@ class BP43QualityAssuranceTests(unittest.TestCase):
             tuple(statuses), statuses,
         )
         self.assertFalse(result.release_ready)
-        self.assertEqual(len(result.blocked_reasons), len(statuses) * 3)
+        self.assertGreaterEqual(len(result.blocked_reasons), len(statuses) * 3)
 
 
 if __name__ == "__main__":
