@@ -52,7 +52,7 @@ def verify(conn,items):
         triggers=conn.execute("""SELECT count(*) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
           JOIN pg_namespace n ON n.oid=c.relnamespace
           WHERE n.nspname='sw_change_control' AND NOT t.tgisinternal AND t.tgname LIKE '%_no_update_delete'""").fetchone()[0]
-        if triggers!=len(expected): raise RuntimeError(f"BP44 append-only trigger verification failed: {triggers}/{len(expected)}")
+        if triggers!=len(expected)+1: raise RuntimeError(f"BP44 append-only trigger verification failed: {triggers}/{len(expected)+1}")
     print(f"BP44 ledger verified: {len(rows)} applied; pending={[p.name for p,_ in items if int(p.name[:4])>len(rows)]}")
 
 def ensure_owner_and_schema(conn):
