@@ -154,13 +154,11 @@ DECLARE
 BEGIN
   IF p_person_id IS NULL OR p_person_id<=0
      OR p_routine_kind IS NULL
-     OR p_location_ref IS NULL OR length(btrim(p_location_ref)) NOT BETWEEN 1 AND 200
+     OR p_location_ref IS NULL
      OR p_schedule IS NULL
      OR p_effective_tick IS NULL OR p_effective_tick<0
      OR (p_end_tick IS NOT NULL AND p_end_tick<=p_effective_tick)
-     OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
-     OR p_actor_ref IS NULL OR length(btrim(p_actor_ref)) NOT BETWEEN 1 AND 120
-     OR p_reason IS NULL OR length(btrim(p_reason)) NOT BETWEEN 1 AND 240 THEN
+     OR p_source_ref IS NULL OR p_actor_ref IS NULL OR p_reason IS NULL THEN
     RAISE EXCEPTION 'canonical person, routine, BP02 location, schedule and bounded provenance are required'
       USING ERRCODE='22023';
   END IF;
