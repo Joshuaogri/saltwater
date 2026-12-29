@@ -409,6 +409,65 @@ def _exclude_bp03_person_detail_overlay(catalogue: dict[str, Any]) -> dict[str, 
 
 BP03_PERSON_KNOWLEDGE_MIGRATION_SHA256 = "e6d2e064d6e7f1245d88a42d687be9b56ec5919dce2201493a9ee9ba378fe087"
 
+BP03_ROUTINE_MOVEMENT_MIGRATION_SHA256 = "7a7eb5f1747bc4b73a98a2490a83123c324f6b6c15088d5af2392aa30c24d929"
+BP03_ROUTINE_MOVEMENT_OVERLAY_SHA256 = "4bde2722d1086afd8ddaf0bd182b9c185e2d88a447e892c7bf08829912b5d0a6"
+
+
+def _verify_bp03_routine_movement_migration(conn) -> None:
+    rows = _rows(conn, """
+        SELECT version,migration_name,checksum_sha256
+        FROM sw_people.bp03_schema_migration WHERE version=6
+    """)
+    expected = [[6, "bp03_person_routines_and_movement", BP03_ROUTINE_MOVEMENT_MIGRATION_SHA256]]
+    if rows != expected:
+        raise FingerprintError(f"BP03 routine/movement migration ledger mismatch: {rows!r}")
+
+
+def _exclude_bp03_routine_movement_overlay(catalogue: dict[str, Any], conn) -> dict[str, Any]:
+    """Exclude only the exact BP03 routine/movement schema extension after verifying its migration ledger and catalogue hash."""
+    relation_names = {
+        "person_routine", "person_routine_current",
+        "person_movement_event", "person_movement_summary",
+        "person_routine_routine_id_seq", "person_movement_event_movement_id_seq",
+    }
+    routine_names = {
+        "is_valid_person_routine_schedule", "reject_person_routine_movement_mutation",
+        "record_person_routine", "record_person_movement",
+    }
+    table_names = {"person_routine", "person_movement_event"}
+    index_names = {
+        row[2] for row in catalogue["indexes"]
+        if row[0] == "sw_people" and row[1] in table_names
+    }
+    filtered = {}
+    for group, rows in catalogue.items():
+        if group == "routines":
+            filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in routine_names]
+        elif group == "sequences":
+            filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in relation_names]
+        elif group == "columns":
+            filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in relation_names | index_names]
+        elif group in {"constraints", "indexes", "triggers", "policies", "rules", "partitioned_tables", "publication_tables"}:
+            filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in table_names]
+        elif group in {"types", "enum_labels"}:
+            type_names = relation_names | {"_" + name for name in relation_names}
+            filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in type_names]
+        elif group == "relations":
+            filtered[group] = [row for row in rows if row[0] == "sw_people" and row[1] in relation_names]
+        else:
+            filtered[group] = []
+    if not any(filtered.values()):
+        return catalogue
+    _verify_bp03_routine_movement_migration(conn)
+    actual = sha256_json(filtered)
+    if actual != BP03_ROUTINE_MOVEMENT_OVERLAY_SHA256:
+        raise FingerprintError(
+            f"BP03 routine/movement domain overlay drift: expected={BP03_ROUTINE_MOVEMENT_OVERLAY_SHA256}; actual={actual}"
+        )
+    for group, rows in filtered.items():
+        if rows:
+            catalogue[group] = [row for row in catalogue[group] if row not in rows]
+    return catalogue
 
 def _verify_bp03_person_knowledge_migration(conn) -> None:
     rows = _rows(conn, """
@@ -2076,6 +2135,7 @@ def fingerprint(
         catalogue = _exclude_bp03_sw_uns_verifier(catalogue)
         _verify_bp03_person_knowledge_migration(conn)
         catalogue = _exclude_bp03_person_knowledge_overlay(catalogue)
+    catalogue = _exclude_bp03_routine_movement_overlay(catalogue, conn)
         catalogue = _exclude_bp35_owner_ledger(catalogue)
         catalogue = _exclude_bp37_domain_objects(catalogue)
         _normalise_bp39_runtime_read_grants(catalogue)
