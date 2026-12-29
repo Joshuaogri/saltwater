@@ -51,7 +51,7 @@ This decision changes policy and authorizes implementation and disposable testin
 
 ## 7. Repository-wide compliance audit and production state (2026-12-29)
 
-The repository-wide policy audit passed on `main` in [run 52547587057](https://github.com/Joshuaogri/saltwater/actions/runs/52547587057): 2,245 tracked text files scanned; zero active code-enforcement findings across application/runtime/database/test/workflow sources; zero unqualified document claims; and all legacy migration-retirement checks passed. The immutable legacy bootstrap migration 0009 remains as historical migration history; migration 0028 removes its former counter ceiling and trigger.
+The repository-wide policy audit passed on `main` in [run 52548060888](https://github.com/Joshuaogri/saltwater/actions/runs/52548060888): 2,246 tracked text files scanned; zero active code-enforcement findings across application/runtime/database/test/workflow sources; zero unqualified document claims; and all legacy migration-retirement checks passed. The immutable legacy bootstrap migration 0009 remains as historical migration history; migration 0028 removes its former counter ceiling and trigger.
 
 Disposable PostgreSQL verification passed in [run 52546270697](https://github.com/Joshuaogri/saltwater/actions/runs/52546270697): BP03 resident admissions above 10,000, BP06 police appointment and identity checks, police population accounting at 10,001, rollback reconciliation, and two concurrent valid resident admissions above 10,000 both committed.
 
