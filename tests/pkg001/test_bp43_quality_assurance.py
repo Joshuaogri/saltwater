@@ -500,6 +500,11 @@ class BP43QualityAssuranceTests(unittest.TestCase):
         )
         self.assertFalse(result.release_ready)
         self.assertGreaterEqual(len(result.blocked_reasons), len(statuses) * 3)
+        self.assertFalse(mapping["release_gate_assessment"]["release_ready"])
+        self.assertEqual(
+            mapping["release_gate_assessment"]["blocked_reason_count"],
+            len(result.blocked_reasons),
+        )
 
 
 if __name__ == "__main__":
