@@ -604,7 +604,7 @@ All tests use fictional fixtures and controlled simulation time. Evidence includ
 | PAT-079 | Beat detachment | Authority/time/coverage impact |
 | PAT-080 | Utility/weather disruption | BP-35 correct place/time |
 | PAT-081 | Unauthorised interagency request | Queue/reject |
-| PAT-082 | New person breaches cap | BP-03 blocks |
+| PAT-082 | Valid person admitted above former 10,000 threshold | BP-03 validates identity/lifecycle and reconciles; no population ceiling applies |
 | PAT-083 | Police headcount duplicated | Population reconciliation |
 | PAT-084 | Invalid location | Resolve canonical ID or reject |
 | PAT-085 | Duty restriction mid-shift | Re-evaluate task/eligibility |

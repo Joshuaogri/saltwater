@@ -1,5 +1,8 @@
 # BP10 PAT-001–PAT-090 traceability and acceptance reconciliation
 
+> **Binding population policy — SW-CANON-003 (2026-12-17):** No fixed or dynamic citywide population admission ceiling applies. Valid people are admitted at any population size and counted once in BP03's canonical ledger. Historical 10,000-boundary scenarios are superseded.
+
+
 **Source of truth:** `docs/blueprint/divisions/BP-10-PATROL-OPERATIONS.md`, §22.
 **Purpose:** preserve all 90 original scenarios, assign one primary owner/interface, and identify current functional evidence without implying that a linked test alone proves the scenario passed.
 
@@ -76,7 +79,7 @@ The 90 PAT scenarios are a traceability catalogue, not the completion denominato
 | PAT-063 | Unauthorised lookup | Deny and audit | BP40/BP42 + player runtime; BP10 player-control interface | tests/pkg001/test_authorization.py; tests/pkg001/test_player_application.py | BP10_INTERFACE_PASS |
 | PAT-064 | Hidden culprit exists internally | No player disclosure absent exact bingo | BP40/BP42 + player runtime; BP10 player-control interface | tests/pkg001/test_authorization.py; tests/pkg001/test_player_application.py | BP10_INTERFACE_PASS |
 | PAT-065 | Materially connected person | BP-03 permanent promotion/reference | BP03 owner; BP10 population boundary | tests/pkg001/population_union_acceptance.sql; tests/pkg001/test_population_concurrency.py | BP10_INTERFACE_PASS |
-| PAT-066 | Population cap reached | New person blocked | BP03 owner; BP10 population boundary | tests/pkg001/population_union_acceptance.sql; tests/pkg001/test_population_concurrency.py | BP10_INTERFACE_PASS |
+| PAT-066 | Population above former 10,000 threshold | Valid new person admitted; canonical identity and ledger reconciled | BP03 owner; BP10 population-ledger interface | tests/pkg001/population_atomic_admission_acceptance.sql; tests/pkg001/test_population_concurrency.py | BP10_INTERFACE_PASS |
 | PAT-067 | Player exits | All patrol time/activity freezes | BP37/BP39 owners; BP10 time-freeze interface | tests/pkg001/temporal_configuration_acceptance.sql; tests/pkg001/test_temporal_postgres.py; tests/pkg001/bp39_recovery_acceptance.sql | BP10_INTERFACE_PASS |
 | PAT-068 | Player resumes | No hidden elapsed time | BP37/BP39 owners; BP10 time-freeze interface | tests/pkg001/temporal_configuration_acceptance.sql; tests/pkg001/test_temporal_postgres.py; tests/pkg001/bp39_recovery_acceptance.sql | BP10_INTERFACE_PASS |
 | PAT-069 | Duplicate event replay | Idempotent | BP35/BP38/BP39 owners; BP10 replay interface | tests/pkg001/test_event_engine.py; tests/pkg001/event_dispatch_acceptance.sql; tests/pkg001/bp39_recovery_acceptance.sql | BP10_INTERFACE_PASS |
@@ -92,8 +95,8 @@ The 90 PAT scenarios are a traceability catalogue, not the completion denominato
 | PAT-079 | Beat detachment | Authority/time/coverage impact | BP08 owner; BP10 coverage variance interface | tests/pkg001/bp08_roster_coverage_shortfall_reader_acceptance.sql; tests/pkg001/bp10_patrol_coverage_evidence_acceptance.sql | BP10_INTERFACE_PASS |
 | PAT-080 | Utility/weather disruption | BP-35 correct place/time | BP35 owner; BP10 weather/utility interface | tests/pkg001/bp10_field_activity_acceptance.sql; tests/pkg001/bp10_external_handoff_acceptance.sql | BP10_INTERFACE_PASS |
 | PAT-081 | Unauthorised interagency request | Queue/reject | BP30/BP42 owners; BP10 interagency authority interface | tests/pkg001/bp10_field_activity_acceptance.sql; tests/pkg001/bp10_external_handoff_acceptance.sql | BP10_INTERFACE_PASS |
-| PAT-082 | New person breaches cap | BP-03 blocks | BP03 owner; BP10 population reference interface | tests/pkg001/population_union_acceptance.sql; tests/pkg001/population_cap_fixture.sql | BP10_INTERFACE_PASS |
-| PAT-083 | Police headcount duplicated | Population reconciliation | BP03 owner; BP10 population reference interface | tests/pkg001/population_union_acceptance.sql; tests/pkg001/population_cap_fixture.sql | BP10_INTERFACE_PASS |
+| PAT-082 | Valid person admitted above former 10,000 threshold | BP-03 validates identity/lifecycle and reconciles; no population ceiling applies | BP03 owner; BP10 population reference interface | tests/pkg001/population_atomic_admission_acceptance.sql; tests/pkg001/population_baseline_fixture.sql | BP10_INTERFACE_PASS |
+| PAT-083 | Police headcount duplicated | Population reconciliation | BP03 owner; BP10 population reference interface | tests/pkg001/population_union_acceptance.sql; tests/pkg001/population_baseline_fixture.sql | BP10_INTERFACE_PASS |
 | PAT-084 | Invalid location | Resolve canonical ID or reject | BP02 owner; BP10 location resolver | tests/pkg001/bp10_access_node_connector_acceptance.sql; tests/pkg001/test_bp10_access_node_connector.py | BP10_INTERFACE_PASS |
 | PAT-085 | Duty restriction mid-shift | Re-evaluate task/eligibility | BP32/BP33/BP08 owners; BP10 eligibility recheck | tests/pkg001/bp08_capability_qualification_readiness_acceptance.sql; tests/pkg001/bp08_bp33_full_shift_work_rest_readiness_acceptance.sql | BP10_INTERFACE_PASS |
 | PAT-086 | Unverified claim in assessment | Attributed and unverified | BP10 observation/report owner + BP21/BP38 review interfaces | tests/pkg001/bp10_field_activity_acceptance.sql; tests/pkg001/bp10_field_reports_acceptance.sql | BP10_PASS |
