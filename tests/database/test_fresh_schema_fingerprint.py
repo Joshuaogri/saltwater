@@ -7,7 +7,7 @@ from pathlib import Path
 from scripts.fresh_migrate import _is_known_bp20_bp39_overlay
 from scripts.fresh_schema_fingerprint import (
     FingerprintError, canonical_json, load_manifest, sha256_json,
-    _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay,
+    _strip_acl_entries, _strip_acl_privilege, _normalise_pre_0012_acl_overlay, _normalise_bp02_domain_routine_acl,
     _exclude_bp01_bp03_owner_ledgers, _exclude_bp03_sw_uns_verifier, PRE_0012_DOMAIN_SCHEMAS,
     PRE_0012_DOMAIN_SCHEMA_ACL_REMOVALS, PRE_0012_DOMAIN_ROLES, BP37_DOMAIN_ROUTINES,
     BP02_DOMAIN_ROUTINES, _normalise_bp39_runtime_read_grants,
@@ -375,6 +375,14 @@ $function$
             BP02_DOMAIN_ROUTINES[("sw_geo", "resolve_bp02_location_record", "p_location_ref text")]["return_type"],
             "jsonb",
         )
+
+    def test_bp02_people_consumer_acl_overlay_is_normalized_only_for_location_resolver(self):
+        key = ("sw_geo", "resolve_bp02_location", "p_location_ref text")
+        base = BP02_DOMAIN_ROUTINES[key]["acl"]
+        with_people = base[:-1] + ",sw_people_owner=X/sw_geo_owner}"
+        self.assertEqual(_normalise_bp02_domain_routine_acl(key, with_people), base)
+        with self.assertRaises(FingerprintError):
+            _normalise_bp02_domain_routine_acl(key, base[:-1] + ",unexpected=X/sw_geo_owner}")
 
     def test_bp37_bp08_temporal_reader_grant_is_exact(self):
         self.assertEqual(
