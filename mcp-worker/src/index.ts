@@ -419,7 +419,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
       description:
         "Dispatch one explicitly allowlisted BP workflow in Joshuaogri/saltwater on main. Read-only production preflights may be dispatched with a reference; production writes require separate explicit approval and guarded checksum, target, and database-size inputs. Arbitrary workflow names are rejected.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp41-production-preflight.yml", "bp41-production-install.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp41-production-preflight.yml", "bp41-production-install.yml", "neon-production-migration-apply.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
@@ -427,15 +427,19 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "RUN_BP34_PRODUCTION_PREFLIGHT",
           "RUN_BP41_PRODUCTION_PREFLIGHT",
           "DISPATCH_BP41_PRODUCTION_INSTALL",
+          "RUN_NEON_PRODUCTION_MIGRATION",
         ]),
-        approval_reference: z.string().min(1).max(120),
-        expected_database_bytes: z.string().regex(/^\d{7,15}$/).optional(),
-        max_growth_bytes: z.string().regex(/^\d{7,10}$/).optional()
+        approval_reference: z.string().min(1).max(120).optional(),
+        expected_database_bytes: z.string().regex(/^\d{1,15}$/).optional(),
+        max_growth_bytes: z.string().regex(/^\d{1,15}$/).optional(),
+        mode: z.enum(["preflight", "apply"]).optional(),
+        through_version: z.literal("28").optional(),
+        expected_plan_sha256: z.string().regex(/^[a-f0-9]{64}$/).optional()
       }
     },
-    async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes }) => {
+    async ({ workflow, confirmation, approval_reference, expected_database_bytes, max_growth_bytes, mode, through_version, expected_plan_sha256 }) => {
       try {
-        const result = await dispatchWorkflow(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId, confirmation, approval_reference, expected_database_bytes, max_growth_bytes);
+        const result = await dispatchWorkflow(env.GITHUB_ACTIONS_TOKEN, workflow as WorkflowId, confirmation, approval_reference, expected_database_bytes, max_growth_bytes, mode, through_version, expected_plan_sha256);
         return { content: [{ type: "text", text: JSON.stringify(result) }] };
       } catch (error) {
         return { content: [{ type: "text", text: error instanceof Error ? error.message : "Workflow dispatch failed." }], isError: true };
@@ -470,7 +474,8 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "bp41-production-install.yml",
           "bp27-production-install.yml",
           "bp05-production-neon-install.yml",
-          "bp30-bp26-custody-authority-neon-install.yml"
+          "bp30-bp26-custody-authority-neon-install.yml",
+          "neon-production-migration-apply.yml"
         ])
       }
     },
