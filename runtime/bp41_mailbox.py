@@ -457,7 +457,7 @@ class BP41MailboxService:
             elif folder == "notifications":
                 visible = recipient == self._player_ref and not archived and kind == "notification"
             elif folder == "sent":
-                visible = sender == self._player_ref
+                visible = sender == self._player_ref and kind == "direct"
             else:
                 visible = archived and (sender == self._player_ref or recipient == self._player_ref)
             if not visible:
