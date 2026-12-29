@@ -87,7 +87,7 @@ CREATE TABLE sw_people.person_movement_event (
   to_location_ref text NOT NULL CHECK (length(btrim(to_location_ref)) BETWEEN 1 AND 200),
   to_spatial_id integer NOT NULL CHECK (to_spatial_id>0),
   certainty_kind text NOT NULL,
-  travel_mode text NOT NULL CHECK (travel_mode='walking' OR travel_mode='cycling' OR travel_mode='driving' OR travel_mode='public_transport' OR travel_mode='ferry' OR travel_mode='unknown'),
+  travel_mode text NOT NULL,
   confidence numeric(4,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
   effective_tick bigint NOT NULL CHECK (effective_tick>=0),
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
