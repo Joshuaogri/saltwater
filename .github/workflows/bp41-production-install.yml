@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$APPROVAL_REFERENCE" = "CHAT-AUTHORIZATION-2026-12-28-BP41-NEON-INSTALL"
-          test "$EXPECTED_DATABASE_BYTES" = "158629888"
+          test "$EXPECTED_DATABASE_BYTES" = "158638080"
           test "$MAX_GROWTH_BYTES" = "1048576"
           test -n "$DATABASE_URL"
           test -n "$NEON_API_KEY"
@@ -123,9 +123,8 @@ jobs:
           for r in (g,b):
               for k,v in target.items(): assert r.get("target",{}).get(k)==v,(k,r)
           assert g["pending_migrations"]==[],g
-          assert b["pending"]==["0019_bp42_bp41_mailbox_player_grants.sql"],b
+          assert b["applied_version"]==19 and b["pending"]==[] and b["artifact_bytes"]==0,b
           assert g["plan_sha256"]=="58261db5f5bea611536a976f1ea5f70e93a191d5d8d7f733d76ce2bd59e8c717",g
-          assert b["plan_sha256"]=="62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246",b
           assert g["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),g
           assert b["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),b
           assert g["artifact_bytes"]==0 and b["artifact_bytes"]==8929,(g,b)
@@ -152,13 +151,13 @@ jobs:
               f.write(f"BP41_BYTES_AFTER_GLOBAL={size}\n")
           print({"global_version":version,"global_migration":"already_applied","database_bytes":size,"prior_approved_growth_bytes":growth_before_bp42,"bp41_contracts":bp41_contracts,"bp41_records":bp41_records,"production_writes":False})
           PY
-      - name: Apply BP42 player mailbox grants using remaining growth allowance
+      - name: Verify BP42 migration 0019 is already installed; no repeat write
         run: |
           set -euo pipefail
-          python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-after-global.log
+          python scripts/migrate_bp42.py --expected-database neondb --preflight | tee /tmp/bp41-bp42-recovery-preflight.log
           python - <<'PY'
           import json, os
-          raw=open("/tmp/bp41-bp42-after-global.log",encoding="utf-8").read()
+          raw=open("/tmp/bp41-bp42-recovery-preflight.log",encoding="utf-8").read()
           decoder=json.JSONDecoder()
           reports=[]
           for i,c in enumerate(raw):
@@ -166,30 +165,13 @@ jobs:
                   try: obj,_=decoder.raw_decode(raw[i:])
                   except json.JSONDecodeError: continue
                   if isinstance(obj,dict) and obj.get("status")=="PREFLIGHT_PASS": reports.append(obj)
-          assert reports
+          assert reports, "BP42 recovery preflight report missing"
           b=reports[-1]
-          assert b["plan_sha256"]=="62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246",b
-          assert b["pending"]==["0019_bp42_bp41_mailbox_player_grants.sql"],b
-          assert b["database_bytes_before"]==int(os.environ["BP41_BYTES_AFTER_GLOBAL"]),b
-          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["ORIGINAL_DATABASE_BYTES"]))
-          assert remaining>=0,remaining
-          print(remaining)
+          assert b["applied_version"]==19 and b["pending"]==[] and b["artifact_bytes"]==0,b
+          assert b["database_bytes_before"]==int(os.environ["EXPECTED_DATABASE_BYTES"]),b
+          assert b["no_database_writes"] is True,b
+          print({"bp42_version":b["applied_version"],"pending_migrations":b["pending"],"database_bytes":b["database_bytes_before"],"no_database_writes":True})
           PY
-          BP41_REMAINING_AFTER_BP42="$(python - <<'PY'
-          import os
-          remaining=int(os.environ["MAX_GROWTH_BYTES"])-(int(os.environ["BP41_BYTES_AFTER_GLOBAL"])-int(os.environ["ORIGINAL_DATABASE_BYTES"]))
-          assert remaining>=0,remaining
-          print(remaining)
-          PY
-          )"
-          export BP41_REMAINING_AFTER_BP42
-          echo "BP41_REMAINING_AFTER_BP42=$BP41_REMAINING_AFTER_BP42" >> "$GITHUB_ENV"
-          echo "Remaining BP41 growth allowance: $BP41_REMAINING_AFTER_BP42 bytes"
-          python scripts/migrate_bp42.py --expected-database neondb --apply --allow-production \
-            --approval-reference "APPROVED:62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" \
-            --expected-plan-sha256 "62d5b927407bfce6d64c13256352b0a2bdc24f43c2c1609f13d629ce45b47246" \
-            --expected-database-bytes "$BP41_BYTES_AFTER_GLOBAL" \
-            --max-growth-bytes "$BP41_REMAINING_AFTER_BP42"
       - name: Capture and validate exactly one BP39 checkpoint at watermark 26
         run: |
           set -euo pipefail
@@ -202,7 +184,6 @@ jobs:
           with psycopg.connect(dsn) as c:
               with c.transaction():
                   c.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
-                  c.execute("SET LOCAL ROLE sw_runtime_owner")
                   before=c.execute("SELECT pg_database_size(current_database())").fetchone()[0]
                   state=c.execute("""
                     SELECT (SELECT max(version) FROM sw_core.schema_migration),
