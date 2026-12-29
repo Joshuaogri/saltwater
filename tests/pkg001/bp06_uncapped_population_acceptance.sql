@@ -11,7 +11,6 @@ DECLARE
   v_second_person integer;
   v_first_personnel uuid:=gen_random_uuid();
   v_second_personnel uuid:=gen_random_uuid();
-  v_event bigint;
   v_tick bigint;
   v_linked_principal uuid:=gen_random_uuid();
   v_orphan_principal uuid:=gen_random_uuid();
@@ -29,22 +28,32 @@ BEGIN
     'NPC','UncappedBaseline','BP06-UNCAPPED:PERSON:ONE','simulation:npc-director',
     'Create canonical NPC whose police service establishes the 10,000 baseline',NULL
   );
-  INSERT INTO sw_core.simulation_event(
-    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
-  ) SELECT event_type_id,clock_timestamp(),v_tick,'person',v_first_person,
-      'BP06-UNCAPPED:APPOINT:ONE',
-      jsonb_build_object('personnel_category','sworn_officer',
-        'service_standing','established','authorised_by_principal_id',v_admin),
-      'BP06-UNCAPPED:APPOINT:ONE'
-    FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'
-    RETURNING event_id INTO v_event;
-  INSERT INTO sw_police.personnel(
-    personnel_id,person_id,service_number,service_standing,service_status,
-    personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
-  ) VALUES(
-    v_first_personnel,v_first_person,'SWP-BP06-UNCAPPED-ONE','established','active',
-    'sworn_officer',NULL,v_tick,'BP06-UNCAPPED:AUTHORITY',v_event
+  PERFORM sw_people.set_population_qualifications(
+    v_first_person,false,false,true,'BP06-UNCAPPED:QUALIFICATION:ONE',
+    'test:bp06','Active police-service appointment above former population threshold'
   );
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,personnel_category,service_classification,service_number,
+    dossier_state,identity_link_state,created_tick,source_ref,created_by_ref
+  ) VALUES(
+    v_first_personnel,v_first_person,'sworn_officer','sworn','SWP-BP06-UNCAPPED-ONE',
+    'serving','verified',v_tick,'BP06-UNCAPPED:PERSONNEL:ONE','test:bp06'
+  );
+  INSERT INTO sw_police.personnel_service_engagement(
+    appointment_id,personnel_id,personnel_category,appointment_type,service_state,
+    is_primary,effective_from_tick,effective_to_tick,source_ref,authority_ref
+  ) VALUES(
+    gen_random_uuid(),v_first_personnel,'sworn_officer','direct_entry','active',
+    true,v_tick,NULL,'BP06-UNCAPPED:ENGAGEMENT:ONE','BP06-UNCAPPED:AUTHORITY'
+  );
+  INSERT INTO sw_police.personnel_service_event(
+    personnel_id,appointment_id,event_kind,prior_state,new_state,effective_tick,
+    actor_ref,authority_ref,source_ref,reason
+  ) SELECT personnel_id,appointment_id,'appointed',NULL,'active',v_tick,
+      'test:bp06','BP06-UNCAPPED:AUTHORITY','BP06-UNCAPPED:SERVICE-EVENT:ONE',
+      'Record active sworn service in uncapped population acceptance'
+    FROM sw_police.personnel_service_engagement
+    WHERE personnel_id=v_first_personnel;
 
   IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10000
      OR NOT EXISTS(
@@ -90,22 +99,32 @@ BEGIN
     'NPC','UncappedNext','BP06-UNCAPPED:PERSON:TWO','simulation:npc-director',
     'Create canonical NPC whose police service takes population above 10,000',NULL
   );
-  INSERT INTO sw_core.simulation_event(
-    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,attributes,idempotency_key
-  ) SELECT event_type_id,clock_timestamp(),v_tick,'person',v_second_person,
-      'BP06-UNCAPPED:APPOINT:TWO',
-      jsonb_build_object('personnel_category','sworn_officer',
-        'service_standing','established','authorised_by_principal_id',v_admin),
-      'BP06-UNCAPPED:APPOINT:TWO'
-    FROM sw_core.event_type WHERE event_code='PERSONNEL_APPOINTED'
-    RETURNING event_id INTO v_event;
-  INSERT INTO sw_police.personnel(
-    personnel_id,person_id,service_number,service_standing,service_status,
-    personnel_category,supervisor_person_id,appointment_tick,appointment_source,appointment_event_id
-  ) VALUES(
-    v_second_personnel,v_second_person,'SWP-BP06-UNCAPPED-TWO','established','active',
-    'sworn_officer',NULL,v_tick,'BP06-UNCAPPED:AUTHORITY',v_event
+  PERFORM sw_people.set_population_qualifications(
+    v_second_person,false,false,true,'BP06-UNCAPPED:QUALIFICATION:TWO',
+    'test:bp06','Active police-service appointment above 10,000'
   );
+  INSERT INTO sw_police.personnel(
+    personnel_id,person_id,personnel_category,service_classification,service_number,
+    dossier_state,identity_link_state,created_tick,source_ref,created_by_ref
+  ) VALUES(
+    v_second_personnel,v_second_person,'sworn_officer','sworn','SWP-BP06-UNCAPPED-TWO',
+    'serving','verified',v_tick,'BP06-UNCAPPED:PERSONNEL:TWO','test:bp06'
+  );
+  INSERT INTO sw_police.personnel_service_engagement(
+    appointment_id,personnel_id,personnel_category,appointment_type,service_state,
+    is_primary,effective_from_tick,effective_to_tick,source_ref,authority_ref
+  ) VALUES(
+    gen_random_uuid(),v_second_personnel,'sworn_officer','direct_entry','active',
+    true,v_tick,NULL,'BP06-UNCAPPED:ENGAGEMENT:TWO','BP06-UNCAPPED:AUTHORITY'
+  );
+  INSERT INTO sw_police.personnel_service_event(
+    personnel_id,appointment_id,event_kind,prior_state,new_state,effective_tick,
+    actor_ref,authority_ref,source_ref,reason
+  ) SELECT personnel_id,appointment_id,'appointed',NULL,'active',v_tick,
+      'test:bp06','BP06-UNCAPPED:AUTHORITY','BP06-UNCAPPED:SERVICE-EVENT:TWO',
+      'Record active sworn service in uncapped population acceptance'
+    FROM sw_police.personnel_service_engagement
+    WHERE personnel_id=v_second_personnel;
   IF (SELECT living_included FROM sw_people.population_counter WHERE singleton=1)<>10001
      OR NOT EXISTS(SELECT 1 FROM sw_people.population_state
        WHERE person_id=v_second_person AND life_status=1 AND active_police_service)
