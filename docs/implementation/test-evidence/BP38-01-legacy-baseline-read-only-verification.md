@@ -1,3 +1,5 @@
+> **Historical snapshot — superseded by SW-CANON-003 (2026-12-17):** This read-only baseline records the legacy world configuration as observed at the time. It is not current population policy. Migrations 0028 (BP03) and 0029 (SW_CORE) retire the legacy population ceilings; production installation status is tracked separately and is not implied by this historical snapshot.
+
 # BP38-01 — Legacy Neon baseline read-only verification
 
 **Date:** 2026-11-24  
@@ -14,7 +16,7 @@ All production queries in this review were SELECT statements. No migration runne
 - Exactly one migration ledger row exists: version `1`, name `foundation`.
 - `checksum_sha256` is NULL.
 - `schema_fingerprint_sha256` does not exist.
-- The canonical world row is `world_id=1`, country/city `Saltwater`, sovereign city-state true, population limit 10,000 and one playable city.
+- The canonical world row is `world_id=1`, country/city `Saltwater`, sovereign city-state true, legacy population limit 10,000 (historical configuration; superseded) and one playable city.
 - `sw_core.event_type` and `sw_core.simulation_event` both contain zero rows.
 
 ## 3. Object inventory compared with migration 0001
