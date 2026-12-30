@@ -46,7 +46,7 @@ class FictionalCanonWorkforceSourceTests(unittest.TestCase):
         self.assertTrue(cohort.eligibility_source_ref.startswith(
             "SW-CIVILIAN-FICTIONAL-CANON-WORKFORCE-V1:v1:"
         ))
-        self.assertEqual(len(cohort.eligibility_source_ref), 61)
+        self.assertEqual(len(cohort.eligibility_source_ref), 68)
 
     def test_source_does_not_assign_demographic_household_or_employment_fields(self):
         cohort = self.build([41, 42], player=99)
