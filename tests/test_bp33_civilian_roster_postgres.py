@@ -79,6 +79,13 @@ class FakeBP04Lookup:
             return self.establishment
         return None
 
+    def business_staff_shift_patterns(self, business_id, establishment_id, world_tick):
+        if business_id != "BUS-100" or establishment_id != "EST-100" or world_tick < 0:
+            raise ValueError("unexpected archive identity")
+        if self.business["status"] != "active":
+            return ()
+        return ("single_or_split_day", "weekday")
+
     def business_operating_hours(self, business_id, establishment_id, world_tick):
         if business_id != "BUS-100" or establishment_id != "EST-100" or world_tick < 0:
             raise ValueError("unexpected archive identity")
