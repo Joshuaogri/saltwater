@@ -312,42 +312,6 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
 class PostgresBP33CivilianVacancyGenerator:
     """Open one deterministic staffing vacancy per simulation cycle at most."""
 
-    _EMPLOYER_SQL = """
-        WITH eligible AS (
-            SELECT b.business_id, b.sector, b.primary_activity, b.status, b.primary_establishment_id,
-                   b.employee_band,
-                   ARRAY(
-                       SELECT DISTINCT s.staff_shift_pattern
-                       FROM sw_property.business_daily_schedule s
-                       WHERE s.business_id=b.business_id
-                         AND s.valid_to_tick IS NULL
-                         AND s.staff_shift_pattern <> 'none'
-                       ORDER BY s.staff_shift_pattern
-                   ) AS shift_patterns,
-                   (SELECT count(*)::int FROM sw_hr.employment e
-                    WHERE e.employer_business_id=b.business_id
-                      AND e.employment_status='active') AS active_staff_count,
-                   (SELECT count(*)::int FROM sw_hr.civilian_requisition r
-                    WHERE r.employer_business_id=b.business_id
-                      AND r.requisition_status='open') AS open_vacancy_count
-            FROM sw_property.business b
-            WHERE b.status='active'
-              AND b.primary_establishment_id IS NOT NULL
-              AND EXISTS (
-                  SELECT 1 FROM sw_property.business_daily_schedule s
-                  WHERE s.business_id=b.business_id
-                    AND s.valid_to_tick IS NULL
-                    AND s.staff_shift_pattern <> 'none'
-              )
-        )
-        SELECT * FROM eligible
-        ORDER BY business_id
-        OFFSET (
-            MOD(%s, GREATEST(CEIL((SELECT COUNT(*) FROM eligible)::numeric / 100)::bigint, 1))
-            * 100
-        )
-        LIMIT 100
-    """
     _STAFFING_COUNTS_SQL = """
         SELECT candidate.business_id,
                (SELECT count(*)::int FROM sw_hr.employment e
@@ -382,8 +346,8 @@ class PostgresBP33CivilianVacancyGenerator:
             raise TypeError("staffing_demand_for must be a trusted NPC staffing-demand provider")
         self._authorize = authorize
         self._staffing_demand_for = staffing_demand_for
-        if employer_profile_provider is not None and not callable(employer_profile_provider):
-            raise TypeError("employer_profile_provider must be a trusted BP04 archive lookup")
+        if not callable(employer_profile_provider):
+            raise TypeError("employer_profile_provider is required and must use the trusted BP04 archive lookup")
         self._employer_profile_provider = employer_profile_provider
         if candidate_available_for_plan is not None and not callable(candidate_available_for_plan):
             raise TypeError("candidate_available_for_plan must be a trusted BP03/BP33 eligibility check")
@@ -394,13 +358,8 @@ class PostgresBP33CivilianVacancyGenerator:
         if type(world_tick) is not int or world_tick < 0:
             raise BP33VacancyPlanningError("world_tick must be a non-negative integer")
         try:
-            if self._employer_profile_provider is None:
-                with self._read() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(self._EMPLOYER_SQL, (world_tick,))
-                        rows = cur.fetchall()
-            else:
-                profiles = list(self._employer_profile_provider(world_tick))
+            profiles = list(self._employer_profile_provider(world_tick))
+
                 if len(profiles) > 100:
                     raise BP33VacancyPlanningError("BP04 archive provider exceeded the bounded employer page")
                 business_ids = []
