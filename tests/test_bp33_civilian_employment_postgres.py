@@ -39,6 +39,13 @@ class FakeConnection:
         return self._cursor
 
 
+class FakeBP04Lookup:
+    def __init__(self, records):
+        self.records = records
+
+    def get(self, kind, identity):
+        return self.records.get((kind, identity))
+
 class BP33PostgresResolverTests(unittest.TestCase):
     def test_resolves_existing_bp03_person_by_integer_identity(self):
         cursor = FakeCursor([(101,)])
@@ -60,14 +67,19 @@ class BP33PostgresResolverTests(unittest.TestCase):
         self.assertEqual(cursor.calls, [])
 
     def test_resolves_business_and_primary_establishment(self):
-        cursor = FakeCursor([("BUS-1", "EST-1"), None])
-        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
+        cursor = FakeCursor([None])
+        lookup = FakeBP04Lookup({
+            ("business", "BUS-1"): {"business_id": "BUS-1", "primary_establishment_id": "EST-1"},
+            ("establishment", "EST-1"): {"establishment_id": "EST-1", "business_id": "BUS-1"},
+        })
+        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor), bp04_lookup=lookup)
         result = resolver.resolve_employer("BUS-1")
         self.assertEqual(result.business_id, "BUS-1")
         self.assertEqual(result.establishment_id, "EST-1")
         self.assertEqual(result.employer_type, "business")
-        self.assertEqual(len(cursor.calls), 2)
-        self.assertTrue(all(call[0].lstrip().upper().startswith("SELECT") for call in cursor.calls))
+        self.assertEqual(len(cursor.calls), 1)
+        self.assertIn("sw_property.organisation", cursor.calls[0][0])
+        self.assertNotIn("sw_property.business", cursor.calls[0][0])
 
     def test_resolves_business_and_establishment_from_bp04_archive_without_typed_tables(self):
         class ArchiveLookup:
@@ -107,19 +119,20 @@ class BP33PostgresResolverTests(unittest.TestCase):
             resolver.resolve_employer("SWBIZ-000001")
     def test_resolves_supported_public_organisation_type(self):
         cursor = FakeCursor([None, ("ORG-1", "government_agency")])
-        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
+        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup({}))
         result = resolver.resolve_employer("ORG-1")
         self.assertEqual(result.organisation_id, "ORG-1")
         self.assertEqual(result.employer_type, "public_institution")
 
     def test_unknown_organisation_type_fails_closed(self):
         cursor = FakeCursor([None, ("ORG-2", "unclassified_association")])
-        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
+        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup({}))
         self.assertIsNone(resolver.resolve_employer("ORG-2"))
 
     def test_ambiguous_cross_register_employer_id_is_rejected(self):
-        cursor = FakeCursor([("SAME-1", None), ("SAME-1", "government")])
-        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
+        cursor = FakeCursor([("SAME-1", "government")])
+        lookup = FakeBP04Lookup({("business", "SAME-1"): {"business_id": "SAME-1", "primary_establishment_id": None}})
+        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor), bp04_lookup=lookup)
         with self.assertRaises(BP33ReferenceResolutionError):
             resolver.resolve_employer("SAME-1")
 
