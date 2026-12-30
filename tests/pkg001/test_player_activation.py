@@ -4,7 +4,11 @@ import unittest
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from runtime.player_activation import PostgresPlayerActivationService, PlayerActivationError
+from runtime.player_activation import (
+    PostgresPlayerActivationService,
+    PostgresStandalonePlayerBootstrapService,
+    PlayerActivationError,
+)
 
 
 class Cursor:
@@ -100,6 +104,58 @@ class ActivationTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             service.activate("principal", uuid4())
         self.assertEqual(touched, [])
+
+
+class StandaloneBootstrapCursor:
+    def __init__(self):
+        self.calls = []
+        self.last = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql, params=()):
+        self.calls.append((sql, params))
+        if "register_standalone_player" in sql:
+            self.last = (501,)
+        elif "FROM sw_auth.principal" in sql:
+            self.last = (None,)
+        elif "SELECT status FROM sw_auth.principal" in sql:
+            self.last = ("active",)
+        elif "SELECT policy_version FROM sw_auth.policy_version" in sql:
+            self.last = ("test-policy",)
+        else:
+            self.last = None
+
+    def fetchone(self):
+        return self.last
+
+
+class StandaloneBootstrapTests(unittest.TestCase):
+    def test_bootstrap_uses_select_only_principal_read_and_issues_session(self):
+        cursor = StandaloneBootstrapCursor()
+        connection = Connection(cursor)
+        service = PostgresStandalonePlayerBootstrapService(lambda: connection)
+        principal_id, player_id = uuid4(), uuid4()
+
+        result = service.bootstrap(principal_id, player_id)
+
+        self.assertEqual(result.player_record_id, 501)
+        principal_read = next(
+            sql for sql, _ in cursor.calls if "FROM sw_auth.principal" in sql
+        )
+        self.assertIn("status='active'", principal_read)
+        self.assertNotIn("FOR SHARE", principal_read.upper())
+        self.assertTrue(any(
+            "INSERT INTO sw_auth.session" in sql for sql, _ in cursor.calls
+        ))
+        self.assertTrue(connection.committed)
+        self.assertFalse(connection.rolled_back)
+
+
 
 
 if __name__ == "__main__":
