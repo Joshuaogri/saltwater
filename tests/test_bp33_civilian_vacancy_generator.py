@@ -332,15 +332,19 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["staffing_positions"][1]["remaining_need"], 0)
 
     def test_uses_canonical_employee_band_as_default_staffing_demand(self):
-        read = Connection([(
-            "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
-            "1-4", ["single_or_split_day"], 0, 0,
-        )])
+        read = Connection([("SWBIZ-000001", 0, 0)])
         command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
+        profile = {
+            "business_id": "SWBIZ-000001", "sector": "retail_trade",
+            "primary_activity": "supermarket grocery retail", "business_status": "active",
+            "establishment_id": "SWEST-000001", "employee_band": "1-4",
+            "staff_shift_patterns": ("single_or_split_day",),
+        }
         generator = PostgresBP33CivilianVacancyGenerator(
             read_connect=lambda: read,
             command_connect=lambda: command,
             authorize=lambda *args: True,
+            employer_profile_provider=lambda tick: [profile],
         )
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["status"], "vacancy_opened")
@@ -352,8 +356,9 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             read_connect=lambda: Connection(),
             command_connect=lambda: (_ for _ in ()).throw(AssertionError("no vacancy write")),
             authorize=lambda *args: True,
+            employer_profile_provider=lambda tick: (),
         )
-        self.assertEqual(generator.run_cycle(world_tick=1)["status"], "idle")
+        self.assertEqual(generator.run_cycle(world_tick=1)["status"], "no_vacancy_needed")
 
 
 if __name__ == "__main__":
