@@ -10,8 +10,8 @@ class FakeCursor:
     def __init__(self, *, state=(2, True, False, 17), residents=None):
         self.state = state
         self.residents = residents if residents is not None else [
-            (1, "BP02:ADDRESS:1", 101),
-            (2, "BP02:ADDRESS:2", 102),
+            (1, "BP02:ADDRESS:1", 101, "ACTIVE_IN_GAME"),
+            (2, "BP02:ADDRESS:2", 102, "ACTIVE_IN_GAME"),
         ]
         self.row = None
         self.rows = []
@@ -134,7 +134,7 @@ class BP03RoutineMaterializerTests(unittest.TestCase):
 
     def test_unresolved_bp02_residence_fails_before_any_write(self):
         materializer, cursor = self.build(FakeCursor(
-            residents=[(1, "BP02:UNKNOWN", None)]
+            residents=[(1, "BP02:UNKNOWN", None, None)]
         ))
         with self.assertRaises(RuntimeError):
             materializer.materialize(
