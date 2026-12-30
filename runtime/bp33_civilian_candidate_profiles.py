@@ -79,18 +79,28 @@ class PostgresBP33CandidateProfileProvider:
                 raise BP33CandidateProfileError("BP03 returned a noncanonical person ID")
             if status != "confirmed" or not isinstance(confidence, (Real, Decimal)) or isinstance(confidence, bool) or confidence < self._minimum_confidence:
                 continue
-            profile = profiles.setdefault(person_id, {"person_ref": str(person_id), "skill_ids": set(), "qualification_refs": set()})
+            profile = profiles.setdefault(person_id, {
+                "person_ref": str(person_id),
+                "occupation_ids": set(),
+                "skill_ids": set(),
+                "qualification_refs": set(),
+            })
             if code == "occupation_ref":
-                if isinstance(value, str) and value == occupation_id:
-                    profile["occupation_match"] = True
-                elif isinstance(value, Mapping) and value.get("occupation_id") == occupation_id:
-                    profile["occupation_match"] = True
+                occupation = value if isinstance(value, str) else (
+                    value.get("occupation_id") if isinstance(value, Mapping) else None
+                )
+                if not isinstance(occupation, str) or not occupation.strip():
+                    raise BP33CandidateProfileError("BP03 returned an invalid occupation claim")
+                profile["occupation_ids"].add(occupation)
             elif code == "skill_ref":
                 skill = value if isinstance(value, str) else (
                     value.get("skill_id") if isinstance(value, Mapping) else None
                 )
-                if isinstance(skill, str) and skill.strip():
-                    profile["skill_ids"].add(skill)
+                if not isinstance(skill, str) or not skill.strip():
+                    raise BP33CandidateProfileError("BP03 returned an invalid skill claim")
+                profile["skill_ids"].add(skill)
+            else:
+                raise BP33CandidateProfileError("BP03 returned an unsupported candidate attribute")
 
         for row in evidence_rows:
             if not isinstance(row, (tuple, list)) or len(row) != 5:
@@ -98,7 +108,12 @@ class PostgresBP33CandidateProfileProvider:
             person_id, evidence_occupation, kind, years, qualification_ref = row
             if type(person_id) is not int or person_id <= 0 or evidence_occupation != occupation_id:
                 raise BP33CandidateProfileError("BP33 returned noncanonical candidate evidence")
-            profile = profiles.setdefault(person_id, {"person_ref": str(person_id), "skill_ids": set(), "qualification_refs": set()})
+            profile = profiles.setdefault(person_id, {
+                "person_ref": str(person_id),
+                "occupation_ids": set(),
+                "skill_ids": set(),
+                "qualification_refs": set(),
+            })
             if kind == "experience":
                 if not isinstance(years, (Real, Decimal)) or isinstance(years, bool) or years < 0:
                     raise BP33CandidateProfileError("BP33 returned invalid verified experience")
@@ -121,5 +136,5 @@ class PostgresBP33CandidateProfileProvider:
                 "qualification_refs": tuple(sorted(profile["qualification_refs"])),
             }
             for person_id, profile in sorted(profiles.items())
-            if profile.get("occupation_match") is True
+            if profile.get("occupation_ids") == {occupation_id}
         )
