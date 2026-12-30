@@ -215,12 +215,14 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
     def test_reads_persistent_bp03_activity_history_when_available(self):
         connection = ActivityEvidenceConnection(canonical_activity=True)
         reader = PostgresNPCActionPopulationReader(lambda: connection)
-        evidence = reader.read_activity_evidence("person:11", 68)
+        evidence = reader.read_activity_evidence("person:11", 68, 0)
         self.assertEqual(
             evidence.activities,
             ((9, "wake_up", 5, 68, 0, "mon", 480),),
         )
         self.assertIn("sw_people.person_activity_event", connection.cursor_instance.statement)
+        self.assertIn("local_day_index=%s", connection.cursor_instance.statement)
+        self.assertEqual(connection.cursor_instance.params[-1], (11, 0, 68))
 
     def test_rejects_invalid_world_tick(self):
         reader = PostgresNPCActionPopulationReader(lambda: FakeConnection([]))
