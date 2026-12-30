@@ -108,10 +108,15 @@ SELECT sw_people.record_person_activity(
 
 SELECT sw_people.record_person_activity(
   :'bp03_routine_person_id'::integer,'wake_up',
-  :'bp03_sleep_routine_id'::bigint,0,0,'mon',480,
+  :'bp03_sleep_routine_id'::bigint,1,0,'mon',481,
   'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
   'BP35 dispatched wake-up; BP03 owner outcome'
 ) AS bp03_wake_activity_replay_id \gset
+
+SELECT CASE
+  WHEN :'bp03_wake_activity_id'::bigint=:'bp03_wake_activity_replay_id'::bigint THEN 1
+  ELSE 1/0
+END AS bp03_wake_replay_same_activity;
 
 DO $activity$
 DECLARE v_person integer; v_activity bigint; v_sleep bigint;
