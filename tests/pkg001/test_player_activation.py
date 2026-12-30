@@ -121,10 +121,10 @@ class StandaloneBootstrapCursor:
         self.calls.append((sql, params))
         if "register_standalone_player" in sql:
             self.last = (501,)
-        elif "FROM sw_auth.principal" in sql:
-            self.last = (None,)
         elif "SELECT status FROM sw_auth.principal" in sql:
             self.last = ("active",)
+        elif "FROM sw_auth.principal" in sql:
+            self.last = (None,)
         elif "SELECT policy_version FROM sw_auth.policy_version" in sql:
             self.last = ("test-policy",)
         else:
