@@ -57,7 +57,7 @@ class PostgresBP03WakeUpActivityHandler:
         local = configuration.to_local(world_tick)
         day_index = configuration.calendar.date_to_day_index(local.date)
         evidence = self._activity_evidence(npc_ref, world_tick, day_index)
-        if evidence is None:
+        if evidence is None or not getattr(evidence, "activity_store_available", False):
             return None
         weekday = configuration.calendar.weekday_for_day_index(day_index)
         try:
