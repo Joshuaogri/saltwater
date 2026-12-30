@@ -101,7 +101,7 @@ SELECT sw_people.record_person_routine(
 
 SELECT sw_people.record_person_activity(
   :'bp03_routine_person_id'::integer,'wake_up',
-  :'bp03_sleep_routine_id'::bigint,0,'mon',480,
+   :'bp03_sleep_routine_id'::bigint,0,0,'mon',480,
   'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
   'BP35 dispatched wake-up; BP03 owner outcome'
 ) AS bp03_wake_activity_id \gset
@@ -149,7 +149,7 @@ BEGIN
    WHERE source_ref='BP03:CI:PLAYER:PERSON:0001';
   BEGIN
     PERFORM sw_people.record_person_activity(
-      v_person,'wake_up',v_sleep,0,'mon',479,
+      v_person,'wake_up',v_sleep,0,0,'mon',479,
       'BP03-CI:ACTIVITY:EARLY','bp35-ci','Must reject early wake-up'
     );
     RAISE EXCEPTION 'wake-up before scheduled sleep end was accepted';
@@ -158,7 +158,17 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
-      v_person,'wake_up',v_sleep,0,'sat',600,
+      v_person,'wake_up',v_sleep,1,0,'mon',481,
+      'BP03-CI:ACTIVITY:WAKE-UP-DUPLICATE','bp35-ci',
+      'A sleep routine may produce only one wake-up per local simulation day'
+    );
+    RAISE EXCEPTION 'duplicate same-day wake-up was accepted';
+  EXCEPTION WHEN unique_violation THEN
+    NULL;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_sleep,0,0,'sat',600,
       'BP03-CI:ACTIVITY:WRONG-DAY','bp35-ci','Must reject unscheduled weekday'
     );
     RAISE EXCEPTION 'wake-up on an unscheduled weekday was accepted';
@@ -167,7 +177,7 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
-      v_person,'wake_up',v_work,0,'mon',600,
+      v_person,'wake_up',v_work,0,0,'mon',600,
       'BP03-CI:ACTIVITY:NOT-SLEEP','bp35-ci','Must reject non-sleep routine'
     );
     RAISE EXCEPTION 'wake-up against a non-sleep routine was accepted';
@@ -176,7 +186,7 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
-      v_player,'wake_up',v_sleep,0,'mon',600,
+      v_player,'wake_up',v_sleep,0,0,'mon',600,
       'BP03-CI:ACTIVITY:PLAYER','bp35-ci','Player-bound identity must never receive NPC activity'
     );
     RAISE EXCEPTION 'player-bound person received an NPC activity outcome';
@@ -353,7 +363,7 @@ BEGIN
      OR has_table_privilege('sw_game_command','sw_people.person_activity_event','DELETE')
      OR has_table_privilege('sw_game_readonly','sw_people.person_activity_event','INSERT')
      OR has_function_privilege('sw_game_readonly',
-       'sw_people.record_person_activity(integer,text,bigint,bigint,text,integer,text,text,text)','EXECUTE')
+       'sw_people.record_person_activity(integer,text,bigint,bigint,bigint,text,integer,text,text,text)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
        'sw_people.record_person_routine(integer,text,text,jsonb,bigint,bigint,bigint,text,text,text)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
@@ -387,7 +397,7 @@ BEGIN
       v_person,'wake_up',(
         SELECT routine_id FROM sw_people.person_routine
         WHERE source_ref='BP03-CI:ROUTINE:SLEEP'
-      ),0,'mon',480,'BP03-CI:ACTIVITY:PAUSED','bp35-ci',
+      ),0,0,'mon',480,'BP03-CI:ACTIVITY:PAUSED','bp35-ci',
       'Paused simulation must reject activity outcomes'
     );
     RAISE EXCEPTION 'activity write while paused unexpectedly succeeded';
