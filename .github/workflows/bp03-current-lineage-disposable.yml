@@ -13,6 +13,7 @@ on:
       - "scripts/migrate_bp02.py"
       - "scripts/migrate_bp03.py"
       - "tests/database/bp03_current_lineage_acceptance.sql"
+      - "tests/pkg001/bp03_person_attribute_claims_acceptance.sql"
       - "tests/database/bp03_routines_movement_acceptance.sql"
       - "runtime/postgres_npc_action_population.py"
       - "runtime/bp03_npc_wake_up.py"
@@ -172,7 +173,7 @@ jobs:
           GRANT sw_people_owner TO saltwater_test;
           SQL
 
-      - name: Apply all current BP03 owner migrations 0001-0007 to disposable PostgreSQL
+      - name: Apply all current BP03 owner migrations 0001-0008 to disposable PostgreSQL
         run: |
           set -euo pipefail
           python scripts/migrate_bp03.py \
@@ -190,6 +191,12 @@ jobs:
           set -euo pipefail
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
             -f tests/database/bp03_current_lineage_acceptance.sql
+
+      - name: Verify sourced person attribute claims, supersession and conflicting claims
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \\
+            -f tests/pkg001/bp03_person_attribute_claims_acceptance.sql
 
       - name: Verify BP03 routines, BP02 location resolution, movement chronology, wake-up activity and pause safety
         run: |
