@@ -28,6 +28,7 @@ def create_postgres_bp33_civilian_employment_supervisor(
     command_connect: Callable[[], Any],
     authorize: Callable[[str, str, str], bool],
     bp04_lookup: BP04Lookup | None = None,
+    bp04_lookup_provider: Callable[[], BP04Lookup] | None = None,
     director_actor_ref: str = "npc-director:main",
 ) -> BP33CivilianEmploymentSupervisor:
     """Compose one bounded hiring cycle from restricted read and command ports.
@@ -38,11 +39,17 @@ def create_postgres_bp33_civilian_employment_supervisor(
     """
     if not callable(read_connect) or not callable(command_connect) or not callable(authorize):
         raise TypeError("read, command and BP42 authorization dependencies are required")
+    if bp04_lookup_provider is not None and not callable(bp04_lookup_provider):
+        raise TypeError("bp04_lookup_provider must be a trusted BP04 archive lookup factory")
+
     def get_bp04_lookup():
         nonlocal bp04_lookup
         if bp04_lookup is None:
-            with read_connect() as conn:
-                bp04_lookup = BP04Lookup(conn)
+            if bp04_lookup_provider is not None:
+                bp04_lookup = bp04_lookup_provider()
+            else:
+                with read_connect() as conn:
+                    bp04_lookup = BP04Lookup(conn)
         if not callable(getattr(bp04_lookup, "business_staffing_profiles", None)) or not callable(
             getattr(bp04_lookup, "business_staffing_profile_count", None)
         ):
