@@ -18,6 +18,7 @@ on:
       - "runtime/bp33_civilian_vacancy_generator.py"
       - "runtime/bp33_civilian_employment_postgres.py"
       - "runtime/bp33_civilian_employment_composition.py"
+      - "runtime/bp33_fictional_canon_profile_source.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp04_lookup.py"
       - "tests/test_bp33_civilian_vacancy_generator.py"
@@ -27,6 +28,7 @@ on:
       - "tests/database/bp33_fixture.sql"
       - "tests/database/bp33_candidate_profile_fixture.sql"
       - "tests/pkg001/test_bp33_civilian_hiring_postgres.py"
+      - "tests/test_bp33_fictional_canon_profile_source.py"
       - "tests/database/bp33_acceptance.sql"
       - "tests/pkg001/bp33_archive_employer_reference_acceptance.sql"
       - ".github/workflows/bp33-owner-disposable.yml"
@@ -102,7 +104,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_civilian_candidate_evidence_acceptance.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_civilian_weekly_shift_acceptance.sql
       - name: Run BP04 archive lookup and BP33 employer integration unit tests
-        run: python -m unittest tests.pkg001.test_bp04_lookup tests.test_bp33_civilian_vacancy_generator tests.test_bp33_civilian_employment_postgres
+        run: python -m unittest tests.pkg001.test_bp04_lookup tests.test_bp33_civilian_vacancy_generator tests.test_bp33_civilian_employment_postgres tests.test_bp33_fictional_canon_profile_source
       - name: Verify BP33 migration checksums read-only
         run: python scripts/migrate_bp33.py --through-version 17
       - name: Exercise BP33 civilian hiring through NPC Director in disposable PostgreSQL
