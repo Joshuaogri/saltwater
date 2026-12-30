@@ -268,3 +268,14 @@ This is a repository source implementation only. No generated civilian claims or
 
 
 The new source and its 9,000-person deterministic cohort test passed in BP33 owner disposable workflow [run 52796252340](https://github.com/Joshuaogri/saltwater/actions/runs/52796252340), head commit `52a555b725797e9e96ee49dd250242783b52da1b`. The run exercised the full BP33 disposable migration and hiring integration as well as the new source tests. The earlier current-source payload contract pass is [run 52795821208](https://github.com/Joshuaogri/saltwater/actions/runs/52795821208). These are disposable-only validations; no production rows were written.
+
+
+## 2026-12-30 production-install preparation
+
+- Added `.github/workflows/bp03-bp33-production-neon-install.yml`, a manual-dispatch-only installer. Its default `apply_production=false` path is read-only. The write path requires a distinct approval reference, exact current production database bytes, exact Neon project/branch/endpoint attestation, and a total growth ceiling no greater than 2 MiB. No workflow dispatch or production write has been made.
+- The workflow preflight requires the expected BP03 v6 / BP33 v16 ledgers, 9,500 people, 9,000 current residences, 500 existing police employment rows, zero civilian requisitions/evidence/weekly shifts, absent BP03 claims objects, and all four obsolete BP04 foreign keys before it will proceed.
+- The workflow applies BP03 0007–0008 first, then BP33 0017, and verifies BP03 v8 / BP33 v17, removal of the four obsolete foreign keys, unchanged 500 police employment rows and zero new civilian activity. BP03 and BP33 data materialisation is deliberately excluded.
+- Updated `scripts/migrate_bp03.py` so pending BP03 migrations and their ledger entries apply in one transaction. The runner now accepts an exact expected database-byte baseline and maximum growth ceiling for production. Any BP03 migration failure or growth-limit breach rolls back the complete BP03 batch.
+- The BP03 current-lineage disposable acceptance run [52797570125](https://github.com/Joshuaogri/saltwater/actions/runs/52797570125) passed with the updated runner, including migrations 0001–0008 and BP03 claim/routine acceptance.
+- BP33 profile-source test workflow was updated to install pytest because its current source tests use pytest fixtures. The corresponding disposable workflow [52797808521](https://github.com/Joshuaogri/saltwater/actions/runs/52797808521) was still running at the time of this report update; no pass is claimed yet.
+- The profile generator is restricted to caller-supplied eligible existing BP03 civilian IDs and requires an eligibility-source reference. The 9,000-ID test is synthetic coverage only; it is not a decision that all 9,000 civilians are employed or work-eligible. No work eligibility, age, household, or occupation is inferred from the names-only resident seed.
