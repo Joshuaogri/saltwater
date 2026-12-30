@@ -137,7 +137,7 @@ END
 $activity$;
 
 DO $activity_reject$
-DECLARE v_person integer; v_sleep bigint; v_work bigint;
+DECLARE v_person integer; v_player integer; v_sleep bigint; v_work bigint;
 BEGIN
   SELECT person_id INTO v_person FROM sw_people.person
    WHERE source_ref='BP03:CI:ROUTINE:PERSON:0001';
@@ -145,6 +145,8 @@ BEGIN
    WHERE source_ref='BP03-CI:ROUTINE:SLEEP';
   SELECT routine_id INTO v_work FROM sw_people.person_routine
    WHERE source_ref='BP03-CI:ROUTINE:WEEKDAY';
+  SELECT person_id INTO v_player FROM sw_people.person
+   WHERE source_ref='BP03:CI:PLAYER:PERSON:0001';
   BEGIN
     PERFORM sw_people.record_person_activity(
       v_person,'wake_up',v_sleep,0,'mon',479,
@@ -174,7 +176,7 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
-      :'bp03_player_person_id'::integer,'wake_up',v_sleep,0,'mon',600,
+      v_player,'wake_up',v_sleep,0,'mon',600,
       'BP03-CI:ACTIVITY:PLAYER','bp35-ci','Player-bound identity must never receive NPC activity'
     );
     RAISE EXCEPTION 'player-bound person received an NPC activity outcome';
