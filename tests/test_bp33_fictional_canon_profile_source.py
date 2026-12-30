@@ -19,6 +19,11 @@ def test_generation_is_disabled_until_explicit_user_policy_approval():
         source.build_civilian_canon_profiles([1], policy_approval_ref="UNAPPROVED")
 
 
+def test_eligibility_source_provenance_is_mandatory_after_approval(monkeypatch):
+    monkeypatch.setattr(source, "APPROVED_PROFILE_POLICY_REF", "TEST-APPROVED-POLICY")
+    with pytest.raises(ValueError):
+        source.build_civilian_canon_profiles([1], policy_approval_ref="TEST-APPROVED-POLICY")
+
 def test_profile_source_is_deterministic_and_uses_only_supplied_eligible_people(monkeypatch):
     first = _build(monkeypatch, [9, 2, 7, 4])
     second = _build(monkeypatch, [4, 7, 2, 9])
