@@ -339,3 +339,14 @@ This is a policy-safety correction, not a gameplay completion. A real policy app
 ## 2026-12-30 follow-up — BP33 profile-source CI trigger coverage
 
 A further workflow audit found that `.github/workflows/bp33-owner-disposable.yml` did not include the fictional-canon profile generator or its test file in the push path filters, despite the earlier implementation note describing those paths as covered. The two paths are now included in the workflow trigger in commit `c707497ff20ac4fc865f4adecd1fae20076cb2e1`. The workflow remains active and uses disposable PostgreSQL only. No current-head run is visible through the available read-only run listing, so the policy-gate test change is not yet claimed as CI-verified.
+
+## 2026-12-30 follow-up — explicit fictional-canon profile policy approval
+
+The user explicitly approved the fictional-canon policy for generating varied civilian routines and a bounded eligible-worker cohort. The approval is recorded as `CHAT-AUTHORIZATION-2026-12-30-FICTIONAL-CANON-PROFILES`.
+
+- Enabled the BP33 fictional-canon profile source under that exact policy reference on `main`; the caller must still provide an independently established eligible-person ID set and a bounded eligibility-source reference.
+- Updated the policy test to verify the approved reference is active and that only caller-supplied IDs are profiled.
+- Corrected `.github/workflows/bp33-owner-disposable.yml` so the focused test command actually executes `tests.test_bp33_fictional_canon_profile_source`; path-filter coverage alone was insufficient.
+- The full BP33 owner disposable workflow passed on the policy/test/CI command head, run [52803783774](https://github.com/Joshuaogri/saltwater/actions/runs/52803783774). The run also passed the end-to-end NPC Director hiring integration.
+- This approval and disposable pass do not select a real cohort or create records. The names-only opening seed remains insufficient to establish work eligibility; no ages, household relationships, or demographic facts are inferred. No BP03 claims, BP33 evidence, employment, requisitions, shifts or routines have been written to Neon.
+- BP03 remains not gameplay-ready: there is no sourced civilian routine plan/materialiser, the sleep-cycle handler remains opt-in, and live runtime bootstrap currently fails with HTTP 503. Production/live materialisation and deployment remain separate authorisations.
