@@ -74,6 +74,14 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["skill_ids"], OCCUPATION_BY_ID["OCC-RET-001"].minimum_skills)
         self.assertEqual(result["evidence_class"], "generated_fictional_canon")
 
+    def test_regulated_vacancy_requires_canonical_qualification(self):
+        result = plan_civilian_vacancy(
+            employer(sector="health_wellness", primary_activity="general practice clinic"),
+            world_tick=1,
+        )
+        expected = OCCUPATION_BY_ID["OCC-HEA-001"].required_qualification_refs
+        self.assertEqual(expected, ("SW-CANON-QUAL:OCC-HEA-001:CORE",))
+        self.assertEqual(result["qualification_refs"], expected)
     def test_every_sector_vacancy_uses_the_catalogue_minimum_skills(self):
         self.assertEqual(len(SECTOR_ROLE), 15)
         for sector, occupation_id in SECTOR_ROLE.items():
