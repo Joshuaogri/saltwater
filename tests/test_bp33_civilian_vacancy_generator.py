@@ -172,17 +172,21 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             plan_civilian_vacancy(employer(active_staff_count=True), world_tick=1)
 
     def test_opens_one_vacancy_through_controlled_writer(self):
-        read = Connection([(
-            "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
-            "1-4", ["single_or_split_day", "weekday"], 0, 0,
-        )])
+        read = Connection([("SWBIZ-000001", 0, 0)])
         command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
         permissions = []
+        profile = {
+            "business_id": "SWBIZ-000001", "sector": "retail_trade",
+            "primary_activity": "supermarket grocery retail", "business_status": "active",
+            "establishment_id": "SWEST-000001", "employee_band": "1-4",
+            "staff_shift_patterns": ("single_or_split_day", "weekday"),
+        }
         generator = PostgresBP33CivilianVacancyGenerator(
             read_connect=lambda: read,
             command_connect=lambda: command,
             authorize=lambda *args: permissions.append(args) or True,
             staffing_demand_for=staffing_demand_from_employee_band,
+            employer_profile_provider=lambda tick: [profile],
         )
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["status"], "vacancy_opened")
@@ -193,12 +197,9 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         })
         self.assertEqual(len(permissions), 1)
         self.assertEqual(permissions[0][0], "npc.employment.requisition.open")
-        self.assertIn("sw_property.business_daily_schedule", read.value.query)
-        self.assertIn("b.employee_band", read.value.query)
-        self.assertIn("b.primary_activity", read.value.query)
-        self.assertNotIn("THEN 8", read.value.query)
-        self.assertIn("OFFSET", read.value.query)
-        self.assertEqual(read.value.params, (5,))
+        self.assertIn("unnest(%s::text[])", read.value.query)
+        self.assertNotIn("sw_property.business_daily_schedule", read.value.query)
+        self.assertEqual(read.value.params, (["SWBIZ-000001"],))
         self.assertIn("sw_hr.open_civilian_requisition", command.value.query)
         self.assertEqual(command.value.params[0], result["requisition_id"])
 
