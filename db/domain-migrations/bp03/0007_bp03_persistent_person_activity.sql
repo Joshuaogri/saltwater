@@ -125,8 +125,8 @@ BEGIN
            v_existing.effective_tick,v_existing.local_day_index,v_existing.local_weekday,v_existing.local_minute,
            v_existing.actor_ref,v_existing.reason)
        IS DISTINCT FROM
-       ROW(p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_weekday,
-           p_local_minute,p_actor_ref,p_reason) THEN
+       ROW(p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_day_index,
+           p_local_weekday,p_local_minute,p_actor_ref,p_reason) THEN
       RAISE EXCEPTION 'activity source_ref already exists with different content';
     END IF;
     RETURN v_existing.activity_id;
@@ -208,7 +208,7 @@ REVOKE ALL ON FUNCTION sw_people.record_person_activity(
 ) FROM PUBLIC;
 GRANT SELECT ON sw_people.person_activity_event TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 GRANT EXECUTE ON FUNCTION sw_people.record_person_activity(
-  integer,text,bigint,bigint,text,integer,text,text,text
+  integer,text,bigint,bigint,bigint,text,integer,text,text,text
 ) TO sw_game_command;
 
 COMMENT ON TABLE sw_people.person_activity_event IS
