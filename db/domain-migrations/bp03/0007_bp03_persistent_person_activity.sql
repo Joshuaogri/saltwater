@@ -107,7 +107,7 @@ BEGIN
      OR p_activity_kind IS DISTINCT FROM 'wake_up'
      OR p_routine_id IS NULL OR p_routine_id<=0
      OR p_effective_tick IS NULL OR p_effective_tick<0
-     OR p_local_day_index IS NULL
+     OR p_local_day_index IS NULL OR p_local_day_index<0
      OR p_local_weekday IS NULL OR p_local_weekday NOT IN ('mon','tue','wed','thu','fri','sat','sun')
      OR p_local_minute IS NULL OR p_local_minute NOT BETWEEN 0 AND 1439
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
@@ -123,8 +123,10 @@ BEGIN
     IF v_existing.person_id IS DISTINCT FROM p_person_id
        OR v_existing.activity_kind IS DISTINCT FROM p_activity_kind
        OR v_existing.routine_id IS DISTINCT FROM p_routine_id
+       OR v_existing.effective_tick IS DISTINCT FROM p_effective_tick
        OR v_existing.local_day_index IS DISTINCT FROM p_local_day_index
        OR v_existing.local_weekday IS DISTINCT FROM p_local_weekday
+       OR v_existing.local_minute IS DISTINCT FROM p_local_minute
        OR v_existing.actor_ref IS DISTINCT FROM p_actor_ref
        OR v_existing.reason IS DISTINCT FROM p_reason THEN
       RAISE EXCEPTION 'activity source_ref already exists with different content';
