@@ -140,3 +140,34 @@ test("Neon production migration dispatch accepts version 29 and still rejects ve
     /GitHub Actions integration is not configured/
   );
 });
+
+test("BP03/BP33 guarded production installer is explicitly dispatchable and visible in run history", () => {
+  const workflow = "bp03-bp33-production-neon-install.yml";
+  assert.equal(isAllowedWorkflow(workflow), true);
+  assert.equal(isDispatchableWorkflow(workflow), true);
+  assert.equal(confirmationFor(workflow), "DISPATCH_BP03_BP33_PRODUCTION_INSTALL");
+});
+
+test("BP03/BP33 production dispatch requires exact authorization, fresh size and a maximum 2 MiB growth budget", async () => {
+  const { dispatchWorkflow } = await import("../.test-build/github-actions.js");
+  const workflow = "bp03-bp33-production-neon-install.yml";
+  const confirmation = "DISPATCH_BP03_BP33_PRODUCTION_INSTALL";
+  const approval = "CHAT-AUTHORIZATION-2026-12-30-BP03-BP33-NEON-INSTALL-APPROVED";
+  await assert.rejects(
+    dispatchWorkflow(undefined, workflow, confirmation, "NOT-APPROVED", "159531008", "2097152"),
+    /explicit chat authorization reference/
+  );
+  await assert.rejects(
+    dispatchWorkflow(undefined, workflow, confirmation, approval, "unknown", "2097152"),
+    /exact current Neon database size/
+  );
+  await assert.rejects(
+    dispatchWorkflow(undefined, workflow, confirmation, approval, "159531008", "2097153"),
+    /no greater than 2 MiB/
+  );
+  await assert.rejects(
+    dispatchWorkflow(undefined, workflow, confirmation, approval, "159531008", "2097152"),
+    /GitHub Actions integration is not configured/
+  );
+});
+
