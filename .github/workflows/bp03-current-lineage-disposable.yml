@@ -15,7 +15,12 @@ on:
       - "tests/database/bp03_current_lineage_acceptance.sql"
       - "tests/database/bp03_routines_movement_acceptance.sql"
       - "runtime/postgres_npc_action_population.py"
+      - "runtime/bp03_npc_wake_up.py"
+      - "runtime/npc_action_game_engine.py"
+      - "runtime/postgres_npc_action_evidence.py"
       - "tests/test_postgres_npc_action_population.py"
+      - "tests/test_bp03_wake_up_activity.py"
+      - "tests/test_postgres_npc_action_evidence.py"
       - "tests/test_npc_action_supervisor.py"
       - "runtime/npc_action_supervisor.py"
       - "tests/pkg001/test_opening_resident_person_seed.py"
@@ -144,12 +149,22 @@ jobs:
             IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_comms_owner') THEN
               EXECUTE 'CREATE ROLE sw_comms_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
             END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_auth_owner') THEN
+              EXECUTE 'CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS';
+            END IF;
           END
           $roles$;
+          CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
+          SET ROLE sw_auth_owner;
+          CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer)
+          RETURNS boolean LANGUAGE sql STABLE AS $auth_fixture$
+            SELECT false
+          $auth_fixture$;
+          RESET ROLE;
           GRANT sw_people_owner TO saltwater_test;
           SQL
 
-      - name: Apply all current BP03 owner migrations 0001-0006 to disposable PostgreSQL
+      - name: Apply all current BP03 owner migrations 0001-0007 to disposable PostgreSQL
         run: |
           set -euo pipefail
           python scripts/migrate_bp03.py \
@@ -176,6 +191,12 @@ jobs:
 
       - name: Verify BP03 NPC Director population adapter across legacy and current schemas
         run: python -m unittest tests.test_postgres_npc_action_population -v
+
+      - name: Verify BP03 wake-up owner handler and BP35 dispatch
+        run: python -m unittest tests.test_bp03_wake_up_activity tests.test_npc_action_game_engine -v
+
+      - name: Verify BP03 routine evidence adapter
+        run: python -m unittest tests.test_postgres_npc_action_evidence -v
 
       - name: Verify NPC action supervisor contracts
         run: python -m unittest tests.test_npc_action_supervisor -v
