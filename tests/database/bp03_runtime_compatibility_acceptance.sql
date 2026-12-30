@@ -3,7 +3,7 @@ BEGIN;
 DO $pre$
 BEGIN
  IF (SELECT count(*) FROM sw_people.person_movement_event )<>68 THEN RAISE EXCEPTION 'fixture count wrong'; END IF;
- IF (SELECT world_tick FROM sw_runtime.state WHERE singleton)<>68 THEN RAISE EXCEPTION 'fixture tick wrong'; END IF;
+ IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>68 THEN RAISE EXCEPTION 'fixture tick wrong'; END IF;
 END $pre$;
 DO $backfill$
 BEGIN
@@ -32,7 +32,7 @@ BEGIN
 END $immutable$;
 DO $clock$
 BEGIN
- IF (SELECT world_tick FROM sw_runtime.state WHERE singleton)<>68 THEN RAISE EXCEPTION 'compatibility bridge changed tick'; END IF;
+ IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>68 THEN RAISE EXCEPTION 'compatibility bridge changed tick'; END IF;
  IF (SELECT count(*) FROM sw_people.person_movement_event )<>69 THEN RAISE EXCEPTION 'unexpected legacy movement row count'; END IF;
 END $clock$;
 ROLLBACK;
