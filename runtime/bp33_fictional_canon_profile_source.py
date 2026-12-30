@@ -152,10 +152,12 @@ def build_civilian_canon_profiles(
     """
     if APPROVED_PROFILE_POLICY_REF is None or policy_approval_ref != APPROVED_PROFILE_POLICY_REF:
         raise PermissionError("fictional-canon employment profiles are disabled pending explicit user policy approval")
+    if not isinstance(policy_approval_ref, str) or not policy_approval_ref.strip() or len(policy_approval_ref) > 64:
+        raise ValueError("policy_approval_ref must be a non-empty value of at most 64 characters")
     if eligible_person_ids is None:
         raise TypeError("eligible existing civilian person IDs are required")
-    if not isinstance(eligibility_source_ref, str) or not eligibility_source_ref.strip() or len(eligibility_source_ref) > 256:
-        raise ValueError("a bounded eligibility_source_ref is required for provenance")
+    if not isinstance(eligibility_source_ref, str) or not eligibility_source_ref.strip() or len(eligibility_source_ref) > 64:
+        raise ValueError("eligibility_source_ref must be a non-empty value of at most 64 characters")
     excluded = set(excluded_person_ids)
     if any(type(value) is not int or value <= 0 for value in excluded):
         raise ValueError("excluded person IDs must be positive canonical integers")
