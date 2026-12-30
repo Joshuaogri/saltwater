@@ -396,6 +396,14 @@ Schedules are not proof of actual attendance. Planned shift, roster, location es
 
 No routine, movement, appointment or life event progresses while simulation time is paused/absent.
 
+### 11.1 Sourced activity outcomes
+
+A routine is a plan, not proof that an activity occurred. A completed activity must be represented by an append-only BP03 person-activity event with its canonical person, activity kind, referenced active routine, effective simulation tick, BP37-local day/weekday/time, unique source reference, actor and reason. The first implemented outcome is deliberately narrow: `wake_up`, linked to an explicit active `sleep`/`sleep_period` routine.
+
+BP35 owns event scheduling and dispatch; BP42's existing event permission check authorizes dispatch; BP37 supplies the local simulation calendar and clock; BP03 validates the referenced sleep routine and persists the outcome; BP02 remains the location authority. The BP03 writer must reject player-bound identities, non-living/out-of-scope people, paused or stopped runtime, a mismatched world tick, a non-sleep or superseded routine, an unscheduled weekday, a wake-up before the configured end, and a second wake-up for the same person/routine/local day. An exact retry must return the same activity record; reuse of its source reference with changed outcome content must fail. Direct table writes remain denied and activity history is immutable.
+
+This first activity contract does not imply that the NPC slept, travelled, attended work, ate, received healthcare or performed any other unimplemented action. It does not create a generic success counter. Other daily-life outcomes require their own owning-domain evidence and persistent handlers. BP03 v7 is a proposed migration and must remain uninstalled until separately authorized after disposable acceptance and backup review.
+
 ## 12. Needs, behaviour, skills and finances
 
 The person model may support needs, preferences, capabilities, habits, temperament, skills and financial context where they improve coherent simulation or police-relevant continuity.
