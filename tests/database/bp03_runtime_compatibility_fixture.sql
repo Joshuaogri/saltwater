@@ -34,7 +34,8 @@ CREATE FUNCTION sw_people.reject_legacy_mutation() RETURNS trigger LANGUAGE plpg
 CREATE TRIGGER person_movement_event_immutable BEFORE UPDATE OR DELETE ON sw_people.person_movement_event FOR EACH ROW EXECUTE FUNCTION sw_people.reject_legacy_mutation();
 CREATE TRIGGER person_routine_immutable BEFORE UPDATE OR DELETE ON sw_people.person_routine FOR EACH ROW EXECUTE FUNCTION sw_people.reject_legacy_mutation();
 INSERT INTO sw_people.person_movement_event(movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id)
-SELECT g,3,'SWN-'||lpad(g::text,2,'0')||'-01','SWN-'||lpad((g+1)::text,2,'0')||'-01','estimated','walking',0.75,g,g,'legacy-step-'||g,'player:test','fixture road step',g
-FROM generate_series(1,10) g;
-INSERT INTO sw_people.person_movement_event(movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id)
-VALUES(11,3,'SWN-11-01','SWN-01-01','estimated','walking',0.75,11,11,'legacy-step-11','player:test','fixture road step',11);
+SELECT g,3,
+ 'SWN-'||lpad((mod(g-1,11)+1)::text,2,'0')||'-01',
+ 'SWN-'||lpad((mod(g,11)+1)::text,2,'0')||'-01',
+ 'estimated','walking',0.75,g,g,'legacy-step-'||g,'player:test','fixture road step',g
+FROM generate_series(1,68) g;
