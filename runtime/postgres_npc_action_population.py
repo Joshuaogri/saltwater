@@ -210,8 +210,6 @@ class PostgresNPCActionPopulationReader:
         """Refresh one canonical NPC identity at event execution time."""
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
-        if local_day_index is not None and type(local_day_index) is not int:
-            raise ValueError("local_day_index must be an integer when supplied")
         person_id = self._person_id(npc_ref)
         if person_id is None:
             return None
@@ -288,6 +286,8 @@ class PostgresNPCActionPopulationReader:
         """
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
+        if local_day_index is not None and type(local_day_index) is not int:
+            raise ValueError("local_day_index must be an integer when supplied")
         person_id = self._person_id(npc_ref)
         if person_id is None:
             return None
