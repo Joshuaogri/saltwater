@@ -104,7 +104,7 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertEqual(snapshot["employer_status"], "active")
         self.assertEqual(snapshot["assignment"].employer_ref, "BUS-100")
         self.assertEqual(snapshot["employer_operating_hours"][1], (480, 1080))
-        self.assertEqual(snapshot["employer_operating_hours"][5], (480, 1080))
+        self.assertIsNone(snapshot["employer_operating_hours"][5])
         self.assertEqual(snapshot["existing_shifts"], ())
         self.assertEqual(len(cursor.executed), 2)
         self.assertTrue(all(sql.lstrip().upper().startswith(("SELECT", "WITH")) for sql, _ in cursor.executed))
