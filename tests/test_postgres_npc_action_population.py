@@ -60,10 +60,12 @@ class ActivityEvidenceCursor:
     def __init__(self):
         self.call = 0
         self.statement = ""
+        self.statements = []
 
     def execute(self, statement, params):
         self.call += 1
         self.statement = statement
+        self.statements.append(statement)
 
     def fetchone(self):
         if self.call == 1:
@@ -186,7 +188,8 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertEqual(evidence.routines[0][3], {"weekday": [1, 2, 3]})
         self.assertEqual(evidence.latest_movement,
                          (72, "SWN-1", "SWN-2", "walking", 67, "observed"))
-        self.assertIn("person_routine_bp03_compat", connection.cursor_instance.statement)
+        self.assertTrue(any("person_routine_bp03_compat" in sql
+                            for sql in connection.cursor_instance.statements))
         self.assertIn("movement_kind", connection.cursor_instance.statement)
 
     def test_rejects_invalid_world_tick(self):
