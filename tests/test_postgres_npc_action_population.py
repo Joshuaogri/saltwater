@@ -222,6 +222,7 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
             evidence.activities,
             ((9, "wake_up", 5, 68, 0, "mon", 480),),
         )
+        self.assertTrue(evidence.activity_store_available)
         self.assertIn("sw_people.person_activity_event", connection.cursor_instance.statement)
         self.assertIn("local_day_index=%s", connection.cursor_instance.statement)
         self.assertEqual(connection.cursor_instance.params[-1], (11, 0, 68))
