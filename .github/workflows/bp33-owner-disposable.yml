@@ -66,8 +66,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install PostgreSQL driver
-        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Install PostgreSQL driver and focused test runner
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "pytest>=8,<10"
       - name: Create BP03/BP04/BP35/BP37 upstream owner fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_fixture.sql
       - name: Create BP03 candidate profile source fixture for civilian hiring test
