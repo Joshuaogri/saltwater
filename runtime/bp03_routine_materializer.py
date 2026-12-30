@@ -88,10 +88,12 @@ class PostgresBP03RoutineMaterializer:
                 cursor.execute(
                     """
                     SELECT p.person_id, r.address_source_id,
-                           sw_geo.resolve_bp02_location(r.address_source_id)
+                           a.spatial_id, a.operational_status
                     FROM sw_people.population_state p
                     JOIN sw_people.person_residence_current r
                       ON r.person_id=p.person_id
+                    LEFT JOIN sw_geo.bp02_address a
+                      ON a.source_id=r.address_source_id
                     WHERE p.life_status=1
                       AND NOT p.active_police_service
                       AND p.person_id<>%s
@@ -102,9 +104,10 @@ class PostgresBP03RoutineMaterializer:
                 rows = cursor.fetchall()
                 locations: dict[int, str] = {}
                 for row in rows:
-                    if (len(row) != 3 or type(row[0]) is not int or row[0] <= 0
+                    if (len(row) != 4 or type(row[0]) is not int or row[0] <= 0
                             or not isinstance(row[1], str) or not row[1].strip()
-                            or type(row[2]) is not int or row[2] <= 0):
+                            or type(row[2]) is not int or row[2] <= 0
+                            or row[3] != "ACTIVE_IN_GAME"):
                         raise RuntimeError(
                             "civilian routine source contains an invalid or unresolved BP02 residence"
                         )
