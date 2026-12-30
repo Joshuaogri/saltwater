@@ -56,16 +56,6 @@ class PostgresBP33CivilianRosterReadPort:
         OFFSET MOD(%s, GREATEST((SELECT COUNT(*) FROM eligible), 1))
         LIMIT 1
     """
-    _BUSINESS_OPERATING_HOURS_SQL = """
-        SELECT day_number, is_open_to_customers,
-               customer_open_time, customer_close_time
-        FROM sw_property.business_daily_schedule
-        WHERE business_id = %s
-          AND establishment_id = %s
-          AND valid_from_tick <= %s
-          AND (valid_to_tick IS NULL OR valid_to_tick >= %s)
-        ORDER BY day_number
-    """
     _ORGANISATION_OPERATING_HOURS_SQL = """
         SELECT day_number, is_open, open_time, close_time
         FROM sw_property.organisation_daily_schedule
