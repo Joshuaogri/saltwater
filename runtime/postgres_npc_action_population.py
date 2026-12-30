@@ -18,6 +18,14 @@ class NPCActionPopulationReadError(RuntimeError):
 
 
 @dataclass(frozen=True, slots=True)
+class NPCActivityEvidence:
+    """Read-only BP03 routine and movement evidence for one canonical NPC."""
+
+    routines: tuple[tuple[int, str, str, dict, int, int | None], ...]
+    latest_movement: tuple[int, str, str, str, int, str] | None
+
+
+@dataclass(frozen=True, slots=True)
 class NPCActionPopulationSummary:
     world_tick: int
     eligible_people: int
@@ -260,6 +268,86 @@ class PostgresNPCActionPopulationReader:
                 raise
             raise NPCActionPopulationReadError(
                 "canonical BP03 NPC population could not be read"
+            ) from exc
+
+    def read_activity_evidence(self, npc_ref: str, world_tick: int) -> NPCActivityEvidence | None:
+        """Read current BP03 routine and latest movement evidence without inferring behaviour.
+
+        The compatibility views are preferred on the legacy live runtime; the
+        canonical BP03 tables are used on current-schema branches. Player and
+        out-of-scope identities are rejected by the same authoritative
+        population resolver used for NPC action execution.
+        """
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("world_tick must be a non-negative integer")
+        person_id = self._person_id(npc_ref)
+        if person_id is None:
+            return None
+        try:
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    people, _ = self._query(cur, world_tick, person_id)
+                    if len(people) != 1:
+                        return None
+                    cur.execute("""
+                        SELECT
+                          to_regclass('sw_people.person_routine_bp03_compat') IS NOT NULL,
+                          to_regclass('sw_people.person_routine') IS NOT NULL,
+                          to_regclass('sw_people.person_movement_event_bp03_compat') IS NOT NULL,
+                          to_regclass('sw_people.person_movement_event') IS NOT NULL
+                    """, ())
+                    compat_routine, canonical_routine, compat_movement, canonical_movement = cur.fetchone()
+                    routine_table = (
+                        "sw_people.person_routine_bp03_compat" if compat_routine
+                        else "sw_people.person_routine" if canonical_routine else None
+                    )
+                    movement_table = (
+                        "sw_people.person_movement_event_bp03_compat" if compat_movement
+                        else "sw_people.person_movement_event" if canonical_movement else None
+                    )
+                    routines = ()
+                    if routine_table is not None:
+                        cur.execute(f"""
+                            SELECT r.routine_id, r.routine_kind, r.location_ref,
+                                   r.schedule, r.effective_tick, r.end_tick
+                            FROM {routine_table} r
+                            WHERE r.person_id=%s
+                              AND r.effective_tick<=%s
+                              AND (r.end_tick IS NULL OR r.end_tick>%s)
+                              AND NOT EXISTS (
+                                SELECT 1 FROM {routine_table} newer
+                                WHERE newer.supersedes_routine_id=r.routine_id
+                                  AND newer.effective_tick<=%s
+                              )
+                            ORDER BY r.routine_kind, r.effective_tick DESC, r.routine_id DESC
+                        """, (person_id, world_tick, world_tick, world_tick))
+                        routines = tuple(
+                            (int(row[0]), str(row[1]), str(row[2]), row[3],
+                             int(row[4]), int(row[5]) if row[5] is not None else None)
+                            for row in cur.fetchall()
+                        )
+                    latest_movement = None
+                    if movement_table is not None:
+                        cur.execute(f"""
+                            SELECT movement_id, from_location_ref, to_location_ref,
+                                   travel_mode, effective_tick, certainty_kind
+                            FROM {movement_table}
+                            WHERE person_id=%s AND effective_tick<=%s
+                            ORDER BY effective_tick DESC, movement_id DESC
+                            LIMIT 1
+                        """, (person_id, world_tick))
+                        row = cur.fetchone()
+                        if row is not None:
+                            latest_movement = (
+                                int(row[0]), str(row[1]), str(row[2]), str(row[3]),
+                                int(row[4]), str(row[5])
+                            )
+            return NPCActivityEvidence(routines=routines, latest_movement=latest_movement)
+        except Exception as exc:
+            if isinstance(exc, (ValueError, NPCActionPopulationReadError)):
+                raise
+            raise NPCActionPopulationReadError(
+                "canonical BP03 NPC routine/movement evidence could not be read"
             ) from exc
 
     def provide(self, world_tick: int) -> tuple[NPCActionSubject, ...]:
