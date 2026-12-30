@@ -354,25 +354,15 @@ class PostgresNPCActionPopulationReader:
                                 int(row[4]), str(row[5])
                             )
                     activities = ()
-                    if canonical_activity:
-                        if local_day_index is None:
-                            cur.execute("""
-                                SELECT activity_id,activity_kind,routine_id,effective_tick,
-                                       local_day_index,local_weekday,local_minute
-                                FROM sw_people.person_activity_event
-                                WHERE person_id=%s AND activity_kind='wake_up'
-                                  AND effective_tick<=%s
-                                ORDER BY effective_tick DESC,activity_id DESC
-                            """, (person_id, world_tick))
-                        else:
-                            cur.execute("""
-                                SELECT activity_id,activity_kind,routine_id,effective_tick,
-                                       local_day_index,local_weekday,local_minute
-                                FROM sw_people.person_activity_event
-                                WHERE person_id=%s AND activity_kind='wake_up'
-                                  AND local_day_index=%s AND effective_tick<=%s
-                                ORDER BY effective_tick DESC,activity_id DESC
-                            """, (person_id, local_day_index, world_tick))
+                    if canonical_activity and local_day_index is not None:
+                        cur.execute("""
+                            SELECT activity_id,activity_kind,routine_id,effective_tick,
+                                   local_day_index,local_weekday,local_minute
+                            FROM sw_people.person_activity_event
+                            WHERE person_id=%s AND activity_kind='wake_up'
+                              AND local_day_index=%s AND effective_tick<=%s
+                            ORDER BY effective_tick DESC,activity_id DESC
+                        """, (person_id, local_day_index, world_tick))
                         activities = tuple(
                             (int(row[0]), str(row[1]), int(row[2]), int(row[3]),
                              int(row[4]), str(row[5]), int(row[6]))
