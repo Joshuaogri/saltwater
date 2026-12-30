@@ -83,6 +83,25 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
         self.assertIn("bp03:activity:sleep_start:9:person:42", facts[0].source_ref)
         self.assertIsNone(connection.cursor_instance.statement)
 
+    def test_bp03_sleep_routine_alone_is_not_sleep_period_evidence(self):
+        activity = SimpleNamespace(
+            routines=(
+                (7, "sleep", "SWN-1", {
+                    "timezone": "simulation", "days": ["mon"],
+                    "start": "00:00", "end": "08:00",
+                }, 80, None),
+            ),
+            latest_movement=None,
+            activities=(),
+            activity_store_available=True,
+        )
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
+            FakeTemporalProvider(),
+            activity_evidence_reader=lambda npc_ref, tick, local_day_index=None: activity,
+        )
+        self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
+
     def test_bp03_sleep_schedule_scales_non_minute_tick_rates(self):
         activity = SimpleNamespace(routines=(
             (7, "sleep", "SWN-1", {
