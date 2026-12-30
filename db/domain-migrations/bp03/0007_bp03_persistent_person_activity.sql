@@ -1,6 +1,5 @@
 -- BP03-owned append-only activity outcomes. BP35 dispatches the owner handler;
 -- BP37 supplies the local simulation weekday/minute used for schedule validation.
-BEGIN;
 
 DO $preflight$
 BEGIN
@@ -120,12 +119,15 @@ BEGIN
   SELECT * INTO v_existing FROM sw_people.person_activity_event
    WHERE source_ref=p_source_ref;
   IF FOUND THEN
-    IF ROW(v_existing.person_id,v_existing.activity_kind,v_existing.routine_id,
-           v_existing.local_day_index,v_existing.local_weekday,
-           v_existing.actor_ref,v_existing.reason)
-       IS DISTINCT FROM
-       ROW(p_person_id,p_activity_kind,p_routine_id,p_local_day_index,
-           p_local_weekday,p_actor_ref,p_reason) THEN
+    IF v_existing.person_id IS DISTINCT FROM p_person_id
+       OR v_existing.activity_kind IS DISTINCT FROM p_activity_kind
+       OR v_existing.routine_id IS DISTINCT FROM p_routine_id
+       OR v_existing.effective_tick IS DISTINCT FROM p_effective_tick
+       OR v_existing.local_day_index IS DISTINCT FROM p_local_day_index
+       OR v_existing.local_weekday IS DISTINCT FROM p_local_weekday
+       OR v_existing.local_minute IS DISTINCT FROM p_local_minute
+       OR v_existing.actor_ref IS DISTINCT FROM p_actor_ref
+       OR v_existing.reason IS DISTINCT FROM p_reason THEN
       RAISE EXCEPTION 'activity source_ref already exists with different content';
     END IF;
     RETURN v_existing.activity_id;
@@ -223,4 +225,3 @@ COMMENT ON FUNCTION sw_people.record_person_activity(
 ) IS
   'Records a BP35-dispatched BP03 wake-up outcome for a non-player living person only after the referenced active sleep routine weekday and scheduled end have been validated by the trusted BP37-aware owner handler.';
 
-COMMIT;
