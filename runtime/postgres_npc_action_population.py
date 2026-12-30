@@ -27,6 +27,7 @@ class NPCActivityEvidence:
     routines: tuple[tuple[int, str, str, dict, int, int | None], ...]
     latest_movement: tuple[int, str, str, str, int, str] | None
     activities: tuple[tuple[int, str, int, int, int, str, int], ...] = ()
+    activity_store_available: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -378,7 +379,8 @@ class PostgresNPCActionPopulationReader:
                             for row in cur.fetchall()
                         )
             return NPCActivityEvidence(
-                routines=routines, latest_movement=latest_movement, activities=activities
+                routines=routines, latest_movement=latest_movement, activities=activities,
+                activity_store_available=bool(canonical_activity),
             )
         except Exception as exc:
             if isinstance(exc, (ValueError, NPCActionPopulationReadError)):
