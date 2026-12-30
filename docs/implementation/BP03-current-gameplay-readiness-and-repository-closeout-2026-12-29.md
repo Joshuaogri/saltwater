@@ -241,3 +241,26 @@ The separate live runtime branch currently has none of sw_property.source_datase
 ### Updated decision
 
 The BP33 employment engine and NPC Director hiring path are now disposable-tested against the current owner contracts. The repository-level employer integration no longer depends on duplicate typed BP04 business/property records. BP03 and BP33 still are **not production/gameplay-ready**: migrations 0008 and 0017 require separately authorised production installation, sourced civilian occupation/skill claims and candidate evidence must be populated, and the live runtime branch still lacks the BP03/BP33/BP04 schema and archive path. No production Neon data, player identity, or simulation tick was changed in this follow-up.
+
+
+## 2026-12-30 follow-up — existing NPC fictional-canon profile source audit
+
+A fresh read-only Neon audit and current-main repository inspection were completed before adding any profile source.
+
+- Default production contains 9,500 rows in `sw_people.profile_history`, but that table stores only given/middle/family-name history and source references. It is not a demographic, occupation, or skills profile.
+- Default production contains 9,500 rows in `sw_people.population_qualification_history`, but that table records usual-resident, physically-present and active-police-service population qualification transitions. It is not an education or professional qualification register.
+- Production has no `sw_people.person_attribute_claim` / `person_attribute_claim_current` and no `sw_hr.civilian_candidate_evidence`. The BP03 and BP33 owner migration ledgers remain v6 and v16 respectively.
+- The existing approved 9,000-civilian seed remains names-only and explicitly prohibits inferring occupation, household or personal history. The existing BP33 catalogue already defines 120 occupations, 24 reusable skills, career levels, regulated occupation flags and reusable work-pattern templates. The vacancy generator already maps archive-backed BP04 employer activities to those occupation IDs.
+- No pre-existing per-person fictional-canon occupation/skill/experience/qualification source was found in the inspected repository paths or production Neon structures.
+
+### Repository addition
+
+- `runtime/bp33_fictional_canon_profile_source.py` adds a deterministic, versioned fictional-canon profile generator for supplied existing BP03 civilian person IDs. It uses a fixed seed and stable per-person hashing; it creates no person, residence, household, employer, schedule or employment row.
+- The generator emits BP03 owner-writer payloads for confirmed occupation/skill claims and BP33 owner-writer payloads for occupation-specific experience and, where the catalogue marks an occupation regulated, a clearly fictional canon qualification reference. Every generated evidence payload retains `generated_fictional_canon` provenance and NPC Director actor attribution.
+- The caller must supply IDs from the BP03 current-residence plus living-population join and exclude the authoritative player binding. No assignment is made from names, residence address, police records or real-world demographic assumptions.
+- `tests/test_bp33_fictional_canon_profile_source.py` covers deterministic output, stable ordering, player exclusion, duplicate/invalid ID rejection, occupation-skill consistency, regulated qualification handling and complete BP03/BP33 writer payloads.
+- `.github/workflows/bp33-owner-disposable.yml` now includes the new source and tests in its path filters and disposable test command. Runs triggered by the commits are being checked separately; no pass is claimed until a successful run is observed.
+
+### Production boundary
+
+This is a repository source implementation only. No generated civilian claims or evidence have been persisted to Neon, no employment/requisition/shift records have been created, and no production migration was applied. BP03 v8 and BP33 v17 remain unapplied on production. The live-runtime branch remains separate and is not synchronized with the production branch. Production readiness therefore remains blocked pending successful disposable verification, a guarded migration preflight and separately authorized production installation/materialisation.
