@@ -5,7 +5,7 @@ DROP SCHEMA IF EXISTS sw_runtime CASCADE;
 CREATE SCHEMA sw_people;
 CREATE SCHEMA sw_runtime;
 CREATE TABLE sw_runtime.state(singleton smallint PRIMARY KEY DEFAULT 1 CHECK(singleton=1),world_tick bigint NOT NULL,state integer NOT NULL,player_present boolean NOT NULL,bootstrap_open boolean NOT NULL);
-INSERT INTO sw_runtime.state VALUES(true,68,2,true,false);
+INSERT INTO sw_runtime.state VALUES(1,68,2,true,false);
 CREATE TABLE sw_runtime.bp02_identity_map(bp02_table text NOT NULL,bp02_source_id text NOT NULL,spatial_id integer NOT NULL UNIQUE,PRIMARY KEY(bp02_table,bp02_source_id));
 INSERT INTO sw_runtime.bp02_identity_map
 SELECT 'bp02_node','SWN-'||lpad(g::text,2,'0')||'-01',g+1000 FROM generate_series(1,11) g;
