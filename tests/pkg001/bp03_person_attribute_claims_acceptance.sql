@@ -1,4 +1,3 @@
-\\set ON_ERROR_STOP on
 BEGIN;
 UPDATE sw_runtime.state SET state=1,player_present=false
 WHERE singleton=1 AND state=0 AND bootstrap_open=true AND world_tick=0;
