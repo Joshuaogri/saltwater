@@ -147,7 +147,7 @@ Read-only verification against Neon project `misty-breeze-20463094`, default bra
 
 The archive upload is complete and must not be repeated. The next candidate is a separately designed, identity-only BP04 projection tested on disposable PostgreSQL 18. It must preserve the existing 9,000 residence records and prove their BP04 references resolve, with measured database/table/index/TOAST growth, idempotency and rollback. The previous full typed-relational benchmark is not a storage estimate for that smaller projection. Household schema and household composition are a separate BP03-owned task; no household data should be inferred from the one-person-per-dwelling allocation.
 
-The BP03 allocation summary currently carries property-world and allocation hashes that do not match the archived source and the provenance stored on the 9,000 production residences. Regenerate and reconcile that summary before using its readiness totals.
+The checked-in BP03 allocation summary represents a newer/different property-world source release than the one pinned on the 9,000 production residences. Both summaries report 10,893 readiness-qualified units, but source hashes differ. Preserve the production release; use the exact archived source for identity projection or complete a row-level cross-release reconciliation before using the newer candidate.
 
 No production or live-runtime write was made during this 2026-12-30 audit.
 
