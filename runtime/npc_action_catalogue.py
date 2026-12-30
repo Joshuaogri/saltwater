@@ -22,7 +22,7 @@ class NPCActionDefinition:
 # intentionally reusable across NPCs; individual circumstances select them.
 _RAW = (
     ("daily","Wake up","resident","has_sleep_period",20,"NPC_DAILY_AWAKE",()),
-    ("daily","Go to sleep","resident","sleep_need_high",240,"NPC_DAILY_SLEEP",()),
+    ("daily","Go to sleep","resident","sleep_schedule_start_due",1,"NPC_DAILY_SLEEP_START",()),
     ("daily","Take a nap","resident","fatigue_high",40,"NPC_DAILY_REST",()),
     ("daily","Prepare breakfast","resident","food_available",25,"NPC_MEAL_PREPARED",("daily",)),
     ("daily","Prepare lunch","resident","food_available",25,"NPC_MEAL_PREPARED",("daily",)),
