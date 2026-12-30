@@ -350,3 +350,17 @@ The user explicitly approved the fictional-canon policy for generating varied ci
 - The full BP33 owner disposable workflow passed on the policy/test/CI command head, run [52803783774](https://github.com/Joshuaogri/saltwater/actions/runs/52803783774). The run also passed the end-to-end NPC Director hiring integration.
 - This approval and disposable pass do not select a real cohort or create records. The names-only opening seed remains insufficient to establish work eligibility; no ages, household relationships, or demographic facts are inferred. No BP03 claims, BP33 evidence, employment, requisitions, shifts or routines have been written to Neon.
 - BP03 remains not gameplay-ready: there is no sourced civilian routine plan/materialiser, the sleep-cycle handler remains opt-in, and live runtime bootstrap currently fails with HTTP 503. Production/live materialisation and deployment remain separate authorisations.
+
+## 2026-12-30 follow-up — approved civilian routine and bounded workforce sources
+
+Following the explicit fictional-canon policy approval:
+
+- Added `runtime/bp03_fictional_canon_routine_source.py`. It produces deterministic, varied BP03 sleep-period routine-writer payloads only for caller-supplied existing living civilian IDs and their BP02 residence references. It excludes the authoritative player ID and writes no activity, movement, attendance, household or demographic records.
+- Added `runtime/bp33_fictional_canon_workforce_source.py`. It selects a deterministic initial civilian workforce cohort from caller-supplied living-civilian IDs, excluding police and the player. The cohort is capped at 4,500 for the 9,000-person opening civilian cohort; this is a workforce-participation cohort bound, not a world-population cap. It does not create age or other demographic facts, households, or employment assignments.
+- Connected the cohort's provenance reference to the existing BP33 profile source contract. The profile generator still requires the selected IDs and source reference as caller inputs; it does not read the names-only seed or select people itself.
+- Added unit tests and wired them into the owner-specific disposable workflows. BP03 current-lineage disposable run [52804171327](https://github.com/Joshuaogri/saltwater/actions/runs/52804171327) passed, including the new routine-source test. BP33 owner disposable run [52804552061](https://github.com/Joshuaogri/saltwater/actions/runs/52804552061) passed, including the approved profile-source and bounded workforce-source tests plus the existing NPC Director hiring integration.
+- These are source generators and disposable acceptance only. No production or live-runtime cohort was selected or materialised; no BP03 routine, BP03 claim, BP33 evidence, civilian employment, requisition or shift was written to Neon.
+
+### Remaining activation gates
+
+The BP03 sleep-cycle handler is still opt-in and defaults off. No routine materialiser is wired into the live application, the live runtime branch still lacks the BP03 v8/BP33 v17/BP04 archive compatibility path, and Saltwater bootstrap remains HTTP 503. The production branch has the owner schemas but no civilian profile claims, routine plans or civilian employment records. BP03 therefore remains **not gameplay-ready** until the owner-scoped materialisation path, runtime composition/activation, and live end-to-end NPC Director acceptance are implemented and verified. Production data writes and runtime deployment remain separate authorisations.
