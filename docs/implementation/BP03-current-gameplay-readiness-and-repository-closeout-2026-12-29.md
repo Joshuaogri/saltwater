@@ -286,3 +286,8 @@ The new source and its 9,000-person deterministic cohort test passed in BP33 own
 - BP33 owner disposable run [52797808521](https://github.com/Joshuaogri/saltwater/actions/runs/52797808521) completed successfully. It applied all 17 BP33 migrations to disposable PostgreSQL, passed archive-backed employer tests, the deterministic profile source tests, and end-to-end civilian hiring integration.
 - BP03 current-lineage disposable run [52797570125](https://github.com/Joshuaogri/saltwater/actions/runs/52797570125) completed successfully with the atomic BP03 migration runner and all 8 current BP03 migrations.
 - The new guarded production workflow remains manual-dispatch-only and defaults to read-only. It has not been dispatched. The only production database access during this work was read-only inspection; no BP03/BP33 production migrations, NPC claims, candidate evidence, employment, requisitions, schedules, player state or clock state were changed.
+
+
+### Final read-only Neon reconciliation — 2026-12-30
+
+Immediately after the disposable validations, production Neon was queried again. It remains at database size 159,531,008 bytes, BP03 v6, BP33 v16, 9,500 people, 9,000 current residences, 500 employment rows, zero civilian requisitions, zero candidate evidence rows, zero weekly shifts and zero shift events. BP03 claim table and current view remain absent. The separate live-runtime branch still has no BP03/BP33 migration ledgers, BP03 claim table, BP33 candidate-evidence table, BP33 employment table or BP04 source archive. No production or live-runtime write was made.
