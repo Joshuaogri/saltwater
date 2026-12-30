@@ -682,10 +682,10 @@ def create_postgres_player_application(
     if npc_action_evidence_reader is not None and not callable(npc_action_evidence_reader):
         raise TypeError("npc_action_evidence_reader must be a trusted authoritative evidence reader")
     if type(npc_action_bp03_sleep_cycle_enabled) is not bool:
-        raise TypeError("npc_action_bp03_wake_up_enabled must be a boolean opt-in")
+        raise TypeError("npc_action_bp03_sleep_cycle_enabled must be a boolean opt-in")
     bp03_activity_population_reader = None
     bp03_temporal_configuration_store = None
-    if npc_action_bp03_wake_up_enabled:
+    if npc_action_bp03_sleep_cycle_enabled:
         if any(value is not None for value in (
             npc_action_prerequisite_check, npc_action_evidence_reader, npc_action_executor,
         )):
@@ -697,8 +697,8 @@ def create_postgres_player_application(
             bp03_temporal_configuration_store,
             bp03_activity_population_reader.read_activity_evidence,
         )
-        npc_action_prerequisite_check = bp03_wake_up_handler.check
-        npc_action_executor = bp03_wake_up_handler.execute
+        npc_action_prerequisite_check = bp03_sleep_cycle_handler.check
+        npc_action_executor = bp03_sleep_cycle_handler.execute
     if (
         npc_action_executor is not None
         and npc_action_prerequisite_check is None
