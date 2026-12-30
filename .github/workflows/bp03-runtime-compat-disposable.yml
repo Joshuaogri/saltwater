@@ -1,4 +1,5 @@
 name: BP03 live-runtime compatibility disposable acceptance
+run-name: BP03 runtime bridge acceptance — ${{ github.sha }}
 on:
   push:
     branches: [main]
