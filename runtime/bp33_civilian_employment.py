@@ -116,6 +116,12 @@ class Occupation:
     employer_types: tuple[str, ...] = ("business", "public_institution", "nonprofit")
     regulated: bool = False
 
+    @property
+    def required_qualification_refs(self) -> tuple[str, ...]:
+        if not self.regulated:
+            return ()
+        return (f"SW-CANON-QUAL:{self.occupation_id}:CORE",)
+
 def build_catalogue() -> tuple[Occupation, ...]:
     records = []
     for sector_id, sector_name, titles, skills, specialisations in SECTORS:
