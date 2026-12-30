@@ -170,6 +170,12 @@ jobs:
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
             -f tests/database/bp03_routines_movement_acceptance.sql
 
+      - name: Verify BP03 NPC Director population adapter across legacy and current schemas
+        run: python -m unittest tests.test_postgres_npc_action_population -v
+
+      - name: Verify NPC action supervisor contracts
+        run: python -m unittest tests.test_npc_action_supervisor -v
+
       - name: Verify approved opening civilian identity source
         run: python -m unittest discover -s tests/pkg001 -p "test_opening_resident_person_seed.py" -v
 
