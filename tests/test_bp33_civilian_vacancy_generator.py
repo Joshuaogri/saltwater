@@ -202,6 +202,43 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertIn("sw_hr.open_civilian_requisition", command.value.query)
         self.assertEqual(command.value.params[0], result["requisition_id"])
 
+    def test_uses_archive_backed_bp04_profiles_without_typed_business_tables(self):
+        read = Connection([("SWBIZ-000001", 0, 0)])
+        command = Connection([("CIVREQ-SWBIZ-000001-5", "open", False)])
+        provider_calls = []
+        profile = {
+            "business_id": "SWBIZ-000001",
+            "sector": "retail_trade",
+            "primary_activity": "supermarket grocery retail",
+            "business_status": "active",
+            "establishment_id": "SWEST-000001",
+            "employee_band": "1-4",
+            "staff_shift_patterns": ("weekday",),
+        }
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: read,
+            command_connect=lambda: command,
+            authorize=lambda *args: True,
+            employer_profile_provider=lambda tick: provider_calls.append(tick) or [profile],
+        )
+        result = generator.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "vacancy_opened")
+        self.assertEqual(provider_calls, [5])
+        self.assertIn("unnest(%s::text[])", read.value.query)
+        self.assertNotIn("sw_property.business_daily_schedule", read.value.query)
+        self.assertEqual(read.value.params, (["SWBIZ-000001"],))
+
+    def test_archive_provider_rejects_duplicate_business_identity(self):
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: Connection(),
+            command_connect=lambda: Connection(),
+            authorize=lambda *args: True,
+            employer_profile_provider=lambda tick: [
+                {"business_id": "SWBIZ-000001"}, {"business_id": "SWBIZ-000001"}
+            ],
+        )
+        with self.assertRaises(BP33VacancyPlanningError):
+            generator.run_cycle(world_tick=5)
     def test_bp42_denial_prevents_vacancy_write(self):
         read = Connection([(
             "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
