@@ -101,6 +101,8 @@ jobs:
           ALTER TABLE sw_geo.bp02_address DROP COLUMN recorded_at;
           ALTER TABLE sw_geo.bp02_parcel DROP COLUMN spatial_id CASCADE;
           ALTER TABLE sw_geo.bp02_parcel DROP COLUMN recorded_at;
+          -- Reproduce the missing BP02 verifier grant and legacy object ownership.
+          REVOKE USAGE ON SCHEMA sw_geo FROM sw_schema_verifier;
           -- Reproduce the missing BP02 owner role and legacy object ownership.
           ALTER ROLE sw_geo_owner RENAME TO sw_geo_owner_legacy;
           SQL
