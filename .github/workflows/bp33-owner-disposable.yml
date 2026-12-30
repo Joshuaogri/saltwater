@@ -106,7 +106,7 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_civilian_candidate_evidence_acceptance.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_civilian_weekly_shift_acceptance.sql
       - name: Run BP04 archive lookup and BP33 employer integration unit tests
-        run: python -m unittest tests.pkg001.test_bp04_lookup tests.test_bp33_civilian_vacancy_generator tests.test_bp33_civilian_employment_postgres tests.test_bp33_civilian_roster_postgres tests.test_bp33_fictional_canon_profile_source
+        run: python -m unittest tests.pkg001.test_bp04_lookup tests.test_bp33_civilian_vacancy_generator tests.test_bp33_civilian_employment_postgres tests.test_bp33_civilian_roster_postgres tests.pkg001.test_player_application tests.test_bp33_fictional_canon_profile_source
       - name: Verify BP33 migration checksums read-only
         run: python scripts/migrate_bp33.py --through-version 17
       - name: Exercise BP33 civilian hiring through NPC Director in disposable PostgreSQL
