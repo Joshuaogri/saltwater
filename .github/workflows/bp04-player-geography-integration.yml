@@ -26,6 +26,7 @@ jobs:
         run: |
           set -euo pipefail
           pinned_commit="f0dccd52777a5deb4060fe666eded5cebd8ccb1e"
+          git fetch --no-tags --depth=1 origin "$pinned_commit"
           mkdir -p /tmp/saltwater-pinned-source
           git show "${pinned_commit}:data/property/saltwater-property-world-v1.json.gz" > /tmp/saltwater-pinned-source/property-world.json.gz
           git show "${pinned_commit}:data/people/saltwater-opening-resident-dwelling-allocation-v1.json.gz" > /tmp/saltwater-pinned-source/resident-allocation.json.gz
