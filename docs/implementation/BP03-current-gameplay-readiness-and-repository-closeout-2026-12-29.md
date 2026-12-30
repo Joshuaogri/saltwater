@@ -23,9 +23,9 @@ Production still has only BP03 migrations 0001–0005 and BP02 migrations 0001�
 | BP02 v10 | `db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql` | Present |
 | Routine/movement acceptance | `tests/database/bp03_routines_movement_acceptance.sql` | Present |
 | Current disposable workflow | `.github/workflows/bp03-current-lineage-disposable.yml` | Active; includes BP02 v10 and BP03 v6 |
-| Current main head | `cb54151837db3d70fadb750b8fe6dd59a5e167b8` | Verified |
+| Current main head | `c2a88d871c8cd58329309b8e6dd8cb4b424e9e51` | Verified after closeout and acceptance updates |
 | Prior successful acceptance | Run [52623872599](https://github.com/Joshuaogri/saltwater/actions/runs/52623872599), commit `b24edd112244b95e9eb09394610d1ab805f15f8a` | Historical pass only; predates v6 and current BP02 v10 acceptance |
-| Latest-head BP03 acceptance | No run verified for current head | Outstanding |
+| Latest-head BP03 acceptance | Run [52747177980](https://github.com/Joshuaogri/saltwater/actions/runs/52747177980), commit `cd9db5d2d7515f715d3a9873c8f6b558557a8037` | **SUCCESS** — all workflow steps passed, including BP02 v10, BP03 v6, routine/movement, source tests and tick-zero rollback |
 
 BP03 v6 implements:
 - append-only, effective-dated routine references and current projection;
