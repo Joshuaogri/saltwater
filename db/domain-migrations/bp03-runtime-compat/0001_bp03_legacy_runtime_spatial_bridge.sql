@@ -71,7 +71,7 @@ ON CONFLICT (routine_id) DO NOTHING;
 DO $backfill_check$
 DECLARE v_movement_count bigint; v_mapping_count bigint; v_tick bigint;
 BEGIN
-  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=true;
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT count(*) INTO v_movement_count FROM sw_people.person_movement_event;
   SELECT count(*) INTO v_mapping_count FROM sw_people.person_movement_spatial_identity;
   IF v_movement_count<>v_mapping_count THEN
@@ -85,7 +85,7 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'BP03 routine spatial backfill incomplete';
   END IF;
-  IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=true)<>v_tick THEN
+  IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>v_tick THEN
     RAISE EXCEPTION 'BP03 runtime compatibility changed the canonical world tick';
   END IF;
 END
@@ -166,7 +166,7 @@ ON CONFLICT (migration_version) DO NOTHING;
 DO $final$
 DECLARE v_tick bigint; v_movement_count bigint; v_mapping_count bigint;
 BEGIN
-  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=true;
+  SELECT world_tick INTO STRICT v_tick FROM sw_runtime.state WHERE singleton=1;
   SELECT count(*) INTO v_movement_count FROM sw_people.person_movement_event;
   SELECT count(*) INTO v_mapping_count FROM sw_people.person_movement_spatial_identity;
   IF v_movement_count<>68 OR v_mapping_count<>68 THEN
