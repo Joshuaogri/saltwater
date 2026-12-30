@@ -306,17 +306,21 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(called, [])
 
     def test_cycle_reports_staffing_position_for_each_scanned_employer(self):
-        read = Connection([
-            ("SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
-             "5-19", ["single_or_split_day"], 2, 1),
-            ("SWBIZ-000002", "retail_trade", "supermarket grocery retail", "active", "SWEST-000002",
-             "3-9", ["single_or_split_day"], 3, 0),
-        ])
+        read = Connection([("SWBIZ-000001", 2, 1), ("SWBIZ-000002", 3, 0)])
+        profiles = [
+            {"business_id": "SWBIZ-000001", "sector": "retail_trade", "primary_activity": "supermarket",
+             "business_status": "active", "establishment_id": "SWEST-000001", "employee_band": "5-19",
+             "staff_shift_patterns": ("single_or_split_day",)},
+            {"business_id": "SWBIZ-000002", "sector": "retail_trade", "primary_activity": "supermarket",
+             "business_status": "active", "establishment_id": "SWEST-000002", "employee_band": "3-9",
+             "staff_shift_patterns": ("single_or_split_day",)},
+        ]
         generator = PostgresBP33CivilianVacancyGenerator(
             read_connect=lambda: read,
             command_connect=lambda: Connection([("CIVREQ-SWBIZ-000001-5", "open", False)]),
             authorize=lambda *args: True,
             staffing_demand_for=lambda **kwargs: None,
+            employer_profile_provider=lambda tick: profiles,
         )
         result = generator.run_cycle(world_tick=5)
         self.assertEqual(result["staffing_totals"], {
