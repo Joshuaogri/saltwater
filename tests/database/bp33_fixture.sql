@@ -62,7 +62,8 @@ CREATE TABLE sw_property.business(
   sector text,
   primary_activity text,
   status text,
-  source_dataset text
+  source_dataset text,
+  primary_establishment_id text
 );
 CREATE TABLE sw_property.organisation(
   organisation_id text PRIMARY KEY,
