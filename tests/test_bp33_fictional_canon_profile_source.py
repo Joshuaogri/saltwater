@@ -17,14 +17,19 @@ class FictionalCanonProfileSourceTests(unittest.TestCase):
             eligibility_source_ref=self.ELIGIBILITY,
         )
 
-    def test_generation_is_disabled_until_explicit_user_policy_approval(self):
-        self.assertIsNone(source.APPROVED_PROFILE_POLICY_REF)
-        with self.assertRaises(PermissionError):
-            source.build_civilian_canon_profiles(
-                [1],
-                policy_approval_ref="CHAT-AUTHORIZATION-2026-12-30-FICTIONAL-CANON-PROFILES",
-                eligibility_source_ref=self.ELIGIBILITY,
-            )
+    def test_generation_uses_the_explicitly_approved_fictional_canon_policy(self):
+        self.assertEqual(
+            source.APPROVED_PROFILE_POLICY_REF,
+            "CHAT-AUTHORIZATION-2026-12-30-FICTIONAL-CANON-PROFILES",
+        )
+        profiles = source.build_civilian_canon_profiles(
+            [17, 23],
+            policy_approval_ref=source.APPROVED_PROFILE_POLICY_REF,
+            eligibility_source_ref=self.ELIGIBILITY,
+        )
+        self.assertEqual([profile.person_id for profile in profiles], [17, 23])
+        self.assertTrue(all(profile.policy_approval_ref == source.APPROVED_PROFILE_POLICY_REF for profile in profiles))
+        self.assertTrue(all(profile.eligibility_source_ref == self.ELIGIBILITY for profile in profiles))
 
     @patch.object(source, "APPROVED_PROFILE_POLICY_REF", "TEST-APPROVED-POLICY")
     def test_eligibility_source_provenance_is_mandatory_after_approval(self):
