@@ -5,6 +5,7 @@ DO $bp33_archive_refs$
 DECLARE
   v_start text;
   v_open text;
+  v_trigger text;
 BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_constraint
@@ -31,9 +32,13 @@ BEGIN
     INTO v_start;
   SELECT pg_get_functiondef('sw_hr.open_civilian_requisition(text,text,text,text,text,text,text,text,text[],text[],text,numeric,bigint,bigint,text,text,text,text)'::regprocedure)
     INTO v_open;
+  SELECT pg_get_functiondef('sw_hr.validate_employment_person_and_employer()'::regprocedure)
+    INTO v_trigger;
   IF v_start ILIKE '%FROM sw_property.business%'
-     OR v_open ILIKE '%FROM sw_property.establishment%' THEN
-    RAISE EXCEPTION 'BP33 writer still queries archive-incompatible typed BP04 tables';
+     OR v_open ILIKE '%FROM sw_property.establishment%'
+     OR v_trigger ILIKE '%FROM sw_property.establishment%'
+     OR v_trigger NOT ILIKE '%sw_people.person%' THEN
+    RAISE EXCEPTION 'BP33 writer or integrity trigger still queries archive-incompatible typed BP04 tables';
   END IF;
 END
 $bp33_archive_refs$;
