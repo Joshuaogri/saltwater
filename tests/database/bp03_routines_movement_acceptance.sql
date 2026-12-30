@@ -108,7 +108,7 @@ SELECT sw_people.record_person_activity(
 
 SELECT sw_people.record_person_activity(
   :'bp03_routine_person_id'::integer,'wake_up',
-  :'bp03_sleep_routine_id'::bigint,1,0,'mon',481,
+  :'bp03_sleep_routine_id'::bigint,0,0,'mon',480,
   'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
   'BP35 dispatched wake-up; BP03 owner outcome'
 ) AS bp03_wake_activity_replay_id \gset
@@ -170,6 +170,16 @@ BEGIN
     RAISE EXCEPTION 'duplicate same-day wake-up was accepted';
   EXCEPTION WHEN unique_violation THEN
     NULL;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_sleep,1,0,'mon',481,
+      'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
+      'BP35 dispatched wake-up; BP03 owner outcome'
+    );
+    RAISE EXCEPTION 'non-identical activity replay was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='non-identical activity replay was accepted' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
