@@ -76,7 +76,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         return PostgresBP03WakeUpActivityHandler(
             lambda: self.connection,
             temporal or FakeTemporalProvider(),
-            lambda npc_ref, tick: evidence if evidence is not None else self.evidence,
+            lambda npc_ref, tick, local_day_index=None: evidence if evidence is not None else self.evidence,
         )
 
     def test_wake_up_check_requires_current_scheduled_sleep_period(self):
