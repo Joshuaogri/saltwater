@@ -26,6 +26,7 @@ class NPCActivityEvidence:
 
     routines: tuple[tuple[int, str, str, dict, int, int | None], ...]
     latest_movement: tuple[int, str, str, str, int, str] | None
+    activities: tuple[tuple[int, str, int, int, int, str, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -297,9 +298,10 @@ class PostgresNPCActionPopulationReader:
                           to_regclass('sw_people.person_routine_bp03_compat') IS NOT NULL,
                           to_regclass('sw_people.person_routine') IS NOT NULL,
                           to_regclass('sw_people.person_movement_event_bp03_compat') IS NOT NULL,
-                          to_regclass('sw_people.person_movement_event') IS NOT NULL
+                          to_regclass('sw_people.person_movement_event') IS NOT NULL,
+                          to_regclass('sw_people.person_activity_event') IS NOT NULL
                     """, ())
-                    compat_routine, canonical_routine, compat_movement, canonical_movement = cur.fetchone()
+                    compat_routine, canonical_routine, compat_movement, canonical_movement, canonical_activity = cur.fetchone()
                     routine_table = (
                         "sw_people.person_routine_bp03_compat" if compat_routine
                         else "sw_people.person_routine" if canonical_routine else None
@@ -346,7 +348,23 @@ class PostgresNPCActionPopulationReader:
                                 int(row[0]), str(row[1]), str(row[2]), str(row[3]),
                                 int(row[4]), str(row[5])
                             )
-            return NPCActivityEvidence(routines=routines, latest_movement=latest_movement)
+                    activities = ()
+                    if canonical_activity:
+                        cur.execute("""
+                            SELECT activity_id,activity_kind,routine_id,effective_tick,
+                                   local_day_index,local_weekday,local_minute
+                            FROM sw_people.person_activity_event
+                            WHERE person_id=%s AND effective_tick<=%s
+                            ORDER BY effective_tick DESC,activity_id DESC
+                        """, (person_id, world_tick))
+                        activities = tuple(
+                            (int(row[0]), str(row[1]), int(row[2]), int(row[3]),
+                             int(row[4]), str(row[5]), int(row[6]))
+                            for row in cur.fetchall()
+                        )
+            return NPCActivityEvidence(
+                routines=routines, latest_movement=latest_movement, activities=activities
+            )
         except Exception as exc:
             if isinstance(exc, (ValueError, NPCActionPopulationReadError)):
                 raise
