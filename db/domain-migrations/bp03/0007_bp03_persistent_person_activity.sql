@@ -171,6 +171,7 @@ BEGIN
   IF jsonb_typeof(v_routine.schedule) IS DISTINCT FROM 'object'
      OR v_routine.schedule->>'timezone' IS DISTINCT FROM 'simulation'
      OR jsonb_typeof(v_routine.schedule->'days') IS DISTINCT FROM 'array'
+     OR v_routine.schedule->>'end' IS NULL
      OR (v_routine.schedule->>'end') !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]$' THEN
     RAISE EXCEPTION 'wake-up requires a valid BP37 simulation-local sleep schedule';
   END IF;
