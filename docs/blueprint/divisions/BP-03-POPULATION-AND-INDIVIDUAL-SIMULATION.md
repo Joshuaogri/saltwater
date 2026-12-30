@@ -336,6 +336,11 @@ Employment changes do not create new person identities. Simultaneous jobs are pe
 ### 10.1 Purpose
 Processing tiers manage computational cost while preserving identity and continuity. They must not become different classes of person or permit deletion of facts.
 
+
+### 10.1.1 Single-player NPC identity invariant
+
+Saltwater is a single-player simulation. **Every canonical person other than the one person explicitly bound to the player identity is an NPC controlled by the NPC Director.** This applies without exception to civilians, police officers, command staff, recruits, reserve officers, academy personnel, employees, business owners, public officials, visitors, commuters and other represented people. Occupation, rank, employment, residency, household membership, police status and processing tier describe an NPC's roles or simulation detail; none makes that person a second human player or exempts them from NPC control. The player-bound person is excluded only through the authoritative player-identity binding. If that binding cannot be read, NPC discovery fails closed rather than risking control of the player character. A person outside the active simulation scope may be dormant/not currently scheduled for a cycle, but remains an NPC identity, not a human player. This rule does not transfer police personnel, employment, property, household, event or time ownership to the NPC Director: each domain retains its authoritative records and outcome handlers.
+
 ### 10.2 Required tier semantics
 A tiered model may distinguish:
 - **Tier 0 — registry:** stable identity, life status, core population memberships and essential links.
