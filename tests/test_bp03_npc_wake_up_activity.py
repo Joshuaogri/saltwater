@@ -224,7 +224,7 @@ class BP03SleepCycleActivityTests(unittest.TestCase):
         sleep_handler = self.build_handler(FakeTemporalProvider(tick_of_day=10, ticks_per_day=720))
         sleep_supervisor = build_npc_action_game_supervisor(
             engine, lambda tick: (self.subject,), state_store,
-            bp03_wake_up_handler=sleep_handler,
+            bp03_sleep_cycle_handler=sleep_handler,
         )
         queued_sleep = sleep_supervisor.run_cycle(world_tick=0)
         self.assertEqual(queued_sleep.actions_queued, 1)
@@ -241,7 +241,7 @@ class BP03SleepCycleActivityTests(unittest.TestCase):
         wake_handler = self.build_handler(FakeTemporalProvider(tick_of_day=480, ticks_per_day=720))
         wake_supervisor = build_npc_action_game_supervisor(
             engine, lambda tick: (self.subject,), state_store,
-            bp03_wake_up_handler=wake_handler,
+            bp03_sleep_cycle_handler=wake_handler,
         )
         queued_wake = wake_supervisor.run_cycle(world_tick=kernel.status().world_tick)
         self.assertEqual(queued_wake.actions_queued, 1)
