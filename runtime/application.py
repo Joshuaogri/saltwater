@@ -180,7 +180,9 @@ from runtime.bp08_roster_scheduler import register_bp08_roster_plan_schedule
 from runtime.bp36_canonical_records import BP36CanonicalRecordWriter
 from runtime.bp36_postgres_authorization import create_bp36_postgres_authorizer
 from runtime.bp36_social_context import create_bp03_npc_source_authorizer
+from runtime.bp04_lookup import BP04Lookup
 from runtime.bp33_civilian_employment_composition import create_postgres_bp33_civilian_employment_supervisor
+from runtime.bp33_civilian_roster_postgres import create_postgres_bp33_civilian_roster_plan_provider
 from runtime.bp33_civilian_roster_store import PostgresCivilianRosterStore
 from runtime.bp33_civilian_roster_supervisor import BP33CivilianRosterSupervisor
 
@@ -1314,6 +1316,13 @@ def create_postgres_player_application(
         for handler_spec in event_handlers:
             event_engine.register(handler_spec)
     if civilian_employment_read_connect is not None:
+        def get_bp04_lookup():
+            nonlocal bp04_lookup
+            if bp04_lookup is None:
+                with civilian_employment_read_connect() as conn:
+                    bp04_lookup = BP04Lookup(conn)
+            return bp04_lookup
+
         def authorize_bp33_civilian_employment(action: str, resource: str, purpose: str) -> bool:
             director = simulation_director_holder["director"]
             if director is None:
@@ -1332,8 +1341,15 @@ def create_postgres_player_application(
             command_connect=civilian_employment_command_connect,
             authorize=authorize_bp33_civilian_employment,
             bp04_lookup=bp04_lookup,
+            bp04_lookup_provider=get_bp04_lookup,
             director_actor_ref="npc-director:main",
         )
+        if civilian_roster_plan_provider is None:
+            civilian_roster_plan_provider = create_postgres_bp33_civilian_roster_plan_provider(
+                civilian_employment_read_connect,
+                bp04_lookup=bp04_lookup,
+                bp04_lookup_provider=get_bp04_lookup,
+            )
         if civilian_roster_plan_provider is not None:
             if not callable(civilian_roster_plan_provider):
                 raise TypeError("civilian_roster_plan_provider must be a trusted callable")
