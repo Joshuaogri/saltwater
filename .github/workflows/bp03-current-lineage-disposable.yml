@@ -18,11 +18,13 @@ on:
       - "runtime/postgres_npc_action_population.py"
       - "runtime/bp03_npc_wake_up.py"
       - "runtime/bp03_fictional_canon_routine_source.py"
+      - "runtime/bp03_routine_materializer.py"
       - "runtime/npc_action_game_engine.py"
       - "runtime/postgres_npc_action_evidence.py"
       - "tests/test_postgres_npc_action_population.py"
       - "tests/test_bp03_npc_wake_up_activity.py"
       - "tests/test_bp03_fictional_canon_routine_source.py"
+      - "tests/test_bp03_routine_materializer.py"
       - "tests/test_postgres_npc_action_evidence.py"
       - "tests/test_npc_action_supervisor.py"
       - "runtime/npc_action_supervisor.py"
@@ -214,6 +216,9 @@ jobs:
 
       - name: Verify BP03 fictional-canon civilian sleep routine source
         run: python -m unittest tests.test_bp03_fictional_canon_routine_source -v
+
+      - name: Verify BP03 routine materialiser dry-run and owner-writer guards
+        run: python -m unittest tests.test_bp03_routine_materializer -v
 
       - name: Verify BP03 routine evidence adapter
         run: python -m unittest tests.test_postgres_npc_action_evidence -v
