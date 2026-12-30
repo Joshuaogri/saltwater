@@ -6,6 +6,7 @@ from typing import Any, Callable
 from runtime.bp04_lookup import BP04Lookup
 from runtime.bp33_civilian_candidate_profiles import PostgresBP33CandidateProfileProvider
 from runtime.bp33_civilian_employment_postgres import PostgresBP33CanonicalResolver
+from runtime.bp33_civilian_employment import LEVEL_MIN_YEARS
 from runtime.bp33_civilian_employment_service import BP33CivilianEmploymentService
 from runtime.bp33_civilian_employment_store import PostgresCivilianEmploymentWriter
 from runtime.bp33_civilian_employment_supervisor import BP33CivilianEmploymentSupervisor
@@ -67,18 +68,60 @@ def create_postgres_bp33_civilian_employment_supervisor(
     )
     requisitions = PostgresBP33CivilianRequisitionProvider(read_connect)
     candidates = PostgresBP33CandidateProfileProvider(read_connect)
+    qualification_verifier = PostgresBP33CivilianQualificationVerifier(read_connect)
     matcher = BP33CivilianRequisitionMatcher(
         next_open_requisition=requisitions.next_open_requisition,
         candidates_for=candidates.candidates_for,
-        verify_qualifications=PostgresBP33CivilianQualificationVerifier(read_connect),
+        verify_qualifications=qualification_verifier,
     )
     vacancy_lifecycle = PostgresBP33CivilianRequisitionLifecycleWriter(command_connect)
+    candidate_availability_cache: dict[tuple, bool] = {}
+    candidate_availability_tick: int | None = None
+
+    def candidate_available_for_plan(plan: dict[str, Any], world_tick: int) -> bool:
+        nonlocal candidate_availability_tick
+        if candidate_availability_tick != world_tick:
+            candidate_availability_cache.clear()
+            candidate_availability_tick = world_tick
+        occupation_id = plan["occupation_id"]
+        required_skills = tuple(sorted(plan.get("skill_ids") or ()))
+        required_quals = tuple(sorted(plan.get("qualification_refs") or ()))
+        career_level = plan["career_level"]
+        key = (occupation_id, required_skills, required_quals, career_level)
+        if key in candidate_availability_cache:
+            return candidate_availability_cache[key]
+        minimum_years = LEVEL_MIN_YEARS.get(career_level)
+        if minimum_years is None:
+            candidate_availability_cache[key] = False
+            return False
+        profiles = candidates.candidates_for(
+            requisition_id=f"BP33-PREFLIGHT-{plan['requisition_id']}",
+            occupation_id=occupation_id,
+            world_tick=world_tick,
+        )
+        for profile in profiles:
+            person_ref = profile.get("person_ref")
+            years = profile.get("years_experience")
+            if (not isinstance(person_ref, str) or not person_ref.isdecimal()
+                or type(years) not in (int, float) or years < minimum_years):
+                continue
+            if not set(required_skills).issubset(set(profile.get("skill_ids") or ())):
+                continue
+            if not set(required_quals).issubset(set(profile.get("qualification_refs") or ())):
+                continue
+            if qualification_verifier(int(person_ref), occupation_id, required_quals) is True:
+                candidate_availability_cache[key] = True
+                return True
+        candidate_availability_cache[key] = False
+        return False
+
     vacancy_generator = PostgresBP33CivilianVacancyGenerator(
         read_connect=read_connect,
         command_connect=command_connect,
         authorize=authorize,
         staffing_demand_for=staffing_demand_from_employee_band,
         employer_profile_provider=employer_profiles_for_tick,
+        candidate_available_for_plan=candidate_available_for_plan,
         actor_ref=director_actor_ref,
     )
 
