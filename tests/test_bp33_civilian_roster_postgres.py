@@ -67,10 +67,11 @@ class FakeConnection:
 
 
 class FakeBP04Lookup:
-    def __init__(self, *, status="active", hours=None):
+    def __init__(self, *, status="active", hours=None, patterns=("single_or_split_day", "weekday")):
         self.business = {"business_id": "BUS-100", "status": status}
         self.establishment = {"establishment_id": "EST-100", "business_id": "BUS-100"}
         self.hours = list(SCHEDULE_ROWS if hours is None else hours)
+        self.patterns = tuple(patterns)
 
     def get(self, kind, identity):
         if kind == "business" and identity == "BUS-100":
@@ -84,7 +85,7 @@ class FakeBP04Lookup:
             raise ValueError("unexpected archive identity")
         if self.business["status"] != "active":
             return ()
-        return ("single_or_split_day", "weekday")
+        return self.patterns
 
     def business_operating_hours(self, business_id, establishment_id, world_tick):
         if business_id != "BUS-100" or establishment_id != "EST-100" or world_tick < 0:
@@ -120,6 +121,13 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
             PostgresBP33CivilianRosterReadPort(lambda: FakeConnection(cursor))(world_tick=10)
         self.assertEqual(len(cursor.executed), 1)
         self.assertNotIn("sw_property.business", cursor.executed[0][0])
+    def test_business_employment_rejects_unsupported_archive_shift_pattern(self):
+        cursor = FakeCursor([EMPLOYMENT_ROW])
+        with self.assertRaises(BP33CivilianRosterReadError):
+            PostgresBP33CivilianRosterReadPort(
+                lambda: FakeConnection(cursor),
+                bp04_lookup=FakeBP04Lookup(patterns=("rotating_24_hour",)),
+            )(world_tick=10)
     def test_reads_organisation_employment_and_bp04_organisation_hours(self):
         organisation_row = (
             "EMP-ORG-1", 101, "ORG-100", "active", 2, "OCC-ADM-001",
