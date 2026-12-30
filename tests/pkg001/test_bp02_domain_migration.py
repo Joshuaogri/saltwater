@@ -4,7 +4,7 @@ from scripts.migrate_bp02 import MIGRATION, MIGRATIONS, migration_checksum, migr
 
 class BP02DomainMigrationTests(unittest.TestCase):
     def test_bp02_migration_stream_is_contiguous_and_independent(self):
-        self.assertEqual(len(MIGRATIONS), 9)
+        self.assertEqual(len(MIGRATIONS), 10)
         self.assertEqual([p.name for p in MIGRATIONS], [
             "0001_source_archive.sql",
             "0002_operational_geography.sql",
@@ -18,7 +18,7 @@ class BP02DomainMigrationTests(unittest.TestCase):
         ])
         self.assertEqual(MIGRATION, MIGRATIONS[0])
         plan = migration_plan()
-        self.assertEqual([row["version"] for row in plan], [1, 2, 3, 4, 5, 6, 7, 8, 9])
+        self.assertEqual([row["version"] for row in plan], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
         self.assertEqual([row["migration_name"] for row in plan], [
             "0001_source_archive", "0002_operational_geography",
             "0003_bp02_sw_uns_geography_verifier",
