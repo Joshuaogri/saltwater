@@ -116,7 +116,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
 
     def test_wake_up_execution_writes_only_the_bp03_owner_function(self):
         handler = self.build_handler()
-        receipt = handler.execute(self.subject.npc_ref, SimpleNamespace(action_id="NPC-ACT-0001"), 20)
+        receipt = handler.execute(self.subject.npc_ref, SimpleNamespace(action_id=PostgresBP03WakeUpActivityHandler.WAKE_UP_ACTION_ID), 20)
         self.assertTrue(receipt.success)
         self.assertEqual(receipt.outcome_ref, "bp03:person-activity:55")
         self.assertEqual(
@@ -133,7 +133,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
     def test_noncanonical_player_or_other_action_cannot_write_activity(self):
         handler = self.build_handler()
         for npc_ref, action_id in (
-            ("player:42", "NPC-ACT-0001"),
+            ("player:42", PostgresBP03WakeUpActivityHandler.WAKE_UP_ACTION_ID),
             ("person:42", "NPC-ACT-0002"),
         ):
             receipt = handler.execute(npc_ref, SimpleNamespace(action_id=action_id), 20)
