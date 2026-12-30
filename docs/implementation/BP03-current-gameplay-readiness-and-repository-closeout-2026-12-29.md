@@ -155,7 +155,7 @@ The replacement `.github/workflows/bp03-current-lineage-disposable.yml` is activ
 | BP35/BP37 event and time boundaries | Current-lineage acceptance passes; production tick 0 and live tick 68 remain separate; live end-to-end integration is unproven |
 | BP36 social context | BP36 household/membership record contracts are installed on default production; zero records are seeded; contracts are absent on live runtime. BP36 uses BP38 canonical records and BP42 authorization; composition remains optional |
 | NPC Director population discovery | SCHEMA-COMPATIBLE AND UNIT-TESTED; 9,002 live-branch NPC candidates discovered without exposing the player; live end-to-end gameplay not proven |
-| NPC daily-life action execution | NOT READY — base NPC action prerequisites/executors are not wired to persistent owner-domain handlers; only implemented BP10/BP11 extension handlers are wired |
+| NPC daily-life action execution | NOT READY — the generic base-action fallback is now disabled: the shared supervisor factory requires both trusted owner prerequisite and outcome callbacks before enabling base actions; civilian extension domains remain unavailable without their own owner handlers. Focused regression group passed in run [52772019399](https://github.com/Joshuaogri/saltwater/actions/runs/52772019399), including proof that a stub handler cannot activate an unimplemented civilian action. Implemented BP10/BP11 extensions remain separately owner-backed. |
 | Overall BP03 gameplay readiness | **NOT READY — population reader and runtime compatibility are repaired, but routines, household/property links, police-cohort reconciliation and end-to-end NPC gameplay remain** |
 
 ## 7. Required completion gates
