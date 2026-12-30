@@ -228,6 +228,51 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertNotIn("sw_property.business_daily_schedule", read.value.query)
         self.assertEqual(read.value.params, (["SWBIZ-000001"],))
 
+    def test_does_not_open_orphan_vacancy_without_eligible_candidate(self):
+        read = Connection([("SWBIZ-000001", 0, 0)])
+        command = Connection()
+        profile = {
+            "business_id": "SWBIZ-000001",
+            "sector": "retail_trade",
+            "primary_activity": "supermarket grocery retail",
+            "business_status": "active",
+            "establishment_id": "SWEST-000001",
+            "employee_band": "1-4",
+            "staff_shift_patterns": ("weekday",),
+        }
+        checked = []
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: read,
+            command_connect=lambda: command,
+            authorize=lambda *args: True,
+            employer_profile_provider=lambda tick: [profile],
+            candidate_available_for_plan=lambda plan, tick: checked.append((plan["occupation_id"], tick)) or False,
+        )
+        result = generator.run_cycle(world_tick=5)
+        self.assertEqual(result["status"], "no_eligible_candidates")
+        self.assertEqual(result["opened"], 0)
+        self.assertEqual(checked, [("OCC-RET-001", 5)])
+        self.assertEqual(command.value.calls, [])
+
+    def test_candidate_availability_callback_must_return_a_boolean(self):
+        profile = {
+            "business_id": "SWBIZ-000001",
+            "sector": "retail_trade",
+            "primary_activity": "supermarket grocery retail",
+            "business_status": "active",
+            "establishment_id": "SWEST-000001",
+            "employee_band": "1-4",
+            "staff_shift_patterns": ("weekday",),
+        }
+        generator = PostgresBP33CivilianVacancyGenerator(
+            read_connect=lambda: Connection([("SWBIZ-000001", 0, 0)]),
+            command_connect=lambda: Connection(),
+            authorize=lambda *args: True,
+            employer_profile_provider=lambda tick: [profile],
+            candidate_available_for_plan=lambda plan, tick: None,
+        )
+        with self.assertRaises(BP33VacancyPlanningError):
+            generator.run_cycle(world_tick=5)
     def test_archive_provider_rejects_duplicate_business_identity(self):
         generator = PostgresBP33CivilianVacancyGenerator(
             read_connect=lambda: Connection(),
