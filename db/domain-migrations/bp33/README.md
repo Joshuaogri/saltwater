@@ -16,10 +16,11 @@ BP33 owns employment episodes, employment event history, leave decisions/cancell
 10. `0010` — offline opening HR materialisation for the existing police cohort; no people or personnel are created.
 11. `0011` — offline opening Chief work/rest policy materialisation.
 12. `0012` — civilian assignment attributes on existing BP33 employment rows: occupation, specialisation, career level, skills, qualifications, schedule template and contracted weekly hours.
-13. `0013` — controlled civilian employment-start writer with BP03/BP04 reference checks, event provenance and idempotent creation.
+13. `0013` — controlled civilian employment-start writer with BP03 person checks, event provenance and idempotent creation; BP04 employer identity checks are moved to the trusted archive-backed application contract by `0017`.
 14. `0014` — one-seat civilian requisition register with controlled open/fill/withdraw lifecycle.
 15. `0015` — append-only civilian candidate experience/qualification evidence with NPC Director verification decisions.
 16. `0016` — explicit recurring weekly employee shifts with effective ticks, overlap checks and contracted-hours enforcement.
+17. `0017` — archive-backed BP04 employer/establishment references; removes stale typed-table foreign keys and trigger/function lookups while preserving BP03 person integrity and typed organisation references.
 
 The original 0285–0289 source proposals remain preserved for traceability; their reviewed owner-clean versions are now executable migrations 0012–0016.
 
@@ -49,3 +50,15 @@ The `sw_hr_owner` role must be pre-provisioned as NOLOGIN, NOINHERIT and non-pri
 ## 0008 — BP08 exact work/rest policy reference
 
 BP33 grants BP08 REFERENCES only on the versioned work/rest policy registry so BP08 can enforce an exact policy-version foreign key. BP08 already receives SELECT from `0005`; this migration adds no INSERT, UPDATE or DELETE privilege. It also grants schema USAGE to `sw_game_command` so the approved policy writer is callable without granting table access.
+
+## 0017 — archive-backed BP04 employer references
+
+BP04 static business and establishment identities are authoritative in the compressed BP04 source archives. The empty typed BP04 business/establishment tables are not populated as a duplicate identity database.
+
+- The BP04 application lookup resolves business IDs, primary establishments, business status, employee bands and operating staff patterns from the pinned business registry and business operations archives.
+- BP33 vacancy generation and employment resolution require that archive-backed lookup. The vacancy generator no longer has a typed-table fallback.
+- BP33 opens a vacancy only when a current BP04 employer profile has a staffing need and at least one living BP03 current resident meets the occupation, minimum skills, experience and qualification requirements. This prevents empty requisition accumulation.
+- BP33 migration 0017 removes the business/establishment foreign keys from civilian requisitions and employment records, removes direct typed BP04 SQL lookups from the requisition/employment writers, and updates the employment trigger to retain the BP03 person guard only. Typed organisation foreign keys remain.
+- This is a deliberate owner boundary: the trusted NPC Director application validates the employer and establishment through BP04Lookup and BP42 authorisation before calling the restricted BP33 writer. It does not create or materialise duplicate BP04 business/property rows.
+
+The 0017 disposable owner workflow verifies the migration and the archive-backed hiring integration. Production installation remains separately authorised; the production ledger currently remains at 0016.
