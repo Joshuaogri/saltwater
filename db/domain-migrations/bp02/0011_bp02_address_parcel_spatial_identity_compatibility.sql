@@ -4,25 +4,28 @@ BEGIN;
 SET LOCAL ROLE sw_geo_owner;
 
 DO $preflight$
+DECLARE has_duplicates boolean;
 BEGIN
   IF to_regclass('sw_geo.bp02_parcel') IS NULL
      OR to_regclass('sw_geo.bp02_address') IS NULL
      OR to_regclass('sw_geo.entity') IS NULL THEN
     RAISE EXCEPTION 'BP02 parcel/address spatial identity compatibility requires the existing canonical tables';
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM sw_geo.bp02_address
-    WHERE spatial_id IS NOT NULL
-    GROUP BY spatial_id HAVING count(*)>1
-  ) THEN
-    RAISE EXCEPTION 'BP02 address spatial identity contains duplicates; refusing to add uniqueness';
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema='sw_geo' AND table_name='bp02_address' AND column_name='spatial_id') THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_geo.bp02_address WHERE spatial_id IS NOT NULL GROUP BY spatial_id HAVING count(*)>1)'
+      INTO STRICT has_duplicates;
+    IF has_duplicates THEN
+      RAISE EXCEPTION 'BP02 address spatial identity contains duplicates; refusing to add uniqueness';
+    END IF;
   END IF;
-  IF EXISTS (
-    SELECT 1 FROM sw_geo.bp02_parcel
-    WHERE spatial_id IS NOT NULL
-    GROUP BY spatial_id HAVING count(*)>1
-  ) THEN
-    RAISE EXCEPTION 'BP02 parcel spatial identity contains duplicates; refusing to add uniqueness';
+  IF EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema='sw_geo' AND table_name='bp02_parcel' AND column_name='spatial_id') THEN
+    EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_geo.bp02_parcel WHERE spatial_id IS NOT NULL GROUP BY spatial_id HAVING count(*)>1)'
+      INTO STRICT has_duplicates;
+    IF has_duplicates THEN
+      RAISE EXCEPTION 'BP02 parcel spatial identity contains duplicates; refusing to add uniqueness';
+    END IF;
   END IF;
 END
 $preflight$;
