@@ -239,7 +239,7 @@ def build_npc_action_game_supervisor(
     subject_resolver: Any = None,
     base_action_prerequisite_check: Any = None,
     base_action_executor: Any = None,
-    bp03_wake_up_handler: Any = None,
+    bp03_sleep_cycle_handler: Any = None,
 ):
     """Compose the shared supervisor without inventing base-action outcomes.
 
@@ -253,13 +253,13 @@ def build_npc_action_game_supervisor(
 
     if not callable(npc_provider):
         raise TypeError("npc_provider must be callable")
-    if bp03_wake_up_handler is not None:
+    if bp03_sleep_cycle_handler is not None:
         if base_action_prerequisite_check is not None or base_action_executor is not None:
-            raise TypeError("BP03 wake-up handler cannot be combined with separate base-action callbacks")
-        base_action_prerequisite_check = getattr(bp03_wake_up_handler, "check", None)
-        base_action_executor = getattr(bp03_wake_up_handler, "execute", None)
+            raise TypeError("BP03 sleep-cycle handler cannot be combined with separate base-action callbacks")
+        base_action_prerequisite_check = getattr(bp03_sleep_cycle_handler, "check", None)
+        base_action_executor = getattr(bp03_sleep_cycle_handler, "execute", None)
         if not callable(base_action_prerequisite_check) or not callable(base_action_executor):
-            raise TypeError("BP03 wake-up handler must implement trusted check and execute methods")
+            raise TypeError("BP03 sleep-cycle handler must implement trusted check and execute methods")
     if (base_action_prerequisite_check is None) != (base_action_executor is None):
         raise TypeError("base actions require both owner prerequisite and execution callbacks")
     if base_action_prerequisite_check is not None and (
