@@ -537,6 +537,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.NPCActionSupervisor"
         ) as supervisor_type:
             engine_type.return_value.kernel = kernel_type.return_value
+            supervisor_type.return_value.event_engine = engine_type.return_value
+            supervisor_type.return_value.run_cycle = Mock()
             result = create_postgres_player_application(
                 connect, profile, event_authorizer=authorizer,
                 npc_action_bp03_wake_up_enabled=True,
