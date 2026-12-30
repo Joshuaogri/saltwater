@@ -208,7 +208,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         )
         read_connect = Mock(name="bp33_restricted_read_connect")
         command_connect = Mock(name="bp33_restricted_command_connect")
-        provider = create_postgres_bp33_civilian_roster_plan_provider(read_connect)
+        provider = create_postgres_bp33_civilian_roster_plan_provider(read_connect, bp04_lookup=Mock())
         employment_supervisor = Mock(name="bp33_employment_supervisor")
         roster_store = Mock(name="bp33_roster_command_store")
         roster_supervisor = Mock(name="bp33_roster_supervisor")
