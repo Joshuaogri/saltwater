@@ -128,3 +128,26 @@ Read-only Neon verification after deployment:
 This supersedes the earlier statements in this runbook that production remained at baseline or that no BP04 production writes had occurred. The archive-only production release is complete. It does **not** establish full BP04 division acceptance: canonical BP-02 address binding, gameplay-facing indexed lookups, complete cross-register acceptance and authorised police-facing access remain outstanding. See [BP04 full acceptance audit](../implementation/test-evidence/BP04-full-acceptance-audit-2026-11-25.md).
 
 The archive-only release workflow is repeatable and storage-stable. Do not re-upload the package. No Neon writes were made during the audit or documentation update.
+
+## Current production reconciliation — 2026-12-30
+
+This dated addendum supersedes older production-size and archive-count snapshots in the historical sections above.
+
+Read-only verification against Neon project `misty-breeze-20463094`, default branch `br-still-cloud-bdvaw8u4`, database `neondb`:
+
+- Database size: 159,531,008 bytes (159.53 MB / 152.14 MiB).
+- BP04 migration ledger: v40; schema contains 117 base tables and 4 views.
+- Archive release: `SWREL-024F258CD7E0D18809BA`, source commit `f0dccd52777a5deb4060fe666eded5cebd8ccb1e`, package SHA-256 `2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f`.
+- 14 archives, 109 source collections, 1,978,514 source records, 30,994,433 compressed bytes and 587,397,530 uncompressed bytes.
+- All 14 datasets remain `archive_only`; loaded typed source rows: 0.
+- The BP04 property/address/building/premises/unit/room/access/site-feature/component identity tables remain empty.
+- BP03 already has 9,000 current permanent residence rows with BP04 source identity references; no second resident import is required.
+- No household or household-membership tables exist in the current production BP03 schema.
+- The live runtime branch is separate and currently has no BP04 schema/archive or BP03 current-residence table; its tick 68 remains independent of the default branch tick 0.
+
+The archive upload is complete and must not be repeated. The next candidate is a separately designed, identity-only BP04 projection tested on disposable PostgreSQL 18. It must preserve the existing 9,000 residence records and prove their BP04 references resolve, with measured database/table/index/TOAST growth, idempotency and rollback. The previous full typed-relational benchmark is not a storage estimate for that smaller projection. Household schema and household composition are a separate BP03-owned task; no household data should be inferred from the one-person-per-dwelling allocation.
+
+The BP03 allocation summary currently carries property-world and allocation hashes that do not match the archived source and the provenance stored on the 9,000 production residences. Regenerate and reconcile that summary before using its readiness totals.
+
+No production or live-runtime write was made during this 2026-12-30 audit.
+
