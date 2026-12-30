@@ -1,4 +1,5 @@
 \set ON_ERROR_STOP on
+-- Disposable fixture mirrors the live branch's 68-step road-movement history.
 DROP SCHEMA IF EXISTS sw_people CASCADE;
 DROP SCHEMA IF EXISTS sw_runtime CASCADE;
 CREATE SCHEMA sw_people;
