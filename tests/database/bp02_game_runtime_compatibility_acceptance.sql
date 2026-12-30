@@ -11,6 +11,9 @@ BEGIN
   IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_geo') <> 'sw_geo_owner' THEN
     RAISE EXCEPTION 'BP02 schema owner was not reconciled';
   END IF;
+  IF NOT has_schema_privilege('sw_schema_verifier','sw_geo','USAGE') THEN
+    RAISE EXCEPTION 'BP02 restricted schema-verifier role lacks its expected schema usage';
+  END IF;
   IF (SELECT count(*) FROM sw_geo.bp02_parcel) <> 420
      OR (SELECT count(*) FROM sw_geo.bp02_address) <> 420
      OR (SELECT count(*) FROM sw_geo.bp02_road) <> 42
