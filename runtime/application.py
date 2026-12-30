@@ -113,7 +113,7 @@ from runtime.npc_action_game_engine import (
 from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
 from runtime.npc_prerequisite_evaluator import EvidenceBackedNPCPrerequisiteEvaluator, NPCFact
 from runtime.postgres_npc_action_evidence import PostgresNPCActionEvidenceReader
-from runtime.bp03_npc_wake_up import PostgresBP03WakeUpActivityHandler
+from runtime.bp03_npc_wake_up import PostgresBP03SleepCycleActivityHandler
 from runtime.bp12_incident_operational_events import PostgresIncidentCommandHandoverWriter
 from runtime.bp12_incident_service import PostgresIncidentService
 from runtime.bp12_incident_created_handler import (
@@ -577,7 +577,7 @@ def create_postgres_player_application(
     npc_action_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
     npc_action_evidence_reader: Callable[[NPCActionSubject, int, str], Iterable[NPCFact]] | None = None,
     npc_action_executor: Callable[[str, NPCActionDefinition, int], Any] | None = None,
-    npc_action_bp03_wake_up_enabled: bool = False,
+    npc_action_bp03_sleep_cycle_enabled: bool = False,
     npc_action_max_npcs_per_cycle: int = 25,
     npc_action_extension_prerequisite_check: Callable[[NPCActionSubject, int, str], bool] | None = None,
     npc_action_extension_executor: Callable[[str, NPCActionExtensionDefinition, int], Any] | None = None,
@@ -689,10 +689,10 @@ def create_postgres_player_application(
         if any(value is not None for value in (
             npc_action_prerequisite_check, npc_action_evidence_reader, npc_action_executor,
         )):
-            raise ValueError("BP03 wake-up opt-in cannot be combined with separate base-action callbacks")
+            raise ValueError("BP03 sleep-cycle opt-in cannot be combined with separate base-action callbacks")
         bp03_activity_population_reader = PostgresNPCActionPopulationReader(connect)
         bp03_temporal_configuration_store = PostgresTemporalConfigurationStore(connect)
-        bp03_wake_up_handler = PostgresBP03WakeUpActivityHandler(
+        bp03_wake_up_handler = PostgresBP03SleepCycleActivityHandler(
             connect,
             bp03_temporal_configuration_store,
             bp03_activity_population_reader.read_activity_evidence,
