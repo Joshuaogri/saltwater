@@ -29,6 +29,7 @@ class BP33CivilianEmploymentCompositionTests(unittest.TestCase):
         bp04_lookup = SimpleNamespace(
             business_staffing_profiles=lambda **kwargs: (),
             business_staffing_profile_count=lambda: 0,
+            get=lambda *args: None,
         )
         supervisor = create_postgres_bp33_civilian_employment_supervisor(
             bp04_lookup=bp04_lookup,
