@@ -9,8 +9,8 @@ BEGIN
      OR to_regclass('sw_people.person_routine') IS NULL
      OR to_regclass('sw_runtime.state') IS NULL
      OR to_regclass('sw_core.simulation_event') IS NULL
-     OR to_regclass('sw_player.identity_binding') IS NULL THEN
-    RAISE EXCEPTION 'BP03 activity history requires canonical people, routines, runtime, event and player identity interfaces';
+     OR to_regprocedure('sw_auth.is_player_person_bound(integer)') IS NULL THEN
+    RAISE EXCEPTION 'BP03 activity history requires canonical people, routines, runtime, event and authoritative player-binding interfaces';
   END IF;
   IF to_regclass('sw_people.person_activity_event') IS NOT NULL THEN
     RAISE EXCEPTION 'BP03 person activity history already exists; reconcile rather than duplicate';
@@ -34,9 +34,9 @@ GRANT USAGE ON SCHEMA sw_runtime TO sw_people_owner;
 GRANT SELECT ON sw_runtime.state TO sw_people_owner;
 RESET ROLE;
 
-SET LOCAL ROLE sw_player_owner;
-GRANT USAGE ON SCHEMA sw_player TO sw_people_owner;
-GRANT SELECT ON sw_player.identity_binding TO sw_people_owner;
+SET LOCAL ROLE sw_auth_owner;
+GRANT USAGE ON SCHEMA sw_auth TO sw_people_owner;
+GRANT EXECUTE ON FUNCTION sw_auth.is_player_person_bound(integer) TO sw_people_owner;
 RESET ROLE;
 
 SET LOCAL ROLE sw_people_owner;
@@ -85,7 +85,7 @@ CREATE FUNCTION sw_people.record_person_activity(
   p_reason text
 ) RETURNS bigint
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_people,sw_runtime,sw_core,sw_player
+SET search_path=pg_catalog,sw_people,sw_runtime,sw_core,sw_auth
 AS $fn$
 DECLARE
   v_tick bigint;
@@ -137,7 +137,7 @@ BEGIN
     RAISE EXCEPTION 'person activity must use the current canonical world tick';
   END IF;
 
-  IF EXISTS (SELECT 1 FROM sw_player.identity_binding WHERE person_id=p_person_id) THEN
+  IF sw_auth.is_player_person_bound(p_person_id) THEN
     RAISE EXCEPTION 'player-bound person cannot receive an NPC activity outcome';
   END IF;
   SELECT life_status INTO v_life_status
