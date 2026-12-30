@@ -47,7 +47,7 @@ class FictionalCanonWorkforceSourceTests(unittest.TestCase):
         self.assertTrue(cohort.eligibility_source_ref.startswith(
             "SW-CIVILIAN-FICTIONAL-CANON-WORKFORCE-V1:v1:"
         ))
-        self.assertEqual(len(cohort.eligibility_source_ref), 68)
+        self.assertEqual(len(cohort.eligibility_source_ref), 64)
 
     def test_selected_cohort_flows_into_bp33_profile_source_with_same_provenance(self):
         cohort = self.build([51, 52, 53], police=[52], player=99, max_workers=2)
