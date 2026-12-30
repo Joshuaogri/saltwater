@@ -334,3 +334,8 @@ A source review found that `runtime/bp33_fictional_canon_profile_source.py` cont
 - No production or live-runtime database state changed. The modified Python tests have not yet been executed on the new head; a current-commit disposable CI result is still required before treating this code correction as test-verified.
 
 This is a policy-safety correction, not a gameplay completion. A real policy approval and independently sourced eligible-worker subset are required before any fictional-canon profile generation or persistence.
+
+
+## 2026-12-30 follow-up — BP33 profile-source CI trigger coverage
+
+A further workflow audit found that `.github/workflows/bp33-owner-disposable.yml` did not include the fictional-canon profile generator or its test file in the push path filters, despite the earlier implementation note describing those paths as covered. The two paths are now included in the workflow trigger in commit `c707497ff20ac4fc865f4adecd1fae20076cb2e1`. The workflow remains active and uses disposable PostgreSQL only. No current-head run is visible through the available read-only run listing, so the policy-gate test change is not yet claimed as CI-verified.
