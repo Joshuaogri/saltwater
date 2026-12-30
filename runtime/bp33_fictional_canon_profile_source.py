@@ -20,6 +20,7 @@ from runtime.bp33_civilian_employment import (
 SOURCE_DATASET_ID = "SW-CIVILIAN-FICTIONAL-CANON-PROFILES-V1"
 SOURCE_VERSION = 1
 SOURCE_SEED = "saltwater-civilian-canon-profiles-2026-12-30-v1"
+APPROVED_PROFILE_POLICY_REF: str | None = None  # Explicit user approval required before profile generation.
 EVIDENCE_CLASS = "generated_fictional_canon"
 CLAIM_CONFIDENCE = 0.95
 RECORDED_BY = "npc-director:main"
@@ -29,6 +30,7 @@ RECORDED_BY = "npc-director:main"
 class CivilianCanonProfile:
     person_id: int
     source_ref: str
+    policy_approval_ref: str
     occupation_id: str
     specialisation: str
     career_level: str
@@ -39,6 +41,8 @@ class CivilianCanonProfile:
 
     def bp03_claims(self, *, effective_tick: int, source_event_id: int) -> tuple[dict, ...]:
         """Return complete BP03 owner-writer payloads for occupation and skills."""
+        if APPROVED_PROFILE_POLICY_REF is None or self.policy_approval_ref != APPROVED_PROFILE_POLICY_REF:
+            raise PermissionError("fictional-canon employment profiles are disabled pending explicit user policy approval")
         if type(effective_tick) is not int or effective_tick < 0 or type(source_event_id) is not int or source_event_id <= 0:
             raise ValueError("BP03 claim effective tick and source event ID are required")
         claims = [{
@@ -52,7 +56,7 @@ class CivilianCanonProfile:
             "supersedes_claim_id": None,
             "source_ref": self.source_ref + ":occupation",
             "actor_ref": RECORDED_BY,
-            "reason": "Deterministic, user-approved fictional opening-world canon profile.",
+            "reason": f"Deterministic fictional-canon profile under approved policy {self.policy_approval_ref}.",
         }]
         claims.extend({
             "person_id": self.person_id,
@@ -76,6 +80,8 @@ class CivilianCanonProfile:
         BP33's append-only evidence writer. Generated canon is not source-
         documented real-world evidence and must retain its evidence_class.
         """
+        if APPROVED_PROFILE_POLICY_REF is None or self.policy_approval_ref != APPROVED_PROFILE_POLICY_REF:
+            raise PermissionError("fictional-canon employment profiles are disabled pending explicit user policy approval")
         if (type(recorded_tick) is not int or recorded_tick < 0
             or type(decision_tick) is not int or decision_tick < recorded_tick):
             raise ValueError("BP33 evidence requires valid recorded and decision ticks")
@@ -93,7 +99,7 @@ class CivilianCanonProfile:
             "recorded_by": RECORDED_BY,
             "decision_tick": decision_tick,
             "decided_by": RECORDED_BY,
-            "decision_reason": "NPC Director consistency-checked deterministic fictional-canon experience.",
+            "decision_reason": f"NPC Director consistency-checked fictional-canon experience under approved policy {self.policy_approval_ref}.",
             "supersedes_evidence_id": None,
             "idempotency_key": self.source_ref + ":experience",
         }]
@@ -111,7 +117,7 @@ class CivilianCanonProfile:
             "recorded_by": RECORDED_BY,
             "decision_tick": decision_tick,
             "decided_by": RECORDED_BY,
-            "decision_reason": "NPC Director consistency-checked fictional credential in approved game canon.",
+            "decision_reason": f"NPC Director consistency-checked fictional credential under approved policy {self.policy_approval_ref}.",
             "supersedes_evidence_id": None,
             "idempotency_key": self.source_ref + ":qualification:" + qualification,
         } for qualification in self.qualification_refs)
@@ -129,22 +135,26 @@ def _pick(values: tuple, person_id: int, purpose: str):
 
 
 def build_civilian_canon_profiles(
-    person_ids: Iterable[int],
+    eligible_person_ids: Iterable[int],
     *,
     excluded_person_ids: Iterable[int] = (),
+    policy_approval_ref: str | None = None,
 ) -> tuple[CivilianCanonProfile, ...]:
-    """Build stable profiles for supplied canonical civilian resident IDs.
+    """Build stable profiles for a caller-supplied, explicitly eligible worker subset.
 
-    person_ids MUST come from BP03's current-residence + living-population
-    join. This function deliberately does not query or create identities.
-    Exclusions allow the host to enforce the authoritative player binding.
+    The caller must establish work eligibility independently of the names-only
+    opening resident seed. Supply only eligible existing BP03 civilian IDs;
+    exclude the player and all minors, retired people and non-participants using
+    an approved labour-force policy/source. This function creates no identities.
     """
-    if person_ids is None:
-        raise TypeError("existing civilian person IDs are required")
+    if APPROVED_PROFILE_POLICY_REF is None or policy_approval_ref != APPROVED_PROFILE_POLICY_REF:
+        raise PermissionError("fictional-canon employment profiles are disabled pending explicit user policy approval")
+    if eligible_person_ids is None:
+        raise TypeError("eligible existing civilian person IDs are required")
     excluded = set(excluded_person_ids)
     if any(type(value) is not int or value <= 0 for value in excluded):
         raise ValueError("excluded person IDs must be positive canonical integers")
-    supplied = list(person_ids)
+    supplied = list(eligible_person_ids)
     if any(type(value) is not int or value <= 0 for value in supplied):
         raise ValueError("person IDs must be positive canonical integers")
     if len(supplied) != len(set(supplied)):
@@ -165,13 +175,11 @@ def build_civilian_canon_profiles(
         for skill in skills_catalogue:
             if skill not in skills and _digest(person_id, "skill:" + skill)[0] < 24:
                 skills.add(skill)
-        qualification_refs = (
-            (f"SW-CANON-QUAL:{occupation.occupation_id}:CORE",)
-            if occupation.regulated else ()
-        )
+        qualification_refs = occupation.required_qualification_refs
         profiles.append(CivilianCanonProfile(
             person_id=person_id,
-            source_ref=f"{SOURCE_DATASET_ID}:v{SOURCE_VERSION}:person:{person_id}",
+            source_ref=f"{SOURCE_DATASET_ID}:v{SOURCE_VERSION}:policy:{policy_approval_ref}:person:{person_id}",
+            policy_approval_ref=policy_approval_ref,
             occupation_id=occupation.occupation_id,
             specialisation=_pick(occupation.specialisations, person_id, "specialisation"),
             career_level=career_level,
