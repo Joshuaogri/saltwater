@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import Any, Callable
 
+from runtime.bp04_lookup import BP04Lookup
 from runtime.bp33_civilian_candidate_profiles import PostgresBP33CandidateProfileProvider
 from runtime.bp33_civilian_employment_postgres import PostgresBP33CanonicalResolver
 from runtime.bp33_civilian_employment_service import BP33CivilianEmploymentService
@@ -25,6 +26,7 @@ def create_postgres_bp33_civilian_employment_supervisor(
     read_connect: Callable[[], Any],
     command_connect: Callable[[], Any],
     authorize: Callable[[str, str, str], bool],
+    bp04_lookup: BP04Lookup | None = None,
     director_actor_ref: str = "npc-director:main",
 ) -> BP33CivilianEmploymentSupervisor:
     """Compose one bounded hiring cycle from restricted read and command ports.
@@ -35,6 +37,21 @@ def create_postgres_bp33_civilian_employment_supervisor(
     """
     if not callable(read_connect) or not callable(command_connect) or not callable(authorize):
         raise TypeError("read, command and BP42 authorization dependencies are required")
+    if bp04_lookup is None:
+        with read_connect() as conn:
+            bp04_lookup = BP04Lookup(conn)
+    if not callable(getattr(bp04_lookup, "business_staffing_profiles", None)) or not callable(
+        getattr(bp04_lookup, "business_staffing_profile_count", None)
+    ):
+        raise TypeError("BP33 requires the archive-backed BP04 business staffing lookup")
+
+    def employer_profiles_for_tick(world_tick: int):
+        total = bp04_lookup.business_staffing_profile_count()
+        if total <= 0:
+            return ()
+        page_count = (total + 99) // 100
+        offset = (world_tick % page_count) * 100
+        return bp04_lookup.business_staffing_profiles(offset=offset, limit=100)
     resolver = PostgresBP33CanonicalResolver(read_connect)
     writer = PostgresCivilianEmploymentWriter(command_connect)
     employment_service = BP33CivilianEmploymentService(
@@ -57,6 +74,7 @@ def create_postgres_bp33_civilian_employment_supervisor(
         command_connect=command_connect,
         authorize=authorize,
         staffing_demand_for=staffing_demand_from_employee_band,
+        employer_profile_provider=employer_profiles_for_tick,
         actor_ref=director_actor_ref,
     )
 
