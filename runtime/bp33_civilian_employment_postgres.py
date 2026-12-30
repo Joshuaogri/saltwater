@@ -83,22 +83,22 @@ class PostgresBP33CanonicalResolver:
             if lookup is None:
                 raise BP33ReferenceResolutionError("BP04 archive-backed employer lookup is required")
             business_record = lookup.get("business", employer_ref)
-                if business_record is None:
-                    business = None
-                else:
-                    business_id = business_record.get("business_id")
-                    establishment_id = business_record.get("primary_establishment_id")
-                    if business_id != employer_ref:
-                        raise BP33ReferenceResolutionError("BP04 archive returned a mismatched business identity")
-                    if establishment_id is not None:
-                        establishment = lookup.get("establishment", establishment_id)
-                        if establishment is None or establishment.get("business_id") != business_id:
-                            raise BP33ReferenceResolutionError("BP04 archive business establishment link is unresolved")
-                    business = (business_id, establishment_id)
-                with self._connect() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(self._ORGANISATION_SQL, (employer_ref,))
-                        organisation = cur.fetchone()
+            if business_record is None:
+                business = None
+            else:
+                business_id = business_record.get("business_id")
+                establishment_id = business_record.get("primary_establishment_id")
+                if business_id != employer_ref:
+                    raise BP33ReferenceResolutionError("BP04 archive returned a mismatched business identity")
+                if establishment_id is not None:
+                    establishment = lookup.get("establishment", establishment_id)
+                    if establishment is None or establishment.get("business_id") != business_id:
+                        raise BP33ReferenceResolutionError("BP04 archive business establishment link is unresolved")
+                business = (business_id, establishment_id)
+            with self._connect() as conn:
+                with conn.cursor() as cur:
+                    cur.execute(self._ORGANISATION_SQL, (employer_ref,))
+                    organisation = cur.fetchone()
         except BP33ReferenceResolutionError:
             raise
         except Exception as exc:
