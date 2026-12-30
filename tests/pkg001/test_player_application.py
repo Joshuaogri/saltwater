@@ -515,6 +515,46 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 lambda: None, profile, npc_deployment_credential="trusted-token"
             )
 
+    def test_factory_opt_in_wires_bp03_wake_up_through_authorised_npc_supervisor(self):
+        connect = lambda: None
+        profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
+        authorizer = lambda work, spec: True
+        with patch("runtime.application.PostgresRuntimeStore"), patch(
+            "runtime.application.PostgresRecruitmentService"
+        ), patch("runtime.application.RuntimeKernel") as kernel_type, patch(
+            "runtime.application.PlayerCommandInterface"
+        ), patch("runtime.application.PostgresSessionLifecycle"), patch(
+            "runtime.application.PostgresPlayerActivationService"
+        ), patch("runtime.application.PostgresEventWorkStore"), patch(
+            "runtime.application.EventEngine"
+        ) as engine_type, patch(
+            "runtime.application.PostgresNPCActionPopulationReader"
+        ) as population_reader_type, patch(
+            "runtime.application.PostgresTemporalConfigurationStore"
+        ) as temporal_store_type, patch(
+            "runtime.application.PostgresBP03WakeUpActivityHandler"
+        ) as wake_handler_type, patch(
+            "runtime.application.NPCActionSupervisor"
+        ) as supervisor_type:
+            engine_type.return_value.kernel = kernel_type.return_value
+            result = create_postgres_player_application(
+                connect, profile, event_authorizer=authorizer,
+                npc_action_bp03_wake_up_enabled=True,
+            )
+
+        population_reader_type.assert_called_once_with(connect)
+        temporal_store_type.assert_called_once_with(connect)
+        wake_handler_type.assert_called_once_with(
+            connect, temporal_store_type.return_value,
+            population_reader_type.return_value.read_activity_evidence,
+        )
+        args = supervisor_type.call_args.args
+        self.assertIs(args[1], population_reader_type.return_value.provide)
+        self.assertIs(args[2], wake_handler_type.return_value.check)
+        self.assertIs(args[3], wake_handler_type.return_value.execute)
+        self.assertIs(result.npc_action_population_reader, population_reader_type.return_value)
+        self.assertIs(result.simulation_director.npc_action_supervisor, supervisor_type.return_value)
+
     def test_factory_wires_bp35_event_engine_only_with_trusted_authorizer(self):
         connect = lambda: None
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
