@@ -175,7 +175,7 @@ BEGIN
     PERFORM sw_people.record_person_activity(
       v_person,'wake_up',v_sleep,1,0,'mon',481,
       'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
-      'BP35 dispatched wake-up; BP03 owner outcome'
+      'Conflicting provenance for an existing source reference'
     );
     RAISE EXCEPTION 'non-identical activity replay was accepted';
   EXCEPTION WHEN raise_exception THEN
@@ -183,12 +183,12 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
-      v_person,'wake_up',v_sleep,0,-1,'mon',600,
-      'BP03-CI:ACTIVITY:NEGATIVE-DAY','bp35-ci','Must reject negative local day index'
+      v_person,'wake_up',v_sleep,0,NULL,'mon',600,
+      'BP03-CI:ACTIVITY:MISSING-DAY','bp35-ci','Must reject missing local day index'
     );
-    RAISE EXCEPTION 'wake-up with a negative local day index was accepted';
+    RAISE EXCEPTION 'wake-up with a missing local day index was accepted';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM='wake-up with a negative local day index was accepted' THEN RAISE; END IF;
+    IF SQLERRM='wake-up with a missing local day index was accepted' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
