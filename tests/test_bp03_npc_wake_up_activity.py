@@ -236,14 +236,10 @@ class BP03SleepCycleActivityTests(unittest.TestCase):
         self.assertIn("record_person_activity", self.connection.cursor_instance.statement)
         self.assertEqual(self.connection.cursor_instance.params[1], "sleep_start")
 
-        # Second cycle: persisted sleep-start evidence permits BP35 to dispatch wake-up.
+        # Second cycle: the same supervisor sees persisted sleep-start evidence and dispatches wake-up.
         self.evidence.activities = ((55, "sleep_start", 7, kernel.status().world_tick, 0, "mon", 20),)
-        wake_handler = self.build_handler(FakeTemporalProvider(tick_of_day=480, ticks_per_day=720))
-        wake_supervisor = build_npc_action_game_supervisor(
-            engine, lambda tick: (self.subject,), state_store,
-            bp03_sleep_cycle_handler=wake_handler,
-        )
-        queued_wake = wake_supervisor.run_cycle(world_tick=kernel.status().world_tick)
+        sleep_handler._temporal = FakeTemporalProvider(tick_of_day=480, ticks_per_day=720)
+        queued_wake = sleep_supervisor.run_cycle(world_tick=kernel.status().world_tick)
         self.assertEqual(queued_wake.actions_queued, 1)
         due = event_store._rows[queued_wake.event_ids[0]]["definition"].due_tick
         while kernel.status().world_tick < due:
