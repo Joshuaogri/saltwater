@@ -111,6 +111,33 @@ SELECT sw_people.record_person_routine(
   'Sourced sleep routine for wake-up activity acceptance'
 ) AS bp03_sleep_routine_id \gset
 
+DO $sleep_start_required$
+DECLARE v_person integer; v_routine bigint;
+BEGIN
+  SELECT person_id INTO v_person FROM sw_people.person
+   WHERE source_ref='BP03:CI:ROUTINE:PERSON:0001';
+  SELECT routine_id INTO v_routine FROM sw_people.person_routine
+   WHERE source_ref='BP03-CI:ROUTINE:SLEEP';
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_routine,0,0,'mon',480,
+      'BP03-CI:ACTIVITY:WAKE-WITHOUT-SLEEP','bp35-ci',
+      'Must reject wake-up without a recorded sleep start'
+    );
+    RAISE EXCEPTION 'wake-up without sleep-start outcome was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='wake-up without sleep-start outcome was accepted' THEN RAISE; END IF;
+  END;
+END
+$sleep_start_required$;
+
+SELECT sw_people.record_person_activity(
+  :'bp03_routine_person_id'::integer,'sleep_start',
+  :'bp03_sleep_routine_id'::bigint,0,0,'mon',0,
+  'BP03-CI:ACTIVITY:SLEEP-START','bp35-ci',
+  'BP35 dispatched sleep start; BP03 owner outcome'
+) AS bp03_sleep_start_activity_id \gset
+
 SELECT sw_people.record_person_activity(
   :'bp03_routine_person_id'::integer,'wake_up',
    :'bp03_sleep_routine_id'::bigint,0,0,'mon',480,
