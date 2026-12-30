@@ -74,6 +74,19 @@ class BP33CandidateProfileProviderTests(unittest.TestCase):
         self.assertIn("successor.recorded_tick <= %s", conn.cursor_value.calls[1][0])
         self.assertEqual(conn.cursor_value.calls[1][1], ("OCC-RET-001", 50, 50))
 
+    def test_conflicting_current_confirmed_occupations_exclude_candidate(self):
+        conn = Connection([
+            (12, "occupation_ref", "OCC-RET-001", "confirmed", 0.99),
+            (12, "occupation_ref", "OCC-HEA-001", "confirmed", 0.98),
+            (12, "skill_ref", "communication", "confirmed", 0.95),
+        ], [
+            (12, "OCC-RET-001", "experience", Decimal("4.50"), None),
+        ])
+        result = PostgresBP33CandidateProfileProvider(lambda: conn).candidates_for(
+            requisition_id="REQ-1", occupation_id="OCC-RET-001", world_tick=50
+        )
+        self.assertEqual(result, ())
+
     def test_no_verified_experience_or_qualification_remains_unknown_or_empty(self):
         conn = Connection([(12, "occupation_ref", "OCC-RET-001", "confirmed", 0.9)])
         result = PostgresBP33CandidateProfileProvider(lambda: conn).candidates_for(
