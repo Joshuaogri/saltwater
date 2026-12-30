@@ -249,9 +249,9 @@ A fresh read-only Neon audit and current-main repository inspection were complet
 
 - Default production contains 9,500 rows in `sw_people.profile_history`, but that table stores only given/middle/family-name history and source references. It is not a demographic, occupation, or skills profile.
 - Default production contains 9,500 rows in `sw_people.population_qualification_history`, but that table records usual-resident, physically-present and active-police-service population qualification transitions. It is not an education or professional qualification register.
-- Production has no `sw_people.person_attribute_claim` / `person_attribute_claim_current` and no `sw_hr.civilian_candidate_evidence`. The BP03 and BP33 owner migration ledgers remain v6 and v16 respectively.
+- Production has no `sw_people.person_attribute_claim` / `person_attribute_claim_current`. The BP33 `sw_hr.civilian_candidate_evidence` table already exists under migration v15, with **zero rows** (zero people, zero verified records and zero generated-fictional-canon records). The BP03 and BP33 owner migration ledgers remain v6 and v16 respectively.
 - The existing approved 9,000-civilian seed remains names-only and explicitly prohibits inferring occupation, household or personal history. The existing BP33 catalogue already defines 120 occupations, 24 reusable skills, career levels, regulated occupation flags and reusable work-pattern templates. The vacancy generator already maps archive-backed BP04 employer activities to those occupation IDs.
-- No pre-existing per-person fictional-canon occupation/skill/experience/qualification source was found in the inspected repository paths or production Neon structures.
+- No pre-existing per-person fictional-canon occupation/skill/experience/qualification source or populated candidate-evidence set was found in the inspected repository paths or production Neon structures.
 
 ### Repository addition
 
