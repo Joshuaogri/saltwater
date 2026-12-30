@@ -532,6 +532,8 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         ) as population_reader_type, patch(
             "runtime.application.PostgresTemporalConfigurationStore"
         ) as temporal_store_type, patch(
+            "runtime.application.PostgresRuntimeTemporalClock"
+        ), patch(
             "runtime.application.PostgresBP03WakeUpActivityHandler"
         ) as wake_handler_type, patch(
             "runtime.application.NPCActionSupervisor"
