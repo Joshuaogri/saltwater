@@ -179,7 +179,7 @@ BEGIN
     );
     RAISE EXCEPTION 'non-identical activity replay was accepted';
   EXCEPTION WHEN raise_exception THEN
-    IF SQLERRM='non-identical activity replay was accepted' THEN RAISE; END IF;
+    IF SQLERRM<>'activity source_ref already exists with different content' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
