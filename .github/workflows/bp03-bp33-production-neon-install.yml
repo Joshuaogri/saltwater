@@ -1,0 +1,205 @@
+name: BP03 and BP33 guarded production Neon installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply_production:
+        description: "Apply BP03 migrations 0007-0008 and BP33 migration 0017 (requires separate explicit authorization)"
+        required: true
+        type: boolean
+        default: false
+      approval_reference:
+        description: "Exact chat authorization reference for this production installation; required only when apply_production is true"
+        required: false
+        type: string
+      expected_database_bytes:
+        description: "Exact current production neondb size from a fresh read-only check"
+        required: true
+        type: number
+      max_growth_bytes:
+        description: "Maximum total database growth for both migration batches (bytes)"
+        required: true
+        default: 2097152
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saltwater-bp03-bp33-production-install
+  cancel-in-progress: false
+
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      APPLY_PRODUCTION: ${{ inputs.apply_production }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+      - name: Validate explicit write gate and bounded storage budget
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL"
+          test -n "$NEON_API_KEY"
+          [[ "$EXPECTED_DATABASE_BYTES" =~ ^[0-9]{7,15}$ ]]
+          [[ "$MAX_GROWTH_BYTES" =~ ^[0-9]{1,10}$ ]]
+          test "$MAX_GROWTH_BYTES" -gt 0
+          test "$MAX_GROWTH_BYTES" -le 2097152
+          if [[ "$APPLY_PRODUCTION" == "true" ]]; then
+            test -n "$APPROVAL_REFERENCE"
+            [[ "$APPROVAL_REFERENCE" =~ ^CHAT-AUTHORIZATION-[A-Za-z0-9-]{8,100}$ ]]
+          else
+            echo "Read-only preflight requested; production writes are disabled."
+          fi
+      - name: Verify exact Neon production project, branch and endpoint
+        run: python scripts/neon_target_guard.py --read-only
+      - name: Read-only migration and data preflight
+        env:
+          EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp03.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 17
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              assert size==int(os.environ["EXPECTED_DATABASE_BYTES"]), (size,os.environ["EXPECTED_DATABASE_BYTES"])
+              bp03=conn.execute("SELECT count(*),max(version) FROM sw_people.bp03_schema_migration").fetchone()
+              bp33=conn.execute("SELECT count(*),max(version) FROM sw_hr.bp33_schema_migration").fetchone()
+              rows=conn.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_people.person),
+                  (SELECT count(*) FROM sw_people.person_residence_current),
+                  (SELECT count(*) FROM sw_hr.employment),
+                  (SELECT count(*) FROM sw_hr.civilian_requisition),
+                  (SELECT count(*) FROM sw_hr.civilian_candidate_evidence),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift_event)
+              """).fetchone()
+              claims=conn.execute("""
+                SELECT to_regclass('sw_people.person_attribute_claim') IS NOT NULL,
+                       to_regclass('sw_people.person_attribute_claim_current') IS NOT NULL
+              """).fetchone()
+              stale=conn.execute("""
+                SELECT count(*) FROM pg_constraint
+                WHERE conrelid IN ('sw_hr.employment'::regclass,'sw_hr.civilian_requisition'::regclass)
+                  AND conname IN ('employment_employer_business_id_fkey',
+                    'employment_establishment_id_fkey',
+                    'civilian_requisition_employer_business_id_fkey',
+                    'civilian_requisition_establishment_id_fkey')
+              """).fetchone()[0]
+          assert bp03==(6,6), f"expected BP03 v6 before install, found {bp03}"
+          assert bp33==(16,16), f"expected BP33 v16 before install, found {bp33}"
+          assert rows==(9500,9000,500,0,0,0,0), f"opening data baseline mismatch: {rows}"
+          assert claims==(False,False), f"BP03 claims already exist; reconcile before install: {claims}"
+          assert stale==4, f"expected four obsolete BP04 foreign keys, found {stale}"
+          print(json.dumps({
+            "status":"BP03_BP33_PRODUCTION_PREFLIGHT_PASS",
+            "database_bytes":size,"bp03_ledger":bp03,"bp33_ledger":bp33,
+            "people":rows[0],"residences":rows[1],"employment":rows[2],
+            "civilian_requisitions":rows[3],"candidate_evidence":rows[4],
+            "weekly_shifts":rows[5],"weekly_shift_events":rows[6],
+            "bp03_claim_objects_before":claims,"obsolete_bp04_foreign_keys":stale,
+            "production_writes":False
+          },sort_keys=True))
+          PY
+      - name: Apply BP03 migrations 0007-0008 atomically within BP03 owner boundary
+        if: inputs.apply_production
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp03.py --apply --allow-production \
+            --expected-database neondb \
+            --expected-database-bytes "$EXPECTED_DATABASE_BYTES" \
+            --max-growth-bytes "$MAX_GROWTH_BYTES" \
+            --through-version 8 \
+            --approval-reference "$APPROVAL_REFERENCE"
+      - name: Calculate remaining bounded growth after BP03
+        id: bp03
+        if: inputs.apply_production
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              ledger=conn.execute("SELECT count(*),max(version) FROM sw_people.bp03_schema_migration").fetchone()
+          assert ledger==(8,8), ledger
+          remaining=int(os.environ["EXPECTED_DATABASE_BYTES"])+int(os.environ["MAX_GROWTH_BYTES"])-size
+          assert remaining>=0, f"BP03 consumed more than total growth budget: {size}"
+          with open(os.environ["GITHUB_OUTPUT"],"a",encoding="utf-8") as out:
+              out.write(f"database_bytes={size}\nremaining_growth_bytes={remaining}\n")
+          PY
+      - name: Apply BP33 migration 0017 with remaining storage budget
+        if: inputs.apply_production
+        env:
+          BP03_DATABASE_BYTES: ${{ steps.bp03.outputs.database_bytes }}
+          BP33_REMAINING_GROWTH: ${{ steps.bp03.outputs.remaining_growth_bytes }}
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp33.py --apply --allow-production \
+            --expected-database neondb \
+            --expected-database-bytes "$BP03_DATABASE_BYTES" \
+            --max-growth-bytes "$BP33_REMAINING_GROWTH" \
+            --through-version 17 \
+            --approval-reference "$APPROVAL_REFERENCE"
+      - name: Verify installed schema and unchanged civilian activity baseline
+        if: inputs.apply_production
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp03.py --expected-database neondb --through-version 8
+          python scripts/migrate_bp33.py --expected-database neondb --through-version 17
+          python - <<'PY'
+          import json, os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as conn:
+              size=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+              bp03=conn.execute("SELECT count(*),max(version) FROM sw_people.bp03_schema_migration").fetchone()
+              bp33=conn.execute("SELECT count(*),max(version) FROM sw_hr.bp33_schema_migration").fetchone()
+              counts=conn.execute("""
+                SELECT
+                  (SELECT count(*) FROM sw_people.person_attribute_claim),
+                  (SELECT count(*) FROM sw_hr.civilian_candidate_evidence),
+                  (SELECT count(*) FROM sw_hr.civilian_requisition),
+                  (SELECT count(*) FROM sw_hr.employment),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift),
+                  (SELECT count(*) FROM sw_hr.employment_weekly_shift_event)
+              """).fetchone()
+              stale=conn.execute("""
+                SELECT count(*) FROM pg_constraint
+                WHERE conrelid IN ('sw_hr.employment'::regclass,'sw_hr.civilian_requisition'::regclass)
+                  AND conname IN ('employment_employer_business_id_fkey',
+                    'employment_establishment_id_fkey',
+                    'civilian_requisition_employer_business_id_fkey',
+                    'civilian_requisition_establishment_id_fkey')
+              """).fetchone()[0]
+          assert bp03==(8,8), bp03
+          assert bp33==(17,17), bp33
+          assert counts==(0,0,0,500,0,0), counts
+          assert stale==0, stale
+          growth=size-int(os.environ["EXPECTED_DATABASE_BYTES"])
+          assert 0<=growth<=int(os.environ["MAX_GROWTH_BYTES"]), growth
+          print(json.dumps({
+            "status":"BP03_BP33_PRODUCTION_INSTALL_PASS",
+            "bp03_ledger":bp03,"bp33_ledger":bp33,
+            "claim_rows":counts[0],"candidate_evidence_rows":counts[1],
+            "civilian_requisitions":counts[2],"employment_rows":counts[3],
+            "weekly_shifts":counts[4],"weekly_shift_events":counts[5],
+            "obsolete_bp04_foreign_keys":stale,
+            "database_bytes":size,"growth_bytes":growth,
+            "approval_reference":os.environ["APPROVAL_REFERENCE"]
+          },sort_keys=True))
+          PY
