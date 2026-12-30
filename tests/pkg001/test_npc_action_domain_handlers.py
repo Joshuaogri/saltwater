@@ -82,6 +82,37 @@ class NPCActionExtensionDomainHandlerTests(unittest.TestCase):
         self.assertTrue(result.success)
         self.assertEqual(handler.executions, [("person:12", action.action_id, 3)])
 
+    def test_civilian_daily_life_action_fails_closed_without_owner_handler(self):
+        action = next(
+            item for item in NPC_ACTION_EXTENSIONS
+            if item.domain == "healthcare"
+        )
+        self.assertEqual(action.runtime_status, "not_implemented")
+        router = NPCActionExtensionRouter({})
+        subject = NPCActionSubject("person:42", "resident")
+        self.assertFalse(
+            router.check(subject, 12, "authorised_healthcare_task_available")
+        )
+        receipt = router.execute("person:42", action, 12)
+        self.assertFalse(receipt.success)
+        self.assertEqual(receipt.error_code, "npc_action_domain_unavailable")
+
+    def test_unimplemented_civilian_action_cannot_be_enabled_by_a_stub_handler(self):
+        class HealthcareStub(HandlerStub):
+            outcome_handler = "saltwater_healthcare_outcome"
+
+        handler = HealthcareStub()
+        router = NPCActionExtensionRouter({"healthcare": handler})
+        action = next(
+            item for item in NPC_ACTION_EXTENSIONS
+            if item.domain == "healthcare"
+        )
+        self.assertEqual(action.runtime_status, "not_implemented")
+        receipt = router.execute("person:42", action, 12)
+        self.assertFalse(receipt.success)
+        self.assertEqual(receipt.error_code, "npc_action_handler_contract_mismatch")
+        self.assertEqual(handler.executions, [])
+
     def test_police_response_handler_acknowledges_an_issued_bp11_deployment(self):
         deployment_id = uuid4()
         connections = [
