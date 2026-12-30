@@ -58,6 +58,7 @@ The production facts below were checked on `br-still-cloud-bdvaw8u4` / `neondb`.
 | BP02 domain migration ledger | Versions 1–10 |
 | BP03 domain migration ledger | Versions 1–6 |
 | BP03 routine/movement tables and views | Present |
+| BP03 routine rows / movement rows on default production | 0 / 0 |
 | BP02 resolver EXECUTE for `sw_people_owner` | Granted |
 | Direct SELECT on `sw_geo.bp02_feature` / `sw_geo.entity` | Denied, as intended |
 | BP03 routine/movement writer functions for `sw_game_command` | Granted |
@@ -141,7 +142,7 @@ The replacement `.github/workflows/bp03-current-lineage-disposable.yml` is activ
 |---|---|
 | Population identity/accounting | READY — production verified |
 | 9,000 resident assignments and BP02 address/parcel crosswalk | READY — production verified |
-| BP03 routine/movement implementation | SCHEMA INSTALLED ON DEFAULT PRODUCTION; additive live-runtime bridge installed and disposable-tested; 68 historical live movements mapped; zero routine rows on both branches; no BP03 routine/movement evidence is yet connected to daily NPC behaviour |
+| BP03 routine/movement implementation | SCHEMA INSTALLED ON DEFAULT PRODUCTION; additive live-runtime bridge installed and disposable-tested; 68 historical live movements mapped; zero routine rows and zero production movement rows; no BP03 routine/movement evidence is yet connected to daily NPC behaviour |
 | BP02 resolver consumer grant | INSTALLED AND VERIFIED ON DEFAULT PRODUCTION |
 | BP04 operational property join | NOT READY — zero operational records |
 | Household membership | NOT IMPLEMENTED / NOT READY — BP36 household authority and BP04 operational property dependency remain absent |
@@ -160,4 +161,4 @@ The replacement `.github/workflows/bp03-current-lineage-disposable.yml` is activ
 5. Restore Saltwater plugin sign-in (currently HTTP 503), reconcile the live branch's police-personnel cohort against BP06 without importing or duplicating identities, then run a controlled live integration test proving NPC Director population discovery, eligible action selection, BP03/BP33-owned outcome, idempotent replay, pause/resume, and unchanged ownership of BP35 events and BP37 time.
 6. Publish a final BP03 gameplay-ready certificate only after all required gates pass.
 
-**Current closeout:** BP02 v10 and BP03 v6 are installed and verified on default production. The additive live-runtime compatibility bridge is installed; all 68 existing movement rows have spatial mappings and the runtime remains at tick 68 with the player present. The schema-aware population adapter and current-lineage disposable acceptance pass. BP03 is still not gameplay-ready: routine records are absent on both branches; the live branch has only three police personnel records versus 500 on default production; BP04 operational property data and household membership remain incomplete; base NPC daily-life action prerequisites/executors are not wired to persistent owner-domain handlers; and Saltwater sign-in still returns HTTP 503. No population data or simulation clock was altered by this audit or the bridge verification.
+**Current closeout:** BP02 v10 and BP03 v6 are installed and verified on default production. The additive live-runtime compatibility bridge is installed; all 68 existing movement rows have spatial mappings and the runtime remains at tick 68 with the player present. The schema-aware population adapter and current-lineage disposable acceptance pass. BP03 is still not gameplay-ready: routine records are absent on both branches and default-production movement records are also zero; the live branch has only three police personnel records versus 500 on default production; BP04 operational property data and household membership remain incomplete; base NPC daily-life action prerequisites/executors are not wired to persistent owner-domain handlers; and Saltwater sign-in still returns HTTP 503. No population data or simulation clock was altered by this audit or the bridge verification.
