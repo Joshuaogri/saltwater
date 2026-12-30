@@ -152,11 +152,10 @@ BEGIN
     IF ROW(
       v_existing.person_id,v_existing.attribute_code,v_existing.attribute_value,
       v_existing.claim_status,v_existing.confidence,v_existing.effective_tick,
-      v_existing.source_event_id,v_existing.supersedes_claim_id,
-      v_existing.actor_ref,v_existing.reason
+      v_existing.source_event_id,v_existing.supersedes_claim_id
     ) IS DISTINCT FROM ROW(
       p_person_id,p_attribute_code,p_attribute_value,p_claim_status,p_confidence,
-      p_effective_tick,p_source_event_id,p_supersedes_claim_id,p_actor_ref,p_reason
+      p_effective_tick,p_source_event_id,p_supersedes_claim_id
     ) THEN
       RAISE EXCEPTION 'attribute claim source reference replay conflicts with original record';
     END IF;
