@@ -64,16 +64,42 @@ class PostgresNPCActionEvidenceReader:
             evidence = self._activity_evidence(subject.npc_ref, world_tick)
             if evidence is None:
                 return ()
-            # BP03 routine_kind is a sourced free-text code. Only the explicit
-            # sleep/sleep_period vocabulary proves this prerequisite; do not
-            # infer sleep from generic rest, home location, or an empty routine
-            # history. Absence/unknown vocabulary remains unavailable.
-            if any(routine[1] in {"sleep", "sleep_period"}
-                   for routine in evidence.routines):
-                return (NPCFact(
-                    "has_sleep_period", True, world_tick,
-                    f"bp03:routine:sleep:{subject.npc_ref}:tick:{world_tick}",
-                ),)
+            # A wake-up prerequisite is satisfied only after an explicit,
+            # active BP03 sleep routine's scheduled end on the current local
+            # simulation weekday. A routine's mere existence is not evidence
+            # that this NPC has completed the sleep period.
+            for routine in evidence.routines:
+                if len(routine) < 6 or routine[1] not in {"sleep", "sleep_period"}:
+                    continue
+                schedule = routine[3]
+                if not isinstance(schedule, dict):
+                    continue
+                days = schedule.get("days")
+                end = schedule.get("end")
+                if (not isinstance(days, (list, tuple)) or not days
+                        or not isinstance(end, str) or len(end) != 5 or end[2] != ":"):
+                    continue
+                try:
+                    end_hour, end_minute = (int(part) for part in end.split(":"))
+                    if not (0 <= end_hour <= 23 and 0 <= end_minute <= 59):
+                        continue
+                    active = self._temporal.load_active()
+                    configuration = active.configuration
+                    local = configuration.to_local(world_tick)
+                    weekday_index = configuration.calendar.date_to_day_index(local.date)
+                    weekday_name = configuration.calendar.weekday_for_day_index(weekday_index)
+                    weekday_names = tuple(configuration.calendar.weekday_names)
+                    local_weekday_index = weekday_names.index(weekday_name)
+                    weekday_code = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[local_weekday_index]
+                    tick_of_day = local.tick_of_day
+                    if (weekday_code in days and type(tick_of_day) is int
+                            and tick_of_day >= end_hour * 60 + end_minute):
+                        return (NPCFact(
+                            "has_sleep_period", True, world_tick,
+                            f"bp03:routine:sleep:{routine[0]}:{subject.npc_ref}:tick:{world_tick}",
+                        ),)
+                except (AttributeError, IndexError, TypeError, ValueError):
+                    continue
             return ()
         if requirement not in {"shift_active", "employment_active"}:
             return ()
