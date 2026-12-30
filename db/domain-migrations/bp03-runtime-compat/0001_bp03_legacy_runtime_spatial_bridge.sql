@@ -154,6 +154,10 @@ SELECT r.routine_id,r.person_id,r.routine_code AS routine_kind,r.location_ref,
 FROM sw_people.person_routine r
 JOIN sw_people.person_routine_spatial_identity x USING(routine_id);
 
+GRANT SELECT ON sw_people.person_movement_event_bp03_compat,
+                sw_people.person_routine_bp03_compat
+TO sw_game_readonly, sw_game_command;
+
 CREATE TABLE IF NOT EXISTS sw_people.bp03_runtime_compatibility_migration (
   migration_version integer PRIMARY KEY,
   migration_name text NOT NULL,
