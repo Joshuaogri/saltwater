@@ -33,13 +33,17 @@ class PostgresNPCActionEvidenceReader:
         self,
         connect: Callable[[], Any],
         temporal_configuration_provider: Any,
+        activity_evidence_reader: Callable[[str, int], Any] | None = None,
     ) -> None:
         if not callable(connect):
             raise TypeError("connect must be a trusted read-only connection factory")
         if not callable(getattr(temporal_configuration_provider, "load_active", None)):
             raise TypeError("an active BP37 temporal configuration provider is required")
+        if activity_evidence_reader is not None and not callable(activity_evidence_reader):
+            raise TypeError("activity_evidence_reader must be a trusted BP03 reader")
         self._connect = connect
         self._temporal = temporal_configuration_provider
+        self._activity_evidence = activity_evidence_reader
 
     @staticmethod
     def _person_id(subject: NPCActionSubject) -> int | None:
@@ -54,6 +58,23 @@ class PostgresNPCActionEvidenceReader:
     ) -> Iterable[NPCFact]:
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
+        if requirement == "has_sleep_period":
+            if self._activity_evidence is None:
+                return ()
+            evidence = self._activity_evidence(subject.npc_ref, world_tick)
+            if evidence is None:
+                return ()
+            # BP03 routine_kind is a sourced free-text code. Only the explicit
+            # sleep/sleep_period vocabulary proves this prerequisite; do not
+            # infer sleep from generic rest, home location, or an empty routine
+            # history. Absence/unknown vocabulary remains unavailable.
+            if any(routine[1] in {"sleep", "sleep_period"}
+                   for routine in evidence.routines):
+                return (NPCFact(
+                    "has_sleep_period", True, world_tick,
+                    f"bp03:routine:sleep:{subject.npc_ref}:tick:{world_tick}",
+                ),)
+            return ()
         if requirement not in {"shift_active", "employment_active"}:
             return ()
         person_id = self._person_id(subject)
