@@ -12,6 +12,24 @@ ALTER TABLE sw_hr.civilian_requisition
   DROP CONSTRAINT IF EXISTS civilian_requisition_employer_business_id_fkey,
   DROP CONSTRAINT IF EXISTS civilian_requisition_establishment_id_fkey;
 
+CREATE OR REPLACE FUNCTION sw_hr.validate_employment_person_and_employer()
+RETURNS trigger LANGUAGE plpgsql AS $hr$
+DECLARE v_exists boolean;
+BEGIN
+  IF to_regclass('sw_people.person') IS NULL THEN
+    RAISE EXCEPTION 'BP03 person register is not installed; BP33 cannot create substitute person identities';
+  END IF;
+  EXECUTE 'SELECT EXISTS (SELECT 1 FROM sw_people.person WHERE person_id=$1)'
+    INTO v_exists USING NEW.person_id;
+  IF NOT v_exists THEN
+    RAISE EXCEPTION 'BP33 employment person_id does not resolve to BP03';
+  END IF;
+  -- Employer and establishment identity is verified by BP04Lookup in the trusted
+  -- NPC Director application before the restricted BP33 writer is invoked.
+  RETURN NEW;
+END
+$hr$;
+
 CREATE OR REPLACE FUNCTION sw_hr.start_civilian_employment(
   p_employment_id text,
   p_person_id integer,
@@ -218,6 +236,8 @@ BEGIN
 END
 $bp33$;
 
+COMMENT ON FUNCTION sw_hr.validate_employment_person_and_employer() IS
+  'BP33 trigger validates BP03 person identity. BP04 business and establishment references are validated by the trusted archive-backed NPC Director application.';
 COMMENT ON TABLE sw_hr.employment IS
   'BP33 employment records reference BP04 archive-backed business and establishment IDs; trusted application validation uses the pinned BP04 lookup, not duplicated typed property rows.';
 COMMENT ON TABLE sw_hr.civilian_requisition IS
