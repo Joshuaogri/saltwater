@@ -37,14 +37,19 @@ class CivilianCanonProfile:
     qualification_refs: tuple[str, ...]
     evidence_class: str = EVIDENCE_CLASS
 
-    def bp03_claims(self) -> tuple[dict, ...]:
-        """Return append-only BP03 occupation and skill claim payloads."""
+    def bp03_claims(self, *, effective_tick: int, source_event_id: int) -> tuple[dict, ...]:
+        """Return complete BP03 owner-writer payloads for occupation and skills."""
+        if type(effective_tick) is not int or effective_tick < 0 or type(source_event_id) is not int or source_event_id <= 0:
+            raise ValueError("BP03 claim effective tick and source event ID are required")
         claims = [{
             "person_id": self.person_id,
             "attribute_code": "occupation_ref",
             "attribute_value": {"occupation_id": self.occupation_id},
             "claim_status": "confirmed",
             "confidence": CLAIM_CONFIDENCE,
+            "effective_tick": effective_tick,
+            "source_event_id": source_event_id,
+            "supersedes_claim_id": None,
             "source_ref": self.source_ref + ":occupation",
             "actor_ref": RECORDED_BY,
             "reason": "Deterministic, user-approved fictional opening-world canon profile.",
@@ -55,20 +60,27 @@ class CivilianCanonProfile:
             "attribute_value": {"skill_id": skill},
             "claim_status": "confirmed",
             "confidence": CLAIM_CONFIDENCE,
+            "effective_tick": effective_tick,
+            "source_event_id": source_event_id,
+            "supersedes_claim_id": None,
             "source_ref": self.source_ref + ":skill:" + skill,
             "actor_ref": RECORDED_BY,
             "reason": "Skill belongs to the deterministic fictional-canon occupation profile.",
         } for skill in self.skill_ids)
         return tuple(claims)
 
-    def bp33_evidence(self) -> tuple[dict, ...]:
+    def bp33_evidence(self, *, recorded_tick: int, decision_tick: int) -> tuple[dict, ...]:
         """Return BP33 experience and qualification evidence payloads.
 
         The caller supplies the current simulation tick and records these via
         BP33's append-only evidence writer. Generated canon is not source-
         documented real-world evidence and must retain its evidence_class.
         """
+        if (type(recorded_tick) is not int or recorded_tick < 0
+            or type(decision_tick) is not int or decision_tick < recorded_tick):
+            raise ValueError("BP33 evidence requires valid recorded and decision ticks")
         records = [{
+            "evidence_id": self.source_ref + ":experience",
             "person_id": self.person_id,
             "occupation_id": self.occupation_id,
             "evidence_kind": "experience",
@@ -77,10 +89,16 @@ class CivilianCanonProfile:
             "verification_status": "verified",
             "evidence_ref": self.source_ref + ":experience",
             "evidence_class": self.evidence_class,
+            "recorded_tick": recorded_tick,
             "recorded_by": RECORDED_BY,
+            "decision_tick": decision_tick,
+            "decided_by": RECORDED_BY,
             "decision_reason": "NPC Director consistency-checked deterministic fictional-canon experience.",
+            "supersedes_evidence_id": None,
+            "idempotency_key": self.source_ref + ":experience",
         }]
         records.extend({
+            "evidence_id": self.source_ref + ":qualification:" + qualification,
             "person_id": self.person_id,
             "occupation_id": self.occupation_id,
             "evidence_kind": "qualification",
@@ -89,8 +107,13 @@ class CivilianCanonProfile:
             "verification_status": "verified",
             "evidence_ref": self.source_ref + ":qualification:" + qualification,
             "evidence_class": self.evidence_class,
+            "recorded_tick": recorded_tick,
             "recorded_by": RECORDED_BY,
+            "decision_tick": decision_tick,
+            "decided_by": RECORDED_BY,
             "decision_reason": "NPC Director consistency-checked fictional credential in approved game canon.",
+            "supersedes_evidence_id": None,
+            "idempotency_key": self.source_ref + ":qualification:" + qualification,
         } for qualification in self.qualification_refs)
         return tuple(records)
 
