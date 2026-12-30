@@ -42,7 +42,7 @@ SELECT sw_people.create_person(
 RESET ROLE;
 SET LOCAL ROLE sw_people_owner;
 UPDATE sw_people.population_state
-   SET scope_status=1
+   SET scope_status=1,usual_resident=true
  WHERE person_id=:'bp03_routine_person_id'::integer;
 RESET ROLE;
 SET LOCAL ROLE sw_game_command;
