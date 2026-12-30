@@ -45,8 +45,8 @@ jobs:
           set -euo pipefail
           test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
           test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
-          test "$(sha256sum db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql | cut -d' ' -f1)" = "3de9b954bf813ff257d5372e1412bc386764a5fb78e78ef1f2a2b90aa985964f"
-          test "$(sha256sum db/domain-migrations/bp03/0006_bp03_person_routines_and_movement.sql | cut -d' ' -f1)" = "f7aa93027263d775e34bd9349c79b47c6d360bb174fec03b7ecff59c9c7a6fe3"
+          test "$(sha256sum db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql | cut -d' ' -f1)" = "f78dd5fa8baf045b415e80d54d3fe96447a66aea97498c4e7f25355c0e4636d7"
+          test "$(sha256sum db/domain-migrations/bp03/0006_bp03_person_routines_and_movement.sql | cut -d' ' -f1)" = "7a7eb5f1747bc4b73a98a2490a83123c324f6b6c15088d5af2392aa30c24d929"
           echo "Exact BP02 v10 and BP03 v6 source checksums verified."
 
       - name: Select direct Neon endpoint
