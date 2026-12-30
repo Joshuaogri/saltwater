@@ -29,7 +29,7 @@ Default production now has BP02 domain migrations 0001–0010 and BP03 domain mi
 | Current disposable workflow | `.github/workflows/bp03-current-lineage-disposable.yml` | Active; includes BP02 v10 and BP03 v6 |
 | Production migration source commit | `b9692f027232b09c547b76764c84e67df4756dfd` | Guarded production migration and post-install verification succeeded |
 | Prior successful acceptance | Run [52623872599](https://github.com/Joshuaogri/saltwater/actions/runs/52623872599), commit `b24edd112244b95e9eb09394610d1ab805f15f8a` | Historical pass only; predates v6 and current BP02 v10 acceptance |
-| Latest BP03 current-lineage acceptance | Run [52766405356](https://github.com/Joshuaogri/saltwater/actions/runs/52766405356), triggered by commit `752bd3932afaa42154758c851ef3510a403be964` | **SUCCESS** — current BP02 v10/BP03 v6 disposable lineage, routine/movement SQL, population sources, latest NPC population adapter and supervisor tests, and tick-zero rollback |
+| Latest BP03 current-lineage acceptance | Run [52767733112](https://github.com/Joshuaogri/saltwater/actions/runs/52767733112), commit `44df77fc1f8d160d984b56b4812af611e9938c24` | **SUCCESS** — current BP02 v10/BP03 v6 disposable lineage, routine/movement SQL, population sources, NPC population/activity adapter tests, supervisor tests, and tick-zero rollback |
 | Guarded production installation | Run [52748642418](https://github.com/Joshuaogri/saltwater/actions/runs/52748642418), commit `b9692f027232b09c547b76764c84e67df4756dfd` | **SUCCESS** — exact project/branch/database and source checksums verified; BP02 v10 and BP03 v6 applied; post-install checks passed |
 
 BP03 v6 implements:
