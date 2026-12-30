@@ -183,6 +183,15 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_sleep,0,-1,'mon',600,
+      'BP03-CI:ACTIVITY:NEGATIVE-DAY','bp35-ci','Must reject negative local day index'
+    );
+    RAISE EXCEPTION 'wake-up with a negative local day index was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='wake-up with a negative local day index was accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
       v_person,'wake_up',v_sleep,0,0,'sat',600,
       'BP03-CI:ACTIVITY:WRONG-DAY','bp35-ci','Must reject unscheduled weekday'
     );
