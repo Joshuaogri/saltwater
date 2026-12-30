@@ -64,6 +64,32 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
     def setUp(self):
         self.subject = NPCActionSubject("person:42", "resident", ("employed",))
 
+    def test_bp03_explicit_sleep_routine_is_authoritative_evidence(self):
+        connection = FakeConnection([])
+        activity = SimpleNamespace(routines=(
+            (7, "sleep", "SWN-1", {"timezone": "simulation"}, 80, None),
+        ), latest_movement=None)
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: connection, FakeTemporalProvider(),
+            activity_evidence_reader=lambda npc_ref, tick: activity,
+        )
+        facts = tuple(reader(self.subject, 100, "has_sleep_period"))
+        self.assertEqual(len(facts), 1)
+        self.assertTrue(facts[0].value)
+        self.assertEqual(facts[0].observed_tick, 100)
+        self.assertIn("bp03:routine:sleep:person:42", facts[0].source_ref)
+        self.assertIsNone(connection.cursor_instance.statement)
+
+    def test_bp03_unknown_or_absent_routine_does_not_invent_sleep_evidence(self):
+        for routines in ((), ((8, "rest", "SWN-1", {}, 80, None),)):
+            reader = PostgresNPCActionEvidenceReader(
+                lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
+                FakeTemporalProvider(),
+                activity_evidence_reader=lambda npc_ref, tick, routines=routines:
+                    SimpleNamespace(routines=routines, latest_movement=None),
+            )
+            self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
+
     def test_reads_active_employment_contract_as_authoritative_evidence(self):
         connection = FakeConnection([("EMP-42",)])
         reader = PostgresNPCActionEvidenceReader(
