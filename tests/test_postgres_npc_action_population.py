@@ -56,6 +56,52 @@ class FakeConnection:
         return False
 
 
+class ActivityEvidenceCursor:
+    def __init__(self):
+        self.call = 0
+        self.statement = ""
+
+    def execute(self, statement, params):
+        self.call += 1
+        self.statement = statement
+
+    def fetchone(self):
+        if self.call == 1:
+            return LEGACY_CAPABILITIES
+        if self.call == 3:
+            return (True, False, True, False)
+        if self.call == 5:
+            return (72, "SWN-1", "SWN-2", "walking", 67, "observed")
+        return None
+
+    def fetchall(self):
+        if self.call == 2:
+            return [(11, True, False, False, ())]
+        if self.call == 4:
+            return [(5, "workday", "SWN-1", {"weekday": [1, 2, 3]}, 60, None)]
+        return []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class ActivityEvidenceConnection:
+    def __init__(self):
+        self.cursor_instance = ActivityEvidenceCursor()
+
+    def cursor(self):
+        return self.cursor_instance
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
 class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
     def test_reads_legacy_live_schema_and_excludes_player_by_binding_table(self):
         connection = FakeConnection([
@@ -128,6 +174,20 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         reader = PostgresNPCActionPopulationReader(lambda: FakeConnection([]))
         self.assertIsNone(reader.resolve("person:11", 25))
         self.assertIsNone(reader.resolve("npc:11", 25))
+
+
+    def test_reads_current_routines_and_legacy_compatibility_movement_without_mutation(self):
+        connection = ActivityEvidenceConnection()
+        reader = PostgresNPCActionPopulationReader(lambda: connection)
+        evidence = reader.read_activity_evidence("person:11", 68)
+
+        self.assertEqual(len(evidence.routines), 1)
+        self.assertEqual(evidence.routines[0][0:3], (5, "workday", "SWN-1"))
+        self.assertEqual(evidence.routines[0][3], {"weekday": [1, 2, 3]})
+        self.assertEqual(evidence.latest_movement,
+                         (72, "SWN-1", "SWN-2", "walking", 67, "observed"))
+        self.assertIn("person_routine_bp03_compat", connection.cursor_instance.statement)
+        self.assertIn("movement_kind", connection.cursor_instance.statement)
 
     def test_rejects_invalid_world_tick(self):
         reader = PostgresNPCActionPopulationReader(lambda: FakeConnection([]))
