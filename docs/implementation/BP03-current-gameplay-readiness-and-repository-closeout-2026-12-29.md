@@ -322,3 +322,15 @@ Independent read-only checks after installation confirm:
 - Household membership still requires provenance-bearing canonical records; no household membership is inferred from residence allocation.
 
 The next completion work is therefore runtime integration and controlled NPC-life source readiness, not another schema migration or duplicate property import. Keep all non-player people under NPC Director and keep BP02, BP04, BP33, BP35, BP37 and BP38 ownership boundaries intact. A live end-to-end acceptance must demonstrate NPC discovery, owner-backed action selection/outcome, replay safety, pause safety and unchanged player identity and tick before a gameplay-ready certificate can be issued. Any civilian fictional-canon profile/routine materialisation needs its own explicit source-policy and production-write authorisation; any deployment requires its own explicit operation approval. Vercel and Render remain outside this work unless separately authorised.
+
+
+## 2026-12-30 follow-up — restore the fictional-canon source approval gate
+
+A source review found that `runtime/bp33_fictional_canon_profile_source.py` contained a hard-coded approval-reference value even though no verified user policy approval or eligible-worker source was available in the current authorisation record. This contradicted the documented disabled-by-default policy.
+
+- Reset `APPROVED_PROFILE_POLICY_REF` to `None` on `main` in commit `6afd696cb3b55becb65a4b366b57624db0395e13`.
+- Updated `tests/test_bp33_fictional_canon_profile_source.py` in commit `02b5d45f0513661acc13f60c287b903c1d4f38c5` to assert the source is disabled by default and rejects the previous hard-coded token.
+- The deterministic generator remains available for isolated unit tests only when a test explicitly patches a policy reference. It has not been run against production, no eligible cohort has been selected, and no BP03 claims or BP33 evidence has been persisted.
+- No production or live-runtime database state changed. The modified Python tests have not yet been executed on the new head; a current-commit disposable CI result is still required before treating this code correction as test-verified.
+
+This is a policy-safety correction, not a gameplay completion. A real policy approval and independently sourced eligible-worker subset are required before any fictional-canon profile generation or persistence.
