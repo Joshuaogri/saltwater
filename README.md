@@ -44,7 +44,7 @@ The [BP01–BP44 Completion Dashboard](docs/blueprint/BP-01-44-COMPLETION-DASHBO
 | Criteria partial or failed | 0 |
 | Criteria unverified | 47 (all within BP01) |
 | BP02 | COMPLETE — 37/37 criteria (100%) |
-| BP03 | COMPLETE — 51/51 criteria (100%); optional opening-population production import remains a separate gated release |
+| BP03 | CRITERION INVENTORY COMPLETE — 51/51 historical criteria; CURRENT GAMEPLAY READINESS NOT READY (see dated closeout) |
 | BP04 | COMPLETE — 48/48 criteria (100%) |
 | BP05 | COMPLETE — 49/49 criteria (100%) |
 | BP06 | COMPLETE — 30/30 original PERS scenarios; original-specification owner crosswalk closed |
