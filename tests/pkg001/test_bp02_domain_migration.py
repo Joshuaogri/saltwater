@@ -15,6 +15,7 @@ class BP02DomainMigrationTests(unittest.TestCase):
             "0007_bp02_bp10_consumer_reference_grants.sql",
             "0008_bp02_bp10_corrected_destination_address_reader.sql",
             "0009_bp02_restore_police_location_record_resolver_grant.sql",
+            "0010_bp02_z_bp03_location_resolver_grant.sql",
         ])
         self.assertEqual(MIGRATION, MIGRATIONS[0])
         plan = migration_plan()
@@ -28,6 +29,7 @@ class BP02DomainMigrationTests(unittest.TestCase):
             "bp02_bp10_consumer_reference_grants",
             "bp02_bp10_corrected_destination_address_reader",
             "bp02_restore_police_location_record_resolver_grant",
+            "bp02_z_bp03_location_resolver_grant",
         ])
         self.assertTrue(all(len(row["checksum_sha256"]) == 64 for row in plan))
         self.assertEqual(migration_checksum(), plan[0]["checksum_sha256"])
