@@ -222,7 +222,8 @@ REVOKE ALL ON sw_people.person_attribute_claim FROM PUBLIC,sw_game_readonly,sw_g
 REVOKE ALL ON sw_people.person_attribute_claim_current FROM PUBLIC;
 REVOKE ALL ON sw_people.person_attribute_claim_summary FROM PUBLIC;
 GRANT SELECT ON sw_people.person_attribute_claim,sw_people.person_attribute_claim_current,
-  sw_people.person_attribute_claim_summary TO sw_game_readonly,sw_game_command,sw_hr_owner;
+  sw_people.person_attribute_claim_summary TO sw_game_readonly,sw_game_command;
+GRANT SELECT ON sw_people.person_attribute_claim_current TO sw_hr_owner;
 REVOKE ALL ON FUNCTION sw_people.record_person_attribute_claim(
   integer,text,jsonb,text,numeric,bigint,bigint,bigint,text,text,text
 ) FROM PUBLIC,sw_game_readonly;
