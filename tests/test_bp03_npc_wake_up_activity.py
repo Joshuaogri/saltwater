@@ -70,7 +70,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
                 "timezone": "simulation", "days": ["mon", "tue", "wed", "thu", "fri"],
                 "start": "00:00", "end": "08:00",
             }, 0, None),
-        ), latest_movement=None)
+        ), latest_movement=None, activity_store_available=True)
 
     def build_handler(self, temporal=None, evidence=None):
         return PostgresBP03WakeUpActivityHandler(
@@ -90,11 +90,21 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         self.assertFalse(early.check(self.subject, 20, "has_sleep_period"))
         self.assertFalse(wrong_day.check(self.subject, 20, "has_sleep_period"))
 
+    def test_wake_up_check_fails_closed_without_persistent_activity_store(self):
+        evidence = SimpleNamespace(
+            routines=self.evidence.routines,
+            latest_movement=None,
+            activity_store_available=False,
+        )
+        handler = self.build_handler(evidence=evidence)
+        self.assertFalse(handler.check(self.subject, 20, "has_sleep_period"))
+
     def test_wake_up_check_does_not_repeat_after_same_day_activity(self):
         evidence = SimpleNamespace(
             routines=self.evidence.routines,
             latest_movement=None,
             activities=((55, "wake_up", 7, 20, 0, "mon", 960),),
+            activity_store_available=True,
         )
         handler = self.build_handler(evidence=evidence)
         self.assertFalse(handler.check(self.subject, 30, "has_sleep_period"))
