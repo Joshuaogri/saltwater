@@ -297,7 +297,7 @@ def plan_civilian_vacancy(employer: Mapping[str, Any], *, world_tick: int) -> di
         "specialisation": occupation.specialisations[0],
         "career_level": "entry",
         "skill_ids": occupation.minimum_skills,
-        "qualification_refs": (),
+        "qualification_refs": occupation.required_qualification_refs,
         "schedule_template_id": schedule_template_id,
         "weekly_hours": weekly_hours,
         **position,
