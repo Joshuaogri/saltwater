@@ -8,9 +8,9 @@
 
 ## 1. Decision
 
-**Do not repeat the BP04 archive import and do not import the 9,000 residents again.** The 14-dataset BP04 compressed archive and the 9,000 BP03 resident/residence records are already present on the default production branch. However, the archive remains deliberately `archive_only`: the typed operational property identity tables are empty. The BP03 household schema is also absent, and there is no authoritative household-composition source to import.
+**Do not repeat the BP04 archive import and do not import the 9,000 residents again.** The 14-dataset BP04 compressed archive and the 9,000 BP03 resident/residence records are already present on the default production branch. However, the archive remains deliberately `archive_only`: the typed operational property identity tables are empty. BP36 household records are persisted through BP38 canonical records rather than dedicated BP03 household tables; the canonical store exists but currently contains no household records. There is also no authoritative household-composition source to import.
 
-The next safe work is a disposable-only BP04 identity projection benchmark, followed by a current-source reconciliation of the BP03 dwelling allocation manifest. Household schema and data require a separate BP03-owned implementation; no household memberships should be invented from one-person-per-dwelling candidate allocations.
+The next safe work is the archive-backed BP04 source reconciliation and live lookup proof; do not build a duplicate typed BP04 property database. Household composition is a separate BP36-owned social-context payload using BP38 persistence, and requires a provenance-bearing source before memberships can be created. Do not infer memberships from one-person-per-dwelling candidate allocations.
 
 ## 2. Default production — measured state
 
@@ -56,15 +56,15 @@ All 9,000 current residence rows are permanent and have BP04 source references. 
 
 These are existing BP03 residence links and must be preserved. Do not rerun the resident importer or create a second set of person/residence rows. However, the referenced BP04 source IDs are not yet backed by typed BP04 identity rows on this branch. This is an unresolved BP03-to-BP04 operational identity dependency, not permission to rewrite residences.
 
-## 4. Household readiness — schema and source are both missing
+## 4. Household readiness — persistence contract exists; composition source is missing
 
-The current default production `sw_people` schema has no household or household-membership tables. A database-wide search for household/member base tables found no BP03 household tables. The current BP03 migration ledger is v6; v7 is the separately tested proposed wake-up activity migration and is not installed.
+BP36 intentionally does not create dedicated household tables. Its `runtime/bp36_canonical_records.py` adapter writes typed `household` and `household_membership` payloads through BP38's generic `sw_core.canonical_record` store, with BP42 authorization. The canonical record and event tables exist on default production, but a read-only query found zero records. The absence of a dedicated `sw_people.household` table is therefore not a schema defect. The missing prerequisite is an authoritative household-composition source and persisted household/member records. BP03's current migration ledger remains v6; v7 is the separately tested proposed activity migration and is not installed.
 
 The historical household acceptance SQL proves a two-person disposable fixture only. It is not an opening household dataset and does not establish real household composition. The old `bp03-household-address-acceptance` workflow is explicitly retired because it referenced deleted proposal migrations.
 
 The 9,000 candidate-to-dwelling allocation is one candidate per distinct unit. It does **not** say that every resident lives alone, that every unit is occupied, or that a household equals a person. Do not create 9,000 households, assign household contacts, infer family relationships, or convert `occupancy_state='unassigned'` into a real vacancy/occupancy fact.
 
-Before household rows can be created, BP03 needs a current-ledger household schema and owner-backed writers, and a separately sourced or explicitly generated fictional-canon household composition dataset with stable IDs, member relationships and provenance. The schema can be tested on disposable PostgreSQL; no production household data is ready to import today.
+Before household records can be created, BP36's canonical-record writer must be integrated with a separately sourced or explicitly generated fictional-canon household-composition dataset with stable IDs, member relationships and provenance. The existing BP36/BP38/BP42 contract should be tested on disposable PostgreSQL; no production household data is ready to import today.
 
 ## 5. Dwelling readiness source integrity issue
 
@@ -102,7 +102,7 @@ Before any production identity projection, build and test a disposable PostgreSQ
 6. Measures database, table, index and TOAST growth before/after; tests idempotent replay and rollback on invalid references.
 7. Produces a new release manifest and exact package digest.
 
-Only after that benchmark and a fresh read-only Neon preflight should a specific production change be proposed for explicit approval. Household schema and household seed data remain a separate BP03-owned release.
+Only after that benchmark and a fresh read-only Neon preflight should a specific production change be proposed for explicit approval. Household composition and membership seed data remain a separate BP36-owned release using BP38 canonical persistence.
 
 ## 8. Change-control record
 
