@@ -165,33 +165,43 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         read_connect = Mock(name="bp33_restricted_read_connect")
         command_connect = Mock(name="bp33_restricted_command_connect")
         roster_store = Mock(name="bp33_roster_store")
+        provider = Mock(name="bp33_archive_roster_provider")
+        roster_supervisor = Mock(name="bp33_roster_supervisor")
         with patch(
             "runtime.application.PostgresCivilianRosterStore",
             return_value=roster_store,
         ) as roster_store_type, patch(
+            "runtime.application.BP33CivilianRosterSupervisor",
+            return_value=roster_supervisor,
+        ) as roster_supervisor_type, patch(
+            "runtime.application.create_postgres_bp33_civilian_roster_plan_provider",
+            return_value=provider,
+        ) as roster_provider_factory, patch(
             "runtime.application.create_postgres_bp33_civilian_employment_supervisor",
         ) as supervisor_factory, patch(
             "runtime.application.PlayerCommandInterface"
         ) as commands_type:
-            create_postgres_player_application(
+            result = create_postgres_player_application(
                 lambda: None,
                 profile,
                 civilian_employment_read_connect=read_connect,
                 civilian_employment_command_connect=command_connect,
             )
 
-        roster_store_type.assert_called_once_with(read_connect)
-        self.assertIs(
-            commands_type.call_args.kwargs["civilian_roster_store"], roster_store
-        )
+        roster_store_type.assert_any_call(read_connect)
+        roster_store_type.assert_any_call(command_connect)
+        roster_provider_factory.assert_called_once()
+        self.assertIs(roster_provider_factory.call_args.args[0], read_connect)
+        self.assertTrue(callable(roster_provider_factory.call_args.kwargs["bp04_lookup_provider"]))
+        self.assertIs(roster_provider_factory.call_args.kwargs["bp04_lookup"], None)
+        self.assertIs(commands_type.call_args.kwargs["civilian_roster_store"], roster_store)
         supervisor_factory.assert_called_once()
-        self.assertIs(
-            supervisor_factory.call_args.kwargs["read_connect"], read_connect
-        )
-        self.assertIs(
-            supervisor_factory.call_args.kwargs["command_connect"], command_connect
-        )
-
+        self.assertIs(supervisor_factory.call_args.kwargs["read_connect"], read_connect)
+        self.assertIs(supervisor_factory.call_args.kwargs["command_connect"], command_connect)
+        self.assertTrue(callable(supervisor_factory.call_args.kwargs["bp04_lookup_provider"]))
+        roster_supervisor_type.assert_called_once()
+        self.assertIs(roster_supervisor_type.call_args.kwargs["next_roster"], provider)
+        self.assertIs(result.simulation_director.civilian_roster_supervisor, roster_supervisor)
     def test_factory_composes_optional_bp33_npc_roster_supervisor(self):
         profile = PlayerProfile(
             "00000000-0000-4000-8000-000000000001", "Saltwater Player"
