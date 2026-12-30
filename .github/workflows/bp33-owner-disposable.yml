@@ -16,6 +16,7 @@ on:
       - "scripts/migrate_bp33.py"
       - "scripts/migrate_bp35.py"
       - "tests/database/bp33_fixture.sql"
+      - "tests/database/bp33_candidate_profile_fixture.sql"
       - "tests/database/bp33_acceptance.sql"
       - ".github/workflows/bp33-owner-disposable.yml"
   workflow_dispatch:
@@ -56,6 +57,8 @@ jobs:
         run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Create BP03/BP04/BP35/BP37 upstream owner fixtures
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_fixture.sql
+      - name: Create BP03 candidate profile source fixture for civilian hiring test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_candidate_profile_fixture.sql
       - name: Apply provider-owned BP03 and BP04 reference grants
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03/0003_bp03_bp33_person_reference_grant.sql
