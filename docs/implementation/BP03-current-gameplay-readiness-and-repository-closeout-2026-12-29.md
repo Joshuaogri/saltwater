@@ -264,3 +264,6 @@ A fresh read-only Neon audit and current-main repository inspection were complet
 ### Production boundary
 
 This is a repository source implementation only. No generated civilian claims or evidence have been persisted to Neon, no employment/requisition/shift records have been created, and no production migration was applied. BP03 v8 and BP33 v17 remain unapplied on production. The live-runtime branch remains separate and is not synchronized with the production branch. Production readiness therefore remains blocked pending successful disposable verification, a guarded migration preflight and separately authorized production installation/materialisation.
+
+
+The new source and its 9,000-person deterministic cohort test passed in BP33 owner disposable workflow [run 52796252340](https://github.com/Joshuaogri/saltwater/actions/runs/52796252340), head commit `52a555b725797e9e96ee49dd250242783b52da1b`. The run exercised the full BP33 disposable migration and hiring integration as well as the new source tests. The earlier current-source payload contract pass is [run 52795821208](https://github.com/Joshuaogri/saltwater/actions/runs/52795821208). These are disposable-only validations; no production rows were written.
