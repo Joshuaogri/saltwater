@@ -286,16 +286,20 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         with self.assertRaises(BP33VacancyPlanningError):
             generator.run_cycle(world_tick=5)
     def test_bp42_denial_prevents_vacancy_write(self):
-        read = Connection([(
-            "SWBIZ-000001", "retail_trade", "supermarket grocery retail", "active", "SWEST-000001",
-            "1-4", ["single_or_split_day"], 0, 0,
-        )])
+        read = Connection([("SWBIZ-000001", 0, 0)])
         called = []
+        profile = {
+            "business_id": "SWBIZ-000001", "sector": "retail_trade",
+            "primary_activity": "supermarket grocery retail", "business_status": "active",
+            "establishment_id": "SWEST-000001", "employee_band": "1-4",
+            "staff_shift_patterns": ("single_or_split_day",),
+        }
         generator = PostgresBP33CivilianVacancyGenerator(
             read_connect=lambda: read,
             command_connect=lambda: called.append(True),
             authorize=lambda *args: False,
             staffing_demand_for=staffing_demand_from_employee_band,
+            employer_profile_provider=lambda tick: [profile],
         )
         with self.assertRaises(PermissionError):
             generator.run_cycle(world_tick=5)
