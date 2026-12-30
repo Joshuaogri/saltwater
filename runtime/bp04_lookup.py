@@ -761,6 +761,40 @@ class BP04Lookup:
             ),
         }
 
+    def business_operating_hours(self, business_id: str, establishment_id: str, world_tick: int) -> list[tuple]:
+        """Return current BP04 customer opening hours for an archive-backed establishment."""
+        if not isinstance(business_id, str) or not business_id.strip():
+            raise ValueError("business_id must be a non-empty string")
+        if not isinstance(establishment_id, str) or not establishment_id.strip():
+            raise ValueError("establishment_id must be a non-empty string")
+        if type(world_tick) is not int or world_tick < 0:
+            raise ValueError("world_tick must be a non-negative integer")
+        business = self._by_id["business"].get(business_id)
+        establishment = self._by_id["establishment"].get(establishment_id)
+        if business is None or establishment is None or establishment.get("business_id") != business_id:
+            raise ValueError("BP04 business/establishment reference does not resolve to the same archived owner")
+        if business.get("status") != "active":
+            return []
+        rows = []
+        for schedule in self._business_schedules_by_business.get(business_id, []):
+            if schedule.get("establishment_id") != establishment_id:
+                continue
+            if schedule.get("operating_status") not in {"active", "open"}:
+                continue
+            valid_from = schedule.get("valid_from_tick")
+            valid_to = schedule.get("valid_to_tick")
+            if type(valid_from) is not int or valid_from > world_tick:
+                continue
+            if valid_to is not None and (type(valid_to) is not int or valid_to < world_tick):
+                continue
+            rows.append((
+                schedule.get("day_number"),
+                schedule.get("is_open_to_customers"),
+                schedule.get("customer_open_time"),
+                schedule.get("customer_close_time"),
+            ))
+        return sorted(rows, key=lambda row: row[0] if type(row[0]) is int else 99)
+
     def business_staffing_profiles(self, *, offset: int = 0, limit: int = 100) -> list[dict]:
         """Return a bounded page of archive-backed BP04 employers and staff patterns.
 
