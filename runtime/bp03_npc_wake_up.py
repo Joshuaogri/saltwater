@@ -16,7 +16,7 @@ class PostgresBP03WakeUpActivityHandler:
     """
 
     OUTCOME_HANDLER = "saltwater_bp03_person_activity_outcome"
-    WAKE_UP_ACTION_ID = NPC_ACTIONS[0].action_id
+    WAKE_UP_ACTION_ID = next(action.action_id for action in NPC_ACTIONS if action.name == "Wake up")
 
     def __init__(
         self,
