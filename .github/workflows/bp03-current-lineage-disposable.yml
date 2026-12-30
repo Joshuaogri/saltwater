@@ -154,6 +154,7 @@ jobs:
             END IF;
           END
           $roles$;
+          GRANT sw_auth_owner TO sw_migration_executor WITH INHERIT FALSE, SET TRUE;
           CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
           SET ROLE sw_auth_owner;
           CREATE TABLE sw_auth.player_binding_fixture(person_id integer PRIMARY KEY);
