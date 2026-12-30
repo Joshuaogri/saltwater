@@ -24,7 +24,14 @@ SET LOCAL ROLE sw_game_command;
 SELECT sw_people.create_person(
   'Morgan','Routine','BP03:CI:ROUTINE:PERSON:0001','bp03-ci',
   'Disposable BP03 routine and movement acceptance'
-) AS bp03_routine_person_id \gset
+ ) AS bp03_routine_person_id \gset
+
+SELECT sw_people.create_person(
+  'Casey','Player','BP03:CI:PLAYER:PERSON:0001','bp03-ci',
+  'Disposable player-bound identity for NPC activity exclusion'
+) AS bp03_player_person_id \gset
+INSERT INTO sw_auth.player_binding_fixture(person_id)
+VALUES (:'bp03_player_person_id'::integer);
 
 -- The BP02 resolver is the only geography interface consumed by BP03.
 DO $location$
@@ -164,6 +171,15 @@ BEGIN
     RAISE EXCEPTION 'wake-up against a non-sleep routine was accepted';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='wake-up against a non-sleep routine was accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      :'bp03_player_person_id'::integer,'wake_up',v_sleep,0,'mon',600,
+      'BP03-CI:ACTIVITY:PLAYER','bp35-ci','Player-bound identity must never receive NPC activity'
+    );
+    RAISE EXCEPTION 'player-bound person received an NPC activity outcome';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='player-bound person received an NPC activity outcome' THEN RAISE; END IF;
   END;
 END
 $activity_reject$;
