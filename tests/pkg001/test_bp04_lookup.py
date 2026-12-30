@@ -139,6 +139,9 @@ class BP04LookupTests(unittest.TestCase):
                     "operating_status": "open",
                     "is_open_to_customers": True,
                     "staff_shift_pattern": "weekday",
+                    "customer_open_time": "08:00",
+                    "customer_close_time": "18:00",
+                    "valid_from_tick": 0,
                     "valid_to_tick": None,
                     "source_generator": "test",
                 },
@@ -275,6 +278,9 @@ class BP04LookupTests(unittest.TestCase):
         self.assertEqual(profiles[0]["staff_shift_patterns"], ("weekday",))
         self.assertEqual(profiles[0]["schedule_source_dataset"], "SW-BUSINESS-OPERATIONS-V1")
         self.assertEqual(self.lookup.get("business_schedule", "SWSCHED-000001-MON")["staff_shift_pattern"], "weekday")
+    def test_business_operating_hours_resolve_from_current_archive_schedule(self):
+        hours = self.lookup.business_operating_hours("SWBIZ-000001", "SWEST-000001", 0)
+        self.assertEqual(hours, [(0, True, "08:00", "18:00")])
     def test_source_counts_are_reported(self):
         self.assertEqual(self.lookup.counts["SW-PROPERTY-WORLD-V1.properties"], 1)
         self.assertEqual(self.lookup.counts["SW-BUSINESS-REGISTRY-V1.businesses"], 1)
