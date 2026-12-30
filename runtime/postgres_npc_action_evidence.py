@@ -92,8 +92,10 @@ class PostgresNPCActionEvidenceReader:
                     local_weekday_index = weekday_names.index(weekday_name)
                     weekday_code = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[local_weekday_index]
                     tick_of_day = local.tick_of_day
+                    minute_of_day = (tick_of_day * 1440) // configuration.ticks_per_day
                     if (weekday_code in days and type(tick_of_day) is int
-                            and tick_of_day >= end_hour * 60 + end_minute):
+                            and 0 <= tick_of_day < configuration.ticks_per_day
+                            and minute_of_day >= end_hour * 60 + end_minute):
                         return (NPCFact(
                             "has_sleep_period", True, world_tick,
                             f"bp03:routine:sleep:{routine[0]}:{subject.npc_ref}:tick:{world_tick}",
