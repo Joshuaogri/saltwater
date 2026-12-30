@@ -424,7 +424,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
       description:
         "Dispatch one explicitly allowlisted BP workflow in Joshuaogri/saltwater on main. Read-only production preflights may be dispatched with a reference; production writes require separate explicit approval and guarded checksum, target, and database-size inputs. Arbitrary workflow names are rejected.",
       inputSchema: {
-        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp41-production-preflight.yml", "bp41-production-install.yml", "neon-production-migration-apply.yml"]),
+        workflow: z.enum(["bp08-production-install.yml", "bp08-production-materialise.yml", "bp04-production-typed-import.yml", "bp34-production-preflight.yml", "bp41-production-preflight.yml", "bp41-production-install.yml", "neon-production-migration-apply.yml", "bp03-bp33-production-neon-install.yml"]),
         confirmation: z.enum([
           "DISPATCH_BP08_PRODUCTION_INSTALL",
           "DISPATCH_BP08_PRODUCTION_MATERIALISE",
@@ -433,6 +433,7 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "RUN_BP41_PRODUCTION_PREFLIGHT",
           "DISPATCH_BP41_PRODUCTION_INSTALL",
           "RUN_NEON_PRODUCTION_MIGRATION",
+          "DISPATCH_BP03_BP33_PRODUCTION_INSTALL",
         ]),
         approval_reference: z.string().min(1).max(120).optional(),
         expected_database_bytes: z.string().regex(/^\d{1,15}$/).optional(),
@@ -480,7 +481,8 @@ function createSaltwaterMcpServer(env: Env): McpServer {
           "bp27-production-install.yml",
           "bp05-production-neon-install.yml",
           "bp30-bp26-custody-authority-neon-install.yml",
-          "neon-production-migration-apply.yml"
+          "neon-production-migration-apply.yml",
+          "bp03-bp33-production-neon-install.yml"
         ])
       }
     },
