@@ -108,7 +108,7 @@ SELECT sw_people.record_person_activity(
 
 SELECT sw_people.record_person_activity(
   :'bp03_routine_person_id'::integer,'wake_up',
-  :'bp03_sleep_routine_id'::bigint,0,'mon',480,
+  :'bp03_sleep_routine_id'::bigint,0,0,'mon',480,
   'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
   'BP35 dispatched wake-up; BP03 owner outcome'
 ) AS bp03_wake_activity_replay_id \gset
@@ -128,7 +128,7 @@ BEGIN
      OR NOT EXISTS (
        SELECT 1 FROM sw_people.person_activity_event
         WHERE activity_id=v_activity AND person_id=v_person
-          AND activity_kind='wake_up' AND effective_tick=0
+          AND activity_kind='wake_up' AND effective_tick=0 AND local_day_index=0
           AND routine_id=v_sleep
      ) THEN
     RAISE EXCEPTION 'wake-up activity did not persist exactly once against its BP03 sleep routine';
@@ -158,7 +158,7 @@ BEGIN
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
-      v_person,'wake_up',v_sleep,1,0,'mon',481,
+      v_person,'wake_up',v_sleep,0,0,'mon',481,
       'BP03-CI:ACTIVITY:WAKE-UP-DUPLICATE','bp35-ci',
       'A sleep routine may produce only one wake-up per local simulation day'
     );
