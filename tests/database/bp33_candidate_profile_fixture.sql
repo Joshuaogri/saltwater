@@ -1,70 +1,67 @@
--- Minimal BP03 candidate-evidence source port for the BP33 disposable hiring test.
--- This fixture is test-only; it does not replace BP03 owner migrations or production schema.
+-- Test-only BP03 population prerequisites for BP33 hiring integration.
+-- BP03 migration 0008 owns the real append-only claim table, writer and current view.
 BEGIN;
+
+SET ROLE sw_core_owner;
+INSERT INTO sw_core.event_type(event_code,description)
+VALUES ('PERSON_CREATED','A canonical BP03 person was created in the disposable fixture')
+ON CONFLICT(event_code) DO NOTHING;
+GRANT USAGE ON SCHEMA sw_core TO sw_people_owner;
+GRANT SELECT ON sw_core.event_type TO sw_people_owner;
+GRANT INSERT,SELECT,REFERENCES ON sw_core.simulation_event TO sw_people_owner;
+GRANT USAGE,SELECT ON SEQUENCE sw_core.simulation_event_event_id_seq TO sw_people_owner;
+RESET ROLE;
+
 SET ROLE sw_people_owner;
 ALTER TABLE sw_people.person
-  ADD COLUMN IF NOT EXISTS last_event_id bigint NOT NULL DEFAULT 1;
+  ADD COLUMN IF NOT EXISTS last_event_id bigint;
 
 CREATE TABLE sw_people.population_state (
   person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
   life_status smallint NOT NULL CHECK (life_status IN (1,2))
 );
 
-CREATE TABLE sw_people.person_attribute_claim (
-  claim_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  person_id integer NOT NULL REFERENCES sw_people.person(person_id),
-  attribute_code text NOT NULL,
-  attribute_value jsonb NOT NULL,
-  claim_status text NOT NULL,
-  confidence numeric(5,3) NOT NULL CHECK (confidence BETWEEN 0 AND 1),
-  effective_tick bigint NOT NULL CHECK (effective_tick >= 0),
-  source_event_id bigint NOT NULL,
-  supersedes_claim_id bigint REFERENCES sw_people.person_attribute_claim(claim_id),
-  source_ref text NOT NULL UNIQUE,
-  actor_ref text NOT NULL,
-  reason text NOT NULL
-);
-
-CREATE VIEW sw_people.person_attribute_claim_current AS
-SELECT c.person_id,c.attribute_code,c.attribute_value,c.claim_status,
-       c.confidence,c.effective_tick,c.claim_id
-FROM sw_people.person_attribute_claim c;
-
-CREATE FUNCTION sw_people.record_person_attribute_claim(
-  p_person_id integer,p_attribute_code text,p_attribute_value jsonb,
-  p_claim_status text,p_confidence numeric,p_effective_tick bigint,
-  p_source_event_id bigint,p_supersedes_claim_id bigint,p_source_ref text,
-  p_actor_ref text,p_reason text
-) RETURNS bigint
+CREATE OR REPLACE FUNCTION sw_people.create_person(
+  p_first_name text,p_last_name text,p_idempotency_key text,p_actor_ref text,p_reason text
+) RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER
-SET search_path=pg_catalog,sw_people
-AS $claim$
-DECLARE v_id bigint;
+SET search_path=pg_catalog,sw_people,sw_core
+AS $create$
+DECLARE
+  v_person_id integer;
+  v_event_type smallint;
+  v_event_id bigint;
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM sw_people.person WHERE person_id=p_person_id)
-     OR p_attribute_code NOT IN ('occupation_ref','skill_ref')
-     OR p_attribute_value IS NULL
-     OR p_claim_status NOT IN ('confirmed','reported','estimated','disputed')
-     OR p_confidence NOT BETWEEN 0 AND 1
-     OR p_effective_tick < 0 OR p_source_event_id <= 0
-     OR length(btrim(coalesce(p_source_ref,'')))=0
+  IF length(btrim(coalesce(p_first_name,'')))=0
+     OR length(btrim(coalesce(p_last_name,'')))=0
+     OR length(btrim(coalesce(p_idempotency_key,'')))<8
      OR length(btrim(coalesce(p_actor_ref,'')))=0
-     OR length(btrim(coalesce(p_reason,'')))=0 THEN
-    RAISE EXCEPTION 'invalid disposable BP03 candidate claim';
+     OR length(btrim(coalesce(p_reason,'')))<10 THEN
+    RAISE EXCEPTION 'invalid disposable BP03 person request';
   END IF;
-  SELECT claim_id INTO v_id FROM sw_people.person_attribute_claim
-  WHERE source_ref=p_source_ref;
-  IF FOUND THEN RETURN v_id; END IF;
-  INSERT INTO sw_people.person_attribute_claim(
-    person_id,attribute_code,attribute_value,claim_status,confidence,
-    effective_tick,source_event_id,supersedes_claim_id,source_ref,actor_ref,reason
+  SELECT person_id INTO v_person_id FROM sw_people.person
+  WHERE idempotency_key=p_idempotency_key;
+  IF FOUND THEN RETURN v_person_id; END IF;
+
+  SELECT COALESCE(MAX(person_id),1000)+1 INTO v_person_id FROM sw_people.person;
+  INSERT INTO sw_people.person(person_id,first_name,last_name,idempotency_key,actor_ref,reason)
+  VALUES(v_person_id,p_first_name,p_last_name,p_idempotency_key,p_actor_ref,p_reason);
+  INSERT INTO sw_people.population_state(person_id,life_status) VALUES(v_person_id,1);
+
+  SELECT event_type_id INTO STRICT v_event_type
+  FROM sw_core.event_type WHERE event_code='PERSON_CREATED';
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,
+    source_ref,attributes,idempotency_key
   ) VALUES (
-    p_person_id,p_attribute_code,p_attribute_value,p_claim_status,p_confidence,
-    p_effective_tick,p_source_event_id,p_supersedes_claim_id,p_source_ref,p_actor_ref,p_reason
-  ) RETURNING claim_id INTO v_id;
-  RETURN v_id;
+    v_event_type,transaction_timestamp(),0,'person',v_person_id::text,
+    p_idempotency_key,jsonb_build_object('actor_ref',p_actor_ref,'reason',p_reason),
+    'bp33:fixture:person:'||p_idempotency_key
+  ) RETURNING event_id INTO v_event_id;
+  UPDATE sw_people.person SET last_event_id=v_event_id WHERE person_id=v_person_id;
+  RETURN v_person_id;
 END
-$claim$;
+$create$;
 
 CREATE FUNCTION sw_people.record_person_death(
   p_person_id integer,p_idempotency_key text,p_actor_ref text,p_reason text
@@ -72,18 +69,21 @@ CREATE FUNCTION sw_people.record_person_death(
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path=pg_catalog,sw_people
 AS $death$
+DECLARE v_count integer;
 BEGIN
+  IF p_person_id<=0 OR length(btrim(coalesce(p_idempotency_key,'')))<8
+     OR length(btrim(coalesce(p_actor_ref,'')))=0
+     OR length(btrim(coalesce(p_reason,'')))<10 THEN
+    RAISE EXCEPTION 'invalid disposable BP03 death request';
+  END IF;
   UPDATE sw_people.population_state SET life_status=2
   WHERE person_id=p_person_id AND life_status=1;
-  RETURN 0;
+  GET DIAGNOSTICS v_count=ROW_COUNT;
+  RETURN v_count;
 END
 $death$;
 
-GRANT SELECT ON sw_people.population_state,sw_people.person_attribute_claim,
-  sw_people.person_attribute_claim_current TO sw_hr_owner,sw_game_readonly,sw_game_command;
-GRANT EXECUTE ON FUNCTION sw_people.record_person_attribute_claim(
-  integer,text,jsonb,text,numeric,bigint,bigint,bigint,text,text,text
-) TO sw_hr_owner,sw_game_command;
+GRANT SELECT ON sw_people.population_state TO sw_hr_owner,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.record_person_death(integer,text,text,text)
   TO sw_hr_owner,sw_game_command;
 RESET ROLE;
