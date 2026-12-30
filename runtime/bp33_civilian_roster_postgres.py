@@ -120,10 +120,13 @@ class PostgresBP33CivilianRosterReadPort:
                         employer_status = business.get("status")
                         if not isinstance(employer_status, str) or not employer_status.strip():
                             raise BP33CivilianRosterReadError("BP04 archive business status is missing")
-                        shift_patterns = lookup.business_staff_shift_patterns(employer_ref, establishment_ref, world_tick)
-                        if not shift_patterns or not set(shift_patterns).issubset({"single_or_split_day", "weekday"}):
-                            raise BP33CivilianRosterReadError("BP04 business staff shift pattern is not supported by the current BP33 roster planner")
-                        schedule_rows = lookup.business_operating_hours(employer_ref, establishment_ref, world_tick)
+                        if employer_status == "active":
+                            shift_patterns = lookup.business_staff_shift_patterns(employer_ref, establishment_ref, world_tick)
+                            if not shift_patterns or not set(shift_patterns).issubset({"single_or_split_day", "weekday"}):
+                                raise BP33CivilianRosterReadError("BP04 business staff shift pattern is not supported by the current BP33 roster planner")
+                            schedule_rows = lookup.business_operating_hours(employer_ref, establishment_ref, world_tick)
+                        else:
+                            schedule_rows = []
                     else:
                         cur.execute(
                             self._ORGANISATION_OPERATING_HOURS_SQL,
