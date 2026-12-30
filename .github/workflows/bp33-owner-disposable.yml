@@ -20,6 +20,8 @@ on:
       - "runtime/bp33_civilian_employment_composition.py"
       - "runtime/bp33_civilian_roster_postgres.py"
       - "tests/test_bp33_civilian_roster_postgres.py"
+      - "runtime/bp33_fictional_canon_profile_source.py"
+      - "tests/test_bp33_fictional_canon_profile_source.py"
       - "runtime/application.py"
       - "tests/pkg001/test_bp04_lookup.py"
       - "tests/test_bp33_civilian_vacancy_generator.py"
