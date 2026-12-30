@@ -33,6 +33,11 @@ SELECT sw_people.create_person(
 INSERT INTO sw_auth.player_binding_fixture(person_id)
 VALUES (:'bp03_player_person_id'::integer);
 
+SELECT sw_people.create_person(
+  'Riley','Dormant','BP03:CI:OUTSCOPE:PERSON:0001','bp03-ci',
+  'Disposable out-of-scope NPC for activity acceptance'
+) AS bp03_outscope_person_id \gset
+
 -- Newly created fixture people must be explicitly admitted to the active simulation scope.
 RESET ROLE;
 SET LOCAL ROLE sw_people_owner;
@@ -151,7 +156,7 @@ END
 $activity$;
 
 DO $activity_reject$
-DECLARE v_person integer; v_player integer; v_sleep bigint; v_work bigint;
+DECLARE v_person integer; v_player integer; v_outscope integer; v_sleep bigint; v_work bigint;
 BEGIN
   SELECT person_id INTO v_person FROM sw_people.person
    WHERE source_ref='BP03:CI:ROUTINE:PERSON:0001';
@@ -161,6 +166,8 @@ BEGIN
    WHERE source_ref='BP03-CI:ROUTINE:WEEKDAY';
   SELECT person_id INTO v_player FROM sw_people.person
    WHERE source_ref='BP03:CI:PLAYER:PERSON:0001';
+  SELECT person_id INTO v_outscope FROM sw_people.person
+   WHERE source_ref='BP03:CI:OUTSCOPE:PERSON:0001';
   BEGIN
     PERFORM sw_people.record_person_activity(
       v_person,'wake_up',v_sleep,0,0,'mon',479,
@@ -216,6 +223,16 @@ BEGIN
     RAISE EXCEPTION 'wake-up against a non-sleep routine was accepted';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='wake-up against a non-sleep routine was accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_outscope,'wake_up',v_sleep,0,0,'mon',600,
+      'BP03-CI:ACTIVITY:OUT-OF-SCOPE','bp35-ci',
+      'Out-of-scope NPC must not receive an activity outcome'
+    );
+    RAISE EXCEPTION 'out-of-scope person received an NPC activity outcome';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='out-of-scope person received an NPC activity outcome' THEN RAISE; END IF;
   END;
   BEGIN
     PERFORM sw_people.record_person_activity(
