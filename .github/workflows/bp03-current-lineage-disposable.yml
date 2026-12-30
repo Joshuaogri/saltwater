@@ -156,11 +156,17 @@ jobs:
           $roles$;
           CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
           SET ROLE sw_auth_owner;
+          CREATE TABLE sw_auth.player_binding_fixture(person_id integer PRIMARY KEY);
           CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer)
-          RETURNS boolean LANGUAGE sql STABLE AS $auth_fixture$
-            SELECT false
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+          SET search_path=pg_catalog,sw_auth AS $auth_fixture$
+            SELECT EXISTS (
+              SELECT 1 FROM sw_auth.player_binding_fixture
+              WHERE person_id=p_person_id
+            )
           $auth_fixture$;
           RESET ROLE;
+          GRANT INSERT ON sw_auth.player_binding_fixture TO sw_game_command;
           GRANT sw_people_owner TO saltwater_test;
           SQL
 
