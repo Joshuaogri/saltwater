@@ -34,6 +34,10 @@ def seed_candidate(cur, *, given_name: str, source_ref: str, suffix: str) -> int
     )
     person_id = cur.fetchone()[0]
     cur.execute(
+        "INSERT INTO sw_people.population_state(person_id,life_status) VALUES (%s,1) ON CONFLICT (person_id) DO NOTHING",
+        (person_id,),
+    )
+    cur.execute(
         "SELECT last_event_id FROM sw_people.person WHERE person_id=%s",
         (person_id,),
     )
