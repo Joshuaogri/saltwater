@@ -195,7 +195,7 @@ jobs:
       - name: Verify sourced person attribute claims, supersession and conflicting claims
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \\
+          psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
             -f tests/pkg001/bp03_person_attribute_claims_acceptance.sql
 
       - name: Verify BP03 routines, BP02 location resolution, movement chronology, wake-up activity and pause safety
