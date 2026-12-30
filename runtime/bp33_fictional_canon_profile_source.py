@@ -1,7 +1,8 @@
-"""Deterministic fictional-canon civilian NPC profile source.
+"""Deterministic fictional-canon civilian NPC profile generator.
 
-This module derives sourced occupation, skill, experience and qualification
-profiles for EXISTING BP03 civilian residents only. It creates no people,
+This module generates occupation, skill, experience and qualification
+profiles only for an explicitly approved, work-eligible subset of existing
+BP03 civilian residents. It creates no people,
 households, employers, residences, schedules or employment assignments.
 It is a source adapter: callers must persist claims/evidence through the
 BP03/BP33 owner writers under NPC Director authority.
@@ -31,6 +32,7 @@ class CivilianCanonProfile:
     person_id: int
     source_ref: str
     policy_approval_ref: str
+    eligibility_source_ref: str
     occupation_id: str
     specialisation: str
     career_level: str
@@ -56,7 +58,7 @@ class CivilianCanonProfile:
             "supersedes_claim_id": None,
             "source_ref": self.source_ref + ":occupation",
             "actor_ref": RECORDED_BY,
-            "reason": f"Deterministic fictional-canon profile under approved policy {self.policy_approval_ref}.",
+            "reason": f"Deterministic fictional-canon profile under policy {self.policy_approval_ref} using eligibility source {self.eligibility_source_ref}.",
         }]
         claims.extend({
             "person_id": self.person_id,
@@ -69,7 +71,7 @@ class CivilianCanonProfile:
             "supersedes_claim_id": None,
             "source_ref": self.source_ref + ":skill:" + skill,
             "actor_ref": RECORDED_BY,
-            "reason": "Skill belongs to the deterministic fictional-canon occupation profile.",
+            "reason": f"Skill belongs to the deterministic fictional-canon occupation profile under policy {self.policy_approval_ref}.",
         } for skill in self.skill_ids)
         return tuple(claims)
 
@@ -99,7 +101,7 @@ class CivilianCanonProfile:
             "recorded_by": RECORDED_BY,
             "decision_tick": decision_tick,
             "decided_by": RECORDED_BY,
-            "decision_reason": f"NPC Director consistency-checked fictional-canon experience under approved policy {self.policy_approval_ref}.",
+            "decision_reason": f"NPC Director consistency-checked fictional-canon experience under policy {self.policy_approval_ref} and eligibility source {self.eligibility_source_ref}.",
             "supersedes_evidence_id": None,
             "idempotency_key": self.source_ref + ":experience",
         }]
@@ -117,7 +119,7 @@ class CivilianCanonProfile:
             "recorded_by": RECORDED_BY,
             "decision_tick": decision_tick,
             "decided_by": RECORDED_BY,
-            "decision_reason": f"NPC Director consistency-checked fictional credential under approved policy {self.policy_approval_ref}.",
+            "decision_reason": f"NPC Director consistency-checked fictional credential under policy {self.policy_approval_ref} and eligibility source {self.eligibility_source_ref}.",
             "supersedes_evidence_id": None,
             "idempotency_key": self.source_ref + ":qualification:" + qualification,
         } for qualification in self.qualification_refs)
@@ -139,6 +141,7 @@ def build_civilian_canon_profiles(
     *,
     excluded_person_ids: Iterable[int] = (),
     policy_approval_ref: str | None = None,
+    eligibility_source_ref: str | None = None,
 ) -> tuple[CivilianCanonProfile, ...]:
     """Build stable profiles for a caller-supplied, explicitly eligible worker subset.
 
@@ -151,6 +154,8 @@ def build_civilian_canon_profiles(
         raise PermissionError("fictional-canon employment profiles are disabled pending explicit user policy approval")
     if eligible_person_ids is None:
         raise TypeError("eligible existing civilian person IDs are required")
+    if not isinstance(eligibility_source_ref, str) or not eligibility_source_ref.strip() or len(eligibility_source_ref) > 256:
+        raise ValueError("a bounded eligibility_source_ref is required for provenance")
     excluded = set(excluded_person_ids)
     if any(type(value) is not int or value <= 0 for value in excluded):
         raise ValueError("excluded person IDs must be positive canonical integers")
@@ -178,8 +183,9 @@ def build_civilian_canon_profiles(
         qualification_refs = occupation.required_qualification_refs
         profiles.append(CivilianCanonProfile(
             person_id=person_id,
-            source_ref=f"{SOURCE_DATASET_ID}:v{SOURCE_VERSION}:policy:{policy_approval_ref}:person:{person_id}",
+            source_ref=f"{SOURCE_DATASET_ID}:v{SOURCE_VERSION}:policy:{policy_approval_ref}:eligibility:{eligibility_source_ref}:person:{person_id}",
             policy_approval_ref=policy_approval_ref,
+            eligibility_source_ref=eligibility_source_ref,
             occupation_id=occupation.occupation_id,
             specialisation=_pick(occupation.specialisations, person_id, "specialisation"),
             career_level=career_level,
