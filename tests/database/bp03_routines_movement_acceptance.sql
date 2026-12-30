@@ -407,4 +407,4 @@ END
 $clock$;
 
 ROLLBACK;
-SELECT 'BP03 routines/movement acceptance passed; fixtures rolled back; tick unchanged' AS result;
+SELECT 'BP03 routines/movement/activity acceptance passed; fixtures rolled back; tick unchanged' AS result;
