@@ -12,7 +12,8 @@ const WORKFLOWS = {
   "bp34-production-preflight.yml": "RUN_BP34_PRODUCTION_PREFLIGHT",
   "bp41-production-preflight.yml": "RUN_BP41_PRODUCTION_PREFLIGHT",
   "bp41-production-install.yml": "DISPATCH_BP41_PRODUCTION_INSTALL",
-  "neon-production-migration-apply.yml": "RUN_NEON_PRODUCTION_MIGRATION"
+  "neon-production-migration-apply.yml": "RUN_NEON_PRODUCTION_MIGRATION",
+  "bp03-bp33-production-neon-install.yml": "DISPATCH_BP03_BP33_PRODUCTION_INSTALL"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -45,7 +46,8 @@ export type WorkflowId = "bp08-production-install.yml"
   | "bp34-production-preflight.yml"
   | "bp41-production-preflight.yml"
   | "bp41-production-install.yml"
-  | "neon-production-migration-apply.yml";
+  | "neon-production-migration-apply.yml"
+  | "bp03-bp33-production-neon-install.yml";
 export type ReadableWorkflowId = WorkflowId
   | "bp27-production-install.yml"
   | "bp05-production-neon-install.yml"
@@ -65,7 +67,8 @@ export type ReadableWorkflowId = WorkflowId
   | "bp40-focused.yml"
   | "bp41-focused.yml"
   | "bp41-postgres-focused.yml"
-  | "bp41-production-install.yml";
+  | "bp41-production-install.yml"
+  | "bp03-bp33-production-neon-install.yml";
 
 export function isAllowedWorkflow(value: string): value is ReadableWorkflowId {
   return READABLE_WORKFLOWS.has(value);
@@ -182,6 +185,22 @@ export async function dispatchWorkflow(
   if (workflow === "bp08-production-install.yml") inputs.apply = "true";
 
   // BP41 installation is pinned to the reviewed production target, fresh preflight size, explicit 2026-12-29 approval, and 1 MiB total-growth ceiling.
+  if (workflow === "bp03-bp33-production-neon-install.yml") {
+    if (!/^CHAT-AUTHORIZATION-[A-Za-z0-9-]{8,100}$/.test(approvalReference ?? "")) {
+      throw new Error("BP03/BP33 production installation requires an explicit chat authorization reference.");
+    }
+    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) {
+      throw new Error("BP03/BP33 installation requires the exact current Neon database size in bytes.");
+    }
+    const growth = Number(maxGrowthBytes);
+    if (!maxGrowthBytes || !/^\\d{1,10}$/.test(maxGrowthBytes) || !Number.isSafeInteger(growth) || growth <= 0 || growth > 2097152) {
+      throw new Error("BP03/BP33 maximum growth must be positive and no greater than 2 MiB.");
+    }
+    inputs.apply_production = "true";
+    inputs.expected_database_bytes = expectedDatabaseBytes;
+    inputs.max_growth_bytes = maxGrowthBytes;
+  }
+
   if (workflow === "bp41-production-install.yml") {
     if (approvalReference !== BP41_APPROVED_CHAT_REFERENCE) {
       throw new Error("BP41 production installation requires the exact explicit chat authorization reference.");
