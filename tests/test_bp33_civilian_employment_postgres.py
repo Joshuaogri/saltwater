@@ -66,6 +66,12 @@ class BP33PostgresResolverTests(unittest.TestCase):
         self.assertIsNone(resolver.resolve_person("0"))
         self.assertEqual(cursor.calls, [])
 
+    def test_employer_resolution_fails_closed_without_bp04_archive_lookup(self):
+        cursor = FakeCursor([None])
+        resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
+        with self.assertRaises(BP33ReferenceResolutionError):
+            resolver.resolve_employer("BUS-1")
+        self.assertEqual(cursor.calls, [])
     def test_resolves_business_and_primary_establishment(self):
         cursor = FakeCursor([None])
         lookup = FakeBP04Lookup({
