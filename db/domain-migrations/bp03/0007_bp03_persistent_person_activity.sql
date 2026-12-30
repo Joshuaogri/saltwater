@@ -129,7 +129,7 @@ BEGIN
 
   SELECT state,player_present,bootstrap_open,world_tick
     INTO v_state,v_player_present,v_bootstrap_open,v_tick
-  FROM sw_runtime.state WHERE singleton=1 FOR SHARE;
+  FROM sw_runtime.state WHERE singleton=1;
   IF NOT FOUND OR v_state<>2 OR NOT v_player_present OR v_bootstrap_open THEN
     RAISE EXCEPTION 'person activity can be recorded only in a running player-present simulation';
   END IF;
