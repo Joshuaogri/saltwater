@@ -32,6 +32,10 @@ class _ReadOnlyConnection:
             return _Result(one=(True, True, True, False))
         if "current_database()" in sql:
             return _Result(one=("saltwater_test",))
+        if "FROM sw_runtime.state" in sql:
+            return _Result(one=(2, True, False, 68))
+        if "pg_get_userbyid(nspowner)" in sql:
+            return _Result(one=("sw_geo_owner",))
         if "to_regclass('sw_geo.bp02_schema_migration')" in sql:
             return _Result(one=(self.ledger_exists,))
         if "FROM sw_geo.bp02_schema_migration" in sql:
@@ -59,7 +63,7 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
         self.assertEqual(result["status"], "verified")
         self.assertEqual(result["current_version"], 2)
         self.assertEqual(result["pending_migrations"], [])
-        self.assertTrue(all(sql.upper().startswith("SELECT") for sql in conn.statements))
+        self.assertTrue(all(sql.upper().startswith(("SELECT", "SET ROLE", "RESET ROLE")) for sql in conn.statements))
 
     def test_pending_source_migration_is_reported_without_apply(self):
         conn = _ReadOnlyConnection([
@@ -107,6 +111,23 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
         self.assertTrue(result["spatial_location_resolver_ready"])
         self.assertTrue(result["canonical_location_record_resolver_ready"])
         self.assertTrue(all(sql.upper().startswith(("SELECT", "SET ROLE", "RESET ROLE")) for sql in conn.statements))
+
+
+    def test_known_runtime_legacy_checksums_require_explicit_runtime_flag(self):
+        from scripts.migrate_bp02 import RUNTIME_LEGACY_CHECKSUMS
+        rows = [
+            (version, migration_name, checksum)
+            for version, (migration_name, checksum) in sorted(RUNTIME_LEGACY_CHECKSUMS.items())
+        ]
+        conn = _ReadOnlyConnection(rows)
+        with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
+            with self.assertRaisesRegex(RuntimeError, "ledger mismatch"):
+                verify_bp02(conn, "saltwater_test")
+        conn = _ReadOnlyConnection(rows)
+        with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
+            result = verify_bp02(conn, "saltwater_test", allow_game_runtime_lineage=True)
+        self.assertEqual(result["current_version"], 2)
+        self.assertEqual(result["status"], "verified")
 
     def test_wrong_database_fails_closed(self):
         conn = _ReadOnlyConnection([])
