@@ -191,7 +191,7 @@ A read-only production query found 500 rows in `sw_hr.employment`, but all 500 p
 
 ### Household and BP03 activity evidence
 
-- BP36 intentionally stores household and relationship records through BP38's generic `sw_core.canonical_record` / `sw_core.canonical_record_event` store; it does not require dedicated household tables. Those canonical tables exist on default production, but a read-only query found zero canonical records, so no household or membership records are currently persisted. `sw_police.unit_membership` is police-unit membership and is not household membership.
+- BP36 intentionally stores household and relationship records through BP38's generic `sw_core.canonical_record` / `sw_core.canonical_record_event` store; it does not require dedicated household tables. Default production has all three BP36 schema contracts (`household`, `household_membership`, `relationship`) registered to BP-36 with restricted sensitivity and required source provenance. The canonical tables exist, but a read-only query found zero canonical records, so no household or membership records are currently persisted. `sw_police.unit_membership` is police-unit membership and is not household membership.
 - `sw_people.person_routine` and `sw_people.person_movement_event` each contain zero rows on default production. No routine or movement history should be fabricated to make an NPC appear to have slept, travelled or attended work.
 - The existing BP03 wake-up/sleep-cycle handler remains behind its application opt-in and has not been proven in the running application. All non-player characters remain NPCs under NPC Director, but each action still requires the relevant owner data and handler.
 
