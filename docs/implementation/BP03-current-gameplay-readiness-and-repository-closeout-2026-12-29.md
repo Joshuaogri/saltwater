@@ -2,7 +2,9 @@
 
 **Repository:** `Joshuaogri/saltwater`  
 **Branch:** `main`  
-**Verified repository head:** `b9692f027232b09c547b76764c84e67df4756dfd`  
+**Production migration source commit:** `b9692f027232b09c547b76764c84e67df4756dfd`  
+**Closeout documentation commit:** `e14abf27237fec710ed5c03a30a8842fe892a331`  
+**BP03 blueprint status update:** `2f0abd2b4971f06ab241a681543de24cfc7bb651`  
 **Production target:** Neon `misty-breeze-20463094 / br-still-cloud-bdvaw8u4 / neondb`  
 **Scope:** Current BP03 migrations and tests, BP02 resolver dependency, acceptance workflow, production installation state, BP02/BP04/BP33/BP35/BP37/NPC Director boundaries.  
 **Production writes:** BP02 domain migration v10 and BP03 domain migration v6 were applied to the exact default production branch through guarded GitHub Actions run [52748642418](https://github.com/Joshuaogri/saltwater/actions/runs/52748642418). No seed, import, player change, tick change, Vercel build/deployment or Render operation was performed.
@@ -23,7 +25,7 @@ Default production now has BP02 domain migrations 0001–0010 and BP03 domain mi
 | BP02 v10 | `db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql` | Present |
 | Routine/movement acceptance | `tests/database/bp03_routines_movement_acceptance.sql` | Present |
 | Current disposable workflow | `.github/workflows/bp03-current-lineage-disposable.yml` | Active; includes BP02 v10 and BP03 v6 |
-| Current main head | `b9692f027232b09c547b76764c84e67df4756dfd` | Verified after guarded production migration workflow update |
+| Production migration source commit | `b9692f027232b09c547b76764c84e67df4756dfd` | Guarded production migration and post-install verification succeeded |
 | Prior successful acceptance | Run [52623872599](https://github.com/Joshuaogri/saltwater/actions/runs/52623872599), commit `b24edd112244b95e9eb09394610d1ab805f15f8a` | Historical pass only; predates v6 and current BP02 v10 acceptance |
 | Latest-head BP03 disposable acceptance | Run [52747177980](https://github.com/Joshuaogri/saltwater/actions/runs/52747177980), commit `cd9db5d2d7515f715d3a9873c8f6b558557a8037` | **SUCCESS** — all workflow steps passed, including BP02 v10, BP03 v6, routine/movement, source tests and tick-zero rollback |
 | Guarded production installation | Run [52748642418](https://github.com/Joshuaogri/saltwater/actions/runs/52748642418), commit `b9692f027232b09c547b76764c84e67df4756dfd` | **SUCCESS** — exact project/branch/database and source checksums verified; BP02 v10 and BP03 v6 applied; post-install checks passed |
