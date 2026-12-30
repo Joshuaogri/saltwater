@@ -122,11 +122,11 @@ BEGIN
    WHERE source_ref=p_source_ref;
   IF FOUND THEN
     IF ROW(v_existing.person_id,v_existing.activity_kind,v_existing.routine_id,
-           v_existing.local_day_index,v_existing.local_weekday,
-           v_existing.actor_ref,v_existing.reason)
+           v_existing.effective_tick,v_existing.local_day_index,v_existing.local_weekday,
+           v_existing.local_minute,v_existing.actor_ref,v_existing.reason)
        IS DISTINCT FROM
-       ROW(p_person_id,p_activity_kind,p_routine_id,p_local_day_index,
-           p_local_weekday,p_actor_ref,p_reason) THEN
+       ROW(p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_day_index,
+           p_local_weekday,p_local_minute,p_actor_ref,p_reason) THEN
       RAISE EXCEPTION 'activity source_ref already exists with different content';
     END IF;
     RETURN v_existing.activity_id;
