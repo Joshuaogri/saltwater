@@ -22,7 +22,7 @@ BEGIN
     RAISE EXCEPTION 'BP03 BP02 source address/parcel owner relations are missing';
   END IF;
   IF to_regclass('sw_people.person_activity_event') IS NULL
-     OR to_regprocedure('sw_people.record_person_activity(integer,text,bigint,bigint,text,integer,text,text,text)') IS NULL
+     OR to_regprocedure('sw_people.record_person_activity(integer,text,bigint,bigint,bigint,text,integer,text,text,text)') IS NULL
      OR (SELECT count(*) FROM sw_people.bp03_schema_migration) <> 7 THEN
     RAISE EXCEPTION 'expected all seven current BP03 owner migrations including persistent activity outcomes';
   END IF;
