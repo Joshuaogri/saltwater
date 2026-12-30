@@ -107,6 +107,12 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertNotIn("business_daily_schedule", cursor.executed[0][0])
 
 
+    def test_business_employment_requires_archive_backed_bp04_lookup(self):
+        cursor = FakeCursor([EMPLOYMENT_ROW])
+        with self.assertRaises(BP33CivilianRosterReadError):
+            PostgresBP33CivilianRosterReadPort(lambda: FakeConnection(cursor))(world_tick=10)
+        self.assertEqual(len(cursor.executed), 1)
+        self.assertNotIn("sw_property.business", cursor.executed[0][0])
     def test_reads_organisation_employment_and_bp04_organisation_hours(self):
         organisation_row = (
             "EMP-ORG-1", 101, "ORG-100", "active", 2, "OCC-ADM-001",
