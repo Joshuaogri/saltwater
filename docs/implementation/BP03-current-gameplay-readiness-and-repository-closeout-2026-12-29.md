@@ -93,7 +93,7 @@ The two legacy workflows `bp03-individual-simulation-acceptance.yml` and `bp03-h
 
 The replacement `.github/workflows/bp03-current-lineage-disposable.yml` is active and already has `workflow_dispatch`. It applies the current BP02/BP03 migration sequence to disposable PostgreSQL and runs the BP03 current-lineage and routines/movement tests.
 
-**Execution blocker:** the connected Saltwater workflow-dispatch action currently allowlists other BP workflows but does not include `bp03-current-lineage-disposable.yml`. The GitHub connection exposed read/fetch and rerun actions but no workflow-dispatch action. Consequently, this audit could not start the current BP03 workflow. Do not treat the older run 52623872599 as a pass for v6.
+**Current result:** the workflow was triggered by a commit to its own watched workflow path and completed successfully on current `main`. This removes the previous test-dispatch blocker for this acceptance cycle. Run 52747177980 is the authoritative current BP03 disposable acceptance; the older run 52623872599 remains historical evidence only.
 
 ## 6. Readiness matrix
 
@@ -112,7 +112,7 @@ The replacement `.github/workflows/bp03-current-lineage-disposable.yml` is activ
 
 ## 7. Required completion gates
 
-1. Enable dispatch of `bp03-current-lineage-disposable.yml` through the approved Saltwater workflow allowlist, then run it on current `main` and resolve every failure. No production data is involved in this test.
+1. Keep the passing current-lineage disposable workflow wired to BP02/BP03 migration and test changes; rerun it on subsequent changes.
 2. Install BP02 v10 and BP03 v6 into Neon production only after the disposable run passes, the migration checksums and target are confirmed, and the production write has explicit guarded approval.
 3. Complete BP04 typed materialisation separately, with a preflighted database-growth estimate and explicit approval. Do not substitute archive presence for operational property rows.
 4. Decide and implement household membership only if it remains an approved BP03 gameplay requirement; never infer households from addresses.
