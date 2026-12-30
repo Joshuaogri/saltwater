@@ -681,7 +681,7 @@ def create_postgres_player_application(
         raise ValueError("supply either a prerequisite checker or an evidence reader, not both")
     if npc_action_evidence_reader is not None and not callable(npc_action_evidence_reader):
         raise TypeError("npc_action_evidence_reader must be a trusted authoritative evidence reader")
-    if type(npc_action_bp03_wake_up_enabled) is not bool:
+    if type(npc_action_bp03_sleep_cycle_enabled) is not bool:
         raise TypeError("npc_action_bp03_wake_up_enabled must be a boolean opt-in")
     bp03_activity_population_reader = None
     bp03_temporal_configuration_store = None
@@ -692,7 +692,7 @@ def create_postgres_player_application(
             raise ValueError("BP03 sleep-cycle opt-in cannot be combined with separate base-action callbacks")
         bp03_activity_population_reader = PostgresNPCActionPopulationReader(connect)
         bp03_temporal_configuration_store = PostgresTemporalConfigurationStore(connect)
-        bp03_wake_up_handler = PostgresBP03SleepCycleActivityHandler(
+        bp03_sleep_cycle_handler = PostgresBP03SleepCycleActivityHandler(
             connect,
             bp03_temporal_configuration_store,
             bp03_activity_population_reader.read_activity_evidence,
