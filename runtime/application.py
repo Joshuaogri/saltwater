@@ -679,18 +679,20 @@ def create_postgres_player_application(
         raise ValueError("supply either a prerequisite checker or an evidence reader, not both")
     if npc_action_evidence_reader is not None and not callable(npc_action_evidence_reader):
         raise TypeError("npc_action_evidence_reader must be a trusted authoritative evidence reader")
+    bp03_activity_population_reader = None
     if (
         npc_action_executor is not None
         and npc_action_prerequisite_check is None
         and npc_action_evidence_reader is None
     ):
-        # The first built-in evidence adapter is deliberately narrow: it reads
-        # only BP33's explicit weekly shifts and BP37's active calendar.
-        # All other action requirements remain blocked until their owner-domain
-        # evidence adapters are connected.
+        # The built-in evidence adapter reads BP33's explicit weekly shifts,
+        # BP37's active calendar, and the narrow BP03 sleep-routine fact. Other
+        # requirements remain blocked until their owner-domain adapters exist.
+        bp03_activity_population_reader = PostgresNPCActionPopulationReader(connect)
         npc_action_evidence_reader = PostgresNPCActionEvidenceReader(
             civilian_employment_read_connect or connect,
             PostgresTemporalConfigurationStore(connect),
+            activity_evidence_reader=bp03_activity_population_reader.read_activity_evidence,
         )
     prerequisite_check = (
         EvidenceBackedNPCPrerequisiteEvaluator(npc_action_evidence_reader).check
@@ -1336,11 +1338,11 @@ def create_postgres_player_application(
         civilian_roster_supervisor = None
 
     npc_action_supervisor = None
-    population_reader = None
+    population_reader = bp03_activity_population_reader
     if npc_action_runtime_enabled:
         subject_resolver = npc_action_subject_resolver
         if npc_action_subject_provider is None:
-            population_reader = PostgresNPCActionPopulationReader(connect)
+            population_reader = population_reader or PostgresNPCActionPopulationReader(connect)
             subject_provider = population_reader.provide
             if subject_resolver is None:
                 subject_resolver = population_reader.resolve
