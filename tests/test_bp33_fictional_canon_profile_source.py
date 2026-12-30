@@ -18,8 +18,13 @@ class FictionalCanonProfileSourceTests(unittest.TestCase):
         )
 
     def test_generation_is_disabled_until_explicit_user_policy_approval(self):
+        self.assertIsNone(source.APPROVED_PROFILE_POLICY_REF)
         with self.assertRaises(PermissionError):
-            source.build_civilian_canon_profiles([1], policy_approval_ref="UNAPPROVED", eligibility_source_ref=self.ELIGIBILITY)
+            source.build_civilian_canon_profiles(
+                [1],
+                policy_approval_ref="CHAT-AUTHORIZATION-2026-12-30-FICTIONAL-CANON-PROFILES",
+                eligibility_source_ref=self.ELIGIBILITY,
+            )
 
     @patch.object(source, "APPROVED_PROFILE_POLICY_REF", "TEST-APPROVED-POLICY")
     def test_eligibility_source_provenance_is_mandatory_after_approval(self):
