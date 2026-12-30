@@ -328,9 +328,10 @@ class PostgresNPCActionPopulationReader:
                         )
                     latest_movement = None
                     if movement_table is not None:
+                        certainty_column = "movement_kind" if compat_movement else "certainty_kind"
                         cur.execute(f"""
                             SELECT movement_id, from_location_ref, to_location_ref,
-                                   travel_mode, effective_tick, certainty_kind
+                                   travel_mode, effective_tick, {certainty_column}
                             FROM {movement_table}
                             WHERE person_id=%s AND effective_tick<=%s
                             ORDER BY effective_tick DESC, movement_id DESC
