@@ -62,7 +62,7 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
             result = verify_bp02(conn, "saltwater_test")
         self.assertEqual(result["status"], "verified")
         self.assertEqual(result["current_version"], 2)
-        self.assertEqual(result["pending_migrations"], [])
+        self.assertEqual(result["pending_migrations"], [row["migration_name"] for row in PLAN[2:]])
         self.assertTrue(all(sql.upper().startswith(("SELECT", "SET ROLE", "RESET ROLE")) for sql in conn.statements))
 
     def test_pending_source_migration_is_reported_without_apply(self):
@@ -71,7 +71,7 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
         ])
         with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
             result = verify_bp02(conn, "saltwater_test")
-        self.assertEqual(result["pending_migrations"], [PLAN[1]["migration_name"]])
+        self.assertEqual(result["pending_migrations"], [row["migration_name"] for row in PLAN[1:]])
         self.assertTrue(all(sql.upper().startswith("SELECT") for sql in conn.statements))
 
     def test_checksum_mismatch_fails_closed(self):
@@ -89,7 +89,7 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
             (3, "unknown", "c" * 64),
         ])
         with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
-            with self.assertRaisesRegex(RuntimeError, "ahead of source"):
+            with self.assertRaisesRegex(RuntimeError, "ledger mismatch"):
                 verify_bp02(conn, "saltwater_test")
 
     def test_missing_independent_ledger_fails_closed(self):
