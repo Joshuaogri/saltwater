@@ -108,7 +108,7 @@ BEGIN
      OR p_activity_kind IS DISTINCT FROM 'wake_up'
      OR p_routine_id IS NULL OR p_routine_id<=0
      OR p_effective_tick IS NULL OR p_effective_tick<0
-     OR p_local_day_index IS NULL
+     OR p_local_day_index IS NULL OR p_local_day_index<0
      OR p_local_weekday IS NULL OR p_local_weekday NOT IN ('mon','tue','wed','thu','fri','sat','sun')
      OR p_local_minute IS NULL OR p_local_minute NOT BETWEEN 0 AND 1439
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
@@ -166,6 +166,62 @@ BEGIN
     RAISE EXCEPTION 'wake-up requires the NPC current active BP03 sleep routine';
   END IF;
 
+  IF jsonb_typeof(v_routine.schedule) IS DISTINCT FROM 'object'
+     OR v_routine.schedule->>'timezone' IS DISTINCT FROM 'simulation'
+     OR jsonb_typeof(v_routine.schedule->'days') IS DISTINCT FROM 'array'
+     OR (v_routine.schedule->>'end') !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
+    RAISE EXCEPTION 'wake-up cannot be recorded before the scheduled sleep period ends';
+  END IF;
+
+  SELECT event_type_id INTO v_event_type FROM sw_core.event_type
+   WHERE event_code='PERSON_ACTIVITY_RECORDED';
+  IF v_event_type IS NULL THEN
+    RAISE EXCEPTION 'BP03 person activity event type is missing';
+  END IF;
+
+  INSERT INTO sw_core.simulation_event(
+    event_type_id,occurred_at,world_tick,subject_kind,subject_id,source_ref,
+    attributes,idempotency_key
+  ) VALUES (
+    v_event_type,transaction_timestamp(),v_tick,'person',p_person_id,p_source_ref,
+    jsonb_build_object('activity_kind',p_activity_kind,'routine_id',p_routine_id,
+      'effective_tick',p_effective_tick,'local_day_index',p_local_day_index,
+      'local_weekday',p_local_weekday,
+      'local_minute',p_local_minute,'actor_ref',p_actor_ref,'reason',p_reason),
+    'bp03:activity:'||md5(p_source_ref)
+  ) RETURNING event_id INTO v_event_id;
+
+  INSERT INTO sw_people.person_activity_event(
+    person_id,activity_kind,routine_id,effective_tick,local_day_index,local_weekday,local_minute,
+    source_ref,actor_ref,reason,event_id
+  ) VALUES (
+    p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_day_index,p_local_weekday,
+    p_local_minute,p_source_ref,p_actor_ref,p_reason,v_event_id
+  ) RETURNING activity_id INTO v_activity_id;
+  RETURN v_activity_id;
+END
+$fn$;
+
+REVOKE ALL ON sw_people.person_activity_event FROM PUBLIC,sw_game_command,sw_game_readonly;
+REVOKE ALL ON FUNCTION sw_people.record_person_activity(
+  integer,text,bigint,bigint,bigint,text,integer,text,text,text
+) FROM PUBLIC;
+GRANT SELECT ON sw_people.person_activity_event TO sw_game_command,sw_game_readonly,sw_schema_verifier;
+GRANT EXECUTE ON FUNCTION sw_people.record_person_activity(
+  integer,text,bigint,bigint,bigint,text,integer,text,text,text
+) TO sw_game_command;
+
+COMMENT ON TABLE sw_people.person_activity_event IS
+  'BP03 append-only sourced NPC activity outcomes. A wake-up outcome references the active BP03 sleep routine and is dispatched through BP35; routine plans alone are not completed activities.';
+COMMENT ON FUNCTION sw_people.record_person_activity(
+  integer,text,bigint,bigint,bigint,text,integer,text,text,text
+) IS
+  'Records a BP35-dispatched BP03 wake-up outcome for a non-player living person only after the referenced active sleep routine weekday and scheduled end have been validated by the trusted BP37-aware owner handler.';
+
+COMMIT;
+ THEN
+    RAISE EXCEPTION 'wake-up requires a valid BP37 simulation-local sleep schedule';
+  END IF;
   v_end_minute:=extract(hour FROM (v_routine.schedule->>'end')::time)::integer*60
                 +extract(minute FROM (v_routine.schedule->>'end')::time)::integer;
   IF NOT (v_routine.schedule->'days' ? p_local_weekday)
