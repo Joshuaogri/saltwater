@@ -128,9 +128,50 @@ class BP04LookupTests(unittest.TestCase):
                 "customer_access": "public_front_door", "delivery_access": "rear_service_access",
             }],
         }
+        operations = {
+            "daily_schedules": [
+                {
+                    "business_schedule_id": "SWSCHED-000001-MON",
+                    "business_id": "SWBIZ-000001",
+                    "establishment_id": "SWEST-000001",
+                    "day_of_week": "monday",
+                    "day_number": 0,
+                    "operating_status": "active",
+                    "is_open_to_customers": True,
+                    "staff_shift_pattern": "weekday",
+                    "valid_to_tick": None,
+                    "source_generator": "test",
+                },
+                {
+                    "business_schedule_id": "SWSCHED-000001-TUE",
+                    "business_id": "SWBIZ-000001",
+                    "establishment_id": "SWEST-000001",
+                    "day_of_week": "tuesday",
+                    "day_number": 1,
+                    "operating_status": "active",
+                    "is_open_to_customers": True,
+                    "staff_shift_pattern": "none",
+                    "valid_to_tick": None,
+                    "source_generator": "test",
+                },
+                {
+                    "business_schedule_id": "SWSCHED-000001-OLD",
+                    "business_id": "SWBIZ-000001",
+                    "establishment_id": "SWEST-000001",
+                    "day_of_week": "wednesday",
+                    "day_number": 2,
+                    "operating_status": "active",
+                    "is_open_to_customers": True,
+                    "staff_shift_pattern": "rotating_24_hour",
+                    "valid_to_tick": 5,
+                    "source_generator": "test",
+                },
+            ]
+        }
         self.archives = {
             "SW-PROPERTY-WORLD-V1": archive("SW-PROPERTY-WORLD-V1", world),
             "SW-BUSINESS-REGISTRY-V1": archive("SW-BUSINESS-REGISTRY-V1", businesses),
+            "SW-BUSINESS-OPERATIONS-V1": archive("SW-BUSINESS-OPERATIONS-V1", operations),
         }
         self.lookup = BP04Lookup(FakeConnection(self.archives))
 
@@ -224,6 +265,16 @@ class BP04LookupTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.lookup.search("unit", "SWUNIT")
 
+    def test_business_staffing_profiles_use_active_archive_schedules_only(self):
+        profiles = self.lookup.business_staffing_profiles(offset=0, limit=100)
+        self.assertEqual(self.lookup.business_staffing_profile_count(), 1)
+        self.assertEqual(len(profiles), 1)
+        self.assertEqual(profiles[0]["business_id"], "SWBIZ-000001")
+        self.assertEqual(profiles[0]["establishment_id"], "SWEST-000001")
+        self.assertEqual(profiles[0]["employee_band"], "100-499")
+        self.assertEqual(profiles[0]["staff_shift_patterns"], ("weekday",))
+        self.assertEqual(profiles[0]["schedule_source_dataset"], "SW-BUSINESS-OPERATIONS-V1")
+        self.assertEqual(self.lookup.get("business_schedule", "SWSCHED-000001-MON")["staff_shift_pattern"], "weekday")
     def test_source_counts_are_reported(self):
         self.assertEqual(self.lookup.counts["SW-PROPERTY-WORLD-V1.properties"], 1)
         self.assertEqual(self.lookup.counts["SW-BUSINESS-REGISTRY-V1.businesses"], 1)
