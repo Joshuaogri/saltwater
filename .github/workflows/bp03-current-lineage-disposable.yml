@@ -166,6 +166,7 @@ jobs:
             )
           $auth_fixture$;
           RESET ROLE;
+          GRANT USAGE ON SCHEMA sw_auth TO sw_game_command;
           GRANT INSERT ON sw_auth.player_binding_fixture TO sw_game_command;
           GRANT sw_people_owner TO saltwater_test;
           SQL
