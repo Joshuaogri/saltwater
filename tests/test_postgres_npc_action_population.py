@@ -1,22 +1,38 @@
 import unittest
 
-from runtime.postgres_npc_action_population import PostgresNPCActionPopulationReader
+from runtime.postgres_npc_action_population import (
+    NPCActionPopulationReadError,
+    PostgresNPCActionPopulationReader,
+)
+
+
+LEGACY_CAPABILITIES = (False, True, False, False, True, True)
+MODERN_CAPABILITIES = (True, True, True, True, True, True)
 
 
 class FakeCursor:
-    def __init__(self, rows):
+    def __init__(self, rows, capabilities=LEGACY_CAPABILITIES):
         self.rows = rows
-        self.statement = None
-        self.params = None
+        self.capabilities = capabilities
+        self.statements = []
+        self.params = []
+        self.call = 0
+
+    @property
+    def statement(self):
+        return self.statements[-1] if self.statements else None
 
     def execute(self, statement, params):
-        self.statement = statement
-        self.params = params
+        self.statements.append(statement)
+        self.params.append(params)
+        self.call += 1
 
     def fetchall(self):
         return self.rows
 
     def fetchone(self):
+        if self.call == 1:
+            return self.capabilities
         return self.rows[0] if self.rows else None
 
     def __enter__(self):
@@ -27,8 +43,8 @@ class FakeCursor:
 
 
 class FakeConnection:
-    def __init__(self, rows):
-        self.cursor_instance = FakeCursor(rows)
+    def __init__(self, rows, capabilities=LEGACY_CAPABILITIES):
+        self.cursor_instance = FakeCursor(rows, capabilities)
 
     def cursor(self):
         return self.cursor_instance
@@ -41,50 +57,72 @@ class FakeConnection:
 
 
 class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
-    def test_reads_only_canonical_active_population_and_maps_evidenced_roles(self):
+    def test_reads_legacy_live_schema_and_excludes_player_by_binding_table(self):
         connection = FakeConnection([
-            (11, False, True, ("primary school teacher",)),
+            (11, False, False, ()),
             (12, True, False, ()),
             (13, False, False, ()),
-            (14, False, True, ("judge",)),
+            (14, False, False, ()),
         ])
         reader = PostgresNPCActionPopulationReader(lambda: connection)
-        subjects = reader.read(25)
+        subjects = reader.read(68)
 
         self.assertEqual(len(subjects), 4)
         self.assertEqual(subjects[0].npc_ref, "person:11")
-        self.assertEqual(subjects[0].eligible_roles, ("resident", "employed", "teacher"))
-        self.assertEqual(subjects[1].npc_ref, "person:12")
+        self.assertEqual(subjects[0].eligible_roles, ("resident",))
         self.assertEqual(subjects[1].eligible_roles, ("resident", "police_officer"))
-        self.assertEqual(subjects[2].eligible_roles, ("resident",))
-        self.assertEqual(subjects[3].eligible_roles, ("resident", "employed", "justice_official"))
         self.assertEqual(reader.last_summary.eligible_people, 4)
         self.assertEqual(reader.last_summary.civilian_residents, 3)
         self.assertEqual(reader.last_summary.police_officers, 1)
+        self.assertEqual(reader.last_summary.employed_people, 0)
+        self.assertFalse(reader.last_summary.employment_source_available)
+        sql = connection.cursor_instance.statement
+        self.assertIn("ps.life_status=1 AND ps.scope_status=1", sql)
+        self.assertIn("sw_player.identity_binding", sql)
+        self.assertIn("sw_police.personnel", sql)
+        self.assertNotIn("sw_hr.employment", sql)
+        self.assertNotIn("sw_auth.is_player_person_bound", sql)
+        self.assertEqual(connection.cursor_instance.params[-1], (68,))
+
+    def test_uses_owner_backed_service_and_employment_sources_when_available(self):
+        connection = FakeConnection([
+            (11, True, True, ("primary school teacher",)),
+            (12, False, False, ()),
+            (13, False, True, ("judge",)),
+        ], MODERN_CAPABILITIES)
+        reader = PostgresNPCActionPopulationReader(lambda: connection)
+        subjects = reader.read(25)
+
+        self.assertEqual(subjects[0].eligible_roles,
+                         ("resident", "police_officer", "employed", "teacher"))
+        self.assertEqual(subjects[2].eligible_roles,
+                         ("resident", "employed", "justice_official"))
+        self.assertTrue(reader.last_summary.employment_source_available)
         self.assertEqual(reader.last_summary.employed_people, 2)
         self.assertEqual(reader.last_summary.teachers, 1)
         self.assertEqual(reader.last_summary.justice_officials, 1)
-        self.assertIn("ps.life_status=1 AND ps.scope_status=1", connection.cursor_instance.statement)
-        self.assertIn("sw_auth.is_player_person_bound(p.person_id)", connection.cursor_instance.statement)
-        self.assertNotIn("sw_player.identity_binding", connection.cursor_instance.statement)
-        self.assertNotIn("service_status", connection.cursor_instance.statement)
-        self.assertIn("personnel_service_current", connection.cursor_instance.statement)
-        self.assertIn("ps.effective_tick<=%s", connection.cursor_instance.statement)
-        self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 25, 25, 25))
+        sql = connection.cursor_instance.statement
+        self.assertIn("personnel_service_current", sql)
+        self.assertIn("sw_hr.employment", sql)
+        self.assertEqual(connection.cursor_instance.params[-1], (25, 25, 25, 25, 25, 25, 25))
 
-    def test_resolves_one_current_canonical_npc_for_delayed_event(self):
-        connection = FakeConnection([(11, True, True, ("primary school teacher",))])
+    def test_resolves_one_canonical_npc_for_delayed_event(self):
+        connection = FakeConnection([(11, True, False, ())])
         reader = PostgresNPCActionPopulationReader(lambda: connection)
-        subject = reader.resolve("person:11", 25)
+        subject = reader.resolve("person:11", 68)
         self.assertEqual(subject.npc_ref, "person:11")
-        self.assertEqual(subject.eligible_roles, ("resident", "police_officer", "employed", "teacher"))
+        self.assertEqual(subject.eligible_roles, ("resident", "police_officer"))
         self.assertIn("p.person_id=%s", connection.cursor_instance.statement)
-        self.assertEqual(connection.cursor_instance.params, (25, 25, 25, 25, 25, 25, 11, 25))
+        self.assertEqual(connection.cursor_instance.params[-1], (68, 11))
+
+    def test_fails_closed_when_player_binding_source_is_missing(self):
+        connection = FakeConnection([], (False, True, False, False, False, True))
+        reader = PostgresNPCActionPopulationReader(lambda: connection)
+        with self.assertRaises(NPCActionPopulationReadError):
+            reader.read(68)
 
     def test_does_not_resolve_player_bound_or_out_of_scope_npc(self):
-        reader = PostgresNPCActionPopulationReader(
-            lambda: FakeConnection([])
-        )
+        reader = PostgresNPCActionPopulationReader(lambda: FakeConnection([]))
         self.assertIsNone(reader.resolve("person:11", 25))
         self.assertIsNone(reader.resolve("npc:11", 25))
 
