@@ -109,10 +109,14 @@ class PostgresStandalonePlayerBootstrapService:
                     if profile_row is None or type(profile_row[0]) is not int:
                         raise RuntimeError("standalone player registration returned no profile ID")
                     player_record_id = profile_row[0]
+                    # The registration SECURITY DEFINER function already locks and
+                    # validates the principal in this transaction. The API role is
+                    # intentionally SELECT-only on sw_auth.principal; FOR SHARE would
+                    # additionally require UPDATE privilege and break bootstrap.
                     cur.execute(
                         """SELECT person_id FROM sw_auth.principal
                            WHERE principal_id=%s AND principal_kind='player'
-                             AND status='active' FOR SHARE""",
+                             AND status='active'""",
                         (principal_id,),
                     )
                     principal = cur.fetchone()
