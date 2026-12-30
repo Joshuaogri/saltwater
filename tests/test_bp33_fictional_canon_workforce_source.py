@@ -1,5 +1,6 @@
 import unittest
 
+from runtime.bp33_fictional_canon_profile_source import build_civilian_canon_profiles
 from runtime.bp33_fictional_canon_workforce_source import (
     APPROVED_WORKFORCE_POLICY_REF,
     MAX_INITIAL_WORKER_COHORT_SIZE,
@@ -47,6 +48,22 @@ class FictionalCanonWorkforceSourceTests(unittest.TestCase):
             "SW-CIVILIAN-FICTIONAL-CANON-WORKFORCE-V1:v1:"
         ))
         self.assertEqual(len(cohort.eligibility_source_ref), 68)
+
+    def test_selected_cohort_flows_into_bp33_profile_source_with_same_provenance(self):
+        cohort = self.build([51, 52, 53], police=[52], player=99, max_workers=2)
+        profiles = build_civilian_canon_profiles(
+            cohort.person_ids,
+            policy_approval_ref=cohort.policy_approval_ref,
+            eligibility_source_ref=cohort.eligibility_source_ref,
+        )
+        self.assertEqual(
+            tuple(profile.person_id for profile in profiles),
+            cohort.person_ids,
+        )
+        self.assertTrue(all(
+            profile.eligibility_source_ref == cohort.eligibility_source_ref
+            for profile in profiles
+        ))
 
     def test_source_does_not_assign_demographic_household_or_employment_fields(self):
         cohort = self.build([41, 42], player=99)
