@@ -133,6 +133,23 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         self.assertNotIn("sw_auth.is_player_person_bound", sql)
         self.assertEqual(connection.cursor_instance.params[-1], (68,))
 
+    def test_every_non_player_person_is_an_npc_including_police_and_nonresidents(self):
+        # The population query returns every in-scope non-player person;
+        # occupation and residency refine roles, never human/NPC status.
+        connection = FakeConnection([
+            (21, True, False, False, ()),   # civilian resident NPC
+            (22, False, True, False, ()),  # police NPC
+            (23, False, False, True, ("judge",)),  # employed official NPC
+            (24, False, False, False, ()), # other nonresident NPC
+        ])
+        subjects = PostgresNPCActionPopulationReader(lambda: connection).read(68)
+
+        self.assertEqual([s.npc_ref for s in subjects],
+                         ["person:21", "person:22", "person:23", "person:24"])
+        self.assertEqual(subjects[1].eligible_roles, ("person", "police_officer"))
+        self.assertEqual(subjects[2].eligible_roles, ("person", "employed", "justice_official"))
+        self.assertEqual(len({s.npc_ref for s in subjects}), 4)
+
     def test_uses_owner_backed_service_and_employment_sources_when_available(self):
         connection = FakeConnection([
             (11, True, True, True, ("primary school teacher",)),
