@@ -231,6 +231,7 @@ BP33 is an existing employment system, not a system that needs to be built from 
 ### Production and live-runtime boundary
 
 The above are repository and disposable-PostgreSQL results, not production installation or live gameplay. A fresh read-only check confirms production remains at BP03 migration v6 and BP33 v16; the new BP03 v8 and BP33 v17 migrations are not installed. Production still has 500 police employment rows and zero civilian candidate evidence, civilian requisitions or weekly shifts. No civilian assignments have been generated.
+- Read-only production preflight confirms the BP03 v8 prerequisites (`person`, `population_state`, runtime state, event type, simulation event and event sequence) exist, while the claim table/view do not. It also confirms BP33's four obsolete business/establishment foreign keys remain on employment and requisitions, and both typed BP04 tables are empty. This matches the intended purpose of BP33 migration 0017; no migration was applied.
 
 The separate live runtime branch currently has none of sw_property.source_dataset_archive, sw_hr.employment, sw_hr.civilian_requisition, sw_people.bp03_schema_migration or sw_hr.bp33_schema_migration. It therefore cannot yet host the archive-backed BP33 path. The application must have an explicitly verified read path to the production BP04 archive and a separately authorised write/persistence target for live employment; the two Neon branches must not be silently synchronised or treated as the same clock/state.
 
