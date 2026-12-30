@@ -27,6 +27,7 @@ class NPCActionPopulationSummary:
     teachers: int = 0
     justice_officials: int = 0
     employment_source_available: bool = False
+    nonresident_people: int = 0
 
 
 class PostgresNPCActionPopulationReader:
@@ -145,6 +146,7 @@ class PostgresNPCActionPopulationReader:
         person_filter = "AND p.person_id=%s" if person_id is not None else ""
         sql = f"""
             SELECT p.person_id,
+                   (ps.usual_resident IS TRUE) AS usual_resident,
                    ({police_expr}) AS active_police,
                    ({employed_expr}) AS actively_employed,
                    {titles_expr} AS employment_role_titles
@@ -169,7 +171,7 @@ class PostgresNPCActionPopulationReader:
 
     @classmethod
     def _subject_from_row(cls, row) -> NPCActionSubject:
-        person_id, active_police, actively_employed, role_titles = row
+        person_id, usual_resident, active_police, actively_employed, role_titles = row
         roles = []
         if active_police:
             roles.append("police_officer")
@@ -182,7 +184,7 @@ class PostgresNPCActionPopulationReader:
             roles.append("justice_official")
         return NPCActionSubject(
             npc_ref=f"person:{int(person_id)}",
-            role="resident",
+            role="resident" if usual_resident else "person",
             additional_roles=tuple(roles),
         )
 
@@ -223,14 +225,17 @@ class PostgresNPCActionPopulationReader:
                 with conn.cursor() as cur:
                     rows, employment_available = self._query(cur, world_tick)
             subjects = []
-            civilian_count = police_count = employed_count = teacher_count = justice_count = 0
+            civilian_count = police_count = employed_count = teacher_count = justice_count = nonresident_count = 0
             for row in rows:
                 subject = self._subject_from_row(row)
+                usual_resident, active_police = bool(row[1]), bool(row[2])
                 roles = subject.eligible_roles
-                if "police_officer" in roles:
+                if active_police:
                     police_count += 1
-                else:
+                if usual_resident and not active_police:
                     civilian_count += 1
+                if not usual_resident:
+                    nonresident_count += 1
                 if "employed" in roles:
                     employed_count += 1
                 if "teacher" in roles:
@@ -247,6 +252,7 @@ class PostgresNPCActionPopulationReader:
                 teachers=teacher_count,
                 justice_officials=justice_count,
                 employment_source_available=employment_available,
+                nonresident_people=nonresident_count,
             )
             return tuple(subjects)
         except Exception as exc:
