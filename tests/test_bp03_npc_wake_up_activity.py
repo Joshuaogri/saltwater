@@ -114,6 +114,21 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         handler = self.build_handler(FakeTemporalProvider(tick_of_day=240, ticks_per_day=720))
         self.assertTrue(handler.check(self.subject, 20, "has_sleep_period"))
 
+    def test_replayed_bp35_wake_up_returns_existing_bp03_activity(self):
+        evidence = SimpleNamespace(
+            routines=self.evidence.routines,
+            latest_movement=None,
+            activities=((55, "wake_up", 7, 20, 0, "mon", 960),),
+            activity_store_available=True,
+        )
+        handler = self.build_handler(evidence=evidence)
+        receipt = handler.execute(
+            self.subject.npc_ref, SimpleNamespace(action_id="NPC-ACT-0001"), 30
+        )
+        self.assertTrue(receipt.success)
+        self.assertEqual(receipt.outcome_ref, "bp03:person-activity:55")
+        self.assertIsNone(self.connection.cursor_instance.statement)
+
     def test_wake_up_execution_writes_only_the_bp03_owner_function(self):
         handler = self.build_handler()
         receipt = handler.execute(self.subject.npc_ref, SimpleNamespace(action_id=PostgresBP03WakeUpActivityHandler.WAKE_UP_ACTION_ID), 20)
@@ -126,7 +141,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         self.assertEqual(
             self.connection.cursor_instance.params,
             (42, "wake_up", 7, 20, 0, "mon", 960,
-             "bp03:npc-wake-up:42:7:0", "npc-director",
+             "bp03:npc-wake-up:42:7:0:20", "npc-director",
              "BP35 dispatched wake-up; BP03 validated active sleep routine"),
         )
 
