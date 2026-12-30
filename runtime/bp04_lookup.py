@@ -761,8 +761,7 @@ class BP04Lookup:
             ),
         }
 
-    def business_operating_hours(self, business_id: str, establishment_id: str, world_tick: int) -> list[tuple]:
-        """Return current BP04 customer opening hours for an archive-backed establishment."""
+    def _current_business_schedules(self, business_id: str, establishment_id: str, world_tick: int) -> list[dict]:
         if not isinstance(business_id, str) or not business_id.strip():
             raise ValueError("business_id must be a non-empty string")
         if not isinstance(establishment_id, str) or not establishment_id.strip():
@@ -771,7 +770,9 @@ class BP04Lookup:
             raise ValueError("world_tick must be a non-negative integer")
         business = self._by_id["business"].get(business_id)
         establishment = self._by_id["establishment"].get(establishment_id)
-        if business is None or establishment is None or establishment.get("business_id") != business_id:
+        if (business is None or establishment is None
+            or establishment.get("establishment_id") != establishment_id
+            or establishment.get("business_id") != business_id):
             raise ValueError("BP04 business/establishment reference does not resolve to the same archived owner")
         if business.get("status") != "active":
             return []
@@ -787,13 +788,28 @@ class BP04Lookup:
                 continue
             if valid_to is not None and (type(valid_to) is not int or valid_to < world_tick):
                 continue
-            rows.append((
+            rows.append(schedule)
+        return rows
+
+    def business_operating_hours(self, business_id: str, establishment_id: str, world_tick: int) -> list[tuple]:
+        """Return current BP04 customer opening hours for an archive-backed establishment."""
+        return [
+            (
                 schedule.get("day_number"),
                 schedule.get("is_open_to_customers"),
                 schedule.get("customer_open_time"),
                 schedule.get("customer_close_time"),
-            ))
-        return sorted(rows, key=lambda row: row[0] if type(row[0]) is int else 99)
+            )
+            for schedule in self._current_business_schedules(business_id, establishment_id, world_tick)
+        ]
+
+    def business_staff_shift_patterns(self, business_id: str, establishment_id: str, world_tick: int) -> tuple[str, ...]:
+        """Return the distinct current staff-shift patterns for one BP04 business establishment."""
+        return tuple(sorted({
+            pattern
+            for schedule in self._current_business_schedules(business_id, establishment_id, world_tick)
+            if (pattern := schedule.get("staff_shift_pattern")) not in (None, "", "none")
+        }))
 
     def business_staffing_profiles(self, *, offset: int = 0, limit: int = 100) -> list[dict]:
         """Return a bounded page of archive-backed BP04 employers and staff patterns.
