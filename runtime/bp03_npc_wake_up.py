@@ -49,9 +49,6 @@ class PostgresBP03WakeUpActivityHandler:
     ) -> tuple[int, int, str, int] | None:
         if type(world_tick) is not int or world_tick < 0:
             return None
-        evidence = self._activity_evidence(npc_ref, world_tick)
-        if evidence is None:
-            return None
         active = self._temporal.load_active()
         configuration = active.configuration
         names = tuple(configuration.calendar.weekday_names)
@@ -59,6 +56,9 @@ class PostgresBP03WakeUpActivityHandler:
             return None
         local = configuration.to_local(world_tick)
         day_index = configuration.calendar.date_to_day_index(local.date)
+        evidence = self._activity_evidence(npc_ref, world_tick, day_index)
+        if evidence is None:
+            return None
         weekday = configuration.calendar.weekday_for_day_index(day_index)
         try:
             weekday_index = names.index(weekday)
