@@ -48,6 +48,14 @@ def _ensure_bp02_owner(conn, allow_game_runtime_lineage: bool) -> None:
         conn.execute("CREATE ROLE sw_geo_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
     if allow_game_runtime_lineage:
         _assert_game_runtime_state(conn)
+        verifier_exists = conn.execute(
+            "SELECT to_regrole('sw_schema_verifier') IS NOT NULL"
+        ).fetchone()[0]
+        if not verifier_exists:
+            conn.execute(
+                "CREATE ROLE sw_schema_verifier NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE "
+                "NOINHERIT NOREPLICATION NOBYPASSRLS"
+            )
         can_set_owner = conn.execute(
             "SELECT pg_has_role(current_user,'sw_geo_owner','SET')"
         ).fetchone()[0]
@@ -88,6 +96,10 @@ def _ensure_bp02_owner(conn, allow_game_runtime_lineage: bool) -> None:
             ).fetchone()
             if function_owner and function_owner[0] != "sw_geo_owner":
                 conn.execute(f"ALTER FUNCTION {signature} OWNER TO sw_geo_owner")
+        if not conn.execute(
+            "SELECT has_schema_privilege('sw_schema_verifier','sw_geo','USAGE')"
+        ).fetchone()[0]:
+            conn.execute("GRANT USAGE ON SCHEMA sw_geo TO sw_schema_verifier")
         if not conn.execute(
             "SELECT has_schema_privilege('sw_geo_owner','sw_names','USAGE')"
         ).fetchone()[0]:
