@@ -59,3 +59,15 @@ def test_duplicate_or_noncanonical_person_ids_are_rejected():
         build_civilian_canon_profiles([1, 1])
     with pytest.raises(ValueError):
         build_civilian_canon_profiles([0])
+
+
+def test_full_opening_civilian_cohort_generates_one_stable_profile_per_existing_id():
+    profiles = build_civilian_canon_profiles(range(1, 9001))
+    assert len(profiles) == 9000
+    assert len({profile.person_id for profile in profiles}) == 9000
+    assert len({profile.source_ref for profile in profiles}) == 9000
+    assert {profile.occupation_id for profile in profiles} == set(OCCUPATION_BY_ID)
+    assert all(not hasattr(profile, field) for field in (
+        "age", "date_of_birth", "sex", "gender", "ethnicity", "nationality",
+        "household_id", "employer_ref", "residence_ref",
+    ))
