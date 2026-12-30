@@ -48,8 +48,18 @@ def _ensure_bp02_owner(conn, allow_game_runtime_lineage: bool) -> None:
         conn.execute("CREATE ROLE sw_geo_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS")
     if allow_game_runtime_lineage:
         _assert_game_runtime_state(conn)
-        conn.execute("GRANT sw_geo_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE")
-        conn.execute("ALTER SCHEMA sw_geo OWNER TO sw_geo_owner")
+        can_set_owner = conn.execute(
+            "SELECT pg_has_role(current_user,'sw_geo_owner','SET')"
+        ).fetchone()[0]
+        if not can_set_owner:
+            conn.execute("GRANT sw_geo_owner TO CURRENT_USER WITH INHERIT FALSE, SET TRUE")
+        schema_owner = conn.execute(
+            "SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_geo'"
+        ).fetchone()
+        if not schema_owner:
+            raise RuntimeError("BP02 sw_geo schema is absent")
+        if schema_owner[0] != "sw_geo_owner":
+            conn.execute("ALTER SCHEMA sw_geo OWNER TO sw_geo_owner")
         relations = conn.execute("""
           SELECT c.relkind,format('%I.%I',n.nspname,c.relname)
           FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -58,17 +68,34 @@ def _ensure_bp02_owner(conn, allow_game_runtime_lineage: bool) -> None:
                    c.relname
         """).fetchall()
         for kind, qualified_name in relations:
-            command = {"r":"ALTER TABLE","p":"ALTER TABLE","v":"ALTER VIEW","m":"ALTER MATERIALIZED VIEW","S":"ALTER SEQUENCE","f":"ALTER FOREIGN TABLE"}[kind]
-            conn.execute(f"{command} {qualified_name} OWNER TO sw_geo_owner")
+            owner_now = conn.execute(
+                "SELECT pg_get_userbyid(relowner) FROM pg_class WHERE oid=to_regclass(%s)",
+                (qualified_name,),
+            ).fetchone()
+            if owner_now and owner_now[0] != "sw_geo_owner":
+                command = {"r":"ALTER TABLE","p":"ALTER TABLE","v":"ALTER VIEW","m":"ALTER MATERIALIZED VIEW","S":"ALTER SEQUENCE","f":"ALTER FOREIGN TABLE"}[kind]
+                conn.execute(f"{command} {qualified_name} OWNER TO sw_geo_owner")
         functions = conn.execute("""
-          SELECT format('%I.%I(%s)',n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
+          SELECT p.oid,format('%I.%I(%s)',n.nspname,p.proname,
+                              pg_get_function_identity_arguments(p.oid))
           FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
-          WHERE n.nspname='sw_geo' AND p.prokind IN ('f','p')
+          WHERE n.nspname='sw_geo' AND p.prokind='f'
         """).fetchall()
-        for (signature,) in functions:
-            conn.execute(f"ALTER FUNCTION {signature} OWNER TO sw_geo_owner")
-        conn.execute("GRANT USAGE ON SCHEMA sw_names TO sw_geo_owner")
-        conn.execute("GRANT EXECUTE ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint) TO sw_geo_owner")
+        for oid, signature in functions:
+            function_owner = conn.execute(
+                "SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid=%s",
+                (oid,),
+            ).fetchone()
+            if function_owner and function_owner[0] != "sw_geo_owner":
+                conn.execute(f"ALTER FUNCTION {signature} OWNER TO sw_geo_owner")
+        if not conn.execute(
+            "SELECT has_schema_privilege('sw_geo_owner','sw_names','USAGE')"
+        ).fetchone()[0]:
+            conn.execute("GRANT USAGE ON SCHEMA sw_names TO sw_geo_owner")
+        if not conn.execute(
+            "SELECT has_function_privilege('sw_geo_owner','sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint)','EXECUTE')"
+        ).fetchone()[0]:
+            conn.execute("GRANT EXECUTE ON FUNCTION sw_names.reserve_name(text,bigint,text,text,text,text,text,bigint,bigint) TO sw_geo_owner")
     owner = conn.execute("SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_geo'").fetchone()
     if not owner or owner[0] != "sw_geo_owner":
         raise RuntimeError("BP02 sw_geo schema is not owned by sw_geo_owner")
