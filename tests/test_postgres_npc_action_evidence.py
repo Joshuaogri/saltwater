@@ -77,7 +77,7 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
         self.assertEqual(len(facts), 1)
         self.assertTrue(facts[0].value)
         self.assertEqual(facts[0].observed_tick, 100)
-        self.assertIn("bp03:routine:sleep:person:42", facts[0].source_ref)
+        self.assertIn("bp03:routine:sleep:7:person:42", facts[0].source_ref)
         self.assertIsNone(connection.cursor_instance.statement)
 
     def test_bp03_sleep_routine_does_not_enable_wake_before_scheduled_end(self):
