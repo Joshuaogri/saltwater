@@ -68,16 +68,19 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
         connection = FakeConnection([])
         activity = SimpleNamespace(routines=(
             (7, "sleep", "SWN-1", {"timezone": "simulation", "days": ["mon"], "start": "00:00", "end": "08:00"}, 80, None),
-        ), latest_movement=None)
+        ), latest_movement=None,
+            activities=((9, "sleep_start", 7, 90, 0, "mon", 0),),
+            activity_store_available=True,
+        )
         reader = PostgresNPCActionEvidenceReader(
             lambda: connection, FakeTemporalProvider(),
-            activity_evidence_reader=lambda npc_ref, tick: activity,
+            activity_evidence_reader=lambda npc_ref, tick, local_day_index=None: activity,
         )
         facts = tuple(reader(self.subject, 100, "has_sleep_period"))
         self.assertEqual(len(facts), 1)
         self.assertTrue(facts[0].value)
         self.assertEqual(facts[0].observed_tick, 100)
-        self.assertIn("bp03:routine:sleep:7:person:42", facts[0].source_ref)
+        self.assertIn("bp03:activity:sleep_start:9:person:42", facts[0].source_ref)
         self.assertIsNone(connection.cursor_instance.statement)
 
     def test_bp03_sleep_schedule_scales_non_minute_tick_rates(self):
@@ -86,11 +89,14 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
                 "timezone": "simulation", "days": ["mon"],
                 "start": "00:00", "end": "08:00",
             }, 80, None),
-        ), latest_movement=None)
+        ), latest_movement=None,
+            activities=((9, "sleep_start", 7, 90, 0, "mon", 0),),
+            activity_store_available=True,
+        )
         reader = PostgresNPCActionEvidenceReader(
             lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
             FakeTemporalProvider(tick_of_day=240, ticks_per_day=720),
-            activity_evidence_reader=lambda npc_ref, tick: activity,
+            activity_evidence_reader=lambda npc_ref, tick, local_day_index=None: activity,
         )
         self.assertEqual(len(tuple(reader(self.subject, 100, "has_sleep_period"))), 1)
 
@@ -100,11 +106,14 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
                 "timezone": "simulation", "days": ["mon"],
                 "start": "00:00", "end": "08:00",
             }, 80, None),
-        ), latest_movement=None)
+        ), latest_movement=None,
+            activities=((9, "sleep_start", 7, 90, 0, "mon", 0),),
+            activity_store_available=True,
+        )
         reader = PostgresNPCActionEvidenceReader(
             lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
             FakeTemporalProvider(tick_of_day=420),
-            activity_evidence_reader=lambda npc_ref, tick: activity,
+            activity_evidence_reader=lambda npc_ref, tick, local_day_index=None: activity,
         )
         self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
 
@@ -114,11 +123,14 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
                 "timezone": "simulation", "days": ["mon"],
                 "start": "00:00", "end": "08:00",
             }, 80, None),
-        ), latest_movement=None)
+        ), latest_movement=None,
+            activities=((9, "sleep_start", 7, 90, 0, "mon", 0),),
+            activity_store_available=True,
+        )
         reader = PostgresNPCActionEvidenceReader(
             lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
             FakeTemporalProvider(weekday="Tuesday", tick_of_day=600),
-            activity_evidence_reader=lambda npc_ref, tick: activity,
+            activity_evidence_reader=lambda npc_ref, tick, local_day_index=None: activity,
         )
         self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
 
@@ -127,8 +139,8 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
             reader = PostgresNPCActionEvidenceReader(
                 lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
                 FakeTemporalProvider(),
-                activity_evidence_reader=lambda npc_ref, tick, routines=routines:
-                    SimpleNamespace(routines=routines, latest_movement=None),
+                activity_evidence_reader=lambda npc_ref, tick, local_day_index=None, routines=routines:
+                    SimpleNamespace(routines=routines, latest_movement=None, activity_store_available=True),
             )
             self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
 
