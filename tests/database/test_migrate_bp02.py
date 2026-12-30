@@ -72,7 +72,7 @@ class BP02ReadOnlyLedgerVerificationTests(unittest.TestCase):
         with patch("scripts.migrate_bp02.migration_plan", return_value=PLAN):
             result = verify_bp02(conn, "saltwater_test")
         self.assertEqual(result["pending_migrations"], [row["migration_name"] for row in PLAN[1:]])
-        self.assertTrue(all(sql.upper().startswith("SELECT") for sql in conn.statements))
+        self.assertTrue(all(sql.upper().startswith(("SELECT", "SET ROLE", "RESET ROLE")) for sql in conn.statements))
 
     def test_checksum_mismatch_fails_closed(self):
         conn = _ReadOnlyConnection([
