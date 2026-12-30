@@ -307,6 +307,7 @@ class BP04Lookup:
         self._businesses_by_property: dict[str, list[str]] = {}
         self._establishments_by_business: dict[str, list[dict]] = {}
         self._business_schedules_by_business: dict[str, list[dict]] = {}
+        self._business_staffing_profiles_cache: tuple[dict, ...] | None = None
         self._buildings_by_property: dict[str, list[dict]] = {}
         self._addresses_by_property: dict[str, dict] = {}
         self._source_counts: dict[str, int] = {}
@@ -773,36 +774,43 @@ class BP04Lookup:
         if type(limit) is not int or not 1 <= limit <= 100:
             raise ValueError("limit must be an integer from 1 to 100")
 
-        profiles = []
-        for business_id, business in sorted(self._by_id["business"].items()):
-            if business.get("status") != "active":
-                continue
-            establishment_id = business.get("primary_establishment_id")
-            if not isinstance(establishment_id, str) or not establishment_id:
-                continue
-            schedules = [
-                row for row in self._business_schedules_by_business.get(business_id, [])
-                if row.get("establishment_id") == establishment_id
-                and row.get("operating_status") == "active"
-                and row.get("valid_to_tick") is None
-                and isinstance(row.get("staff_shift_pattern"), str)
-                and row.get("staff_shift_pattern") != "none"
-            ]
-            patterns = tuple(sorted({row["staff_shift_pattern"] for row in schedules}))
-            if not patterns:
-                continue
-            profiles.append({
-                "business_id": business_id,
-                "sector": business.get("sector"),
-                "primary_activity": business.get("primary_activity"),
-                "business_status": business.get("status"),
-                "establishment_id": establishment_id,
-                "employee_band": business.get("employee_band"),
-                "staff_shift_patterns": patterns,
-                "business_provenance": dict(business.get("provenance") or {}),
-                "schedule_source_dataset": BUSINESS_OPERATIONS,
-            })
-        return profiles[offset:offset + limit]
+        if self._business_staffing_profiles_cache is None:
+            profiles = []
+            for business_id, business in sorted(self._by_id["business"].items()):
+                if business.get("status") != "active":
+                    continue
+                establishment_id = business.get("primary_establishment_id")
+                if not isinstance(establishment_id, str) or not establishment_id:
+                    continue
+                schedules = [
+                    row for row in self._business_schedules_by_business.get(business_id, [])
+                    if row.get("establishment_id") == establishment_id
+                    and row.get("operating_status") == "active"
+                    and row.get("valid_to_tick") is None
+                    and isinstance(row.get("staff_shift_pattern"), str)
+                    and row.get("staff_shift_pattern") != "none"
+                ]
+                patterns = tuple(sorted({row["staff_shift_pattern"] for row in schedules}))
+                if not patterns:
+                    continue
+                profiles.append({
+                    "business_id": business_id,
+                    "sector": business.get("sector"),
+                    "primary_activity": business.get("primary_activity"),
+                    "business_status": business.get("status"),
+                    "establishment_id": establishment_id,
+                    "employee_band": business.get("employee_band"),
+                    "staff_shift_patterns": patterns,
+                    "business_provenance": dict(business.get("provenance") or {}),
+                    "schedule_source_dataset": BUSINESS_OPERATIONS,
+                })
+            self._business_staffing_profiles_cache = tuple(profiles)
+        return [dict(row) for row in self._business_staffing_profiles_cache[offset:offset + limit]]
+
+    def business_staffing_profile_count(self) -> int:
+        """Total number of archive-backed employers eligible for staffing review."""
+        self.business_staffing_profiles(offset=0, limit=1)
+        return len(self._business_staffing_profiles_cache or ())
 
     def facility_dependency_impacts(self, property_id: str) -> dict | None:
         """Read provider-event impacts for facilities attached to one property."""
