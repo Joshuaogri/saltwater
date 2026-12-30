@@ -58,9 +58,10 @@ class FakeConnection:
 
 
 class BP03RoutineMaterializerTests(unittest.TestCase):
-    def build(self, cursor):
+    def build(self, cursor, *, authorized=True):
         connection = FakeConnection(cursor)
-        return PostgresBP03RoutineMaterializer(lambda: connection), cursor
+        authorize = (lambda _person_id, _approval: authorized) if authorized is not None else None
+        return PostgresBP03RoutineMaterializer(lambda: connection, authorize), cursor
 
     def test_default_dry_run_is_read_only_and_excludes_player(self):
         materializer, cursor = self.build(FakeCursor())
@@ -106,6 +107,18 @@ class BP03RoutineMaterializerTests(unittest.TestCase):
             for sql, params in cursor.statements
             if sql == ROUTINE_WRITER_SQL
         ))
+
+    def test_apply_requires_verified_npc_director_authority(self):
+        for authorized in (None, False):
+            materializer, cursor = self.build(FakeCursor(), authorized=authorized)
+            with self.assertRaises(PermissionError):
+                materializer.materialize(
+                    player_person_id=99,
+                    apply=True,
+                    approval_reference="APPROVED-ROUTINE-MATERIALISATION",
+                    max_records=2,
+                )
+            self.assertEqual(cursor.write_count, 0)
 
     def test_apply_fails_closed_when_runtime_is_not_running_or_player_absent(self):
         for state in ((1, True, False, 17), (2, False, False, 17), (2, True, True, 17)):
