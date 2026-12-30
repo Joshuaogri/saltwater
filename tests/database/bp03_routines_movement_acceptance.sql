@@ -107,10 +107,12 @@ SELECT sw_people.record_person_activity(
 ) AS bp03_wake_activity_replay_id \gset
 
 DO $activity$
-DECLARE v_person integer; v_activity bigint;
+DECLARE v_person integer; v_activity bigint; v_sleep bigint;
 BEGIN
   SELECT person_id INTO v_person FROM sw_people.person
    WHERE source_ref='BP03:CI:ROUTINE:PERSON:0001';
+  SELECT routine_id INTO v_sleep FROM sw_people.person_routine
+   WHERE source_ref='BP03-CI:ROUTINE:SLEEP';
   SELECT activity_id INTO v_activity FROM sw_people.person_activity_event
    WHERE source_ref='BP03-CI:ACTIVITY:WAKE-UP';
   IF v_activity IS NULL
@@ -120,7 +122,7 @@ BEGIN
        SELECT 1 FROM sw_people.person_activity_event
         WHERE activity_id=v_activity AND person_id=v_person
           AND activity_kind='wake_up' AND effective_tick=0
-          AND routine_id=:'bp03_sleep_routine_id'::bigint
+          AND routine_id=v_sleep
      ) THEN
     RAISE EXCEPTION 'wake-up activity did not persist exactly once against its BP03 sleep routine';
   END IF;
@@ -303,6 +305,13 @@ BEGIN
     IF SQLERRM='routine mutation unexpectedly accepted' THEN RAISE; END IF;
   END;
   BEGIN
+    UPDATE sw_people.person_activity_event SET reason='tampered'
+     WHERE source_ref='BP03-CI:ACTIVITY:WAKE-UP';
+    RAISE EXCEPTION 'activity mutation unexpectedly accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='activity mutation unexpectedly accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
     UPDATE sw_people.person_movement_event SET reason='tampered'
      WHERE source_ref='BP03-CI:MOVEMENT:COMMUTE';
     RAISE EXCEPTION 'movement mutation unexpectedly accepted';
@@ -321,6 +330,12 @@ BEGIN
      OR has_table_privilege('sw_game_readonly','sw_people.person_movement_event','INSERT')
      OR has_table_privilege('sw_game_readonly','sw_people.person_movement_event','UPDATE')
      OR has_table_privilege('sw_game_readonly','sw_people.person_movement_event','DELETE')
+     OR has_table_privilege('sw_game_command','sw_people.person_activity_event','INSERT')
+     OR has_table_privilege('sw_game_command','sw_people.person_activity_event','UPDATE')
+     OR has_table_privilege('sw_game_command','sw_people.person_activity_event','DELETE')
+     OR has_table_privilege('sw_game_readonly','sw_people.person_activity_event','INSERT')
+     OR has_function_privilege('sw_game_readonly',
+       'sw_people.record_person_activity(integer,text,bigint,bigint,text,integer,text,text,text)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
        'sw_people.record_person_routine(integer,text,text,jsonb,bigint,bigint,bigint,text,text,text)','EXECUTE')
      OR has_function_privilege('sw_game_readonly',
@@ -348,6 +363,18 @@ BEGIN
     RAISE EXCEPTION 'routine write while paused unexpectedly succeeded';
   EXCEPTION WHEN raise_exception THEN
     IF SQLERRM='routine write while paused unexpectedly succeeded' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',(
+        SELECT routine_id FROM sw_people.person_routine
+        WHERE source_ref='BP03-CI:ROUTINE:SLEEP'
+      ),0,'mon',480,'BP03-CI:ACTIVITY:PAUSED','bp35-ci',
+      'Paused simulation must reject activity outcomes'
+    );
+    RAISE EXCEPTION 'activity write while paused unexpectedly succeeded';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='activity write while paused unexpectedly succeeded' THEN RAISE; END IF;
   END;
 END
 $paused$;
