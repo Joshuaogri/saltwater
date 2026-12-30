@@ -1,0 +1,124 @@
+name: BP02 Game-Runtime Compatibility Acceptance
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/migrate_bp02.py"
+      - "db/domain-migrations/bp02/**"
+      - "runtime/bp02_operational_geography_package.py"
+      - "runtime/bp02_operational_geography_importer.py"
+      - "tests/database/bp02_game_runtime_compatibility_acceptance.sql"
+      - "tests/database/test_migrate_bp02.py"
+      - "tests/pkg001/test_bp02_domain_migration.py"
+      - ".github/workflows/bp02-game-runtime-compatibility.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-postgres-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_USER: saltwater_test
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://saltwater_test:test-only@localhost:5432/saltwater_test
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: saltwater_test
+      PGPASSWORD: test-only
+      PGDATABASE: saltwater_test
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned database and geometry dependencies
+        run: python -m pip install "psycopg[binary]>=3.2,<4" "shapely==2.1.2"
+      - name: Build the real BP02 operational geography package
+        run: python -m runtime.bp02_operational_geography_package
+      - name: Create the disposable global geography foundation
+        run: |
+          set -euo pipefail
+          for migration in \
+            db/migrations/0001_database_bootstrap.sql \
+            db/migrations/0002_sw_uns_registry_storage.sql \
+            db/migrations/0003_sw_uns_registry_routines.sql \
+            db/migrations/0004_bp02_geography.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Apply BP02's existing schema foundation
+        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --through-version 2
+      - name: Import the accepted geography package into disposable PostgreSQL
+        run: python -m runtime.bp02_operational_geography_importer --apply --expected-database saltwater_test
+      - name: Prepare isolated consumer roles and a simulated live-player state
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          DO $roles$
+          BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_police_owner') THEN
+              CREATE ROLE sw_police_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+            END IF;
+            IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='sw_people_owner') THEN
+              CREATE ROLE sw_people_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+            END IF;
+          END
+          $roles$;
+          CREATE SCHEMA IF NOT EXISTS sw_runtime;
+          CREATE TABLE sw_runtime.state (
+            singleton smallint PRIMARY KEY CHECK(singleton=1),
+            state smallint NOT NULL,
+            player_present boolean NOT NULL,
+            bootstrap_open boolean NOT NULL,
+            world_tick bigint NOT NULL
+          );
+          INSERT INTO sw_runtime.state VALUES (1,2,true,false,68);
+          -- Reproduce the known game-runtime v1/v2 lineage without rewriting its ledger later.
+          UPDATE sw_geo.bp02_schema_migration
+          SET checksum_sha256=CASE version
+            WHEN 1 THEN '0801ca73441e3170df270d55747ca18ad3b2ede4937dec11c74b106b490c1850'
+            WHEN 2 THEN '1c483229b407dc824cbb2464944394f8b1e997517e6f95d77372010bdec4eb22'
+          END
+          WHERE version IN (1,2);
+          -- Reproduce the missing parcel/address columns found on the live runtime.
+          ALTER TABLE sw_geo.bp02_address DROP COLUMN spatial_id CASCADE;
+          ALTER TABLE sw_geo.bp02_address DROP COLUMN recorded_at;
+          ALTER TABLE sw_geo.bp02_parcel DROP COLUMN spatial_id CASCADE;
+          ALTER TABLE sw_geo.bp02_parcel DROP COLUMN recorded_at;
+          -- Reproduce the missing BP02 owner role and legacy object ownership.
+          ALTER ROLE sw_geo_owner RENAME TO sw_geo_owner_legacy;
+          SQL
+      - name: Apply the guarded BP02 game-runtime compatibility lineage
+        run: python scripts/migrate_bp02.py --apply --expected-database saltwater_test --allow-game-runtime-lineage
+      - name: Verify BP02 migration lineage and least-privilege interfaces
+        run: python scripts/migrate_bp02.py --verify --expected-database saltwater_test --allow-game-runtime-lineage
+      - name: Run database-level compatibility acceptance
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/bp02_game_runtime_compatibility_acceptance.sql
+      - name: Run BP02 migration unit and contract tests
+        run: python -m unittest tests.database.test_migrate_bp02 tests.pkg001.test_bp02_domain_migration -v
+      - name: Prove repeat application is idempotent
+        run: |
+          before=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          python scripts/migrate_bp02.py --apply --expected-database saltwater_test --allow-game-runtime-lineage
+          python scripts/migrate_bp02.py --verify --expected-database saltwater_test --allow-game-runtime-lineage
+          after=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          echo "database_bytes_before_repeat=$before"
+          echo "database_bytes_after_repeat=$after"
+          test "$before" = "$after"
+          test "$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT count(*) FROM sw_geo.bp02_schema_migration WHERE version BETWEEN 1 AND 11;")" = "11"
