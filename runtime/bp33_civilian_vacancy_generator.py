@@ -370,6 +370,7 @@ class PostgresBP33CivilianVacancyGenerator:
                  authorize: Callable[[str, str, str], bool],
                  staffing_demand_for: Callable[..., Mapping[str, Any] | None] | None = None,
                  employer_profile_provider: Callable[[int], Any] | None = None,
+                 candidate_available_for_plan: Callable[[Mapping[str, Any], int], bool] | None = None,
                  actor_ref: str = "npc-director:main"):
         if not all(callable(x) for x in (read_connect, command_connect, authorize)):
             raise TypeError("trusted read, command and BP42 authorization dependencies are required")
@@ -384,6 +385,9 @@ class PostgresBP33CivilianVacancyGenerator:
         if employer_profile_provider is not None and not callable(employer_profile_provider):
             raise TypeError("employer_profile_provider must be a trusted BP04 archive lookup")
         self._employer_profile_provider = employer_profile_provider
+        if candidate_available_for_plan is not None and not callable(candidate_available_for_plan):
+            raise TypeError("candidate_available_for_plan must be a trusted BP03/BP33 eligibility check")
+        self._candidate_available_for_plan = candidate_available_for_plan
         self._actor = actor_ref
 
     def run_cycle(self, *, world_tick: int) -> Mapping[str, Any]:
@@ -433,6 +437,7 @@ class PostgresBP33CivilianVacancyGenerator:
         if not rows:
             return {"status": "idle", "opened": 0, "world_tick": world_tick}
         proposal = None
+        candidate_blocked = False
         staffing_positions = []
         staffing_totals = {
             "employers_counted": 0, "staffing_target": 0,
@@ -475,10 +480,21 @@ class PostgresBP33CivilianVacancyGenerator:
                 raise BP33VacancyPlanningError("NPC employer staffing demand must be a record")
             employer.update(demand)
             proposal = plan_civilian_vacancy(employer, world_tick=world_tick)
+            if proposal is not None and self._candidate_available_for_plan is not None:
+                try:
+                    available = self._candidate_available_for_plan(proposal, world_tick)
+                except Exception as exc:
+                    raise BP33VacancyPlanningError("BP03/BP33 candidate availability check failed") from exc
+                if available is not True:
+                    if available is not False:
+                        raise BP33VacancyPlanningError("candidate availability check must return a boolean")
+                    candidate_blocked = True
+                    proposal = None
             if proposal is not None:
                 break
         if proposal is None:
-            return {"status": "no_vacancy_needed", "opened": 0, "world_tick": world_tick,
+            return {"status": "no_eligible_candidates" if candidate_blocked else "no_vacancy_needed",
+                    "opened": 0, "world_tick": world_tick,
                     "staffing_positions": staffing_positions, "staffing_totals": staffing_totals}
         if self._authorize("npc.employment.requisition.open",
                            f"employer:{proposal['employer_business_id']}",
