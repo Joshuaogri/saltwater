@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   current-lineage:
-    name: fresh migrations and BP03 population/residence contracts
+    name: fresh migrations, population/residence, routines and movement contracts
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
