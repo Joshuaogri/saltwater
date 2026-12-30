@@ -96,6 +96,7 @@ DECLARE
   v_player_present boolean;
   v_bootstrap_open boolean;
   v_life_status smallint;
+  v_scope_status smallint;
   v_routine sw_people.person_routine%ROWTYPE;
   v_existing sw_people.person_activity_event%ROWTYPE;
   v_event_type smallint;
@@ -147,10 +148,10 @@ BEGIN
   IF COALESCE(sw_auth.is_player_person_bound(p_person_id),true) THEN
     RAISE EXCEPTION 'player-bound person cannot receive an NPC activity outcome';
   END IF;
-  SELECT life_status INTO v_life_status
+  SELECT life_status,scope_status INTO v_life_status,v_scope_status
     FROM sw_people.population_state WHERE person_id=p_person_id FOR SHARE;
-  IF NOT FOUND OR v_life_status<>1 THEN
-    RAISE EXCEPTION 'activity requires a living canonical NPC';
+  IF NOT FOUND OR v_life_status<>1 OR v_scope_status<>1 THEN
+    RAISE EXCEPTION 'activity requires a living in-scope canonical NPC';
   END IF;
 
   SELECT * INTO v_routine FROM sw_people.person_routine
