@@ -1,13 +1,30 @@
 # BP04 canonical property-stack import package — design and benchmark plan
 
-**Status:** production release candidate; disposable import validated; production Neon import not yet executed.
+**Status:** the 14-dataset compressed archive-only release is already present on default production Neon; typed operational identity rows remain empty. Do not repeat the archive upload. A separate identity-only projection still requires disposable design, measurement and explicit production approval.
 **Target repository:** `Joshuaogri/saltwater`, `main` only.
-**Authoritative database:** Neon PostgreSQL project `misty-breeze-20463094`, branch `br-bitter-rain-bdz9ddid`, database `neondb`.
+**Authoritative database:** Neon PostgreSQL project `misty-breeze-20463094`, default production branch `br-still-cloud-bdvaw8u4`, database `neondb`.
 **Safety:** ordered production migrations 0003–0012 and an explicitly guarded production importer now exist. Production Neon remains unchanged until the measured release preflight is complete and the user explicitly authorises the write.
+
+
+
+## Current production and BP03 dependency reconciliation — 2026-12-30
+
+A fresh read-only audit is recorded in [BP04/BP03 property and household preflight](BP04-BP03-property-household-preflight-2026-12-30.md). It supersedes the earlier "production import not executed" and five-foundation-table statements above.
+
+- Default production database size: 159,531,008 bytes.
+- BP04 ledger: versions 1–40; 117 base tables and 4 views.
+- The existing release is `SWREL-024F258CD7E0D18809BA`, source commit `f0dccd52777a5deb4060fe666eded5cebd8ccb1e`, package SHA-256 `2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f`.
+- Archive: 14 datasets, 109 collections, 1,978,514 source records, 30,994,433 compressed bytes, 587,397,530 uncompressed bytes. All 14 remain `archive_only`; typed loaded-record count is zero.
+- The canonical operational identity tables (property, address, building, premises, unit, room, access point/route, site feature and building component) are empty.
+- BP03 already has 9,000 current permanent residences on this branch, each with BP04 unit/property/building/premises/address source IDs. Do not repeat the BP03 resident import. Those BP04 source IDs still need a typed identity projection before BP04-owned operations can rely on them.
+- No household or household-membership tables exist in the current production BP03 schema. The one-person-per-unit candidate map is not a household composition dataset.
+- The checked-in BP03 allocation summary hashes do not match the archived property-world SHA and allocation manifest stored on all 9,000 production residence rows. Regenerate and reconcile the summary/artifact before using its readiness totals.
+
+**Release path:** build a targeted BP04 identity-only projection against disposable PostgreSQL 18, using the exact archived `SW-PROPERTY-WORLD-V1` source SHA. Measure database/table/index/TOAST growth, validate all 9,000 existing residence references without rewriting them, and test idempotency and rollback. Do not repeat the archive import or expand all 1,978,514 source rows into typed tables merely to establish identity links. Household schema and any household data remain a separate BP03 release. No production change is authorised by this plan.
 
 ## 1. Verified source estate
 
-The expanded property stack is persisted on `main` as 14 deterministic gzip datasets under `data/property/` and `data/business/`. Their combined GitHub blob size is 23,023,562 bytes (21.96 MiB). The canonical physical estate contains 420 property sites, 1,474 buildings, 27,730 premises, 180,733 units, 110,920 named rooms and 2,984 access points/routes. The source stack includes business registry and weekly operations, tenure/occupancy, utilities/building systems, maintenance, security, valuation/tax/insurance, development control, lifecycle/title, rights/boundaries, insurance exposure, facilities operations and the global estate audit.
+The expanded property stack is persisted on `main` as 14 deterministic gzip datasets under `data/property/` and `data/business/`. The currently archived release contains 30,994,433 compressed bytes across the 14 source datasets (29.56 MiB) and 587,397,530 uncompressed bytes (560.19 MiB); exact dataset hashes and byte counts are recorded in the production import ledger. The canonical physical estate contains 420 property sites, 1,474 buildings, 27,730 premises, 180,733 units, 110,920 named rooms and 2,984 access points/routes. The source stack includes business registry and weekly operations, tenure/occupancy, utilities/building systems, maintenance, security, valuation/tax/insurance, development control, lifecycle/title, rights/boundaries, insurance exposure, facilities operations and the global estate audit.
 
 These compressed repository sizes are not a PostgreSQL storage estimate. JSONB tuple overhead, indexes, TOAST, row headers, WAL and database metadata must be measured independently.
 
@@ -19,7 +36,7 @@ The canonical importer is `runtime/bp04_property_stack_importer.py`. It defaults
 
 The current BP04-01/BP04-02 SQL proposals and BP04-03 Stage E physical-asset importer are explicitly disposable-PostgreSQL acceptance assets. The Stage E importer rejects databases other than `saltwater_test`, imports candidate assets/profiles, and intentionally does not create operational addresses, operational access points, ownership, tenancy, occupancy or business assignments. It must not be repurposed as the canonical property-world importer.
 
-Production Neon currently contains only the five foundation tables in `sw_core` and `sw_ops`. There is no canonical property-stack schema or approved property seed importer deployed.
+Default production Neon now contains the BP04 archive-only schema and source release (BP04 migration v40, 117 base tables and 4 views). The 14 archives and 109 collection ledgers are present, but all remain `archive_only`; no typed operational property identities have been loaded. The archive reader can expand source collections in application memory but does not create operational rows.
 
 ## 4. Package contract
 
