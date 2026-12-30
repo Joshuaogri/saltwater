@@ -20,7 +20,7 @@ from runtime.bp33_civilian_employment import (
 SOURCE_DATASET_ID = "SW-CIVILIAN-FICTIONAL-CANON-PROFILES-V1"
 SOURCE_VERSION = 1
 SOURCE_SEED = "saltwater-civilian-canon-profiles-2026-12-30-v1"
-APPROVED_PROFILE_POLICY_REF: str | None = None  # Explicit user approval required before profile generation.
+APPROVED_PROFILE_POLICY_REF: str | None = "CHAT-AUTHORIZATION-2026-12-30-FICTIONAL-CANON-PROFILES"
 EVIDENCE_CLASS = "generated_fictional_canon"
 CLAIM_CONFIDENCE = 0.95
 RECORDED_BY = "npc-director:main"
