@@ -149,9 +149,9 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
             )(world_tick=10)
 
     def test_factory_composes_postgres_reader_with_explicit_planner(self):
-        cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, []])
+        cursor = FakeCursor([EMPLOYMENT_ROW, []])
         provider = create_postgres_bp33_civilian_roster_plan_provider(
-            lambda: FakeConnection(cursor)
+            lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup()
         )
         plan = provider(world_tick=10)
         self.assertEqual(plan["assignment"].assignment_id, "EMP-100")
@@ -169,28 +169,27 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
             "OTHER-SHIFT", "OTHER-EMP", 100, "BUS-OTHER",
             1, 600, 660, 2, None,
         )
-        cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, [other_shift]])
+        cursor = FakeCursor([EMPLOYMENT_ROW, [other_shift]])
         snapshot = PostgresBP33CivilianRosterReadPort(
-            lambda: FakeConnection(cursor)
+            lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup()
         )(world_tick=10)
         self.assertEqual(len(snapshot["existing_shifts"]), 1)
         self.assertEqual(snapshot["existing_shifts"][0].person_ref, "100")
         self.assertEqual(snapshot["existing_shifts"][0].employer_ref, "BUS-OTHER")
 
     def test_inactive_business_status_is_preserved_for_planner_to_skip(self):
-        row = list(EMPLOYMENT_ROW)
-        row[12] = "inactive"
-        cursor = FakeCursor([tuple(row), SCHEDULE_ROWS, []])
+        cursor = FakeCursor([EMPLOYMENT_ROW, []])
         snapshot = PostgresBP33CivilianRosterReadPort(
-            lambda: FakeConnection(cursor)
+            lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup(status="inactive")
         )(world_tick=10)
         self.assertEqual(snapshot["employer_status"], "inactive")
 
     def test_open_day_without_explicit_hours_fails_closed(self):
-        cursor = FakeCursor([EMPLOYMENT_ROW, [(0, True, None, None)], []])
+        cursor = FakeCursor([EMPLOYMENT_ROW, []])
         with self.assertRaises(BP33CivilianRosterReadError):
             PostgresBP33CivilianRosterReadPort(
-                lambda: FakeConnection(cursor)
+                lambda: FakeConnection(cursor),
+                bp04_lookup=FakeBP04Lookup(hours=[(0, True, None, None)]),
             )(world_tick=10)
 
     def test_invalid_employment_row_fails_closed(self):
