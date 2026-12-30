@@ -81,9 +81,17 @@ def validate(rows, migrations):
     return seen
 
 
-def apply(conn, migrations, through_version=None):
+def apply(conn, migrations, through_version=None, *, expected_database_bytes=None,
+          max_growth_bytes=None):
     conn.execute("SELECT pg_advisory_lock(%s)", (LOCK_KEY,))
     try:
+        before = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+        if expected_database_bytes is not None and before != expected_database_bytes:
+            raise RuntimeError(
+                f"production database size changed: expected {expected_database_bytes}, found {before}"
+            )
+        # Apply the selected pending BP03 migrations and ledger entries in one
+        # transaction. Any migration or growth-limit failure rolls back the batch.
         with conn.transaction():
             conn.execute("SET LOCAL ROLE sw_people_owner")
             conn.execute(f"""CREATE TABLE IF NOT EXISTS {LEDGER} (
@@ -92,20 +100,36 @@ def apply(conn, migrations, through_version=None):
                 checksum_sha256 char(64) NOT NULL CHECK (checksum_sha256 ~ '^[0-9a-f]{{64}}$'),
                 applied_at timestamptz NOT NULL DEFAULT transaction_timestamp()
             )""")
-        rows = read_rows(conn)
-        seen = validate(rows, migrations)
-        selected = [row for row in migrations if through_version is None or row[0] <= through_version]
-        for version, name, path, checksum in selected:
-            if version in seen:
-                continue
-            with conn.transaction():
+            conn.execute("RESET ROLE")
+            rows = read_rows(conn)
+            seen = validate(rows, migrations)
+            selected = [
+                row for row in migrations
+                if through_version is None or row[0] <= through_version
+            ]
+            applied_now = []
+            for version, name, path, checksum in selected:
+                if version in seen:
+                    continue
                 conn.execute(body(path), prepare=False)
                 conn.execute("SET LOCAL ROLE sw_people_owner")
                 conn.execute(
                     f"INSERT INTO {LEDGER}(version,migration_name,checksum_sha256) VALUES (%s,%s,%s)",
                     (version, name, checksum),
                 )
-        verify(conn, migrations, through_version=through_version)
+                conn.execute("RESET ROLE")
+                applied_now.append(version)
+            verify(conn, migrations, through_version=through_version)
+            after = conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+            growth = max(0, after - before)
+            if max_growth_bytes is not None and growth > max_growth_bytes:
+                raise RuntimeError(
+                    f"BP03 growth {growth} exceeds ceiling {max_growth_bytes}; entire BP03 batch rolled back"
+                )
+        print(
+            f"BP03 database bytes before={before} after={after} growth={growth}; "
+            f"applied={applied_now}; through={through_version}"
+        )
     finally:
         conn.execute("SELECT pg_advisory_unlock(%s)", (LOCK_KEY,))
 
@@ -130,11 +154,19 @@ def main():
     parser.add_argument("--allow-production", action="store_true")
     parser.add_argument("--approval-reference")
     parser.add_argument("--through-version", type=int, help="Apply/verify only migrations up to this version; ledger validation still recognises the full chain")
+    parser.add_argument("--expected-database-bytes", type=int)
+    parser.add_argument("--max-growth-bytes", type=int)
     args = parser.parse_args()
     if not args.dsn:
         parser.error("--dsn or DATABASE_URL is required")
     if args.allow_production and not args.apply:
         parser.error("--allow-production requires --apply")
+    if args.allow_production and (args.expected_database_bytes is None or args.max_growth_bytes is None):
+        parser.error("production apply requires exact expected database bytes and a growth ceiling")
+    if not args.apply and (args.expected_database_bytes is not None or args.max_growth_bytes is not None):
+        parser.error("database byte guards require --apply")
+    if args.max_growth_bytes is not None and args.max_growth_bytes < 0:
+        parser.error("--max-growth-bytes cannot be negative")
     if args.apply and not args.approval_reference:
         parser.error("--apply requires --approval-reference")
     migrations = discover()
@@ -154,7 +186,9 @@ def main():
             raise RuntimeError("Production BP03 apply requires --allow-production and an approval reference")
         assume_people_owner(conn)
         if args.apply:
-            apply(conn, migrations, through_version=args.through_version)
+            apply(conn, migrations, through_version=args.through_version,
+                  expected_database_bytes=args.expected_database_bytes,
+                  max_growth_bytes=args.max_growth_bytes)
         else:
             verify(conn, migrations, through_version=args.through_version)
 
