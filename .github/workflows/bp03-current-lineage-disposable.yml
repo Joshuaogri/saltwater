@@ -17,10 +17,12 @@ on:
       - "tests/database/bp03_routines_movement_acceptance.sql"
       - "runtime/postgres_npc_action_population.py"
       - "runtime/bp03_npc_wake_up.py"
+      - "runtime/bp03_fictional_canon_routine_source.py"
       - "runtime/npc_action_game_engine.py"
       - "runtime/postgres_npc_action_evidence.py"
       - "tests/test_postgres_npc_action_population.py"
       - "tests/test_bp03_npc_wake_up_activity.py"
+      - "tests/test_bp03_fictional_canon_routine_source.py"
       - "tests/test_postgres_npc_action_evidence.py"
       - "tests/test_npc_action_supervisor.py"
       - "runtime/npc_action_supervisor.py"
@@ -209,6 +211,9 @@ jobs:
 
       - name: Verify BP03 wake-up owner handler and BP35 dispatch
         run: python -m unittest tests.test_bp03_npc_wake_up_activity tests.test_npc_action_game_engine -v
+
+      - name: Verify BP03 fictional-canon civilian sleep routine source
+        run: python -m unittest tests.test_bp03_fictional_canon_routine_source -v
 
       - name: Verify BP03 routine evidence adapter
         run: python -m unittest tests.test_postgres_npc_action_evidence -v
