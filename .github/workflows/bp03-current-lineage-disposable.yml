@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   current-lineage:
-    name: fresh migrations, population/residence, routines and movement contracts
+    name: fresh migrations, population/residence, NPC routines and activity contracts
     runs-on: ubuntu-latest
     timeout-minutes: 25
     services:
@@ -191,7 +191,7 @@ jobs:
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
             -f tests/database/bp03_current_lineage_acceptance.sql
 
-      - name: Verify BP03 routine schedules, BP02 location resolution, movement chronology and pause safety
+      - name: Verify BP03 routines, BP02 location resolution, movement chronology, wake-up activity and pause safety
         run: |
           set -euo pipefail
           psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 \
@@ -228,7 +228,8 @@ jobs:
             END IF;
             IF (SELECT count(*) FROM sw_people.person) <> 0
                OR (SELECT living_included FROM sw_people.population_counter WHERE singleton=1) <> 0
-               OR (SELECT count(*) FROM sw_people.person_residence_record) <> 0 THEN
+               OR (SELECT count(*) FROM sw_people.person_residence_record) <> 0
+               OR (SELECT count(*) FROM sw_people.person_activity_event) <> 0 THEN
               RAISE EXCEPTION 'BP03 acceptance fixture was not rolled back cleanly';
             END IF;
           END
