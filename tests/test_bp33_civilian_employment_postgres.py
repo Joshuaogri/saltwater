@@ -118,14 +118,14 @@ class BP33PostgresResolverTests(unittest.TestCase):
         with self.assertRaises(BP33ReferenceResolutionError):
             resolver.resolve_employer("SWBIZ-000001")
     def test_resolves_supported_public_organisation_type(self):
-        cursor = FakeCursor([None, ("ORG-1", "government_agency")])
+        cursor = FakeCursor([("ORG-1", "government_agency")])
         resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup({}))
         result = resolver.resolve_employer("ORG-1")
         self.assertEqual(result.organisation_id, "ORG-1")
         self.assertEqual(result.employer_type, "public_institution")
 
     def test_unknown_organisation_type_fails_closed(self):
-        cursor = FakeCursor([None, ("ORG-2", "unclassified_association")])
+        cursor = FakeCursor([("ORG-2", "unclassified_association")])
         resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup({}))
         self.assertIsNone(resolver.resolve_employer("ORG-2"))
 
