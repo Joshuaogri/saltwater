@@ -1,0 +1,505 @@
+{
+  "release_id": "SW-BP02-OPERATIONAL-GEOGRAPHY-V1",
+  "road_graph_version": "SW-GEO-V1",
+  "generated_from": "Neon game-runtime sw_geo BP02 canonical records",
+  "counts": {
+    "districts": 8,
+    "neighbourhoods": 24,
+    "roads": 42,
+    "landmarks": 18
+  },
+  "categories": {
+    "districts": [
+      {
+        "id": "SW-D01",
+        "name": "Westgate",
+        "description": "Western access, mixed commercial, residential and light industry"
+      },
+      {
+        "id": "SW-D02",
+        "name": "Northbank",
+        "description": "Education, mixed residential and institutions"
+      },
+      {
+        "id": "SW-D03",
+        "name": "Civic Core",
+        "description": "National government and civic institutions"
+      },
+      {
+        "id": "SW-D04",
+        "name": "East Harbour",
+        "description": "Principal harbour, port, customs and maritime interchange"
+      },
+      {
+        "id": "SW-D05",
+        "name": "Greenfields",
+        "description": "Open space, reservoir and lower-density residential"
+      },
+      {
+        "id": "SW-D06",
+        "name": "Southworks",
+        "description": "Heavy industry, freight rail and constructed canal basin"
+      },
+      {
+        "id": "SW-D07",
+        "name": "Central Market",
+        "description": "Retail, exchange, high-street and entertainment"
+      },
+      {
+        "id": "SW-D08",
+        "name": "Old Quays",
+        "description": "Historic waterfront, quays, maritime trade and port support"
+      }
+    ],
+    "neighbourhoods": [
+      {
+        "id": "SW-D01-N1",
+        "name": "Westgate Gardens",
+        "district_id": "SW-D01",
+        "district_name": "Westgate"
+      },
+      {
+        "id": "SW-D01-N2",
+        "name": "Foundry Quarter",
+        "district_id": "SW-D01",
+        "district_name": "Westgate"
+      },
+      {
+        "id": "SW-D01-N3",
+        "name": "Garden Ward",
+        "district_id": "SW-D01",
+        "district_name": "Westgate"
+      },
+      {
+        "id": "SW-D02-N1",
+        "name": "Northbank West",
+        "district_id": "SW-D02",
+        "district_name": "Northbank"
+      },
+      {
+        "id": "SW-D02-N2",
+        "name": "Northbank East",
+        "district_id": "SW-D02",
+        "district_name": "Northbank"
+      },
+      {
+        "id": "SW-D02-N3",
+        "name": "University Quarter",
+        "district_id": "SW-D02",
+        "district_name": "Northbank"
+      },
+      {
+        "id": "SW-D03-N1",
+        "name": "Assembly Quarter",
+        "district_id": "SW-D03",
+        "district_name": "Civic Core"
+      },
+      {
+        "id": "SW-D03-N2",
+        "name": "Civic Terrace",
+        "district_id": "SW-D03",
+        "district_name": "Civic Core"
+      },
+      {
+        "id": "SW-D03-N3",
+        "name": "Museum Gardens",
+        "district_id": "SW-D03",
+        "district_name": "Civic Core"
+      },
+      {
+        "id": "SW-D04-N1",
+        "name": "Port Quarter",
+        "district_id": "SW-D04",
+        "district_name": "East Harbour"
+      },
+      {
+        "id": "SW-D04-N2",
+        "name": "Customs Ward",
+        "district_id": "SW-D04",
+        "district_name": "East Harbour"
+      },
+      {
+        "id": "SW-D04-N3",
+        "name": "Marina Point",
+        "district_id": "SW-D04",
+        "district_name": "East Harbour"
+      },
+      {
+        "id": "SW-D05-N1",
+        "name": "Parkside",
+        "district_id": "SW-D05",
+        "district_name": "Greenfields"
+      },
+      {
+        "id": "SW-D05-N2",
+        "name": "Reservoir Ward",
+        "district_id": "SW-D05",
+        "district_name": "Greenfields"
+      },
+      {
+        "id": "SW-D05-N3",
+        "name": "South Gardens",
+        "district_id": "SW-D05",
+        "district_name": "Greenfields"
+      },
+      {
+        "id": "SW-D06-N1",
+        "name": "Industrial Park",
+        "district_id": "SW-D06",
+        "district_name": "Southworks"
+      },
+      {
+        "id": "SW-D06-N2",
+        "name": "Rail Yards",
+        "district_id": "SW-D06",
+        "district_name": "Southworks"
+      },
+      {
+        "id": "SW-D06-N3",
+        "name": "Canal End",
+        "district_id": "SW-D06",
+        "district_name": "Southworks"
+      },
+      {
+        "id": "SW-D07-N1",
+        "name": "Grand Market",
+        "district_id": "SW-D07",
+        "district_name": "Central Market"
+      },
+      {
+        "id": "SW-D07-N2",
+        "name": "Exchange Ward",
+        "district_id": "SW-D07",
+        "district_name": "Central Market"
+      },
+      {
+        "id": "SW-D07-N3",
+        "name": "Theatre Quarter",
+        "district_id": "SW-D07",
+        "district_name": "Central Market"
+      },
+      {
+        "id": "SW-D08-N1",
+        "name": "Old Harbour",
+        "district_id": "SW-D08",
+        "district_name": "Old Quays"
+      },
+      {
+        "id": "SW-D08-N2",
+        "name": "Ropewalk",
+        "district_id": "SW-D08",
+        "district_name": "Old Quays"
+      },
+      {
+        "id": "SW-D08-N3",
+        "name": "Dockside",
+        "district_id": "SW-D08",
+        "district_name": "Old Quays"
+      }
+    ],
+    "roads": [
+      {
+        "id": "SWR-B1",
+        "name": "Harbour Bridge",
+        "road_class": "bridge"
+      },
+      {
+        "id": "SWR-B2",
+        "name": "Customs Bridge",
+        "road_class": "bridge"
+      },
+      {
+        "id": "SWR-H01",
+        "name": "South Coast Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H02",
+        "name": "Garden Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H03",
+        "name": "Reservoir Road",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-H04",
+        "name": "Parkway",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H05",
+        "name": "Canal Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H06",
+        "name": "Railway Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H07",
+        "name": "Industrial Way",
+        "road_class": "district_connector"
+      },
+      {
+        "id": "SWR-H08",
+        "name": "Southworks Boulevard",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H09",
+        "name": "Market Cross",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-H10",
+        "name": "Central Boulevard",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H11",
+        "name": "Civic Link",
+        "road_class": "district_connector"
+      },
+      {
+        "id": "SWR-H12",
+        "name": "Northbank Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H13",
+        "name": "University Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H14",
+        "name": "Museum Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H15",
+        "name": "Government Avenue",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-H16",
+        "name": "North Ridge Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-H17",
+        "name": "North Coast Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V01",
+        "name": "West Coast Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V02",
+        "name": "Beacon Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V03",
+        "name": "Crown Street",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-V04",
+        "name": "Foundry Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V05",
+        "name": "Westgate Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V06",
+        "name": "Ridgeway Drive",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V07",
+        "name": "University Road",
+        "road_class": "district_connector"
+      },
+      {
+        "id": "SWR-V08",
+        "name": "Assembly Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V09",
+        "name": "Civic Spine",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-V10",
+        "name": "Market Street",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V11",
+        "name": "Exchange Avenue",
+        "road_class": "district_connector"
+      },
+      {
+        "id": "SWR-V12",
+        "name": "Quays Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V13",
+        "name": "Customs Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V14",
+        "name": "Port Access Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V15",
+        "name": "Marina Drive",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-V16",
+        "name": "Dock Street",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V17",
+        "name": "Ropewalk Road",
+        "road_class": "district_connector"
+      },
+      {
+        "id": "SWR-V18",
+        "name": "Harbour View Road",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V19",
+        "name": "Eastbank Avenue",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V20",
+        "name": "Seafarers Way",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V21",
+        "name": "Breakwater Road",
+        "road_class": "primary_arterial"
+      },
+      {
+        "id": "SWR-V22",
+        "name": "Coastline Drive",
+        "road_class": "local_street"
+      },
+      {
+        "id": "SWR-V23",
+        "name": "Eastern Promenade",
+        "road_class": "local_street"
+      }
+    ],
+    "landmarks": [
+      {
+        "id": "SW-POI-001",
+        "name": "Saltwater Assembly Hall",
+        "description": "government"
+      },
+      {
+        "id": "SW-POI-002",
+        "name": "Government Square",
+        "description": "civic"
+      },
+      {
+        "id": "SW-POI-003",
+        "name": "National Records and Courts",
+        "description": "government"
+      },
+      {
+        "id": "SW-POI-004",
+        "name": "Saltwater Central Police Headquarters",
+        "description": "police"
+      },
+      {
+        "id": "SW-POI-005",
+        "name": "Central General Hospital",
+        "description": "health"
+      },
+      {
+        "id": "SW-POI-006",
+        "name": "Northbank University",
+        "description": "education"
+      },
+      {
+        "id": "SW-POI-007",
+        "name": "Grand Market Exchange",
+        "description": "market"
+      },
+      {
+        "id": "SW-POI-008",
+        "name": "Theatre and Arts Hall",
+        "description": "culture"
+      },
+      {
+        "id": "SW-POI-009",
+        "name": "Port Customs House",
+        "description": "customs"
+      },
+      {
+        "id": "SW-POI-010",
+        "name": "Eastern Container Terminal",
+        "description": "port"
+      },
+      {
+        "id": "SW-POI-011",
+        "name": "Passenger Ferry Terminal",
+        "description": "ferry"
+      },
+      {
+        "id": "SW-POI-012",
+        "name": "Old Quays Maritime Museum",
+        "description": "heritage"
+      },
+      {
+        "id": "SW-POI-013",
+        "name": "Southworks Rail Freight Yard",
+        "description": "rail freight"
+      },
+      {
+        "id": "SW-POI-014",
+        "name": "Canal Freight Basin",
+        "description": "freight"
+      },
+      {
+        "id": "SW-POI-015",
+        "name": "Greenfields Reservoir",
+        "description": "utility"
+      },
+      {
+        "id": "SW-POI-016",
+        "name": "Parkside Civic Park",
+        "description": "open space"
+      },
+      {
+        "id": "SW-POI-017",
+        "name": "Westgate Interchange",
+        "description": "transport"
+      },
+      {
+        "id": "SW-POI-018",
+        "name": "Northbank Transit Interchange",
+        "description": "transport"
+      }
+    ]
+  }
+}
