@@ -170,9 +170,6 @@ BEGIN
      OR v_routine.schedule->>'timezone' IS DISTINCT FROM 'simulation'
      OR jsonb_typeof(v_routine.schedule->'days') IS DISTINCT FROM 'array'
      OR (v_routine.schedule->>'end') !~ '^(?:[01][0-9]|2[0-3]):[0-5][0-9]
-    RAISE EXCEPTION 'wake-up cannot be recorded before the scheduled sleep period ends';
-  END IF;
-
   SELECT event_type_id INTO v_event_type FROM sw_core.event_type
    WHERE event_code='PERSON_ACTIVITY_RECORDED';
   IF v_event_type IS NULL THEN
