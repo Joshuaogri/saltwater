@@ -189,11 +189,11 @@ export async function dispatchWorkflow(
     if (!/^CHAT-AUTHORIZATION-[A-Za-z0-9-]{8,100}$/.test(approvalReference ?? "")) {
       throw new Error("BP03/BP33 production installation requires an explicit chat authorization reference.");
     }
-    if (!expectedDatabaseBytes || !/^\\d{7,15}$/.test(expectedDatabaseBytes)) {
+    if (!expectedDatabaseBytes || !/^\d{7,15}$/.test(expectedDatabaseBytes)) {
       throw new Error("BP03/BP33 installation requires the exact current Neon database size in bytes.");
     }
     const growth = Number(maxGrowthBytes);
-    if (!maxGrowthBytes || !/^\\d{1,10}$/.test(maxGrowthBytes) || !Number.isSafeInteger(growth) || growth <= 0 || growth > 2097152) {
+    if (!maxGrowthBytes || !/^\d{1,10}$/.test(maxGrowthBytes) || !Number.isSafeInteger(growth) || growth <= 0 || growth > 2097152) {
       throw new Error("BP03/BP33 maximum growth must be positive and no greater than 2 MiB.");
     }
     inputs.apply_production = "true";
