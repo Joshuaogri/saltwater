@@ -47,10 +47,13 @@ class PostgresBP33CanonicalResolver:
         "ngo": "nonprofit",
     }
 
-    def __init__(self, connect: Callable[[], Any]):
+    def __init__(self, connect: Callable[[], Any], *, bp04_lookup=None):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
+        if bp04_lookup is not None and not callable(getattr(bp04_lookup, "get", None)):
+            raise TypeError("bp04_lookup must expose the trusted archive-backed identity lookup")
         self._connect = connect
+        self._bp04_lookup = bp04_lookup
 
     def resolve_person(self, person_ref: str) -> CanonicalPerson | None:
         if not isinstance(person_ref, str) or not person_ref.isdecimal():
@@ -76,12 +79,33 @@ class PostgresBP33CanonicalResolver:
             return None
         employer_ref = employer_ref.strip()
         try:
-            with self._connect() as conn:
-                with conn.cursor() as cur:
-                    cur.execute(self._BUSINESS_SQL, (employer_ref,))
-                    business = cur.fetchone()
-                    cur.execute(self._ORGANISATION_SQL, (employer_ref,))
-                    organisation = cur.fetchone()
+            if self._bp04_lookup is not None:
+                business_record = self._bp04_lookup.get("business", employer_ref)
+                if business_record is None:
+                    business = None
+                else:
+                    business_id = business_record.get("business_id")
+                    establishment_id = business_record.get("primary_establishment_id")
+                    if business_id != employer_ref:
+                        raise BP33ReferenceResolutionError("BP04 archive returned a mismatched business identity")
+                    if establishment_id is not None:
+                        establishment = self._bp04_lookup.get("establishment", establishment_id)
+                        if establishment is None or establishment.get("business_id") != business_id:
+                            raise BP33ReferenceResolutionError("BP04 archive business establishment link is unresolved")
+                    business = (business_id, establishment_id)
+                with self._connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(self._ORGANISATION_SQL, (employer_ref,))
+                        organisation = cur.fetchone()
+            else:
+                with self._connect() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(self._BUSINESS_SQL, (employer_ref,))
+                        business = cur.fetchone()
+                        cur.execute(self._ORGANISATION_SQL, (employer_ref,))
+                        organisation = cur.fetchone()
+        except BP33ReferenceResolutionError:
+            raise
         except Exception as exc:
             raise BP33ReferenceResolutionError(
                 "BP04 employer reference lookup unavailable"
@@ -126,13 +150,14 @@ def create_postgres_bp33_civilian_employment_service(
     *,
     authorize: Callable[[str, str, str], bool],
     verify_qualifications: Callable[[int, str, tuple[str, ...]], bool],
+    bp04_lookup=None,
 ) -> BP33CivilianEmploymentService:
     """Compose canonical resolvers and the controlled writer over one trusted factory.
 
     BP42 authorisation and BP32 qualification verification remain injected
     application-owned controls; this factory cannot invent or bypass either.
     """
-    resolver = PostgresBP33CanonicalResolver(connect)
+    resolver = PostgresBP33CanonicalResolver(connect, bp04_lookup=bp04_lookup)
     writer = PostgresCivilianEmploymentWriter(connect)
     return BP33CivilianEmploymentService(
         writer=writer,
