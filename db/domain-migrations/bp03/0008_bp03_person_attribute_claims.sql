@@ -45,7 +45,7 @@ CREATE TABLE sw_people.person_attribute_claim (
   attribute_code text NOT NULL CHECK (attribute_code IN (
     'preferred_name','language','nationality_descriptor','birth_date','birth_place_ref',
     'age_range','occupation_ref','education_ref','skill_ref','routine_preference',
-    'residency_descriptor','health_event_ref','care_access_ref','civil_registration_ref'
+    'residency_descriptor'
   )),
   attribute_value jsonb NOT NULL CHECK (attribute_value<>'null'::jsonb),
   claim_status text NOT NULL CHECK (claim_status IN ('confirmed','estimated','reported','disputed')),
@@ -134,20 +134,6 @@ BEGIN
     FROM sw_core.simulation_event WHERE event_id=p_source_event_id;
   IF NOT FOUND OR v_source_tick>v_tick THEN
     RAISE EXCEPTION 'attribute source event is missing or from the future';
-  END IF;
-
-  IF p_attribute_code='health_event_ref' AND (
-       p_attribute_value ?| ARRAY['diagnosis','diagnoses','treatment','medication','symptom','clinical_finding','clinical_detail']
-     ) THEN
-    RAISE EXCEPTION 'BP03 stores protected health references only, not clinical detail';
-  END IF;
-  IF p_attribute_code='civil_registration_ref' AND NOT EXISTS (
-    SELECT 1 FROM sw_governance.civil_registration_record registration
-    WHERE registration.person_id=p_person_id
-      AND registration.registration_ref=p_attribute_value->>'registration_ref'
-      AND registration.source_event_id=p_source_event_id
-  ) THEN
-    RAISE EXCEPTION 'civil registration reference must resolve to the BP30 authoritative registry';
   END IF;
 
   IF p_supersedes_claim_id IS NOT NULL AND NOT EXISTS (
