@@ -19,6 +19,7 @@ on:
       - "tests/database/bp33_candidate_profile_fixture.sql"
       - "tests/pkg001/test_bp33_civilian_hiring_postgres.py"
       - "tests/database/bp33_acceptance.sql"
+      - "tests/pkg001/bp33_archive_employer_reference_acceptance.sql"
       - ".github/workflows/bp33-owner-disposable.yml"
   workflow_dispatch:
 
@@ -78,6 +79,8 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_acceptance.sql
       - name: Verify BP33 opening police employment and work/rest materialiser contracts
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/database/bp33_opening_baseline_acceptance.sql
+      - name: Verify BP33 archive-backed BP04 employer reference contract
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_archive_employer_reference_acceptance.sql
       - name: Verify BP33 civilian assignment attributes and controlled employment writer
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp33_civilian_assignment_schema_acceptance.sql
