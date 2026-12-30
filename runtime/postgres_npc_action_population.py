@@ -210,6 +210,8 @@ class PostgresNPCActionPopulationReader:
         """Refresh one canonical NPC identity at event execution time."""
         if type(world_tick) is not int or world_tick < 0:
             raise ValueError("world_tick must be a non-negative integer")
+        if local_day_index is not None and type(local_day_index) is not int:
+            raise ValueError("local_day_index must be an integer when supplied")
         person_id = self._person_id(npc_ref)
         if person_id is None:
             return None
@@ -274,7 +276,9 @@ class PostgresNPCActionPopulationReader:
                 "canonical BP03 NPC population could not be read"
             ) from exc
 
-    def read_activity_evidence(self, npc_ref: str, world_tick: int) -> NPCActivityEvidence | None:
+    def read_activity_evidence(
+        self, npc_ref: str, world_tick: int, local_day_index: int | None = None
+    ) -> NPCActivityEvidence | None:
         """Read current BP03 routine and latest movement evidence without inferring behaviour.
 
         The compatibility views are preferred on the legacy live runtime; the
@@ -350,13 +354,24 @@ class PostgresNPCActionPopulationReader:
                             )
                     activities = ()
                     if canonical_activity:
-                        cur.execute("""
-                            SELECT activity_id,activity_kind,routine_id,effective_tick,
-                                   local_day_index,local_weekday,local_minute
-                            FROM sw_people.person_activity_event
-                            WHERE person_id=%s AND effective_tick<=%s
-                            ORDER BY effective_tick DESC,activity_id DESC
-                        """, (person_id, world_tick))
+                        if local_day_index is None:
+                            cur.execute("""
+                                SELECT activity_id,activity_kind,routine_id,effective_tick,
+                                       local_day_index,local_weekday,local_minute
+                                FROM sw_people.person_activity_event
+                                WHERE person_id=%s AND activity_kind='wake_up'
+                                  AND effective_tick<=%s
+                                ORDER BY effective_tick DESC,activity_id DESC
+                            """, (person_id, world_tick))
+                        else:
+                            cur.execute("""
+                                SELECT activity_id,activity_kind,routine_id,effective_tick,
+                                       local_day_index,local_weekday,local_minute
+                                FROM sw_people.person_activity_event
+                                WHERE person_id=%s AND activity_kind='wake_up'
+                                  AND local_day_index=%s AND effective_tick<=%s
+                                ORDER BY effective_tick DESC,activity_id DESC
+                            """, (person_id, local_day_index, world_tick))
                         activities = tuple(
                             (int(row[0]), str(row[1]), int(row[2]), int(row[3]),
                              int(row[4]), str(row[5]), int(row[6]))
