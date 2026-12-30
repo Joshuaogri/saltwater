@@ -40,12 +40,12 @@ class FakeConnection:
 
 class FakeTemporalProvider:
     def __init__(
-        self, weekday="Monday", tick_of_day=600,
+        self, weekday="Monday", tick_of_day=600, ticks_per_day=1440,
         weekday_names=("Monday", "Tuesday", "Wednesday", "Thursday",
                        "Friday", "Saturday", "Sunday"),
     ):
         self.configuration = SimpleNamespace(
-            ticks_per_day=1440,
+            ticks_per_day=ticks_per_day,
             to_local=lambda tick: SimpleNamespace(
                 date="configured-date", tick_of_day=tick_of_day
             ),
@@ -79,6 +79,20 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
         self.assertEqual(facts[0].observed_tick, 100)
         self.assertIn("bp03:routine:sleep:7:person:42", facts[0].source_ref)
         self.assertIsNone(connection.cursor_instance.statement)
+
+    def test_bp03_sleep_schedule_scales_non_minute_tick_rates(self):
+        activity = SimpleNamespace(routines=(
+            (7, "sleep", "SWN-1", {
+                "timezone": "simulation", "days": ["mon"],
+                "start": "00:00", "end": "08:00",
+            }, 80, None),
+        ), latest_movement=None)
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
+            FakeTemporalProvider(tick_of_day=240, ticks_per_day=720),
+            activity_evidence_reader=lambda npc_ref, tick: activity,
+        )
+        self.assertEqual(len(tuple(reader(self.subject, 100, "has_sleep_period"))), 1)
 
     def test_bp03_sleep_routine_does_not_enable_wake_before_scheduled_end(self):
         activity = SimpleNamespace(routines=(
