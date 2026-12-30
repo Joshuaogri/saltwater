@@ -25,6 +25,7 @@ Default production now has BP02 domain migrations 0001–0010 and BP03 domain mi
 | BP02 v10 | `db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql` | Present |
 | Routine/movement acceptance | `tests/database/bp03_routines_movement_acceptance.sql` | Present |
 | Legacy runtime compatibility bridge | `db/domain-migrations/bp03-runtime-compat/0001_bp03_legacy_runtime_spatial_bridge.sql` | Installed on live runtime branch; 68/68 movement mappings verified |
+| Single-player NPC identity | Every canonical person except the authoritative player-bound person is an NPC, regardless of occupation or rank | Implemented in `runtime/postgres_npc_action_population.py`; regression test covers civilian, police, employed official and nonresident NPCs |
 | NPC population/activity evidence adapter | `runtime/postgres_npc_action_population.py` | Schema-aware legacy/current reader; player excluded through authoritative binding; resident roles preserved; read-only routine and latest-movement evidence supported on canonical tables and live compatibility views; focused tests pass in [run 52767733084](https://github.com/Joshuaogri/saltwater/actions/runs/52767733084) |
 | Current disposable workflow | `.github/workflows/bp03-current-lineage-disposable.yml` | Active; includes BP02 v10 and BP03 v6 |
 | Production migration source commit | `b9692f027232b09c547b76764c84e67df4756dfd` | Guarded production migration and post-install verification succeeded |
