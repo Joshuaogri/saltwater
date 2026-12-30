@@ -1,9 +1,12 @@
-"""Read canonical BP03 people as NPC action subjects across supported schema generations.
+"""Read every in-scope non-player BP03 person as an NPC action subject.
 
-The adapter is read-only. It uses BP03 population state, excludes player-bound
-people through the available authoritative binding source, and adds BP06/BP33
-roles only where their owner-backed records exist. Missing employment data is
-reported as unavailable rather than inferred.
+Saltwater is single-player: civilians, police, command staff, recruits,
+employees, officials, and nonresident people are all NPCs. The sole human-
+controlled character is the person identified by the authoritative player
+binding. This adapter excludes that bound person and does not exclude NPCs
+because of occupation, rank, or residency. It is read-only; BP06/BP33 roles
+are added only where owner-backed records exist, and missing employment data
+is reported as unavailable rather than inferred.
 """
 from __future__ import annotations
 
