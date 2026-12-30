@@ -38,6 +38,10 @@ def seed_candidate(cur, *, given_name: str, source_ref: str, suffix: str) -> int
         (person_id,),
     )
     cur.execute(
+        "INSERT INTO sw_people.person_residence_current(person_id,allocation_ref) VALUES (%s,%s)",
+        (person_id, f"BP33-TEST-RESIDENCE-{suffix}"),
+    )
+    cur.execute(
         "SELECT last_event_id FROM sw_people.person WHERE person_id=%s",
         (person_id,),
     )
