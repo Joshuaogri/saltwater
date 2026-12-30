@@ -23,14 +23,17 @@ def test_profile_source_excludes_player_binding_without_creating_replacements():
 
 def test_profile_claims_and_evidence_are_sourced_and_owner_scoped():
     profile = build_civilian_canon_profiles([17])[0]
-    claims = profile.bp03_claims()
-    evidence = profile.bp33_evidence()
+    claims = profile.bp03_claims(effective_tick=0, source_event_id=1)
+    evidence = profile.bp33_evidence(recorded_tick=0, decision_tick=0)
     assert {claim["attribute_code"] for claim in claims} == {"occupation_ref", "skill_ref"}
     assert all(claim["claim_status"] == "confirmed" for claim in claims)
     assert all(claim["source_ref"].startswith(profile.source_ref) for claim in claims)
     assert evidence and all(item["evidence_class"] == EVIDENCE_CLASS for item in evidence)
     assert all(item["verification_status"] == "verified" for item in evidence)
     assert all(item["recorded_by"] == "npc-director:main" for item in evidence)
+    assert all(item["decision_tick"] == 0 and item["decided_by"] == "npc-director:main" for item in evidence)
+    assert all(item["idempotency_key"] == item["evidence_id"] for item in evidence)
+    assert all(claim["effective_tick"] == 0 and claim["source_event_id"] == 1 for claim in claims)
 
 
 def test_profiles_meet_occupation_skill_and_regulated_qualification_contracts():
