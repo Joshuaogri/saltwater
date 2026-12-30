@@ -20,6 +20,10 @@ CREATE TABLE sw_people.population_state (
   person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
   life_status smallint NOT NULL CHECK (life_status IN (1,2))
 );
+CREATE TABLE sw_people.person_residence_current (
+  person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
+  allocation_ref text NOT NULL UNIQUE
+);
 
 CREATE OR REPLACE FUNCTION sw_people.create_person(
   p_first_name text,p_last_name text,p_idempotency_key text,p_actor_ref text,p_reason text
@@ -83,7 +87,7 @@ BEGIN
 END
 $death$;
 
-GRANT SELECT ON sw_people.population_state TO sw_hr_owner,sw_game_readonly,sw_game_command;
+GRANT SELECT ON sw_people.population_state,sw_people.person_residence_current TO sw_hr_owner,sw_game_readonly,sw_game_command;
 GRANT EXECUTE ON FUNCTION sw_people.record_person_death(integer,text,text,text)
   TO sw_hr_owner,sw_game_command;
 RESET ROLE;
