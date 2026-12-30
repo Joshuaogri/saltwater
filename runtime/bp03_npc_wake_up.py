@@ -46,7 +46,7 @@ class PostgresBP03WakeUpActivityHandler:
 
     def _eligible_sleep_routine(
         self, npc_ref: str, world_tick: int
-    ) -> tuple[int, int, str, int] | None:
+    ) -> tuple[int, int, str, int, int | None] | None:
         if type(world_tick) is not int or world_tick < 0:
             return None
         active = self._temporal.load_active()
@@ -91,15 +91,15 @@ class PostgresBP03WakeUpActivityHandler:
             except ValueError:
                 continue
             if 0 <= hour <= 23 and 0 <= minute <= 59 and local_minute >= hour * 60 + minute:
-                already_awake = any(
-                    isinstance(activity, (tuple, list)) and len(activity) >= 7
+                existing_activity_id = next((
+                    activity[0] for activity in getattr(evidence, "activities", ())
+                    if isinstance(activity, (tuple, list)) and len(activity) >= 7
                     and activity[1] == "wake_up"
                     and activity[2] == routine_id
                     and activity[4] == day_index
-                    for activity in getattr(evidence, "activities", ())
-                )
-                if not already_awake:
-                    return routine_id, day_index, weekday_code, local_minute
+                    and type(activity[0]) is int
+                ), None)
+                return routine_id, day_index, weekday_code, local_minute, existing_activity_id
         return None
 
     def check(self, subject: Any, world_tick: int, requirement: str) -> bool:
@@ -109,7 +109,8 @@ class PostgresBP03WakeUpActivityHandler:
         if self._person_id(npc_ref) is None:
             return False
         try:
-            return self._eligible_sleep_routine(npc_ref, world_tick) is not None
+            eligible = self._eligible_sleep_routine(npc_ref, world_tick)
+            return eligible is not None and eligible[4] is None
         except Exception:
             return False
 
@@ -121,8 +122,12 @@ class PostgresBP03WakeUpActivityHandler:
             eligible = self._eligible_sleep_routine(npc_ref, world_tick)
             if eligible is None:
                 return HandlerReceipt(False, error_code="bp03_sleep_schedule_not_complete", retryable=False)
-            routine_id, local_day_index, weekday_code, local_minute = eligible
-            source_ref = f"bp03:npc-wake-up:{person_id}:{routine_id}:{local_day_index}"
+            routine_id, local_day_index, weekday_code, local_minute, existing_activity_id = eligible
+            if existing_activity_id is not None:
+                return HandlerReceipt(
+                    True, outcome_ref=f"bp03:person-activity:{existing_activity_id}"
+                )
+            source_ref = f"bp03:npc-wake-up:{person_id}:{routine_id}:{local_day_index}:{world_tick}"
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
