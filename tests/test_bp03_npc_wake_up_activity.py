@@ -111,7 +111,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         self.assertEqual(receipt.outcome_ref, "bp03:person-activity:55")
         self.assertEqual(
             self.connection.cursor_instance.statement,
-            "SELECT sw_people.record_person_activity(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            "SELECT sw_people.record_person_activity(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
         )
         self.assertEqual(
             self.connection.cursor_instance.params,
@@ -151,7 +151,7 @@ class BP03WakeUpActivityTests(unittest.TestCase):
             kernel.advance_tick()
         result = engine.dispatch_one()
         self.assertEqual(result.status, "completed")
-        self.assertEqual(result.outcome_ref, "bp03:person-activity:55")
+        self.assertEqual(event_store.inspect(queued.event_ids[0])["outcome_ref"], "bp03:person-activity:55")
         self.assertIn("record_person_activity", self.connection.cursor_instance.statement)
 
 
