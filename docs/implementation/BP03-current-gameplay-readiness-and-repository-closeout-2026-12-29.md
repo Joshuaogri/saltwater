@@ -25,7 +25,7 @@ Default production now has BP02 domain migrations 0001–0010 and BP03 domain mi
 | BP02 v10 | `db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql` | Present |
 | Routine/movement acceptance | `tests/database/bp03_routines_movement_acceptance.sql` | Present |
 | Legacy runtime compatibility bridge | `db/domain-migrations/bp03-runtime-compat/0001_bp03_legacy_runtime_spatial_bridge.sql` | Installed on live runtime branch; 68/68 movement mappings verified |
-| NPC population adapter | `runtime/postgres_npc_action_population.py` | Schema-aware legacy/current reader; player excluded through authoritative binding; usual-resident versus nonresident roles preserved; focused tests pass in [run 52766030888](https://github.com/Joshuaogri/saltwater/actions/runs/52766030888) |
+| NPC population/activity evidence adapter | `runtime/postgres_npc_action_population.py` | Schema-aware legacy/current reader; player excluded through authoritative binding; resident roles preserved; read-only routine and latest-movement evidence supported on canonical tables and live compatibility views; focused tests pass in [run 52767733084](https://github.com/Joshuaogri/saltwater/actions/runs/52767733084) |
 | Current disposable workflow | `.github/workflows/bp03-current-lineage-disposable.yml` | Active; includes BP02 v10 and BP03 v6 |
 | Production migration source commit | `b9692f027232b09c547b76764c84e67df4756dfd` | Guarded production migration and post-install verification succeeded |
 | Prior successful acceptance | Run [52623872599](https://github.com/Joshuaogri/saltwater/actions/runs/52623872599), commit `b24edd112244b95e9eb09394610d1ab805f15f8a` | Historical pass only; predates v6 and current BP02 v10 acceptance |
@@ -124,9 +124,9 @@ Therefore the default-production BP02 geography crosswalk is reconciled and BP03
 | BP33 employment | BP33 owns employment, contracts, shifts and attendance; BP03 uses canonical person IDs and does not duplicate HR | Interface ownership is present; end-to-end Director outcome remains unproven |
 | BP35 events | BP03 uses the shared event foundation and must not create a second event queue/history | Migration/test acceptance on current head remains outstanding |
 | BP37 time/runtime | BP37 owns canonical simulation time and tick; BP03 reads the canonical tick and never advances it | Runtime is stopped in the inspected production state; live cycle not demonstrated |
-| NPC Director | Population reader discovers canonical people and evidenced police/employment roles; Director owns scheduling/orchestration | Reader is now compatible with both current and legacy schemas and is covered by focused tests; live cycle through eligibility, handler, domain commit, replay and pause/resume remains unproven. The current activity reader does not yet consume BP03 routine/movement views as behaviour evidence |
+| NPC Director | Population reader discovers canonical people and evidenced police/employment roles; Director owns scheduling/orchestration | Reader is compatible with both current and legacy schemas and is covered by focused tests. Its new read-only activity-evidence method retrieves active routines and latest movement from canonical BP03 tables or legacy compatibility views, but these facts are not yet wired into action prerequisites/executors. A live cycle through eligibility, handler, domain commit, replay and pause/resume remains unproven |
 
-Household membership is still not implemented or installed. It must not be inferred from shared addresses or residence rows. If household gameplay is part of the approved BP03 scope, it needs its own BP03-owned model and acceptance tests before readiness can be declared.
+BP36 household/membership record contracts are installed on default production, but no household or membership records are seeded; the contracts are absent on live runtime. Household membership must not be inferred from shared addresses or residence rows.
 
 ## 5. Workflow disposition and execution blocker
 
