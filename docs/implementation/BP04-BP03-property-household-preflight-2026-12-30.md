@@ -111,3 +111,15 @@ Only after that benchmark and a fresh read-only Neon preflight should a specific
 - Default production tick remains 0 and runtime stopped.
 - Live runtime tick remains 68 and runtime running.
 - No Vercel build/deployment or Render operation performed.
+
+## Superseding implementation correction — archive-backed identity resolution (2026-12-30)
+
+The earlier recommendation in section 7 to build a disposable typed identity projection is superseded. The BP04 source design intentionally keeps the static property world in its compressed archive and resolves identities through `runtime/bp04_lookup.py` as a read-only, process-local index. Empty permanent typed identity tables are therefore expected under the selected archive-only storage model; they are not, by themselves, a gameplay blocker. Do not materialise a duplicate property database or repeat the BP04 archive import.
+
+A new source reconciliation, `runtime/bp03_bp04_archived_residence_reconciliation.py`, validates the exact archived BP04 property-world release against the exact BP03 allocation release. It checks archive and allocation hashes, all 9,000 unique candidate/unit allocations, and each property → building → premises → unit and property → address relationship, including the BP02 stable identity hashes and source references. It creates no people, residences, households or database rows.
+
+The reconciliation is wired into `.github/workflows/bp04-player-geography-integration.yml` using the pinned source commit `f0dccd52777a5deb4060fe666eded5cebd8ccb1e`. The first workflow attempt exposed a shallow-checkout issue; the workflow now explicitly fetches the pinned commit before reading its source files. The corrected run is `52786895710` and its pinned source reconciliation step passed. The full workflow was still running at the time of this correction.
+
+A fresh read-only production crosswalk query additionally verified 9,000/9,000 residence rows have complete BP04 source references, 9,000 unique allocation references and dwelling units, and matching active BP02 address/parcel rows. All 9,000 address-to-parcel pairs agree. No production or runtime rows were changed.
+
+**Updated gate:** keep the compressed archive as the only persisted static BP04 source. Finish the archive-backed source reconciliation and full integration workflow; then test the actual live runtime connection separately when that runtime is available. Household composition remains a distinct BP03-owned requirement and is not inferred from one-person-per-dwelling allocation.
