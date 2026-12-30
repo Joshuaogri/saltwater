@@ -217,6 +217,7 @@ BP33 is an existing employment system, not a system that needs to be built from 
 
 - BP03 migration 0008 now provides the owner-controlled, append-only person-attribute claim contract and a tick-aware person_attribute_claim_current view. It preserves independent conflicting claims and explicit supersession. The BP33 candidate provider now excludes a person with multiple conflicting confirmed occupations rather than treating one matching claim as sufficient.
 - The candidate claim acceptance uses sourced occupation and skill claims. It does not infer a person's occupation or skills from their residence, name or police records.
+- The approved opening civilian seed (`data/people/saltwater-opening-civilian-resident-seed-v1.json`) is explicitly candidates-only and states that age, date of birth, sex, gender, ethnicity, nationality, citizenship, occupation, household and personal history are not inferred; `production_import_authorized` is false. Consequently, the 9,000 resident identities are not a legitimate source for automatic occupation or skill assignment. A separately approved fictional-canon profile source is required before civilian candidate claims and verified BP33 experience/qualification evidence can be populated.
 - The disposable BP33 hiring integration exercises candidate creation, occupation/skill matching, qualification and experience evidence, deceased-candidate exclusion, superseded evidence handling, requisition fill and duplicate-cycle protection.
 
 ### Current disposable verification
