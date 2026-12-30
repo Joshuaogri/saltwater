@@ -34,10 +34,17 @@ class BP03RoutineMaterializationResult:
 class PostgresBP03RoutineMaterializer:
     """Read current civilian residences and optionally call the BP03 routine owner writer."""
 
-    def __init__(self, connect: Callable[[], Any]):
+    def __init__(
+        self,
+        connect: Callable[[], Any],
+        authorize_npc_director: Callable[[int, str], bool] | None = None,
+    ):
         if not callable(connect):
             raise TypeError("a trusted PostgreSQL connection factory is required")
+        if authorize_npc_director is not None and not callable(authorize_npc_director):
+            raise TypeError("NPC Director authorization must be a trusted callable")
         self._connect = connect
+        self._authorize_npc_director = authorize_npc_director
 
     def materialize(
         self,
@@ -58,6 +65,9 @@ class PostgresBP03RoutineMaterializer:
                 raise PermissionError("routine persistence requires a separate bounded approval reference")
             if type(max_records) is not int or max_records < 0:
                 raise ValueError("apply requires an exact non-negative max_records ceiling")
+            if (not callable(self._authorize_npc_director)
+                    or self._authorize_npc_director(player_person_id, approval_reference) is not True):
+                raise PermissionError("BP03 routine persistence requires verified NPC Director authority")
 
         with self._connect() as connection:
             with connection.cursor() as cursor:
