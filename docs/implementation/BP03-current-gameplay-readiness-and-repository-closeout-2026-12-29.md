@@ -221,9 +221,9 @@ BP33 is an existing employment system, not a system that needs to be built from 
 
 ### Current disposable verification
 
-- [BP33 owner disposable validation run 52792757560](https://github.com/Joshuaogri/saltwater/actions/runs/52792757560) passed all steps: migrations 0001–0017, employment lifecycle and work/rest acceptance, opening police employment, archive-backed BP04 reference acceptance, candidate/shift contracts, BP04 lookup and BP33 employer unit tests, migration checksum verification, and the end-to-end civilian hiring integration.
+- [BP33 owner disposable validation run 52793647084](https://github.com/Joshuaogri/saltwater/actions/runs/52793647084) passed all steps using the actual BP03 migration 0008 (not a mock claim table), BP33 migrations 0001–0017, employment lifecycle and work/rest acceptance, opening police employment, archive-backed BP04 reference acceptance, candidate/shift contracts, BP04 lookup and BP33 employer unit tests, migration checksum verification, and the end-to-end civilian hiring integration.
 - [BP33 focused verification run 52793067162](https://github.com/Joshuaogri/saltwater/actions/runs/52793067162) passed.
-- [BP03 current-lineage disposable acceptance run 52793229787](https://github.com/Joshuaogri/saltwater/actions/runs/52793229787) passed all steps, including BP03 migrations 0001–0008, person attribute claims, routines/activity, BP02 location resolution, NPC Director adapters, BP35 dispatch, approved opening civilian and dwelling sources, police-source separation and the tick-zero preservation check.
+- [BP03 current-lineage disposable acceptance run 52793624512](https://github.com/Joshuaogri/saltwater/actions/runs/52793624512) passed all steps, including BP03 migrations 0001–0008, person attribute claims, routines/activity, BP02 location resolution, NPC Director adapters, BP35 dispatch, approved opening civilian and dwelling sources, police-source separation and the tick-zero preservation check.
 - The two legacy BP03 acceptance workflows are retired; bp03-current-lineage-disposable.yml is the active owner-led acceptance workflow.
 
 ### Production and live-runtime boundary
