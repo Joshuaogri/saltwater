@@ -16,7 +16,7 @@ EMPLOYMENT_ROW = (
     "EMP-100", 100, "BUS-100", "active", 1, "OCC-RET-001",
     "customer service", "experienced",
     ("communication", "customer_service", "teamwork", "food_safety"),
-    (), "standard_day", Decimal("40.00"), "active", "EST-100", "business",
+    (), "standard_day", Decimal("40.00"), None, "EST-100", "business",
 )
 SCHEDULE_ROWS = [
     (0, True, time(8, 0), time(18, 0)),
@@ -66,11 +66,29 @@ class FakeConnection:
         return self._cursor
 
 
+class FakeBP04Lookup:
+    def __init__(self, *, status="active", hours=None):
+        self.business = {"business_id": "BUS-100", "status": status}
+        self.establishment = {"establishment_id": "EST-100", "business_id": "BUS-100"}
+        self.hours = list(SCHEDULE_ROWS if hours is None else hours)
+
+    def get(self, kind, identity):
+        if kind == "business" and identity == "BUS-100":
+            return self.business
+        if kind == "establishment" and identity == "EST-100":
+            return self.establishment
+        return None
+
+    def business_operating_hours(self, business_id, establishment_id, world_tick):
+        if business_id != "BUS-100" or establishment_id != "EST-100" or world_tick < 0:
+            raise ValueError("unexpected archive identity")
+        return self.hours
+
 class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
     def test_reads_one_employment_and_explicit_bp04_hours(self):
-        cursor = FakeCursor([EMPLOYMENT_ROW, SCHEDULE_ROWS, []])
+        cursor = FakeCursor([EMPLOYMENT_ROW, []])
         port = PostgresBP33CivilianRosterReadPort(
-            lambda: FakeConnection(cursor)
+            lambda: FakeConnection(cursor), bp04_lookup=FakeBP04Lookup()
         )
         snapshot = port(world_tick=10)
         self.assertEqual(snapshot["assignment"].assignment_id, "EMP-100")
@@ -80,11 +98,13 @@ class BP33CivilianRosterPostgresReadTests(unittest.TestCase):
         self.assertEqual(snapshot["employer_operating_hours"][1], (480, 1080))
         self.assertEqual(snapshot["employer_operating_hours"][5], (480, 1080))
         self.assertEqual(snapshot["existing_shifts"], ())
-        self.assertEqual(len(cursor.executed), 3)
+        self.assertEqual(len(cursor.executed), 2)
         self.assertTrue(all(sql.lstrip().upper().startswith(("SELECT", "WITH")) for sql, _ in cursor.executed))
         self.assertEqual(cursor.executed[0][1], (10, 10, 10, 10))
         self.assertIn("OFFSET", cursor.executed[0][0])
         self.assertIn("SELECT COUNT(*) FROM eligible", cursor.executed[0][0])
+        self.assertNotIn("sw_property.business", cursor.executed[0][0])
+        self.assertNotIn("business_daily_schedule", cursor.executed[0][0])
 
 
     def test_reads_organisation_employment_and_bp04_organisation_hours(self):
