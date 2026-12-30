@@ -137,7 +137,7 @@ BEGIN
     RAISE EXCEPTION 'person activity must use the current canonical world tick';
   END IF;
 
-  IF sw_auth.is_player_person_bound(p_person_id) THEN
+  IF COALESCE(sw_auth.is_player_person_bound(p_person_id),true) THEN
     RAISE EXCEPTION 'player-bound person cannot receive an NPC activity outcome';
   END IF;
   SELECT life_status INTO v_life_status
