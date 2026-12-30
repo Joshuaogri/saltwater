@@ -30,6 +30,15 @@ BEGIN
   RAISE EXCEPTION 'legacy movement immutability was lost';
  EXCEPTION WHEN raise_exception THEN IF SQLERRM='legacy movement immutability was lost' THEN RAISE; END IF; END;
 END $immutable$;
+DO $acl$
+BEGIN
+ IF NOT has_table_privilege('sw_game_readonly','sw_people.person_movement_event_bp03_compat','SELECT')
+    OR NOT has_table_privilege('sw_game_readonly','sw_people.person_routine_bp03_compat','SELECT')
+    OR NOT has_table_privilege('sw_game_command','sw_people.person_movement_event_bp03_compat','SELECT')
+    OR NOT has_table_privilege('sw_game_command','sw_people.person_routine_bp03_compat','SELECT') THEN
+   RAISE EXCEPTION 'BP03 compatibility views are not readable by gameplay roles';
+ END IF;
+END $acl$;
 DO $clock$
 BEGIN
  IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>68 THEN RAISE EXCEPTION 'compatibility bridge changed tick'; END IF;
