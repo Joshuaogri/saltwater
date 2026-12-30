@@ -38,14 +38,12 @@ SELECT sw_people.create_person(
   'Disposable out-of-scope NPC for activity acceptance'
 ) AS bp03_outscope_person_id \gset
 
--- Newly created fixture people must be explicitly admitted to the active simulation scope.
-RESET ROLE;
-SET LOCAL ROLE sw_people_owner;
-UPDATE sw_people.population_state
-   SET scope_status=1,usual_resident=true
- WHERE person_id=:'bp03_routine_person_id'::integer;
-RESET ROLE;
-SET LOCAL ROLE sw_game_command;
+-- Admit the routine subject through BP03's sourced qualification writer.
+SELECT sw_people.set_population_qualifications(
+  :'bp03_routine_person_id'::integer,true,false,false,
+  'BP03-CI:POPULATION:ROUTINE-PERSON','bp03-ci',
+  'Resident subject for persistent wake-up activity acceptance'
+);
 
 -- The BP02 resolver is the only geography interface consumed by BP03.
 DO $location$
