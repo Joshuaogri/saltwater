@@ -684,15 +684,17 @@ def create_postgres_player_application(
     if type(npc_action_bp03_wake_up_enabled) is not bool:
         raise TypeError("npc_action_bp03_wake_up_enabled must be a boolean opt-in")
     bp03_activity_population_reader = None
+    bp03_temporal_configuration_store = None
     if npc_action_bp03_wake_up_enabled:
         if any(value is not None for value in (
             npc_action_prerequisite_check, npc_action_evidence_reader, npc_action_executor,
         )):
             raise ValueError("BP03 wake-up opt-in cannot be combined with separate base-action callbacks")
         bp03_activity_population_reader = PostgresNPCActionPopulationReader(connect)
+        bp03_temporal_configuration_store = PostgresTemporalConfigurationStore(connect)
         bp03_wake_up_handler = PostgresBP03WakeUpActivityHandler(
             connect,
-            PostgresTemporalConfigurationStore(connect),
+            bp03_temporal_configuration_store,
             bp03_activity_population_reader.read_activity_evidence,
         )
         npc_action_prerequisite_check = bp03_wake_up_handler.check
@@ -705,10 +707,11 @@ def create_postgres_player_application(
         # The built-in evidence adapter reads BP33's explicit weekly shifts,
         # BP37's active calendar, and the narrow BP03 sleep-routine fact. Other
         # requirements remain blocked until their owner-domain adapters exist.
-        bp03_activity_population_reader = PostgresNPCActionPopulationReader(connect)
+        bp03_activity_population_reader = bp03_activity_population_reader or PostgresNPCActionPopulationReader(connect)
+        bp03_temporal_configuration_store = bp03_temporal_configuration_store or PostgresTemporalConfigurationStore(connect)
         npc_action_evidence_reader = PostgresNPCActionEvidenceReader(
             civilian_employment_read_connect or connect,
-            PostgresTemporalConfigurationStore(connect),
+            bp03_temporal_configuration_store,
             activity_evidence_reader=bp03_activity_population_reader.read_activity_evidence,
         )
     prerequisite_check = (
@@ -1160,7 +1163,7 @@ def create_postgres_player_application(
         command_options["dispatch_console"] = dispatch_console
     chief_renewal = PostgresPlayerChiefRenewalService(connect, profile.player_id)
     command_options["chief_renewal"] = chief_renewal
-    temporal_store = PostgresTemporalConfigurationStore(connect)
+    temporal_store = bp03_temporal_configuration_store or PostgresTemporalConfigurationStore(connect)
     service_years = PostgresServiceYearReader(connect, temporal_store, kernel)
     chief_selection = PostgresChiefSelectionStore(connect, service_years, kernel)
     chief_selection_cycle = PostgresChiefSelectionCycleService(
