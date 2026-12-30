@@ -90,7 +90,7 @@ def build_eligible_worker_cohort(
             f"cap:{max_workers}|civilian:{','.join(map(str, civilians))}|"
             f"police:{','.join(map(str, police))}|player:{player_person_id}"
         ).encode("utf-8")
-    ).hexdigest()[:24]
+    ).hexdigest()[:20]
     return EligibleWorkerCohort(
         person_ids=selected,
         eligibility_source_ref=f"{SOURCE_DATASET_ID}:v{SOURCE_VERSION}:{source_digest}",
