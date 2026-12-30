@@ -1,0 +1,43 @@
+name: BP03 live-runtime compatibility disposable acceptance
+on:
+  push:
+    branches: [main]
+    paths:
+      - "db/domain-migrations/bp03-runtime-compat/**"
+      - "tests/database/bp03_runtime_compatibility_fixture.sql"
+      - "tests/database/bp03_runtime_compatibility_acceptance.sql"
+      - ".github/workflows/bp03-runtime-compat-disposable.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bp03-runtime-compat-disposable
+  cancel-in-progress: false
+jobs:
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: saltwater_test
+          POSTGRES_PASSWORD: disposable-only
+          POSTGRES_DB: saltwater_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U saltwater_test -d saltwater_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Create legacy live-runtime contract fixture
+        run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_fixture.sql
+      - name: Apply additive BP03 compatibility migration
+        run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03-runtime-compat/0001_bp03_legacy_runtime_spatial_bridge.sql
+      - name: Verify history preservation, future inserts, routine mapping and tick invariance
+        run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_acceptance.sql
