@@ -52,7 +52,7 @@ def create_postgres_bp33_civilian_employment_supervisor(
         page_count = (total + 99) // 100
         offset = (world_tick % page_count) * 100
         return bp04_lookup.business_staffing_profiles(offset=offset, limit=100)
-    resolver = PostgresBP33CanonicalResolver(read_connect)
+    resolver = PostgresBP33CanonicalResolver(read_connect, bp04_lookup=bp04_lookup)
     writer = PostgresCivilianEmploymentWriter(command_connect)
     employment_service = BP33CivilianEmploymentService(
         writer=writer,
