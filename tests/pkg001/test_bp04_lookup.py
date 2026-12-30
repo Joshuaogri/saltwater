@@ -281,6 +281,9 @@ class BP04LookupTests(unittest.TestCase):
     def test_business_operating_hours_resolve_from_current_archive_schedule(self):
         hours = self.lookup.business_operating_hours("SWBIZ-000001", "SWEST-000001", 0)
         self.assertEqual(hours, [(0, True, "08:00", "18:00")])
+    def test_business_staff_shift_patterns_resolve_from_current_archive_schedule(self):
+        patterns = self.lookup.business_staff_shift_patterns("SWBIZ-000001", "SWEST-000001", 0)
+        self.assertEqual(patterns, ("weekday",))
     def test_source_counts_are_reported(self):
         self.assertEqual(self.lookup.counts["SW-PROPERTY-WORLD-V1.properties"], 1)
         self.assertEqual(self.lookup.counts["SW-BUSINESS-REGISTRY-V1.businesses"], 1)
