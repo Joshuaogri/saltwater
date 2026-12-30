@@ -11,6 +11,8 @@ test("live City Explorer index contains the accepted BP02 release and all canoni
   const index = JSON.parse(fs.readFileSync(indexPath, "utf8"));
   assert.equal(index.release_id, "SW-BP02-OPERATIONAL-GEOGRAPHY-V1");
   assert.equal(index.road_graph_version, "SW-GEO-V1");
+  assert.match(index.package_sha256, /^[a-f0-9]{64}$/);
+  for (const hash of Object.values(index.source_hashes)) assert.match(hash, /^[a-f0-9]{64}$/);
   for (const [key, expected] of Object.entries({ districts: 8, neighbourhoods: 24, roads: 42, landmarks: 18 })) {
     assert.ok(Array.isArray(index.categories[key]), key + " must be an array");
     assert.equal(index.categories[key].length, expected, key + " count");
@@ -33,5 +35,5 @@ test("City Explorer loads the canonical BP02 index and exposes its four supporte
   for (const key of ["districts", "neighbourhoods", "roads", "landmarks"]) {
     assert.ok(app.includes('["' + key + '"'), "City Explorer must render " + key);
   }
-  assert.match(app, /setupCityExplorerIndex\(\)/);
+  assert.match(app, /if\(p==="map"\)\{setupUniversalLocationSearch\(\);setupCityExplorerIndex\(\);\}/);
 });
