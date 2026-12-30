@@ -90,6 +90,15 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         self.assertFalse(early.check(self.subject, 20, "has_sleep_period"))
         self.assertFalse(wrong_day.check(self.subject, 20, "has_sleep_period"))
 
+    def test_wake_up_check_does_not_repeat_after_same_day_activity(self):
+        evidence = SimpleNamespace(
+            routines=self.evidence.routines,
+            latest_movement=None,
+            activities=((55, "wake_up", 7, 20, 0, "mon", 960),),
+        )
+        handler = self.build_handler(evidence=evidence)
+        self.assertFalse(handler.check(self.subject, 30, "has_sleep_period"))
+
     def test_wake_up_check_scales_bp37_ticks_to_local_minutes(self):
         # 240 of 720 ticks is 08:00, not 04:00.
         handler = self.build_handler(FakeTemporalProvider(tick_of_day=240, ticks_per_day=720))
@@ -106,8 +115,8 @@ class BP03WakeUpActivityTests(unittest.TestCase):
         )
         self.assertEqual(
             self.connection.cursor_instance.params,
-            (42, "wake_up", 7, 20, "mon", 960,
-             "bp03:npc-wake-up:42:20", "npc-director",
+            (42, "wake_up", 7, 20, 0, "mon", 960,
+             "bp03:npc-wake-up:42:7:0", "npc-director",
              "BP35 dispatched wake-up; BP03 validated active sleep routine"),
         )
 
