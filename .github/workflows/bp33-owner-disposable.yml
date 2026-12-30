@@ -17,6 +17,7 @@ on:
       - "scripts/migrate_bp35.py"
       - "tests/database/bp33_fixture.sql"
       - "tests/database/bp33_candidate_profile_fixture.sql"
+      - "tests/pkg001/test_bp33_civilian_hiring_postgres.py"
       - "tests/database/bp33_acceptance.sql"
       - ".github/workflows/bp33-owner-disposable.yml"
   workflow_dispatch:
