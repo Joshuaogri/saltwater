@@ -785,7 +785,7 @@ class BP04Lookup:
                 schedules = [
                     row for row in self._business_schedules_by_business.get(business_id, [])
                     if row.get("establishment_id") == establishment_id
-                    and row.get("operating_status") == "active"
+                    and row.get("operating_status") in {"active", "open"}
                     and row.get("valid_to_tick") is None
                     and isinstance(row.get("staff_shift_pattern"), str)
                     and row.get("staff_shift_pattern") != "none"
