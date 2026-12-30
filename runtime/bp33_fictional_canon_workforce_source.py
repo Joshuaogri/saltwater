@@ -79,10 +79,11 @@ def build_eligible_worker_cohort(
         person_id for person_id in civilians
         if person_id != player_person_id and person_id not in police_set
     ]
-    selected = tuple(sorted(
+    ranked = sorted(
         candidates,
         key=lambda person_id: (_rank(person_id), person_id),
-    )[:max_workers])
+    )
+    selected = tuple(sorted(ranked[:max_workers]))
     source_digest = sha256(
         (
             f"{SOURCE_DATASET_ID}|v{SOURCE_VERSION}|{policy_approval_ref}|"
