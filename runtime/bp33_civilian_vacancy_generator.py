@@ -359,36 +359,35 @@ class PostgresBP33CivilianVacancyGenerator:
             raise BP33VacancyPlanningError("world_tick must be a non-negative integer")
         try:
             profiles = list(self._employer_profile_provider(world_tick))
-
-                if len(profiles) > 100:
-                    raise BP33VacancyPlanningError("BP04 archive provider exceeded the bounded employer page")
-                business_ids = []
-                seen = set()
+            if len(profiles) > 100:
+                raise BP33VacancyPlanningError("BP04 archive provider exceeded the bounded employer page")
+            business_ids = []
+            seen = set()
+            for profile in profiles:
+                if not isinstance(profile, Mapping):
+                    raise BP33VacancyPlanningError("BP04 archive provider returned a non-record employer")
+                business_id = profile.get("business_id")
+                if not isinstance(business_id, str) or not business_id or business_id in seen:
+                    raise BP33VacancyPlanningError("BP04 archive provider returned a missing or duplicate business identity")
+                seen.add(business_id)
+                business_ids.append(business_id)
+            if not business_ids:
+                rows = []
+            else:
+                with self._read() as conn:
+                    with conn.cursor() as cur:
+                        cur.execute(self._STAFFING_COUNTS_SQL, (business_ids,))
+                        counts = {row[0]: (row[1], row[2]) for row in cur.fetchall()}
+                rows = []
                 for profile in profiles:
-                    if not isinstance(profile, Mapping):
-                        raise BP33VacancyPlanningError("BP04 archive provider returned a non-record employer")
-                    business_id = profile.get("business_id")
-                    if not isinstance(business_id, str) or not business_id or business_id in seen:
-                        raise BP33VacancyPlanningError("BP04 archive provider returned a missing or duplicate business identity")
-                    seen.add(business_id)
-                    business_ids.append(business_id)
-                if not business_ids:
-                    rows = []
-                else:
-                    with self._read() as conn:
-                        with conn.cursor() as cur:
-                            cur.execute(self._STAFFING_COUNTS_SQL, (business_ids,))
-                            counts = {row[0]: (row[1], row[2]) for row in cur.fetchall()}
-                    rows = []
-                    for profile in profiles:
-                        active_count, vacancy_count = counts.get(profile["business_id"], (0, 0))
-                        rows.append((
-                            profile["business_id"], profile.get("sector"),
-                            profile.get("primary_activity"), profile.get("business_status"),
-                            profile.get("establishment_id"), profile.get("employee_band"),
-                            list(profile.get("staff_shift_patterns") or ()),
-                            active_count, vacancy_count,
-                        ))
+                    active_count, vacancy_count = counts.get(profile["business_id"], (0, 0))
+                    rows.append((
+                        profile["business_id"], profile.get("sector"),
+                        profile.get("primary_activity"), profile.get("business_status"),
+                        profile.get("establishment_id"), profile.get("employee_band"),
+                        list(profile.get("staff_shift_patterns") or ()),
+                        active_count, vacancy_count,
+                    ))
         except BP33VacancyPlanningError:
             raise
         except Exception as exc:
