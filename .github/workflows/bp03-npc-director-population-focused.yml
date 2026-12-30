@@ -5,8 +5,11 @@ on:
     branches: [main]
     paths:
       - "runtime/postgres_npc_action_population.py"
+      - "runtime/postgres_npc_action_evidence.py"
+      - "runtime/application.py"
       - "runtime/npc_action_supervisor.py"
       - "tests/test_postgres_npc_action_population.py"
+      - "tests/test_postgres_npc_action_evidence.py"
       - ".github/workflows/bp03-npc-director-population-focused.yml"
   workflow_dispatch:
 
@@ -28,5 +31,7 @@ jobs:
           python-version: "3.12"
       - name: Test legacy and current BP03 population schema adapters
         run: python -m unittest tests.test_postgres_npc_action_population -v
+      - name: Test BP03 routine and BP33 roster evidence adapters
+        run: python -m unittest tests.test_postgres_npc_action_evidence -v
       - name: Test NPC action supervisor contracts
         run: python -m unittest tests.test_npc_action_supervisor -v
