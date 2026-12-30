@@ -26,7 +26,12 @@ class BP33CivilianEmploymentCompositionTests(unittest.TestCase):
             auth_calls.append((action, resource, purpose))
             return True
 
+        bp04_lookup = SimpleNamespace(
+            business_staffing_profiles=lambda **kwargs: (),
+            business_staffing_profile_count=lambda: 0,
+        )
         supervisor = create_postgres_bp33_civilian_employment_supervisor(
+            bp04_lookup=bp04_lookup,
             read_connect=read_connect,
             command_connect=command_connect,
             authorize=authorize,
@@ -41,7 +46,12 @@ class BP33CivilianEmploymentCompositionTests(unittest.TestCase):
 
     def test_bp42_denial_blocks_vacancy_closure(self):
         calls = []
+        bp04_lookup = SimpleNamespace(
+            business_staffing_profiles=lambda **kwargs: (),
+            business_staffing_profile_count=lambda: 0,
+        )
         supervisor = create_postgres_bp33_civilian_employment_supervisor(
+            bp04_lookup=bp04_lookup,
             read_connect=lambda: (_ for _ in ()).throw(AssertionError("read must not occur")),
             command_connect=lambda: (_ for _ in ()).throw(AssertionError("write must not occur")),
             authorize=lambda action, resource, purpose: calls.append((action, resource, purpose)) or False,
