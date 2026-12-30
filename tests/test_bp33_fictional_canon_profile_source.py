@@ -10,6 +10,7 @@ def _build(monkeypatch, person_ids, *, excluded_person_ids=()):
         person_ids,
         excluded_person_ids=excluded_person_ids,
         policy_approval_ref="TEST-APPROVED-POLICY",
+        eligibility_source_ref="TEST-ELIGIBILITY-SOURCE",
     )
 
 
@@ -46,6 +47,7 @@ def test_profile_claims_and_evidence_are_sourced_and_owner_scoped(monkeypatch):
     assert all(item["idempotency_key"] == item["evidence_id"] for item in evidence)
     assert all(claim["effective_tick"] == 0 and claim["source_event_id"] == 1 for claim in claims)
     assert all("TEST-APPROVED-POLICY" in claim["reason"] for claim in claims)
+    assert "TEST-ELIGIBILITY-SOURCE" in profile.source_ref
 
 
 def test_profiles_meet_occupation_skill_and_regulated_qualification_contracts(monkeypatch):
@@ -62,9 +64,9 @@ def test_profiles_meet_occupation_skill_and_regulated_qualification_contracts(mo
 def test_duplicate_or_noncanonical_person_ids_are_rejected(monkeypatch):
     monkeypatch.setattr(source, "APPROVED_PROFILE_POLICY_REF", "TEST-APPROVED-POLICY")
     with pytest.raises(ValueError):
-        source.build_civilian_canon_profiles([1, 1], policy_approval_ref="TEST-APPROVED-POLICY")
+        source.build_civilian_canon_profiles([1, 1], policy_approval_ref="TEST-APPROVED-POLICY", eligibility_source_ref="TEST-ELIGIBILITY-SOURCE")
     with pytest.raises(ValueError):
-        source.build_civilian_canon_profiles([0], policy_approval_ref="TEST-APPROVED-POLICY")
+        source.build_civilian_canon_profiles([0], policy_approval_ref="TEST-APPROVED-POLICY", eligibility_source_ref="TEST-ELIGIBILITY-SOURCE")
 
 
 def test_only_preapproved_eligible_worker_subset_is_profiled(monkeypatch):
