@@ -33,6 +33,15 @@ SELECT sw_people.create_person(
 INSERT INTO sw_auth.player_binding_fixture(person_id)
 VALUES (:'bp03_player_person_id'::integer);
 
+-- Newly created fixture people must be explicitly admitted to the active simulation scope.
+RESET ROLE;
+SET LOCAL ROLE sw_people_owner;
+UPDATE sw_people.population_state
+   SET scope_status=1
+ WHERE person_id=:'bp03_routine_person_id'::integer;
+RESET ROLE;
+SET LOCAL ROLE sw_game_command;
+
 -- The BP02 resolver is the only geography interface consumed by BP03.
 DO $location$
 BEGIN
