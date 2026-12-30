@@ -112,7 +112,8 @@ class PostgresBP33CivilianRosterReadPort:
                         business = lookup.get("business", employer_ref)
                         establishment = lookup.get("establishment", establishment_ref)
                         if (business is None or business.get("business_id") != employer_ref
-                            or establishment is None or establishment.get("business_id") != employer_ref):
+                            or establishment is None or establishment.get("establishment_id") != establishment_ref
+                            or establishment.get("business_id") != employer_ref):
                             raise BP33CivilianRosterReadError("BP04 archive employer/establishment identity is unresolved")
                         employer_status = business.get("status")
                         if not isinstance(employer_status, str) or not employer_status.strip():
@@ -143,7 +144,7 @@ class PostgresBP33CivilianRosterReadPort:
             ) from exc
 
     @staticmethod
-    def _assignment(row: Any) -> tuple[EmploymentAssignment, str, str, str | None, str]:
+    def _assignment(row: Any) -> tuple[EmploymentAssignment, str | None, str, str | None, str]:
         if not isinstance(row, (tuple, list)) or len(row) != 15:
             raise BP33CivilianRosterReadError("canonical employment row has an invalid shape")
         (
