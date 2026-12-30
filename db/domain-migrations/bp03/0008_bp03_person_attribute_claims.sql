@@ -217,7 +217,7 @@ SELECT person_id,attribute_code,count(*)::bigint AS claim_count,
 FROM sw_people.person_attribute_claim
 GROUP BY person_id,attribute_code;
 
-GRANT USAGE ON SCHEMA sw_people TO sw_game_readonly,sw_game_command;
+GRANT USAGE ON SCHEMA sw_people TO sw_game_readonly,sw_game_command,sw_hr_owner;
 REVOKE ALL ON sw_people.person_attribute_claim FROM PUBLIC,sw_game_readonly,sw_game_command;
 REVOKE ALL ON sw_people.person_attribute_claim_current FROM PUBLIC;
 REVOKE ALL ON sw_people.person_attribute_claim_summary FROM PUBLIC;
