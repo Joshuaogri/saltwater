@@ -37,22 +37,26 @@ def create_postgres_bp33_civilian_employment_supervisor(
     """
     if not callable(read_connect) or not callable(command_connect) or not callable(authorize):
         raise TypeError("read, command and BP42 authorization dependencies are required")
-    if bp04_lookup is None:
-        with read_connect() as conn:
-            bp04_lookup = BP04Lookup(conn)
-    if not callable(getattr(bp04_lookup, "business_staffing_profiles", None)) or not callable(
-        getattr(bp04_lookup, "business_staffing_profile_count", None)
-    ):
-        raise TypeError("BP33 requires the archive-backed BP04 business staffing lookup")
+    def get_bp04_lookup():
+        nonlocal bp04_lookup
+        if bp04_lookup is None:
+            with read_connect() as conn:
+                bp04_lookup = BP04Lookup(conn)
+        if not callable(getattr(bp04_lookup, "business_staffing_profiles", None)) or not callable(
+            getattr(bp04_lookup, "business_staffing_profile_count", None)
+        ):
+            raise TypeError("BP33 requires the archive-backed BP04 business staffing lookup")
+        return bp04_lookup
 
     def employer_profiles_for_tick(world_tick: int):
-        total = bp04_lookup.business_staffing_profile_count()
+        lookup = get_bp04_lookup()
+        total = lookup.business_staffing_profile_count()
         if total <= 0:
             return ()
         page_count = (total + 99) // 100
         offset = (world_tick % page_count) * 100
-        return bp04_lookup.business_staffing_profiles(offset=offset, limit=100)
-    resolver = PostgresBP33CanonicalResolver(read_connect, bp04_lookup=bp04_lookup)
+        return lookup.business_staffing_profiles(offset=offset, limit=100)
+    resolver = PostgresBP33CanonicalResolver(read_connect, bp04_lookup=bp04_lookup, bp04_lookup_provider=get_bp04_lookup)
     writer = PostgresCivilianEmploymentWriter(command_connect)
     employment_service = BP33CivilianEmploymentService(
         writer=writer,
