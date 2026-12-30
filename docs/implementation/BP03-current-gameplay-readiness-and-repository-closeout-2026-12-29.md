@@ -11,11 +11,11 @@
 
 ## 1. Decision
 
-**BP03 v6 is now installed and verified on the default Neon production branch. BP03 is still not fully gameplay-ready because the separate live runtime branch has an older, incompatible BP03/BP02 schema, and BP04 operational property and household interfaces remain incomplete.**
+**BP03 v6 is installed and verified on the default Neon production branch. An additive compatibility bridge is also installed on the separate live runtime branch and preserves its 68 movement rows and tick 68. BP03 is still not fully gameplay-ready: live NPC behaviour is not proven end-to-end, routine records are absent, the live branch has only three police personnel identities (not the 500-person production cohort), and BP04 operational property/household interfaces remain incomplete.**
 
 The current `main` branch contains BP03 domain migration 0006 for effective-dated person routines and sourced movement history, a dedicated acceptance test, and a current-lineage disposable workflow that applies BP02 through v10 and BP03 through v6. The old closeout incorrectly described routines and movement as proposal-only. This document supersedes that outdated assessment.
 
-Default production now has BP02 domain migrations 0001–0010 and BP03 domain migrations 0001–0006. The BP02 v10 resolver permission and BP03 v6 routine/movement schema are installed. Direct SELECT on BP02 feature/entity tables remains denied, as intended. The distinct `saltwater-game-runtime` branch was not modified and still has its earlier schema and live tick.
+Default production now has BP02 domain migrations 0001–0010 and BP03 domain migrations 0001–0006. The BP02 v10 resolver permission and BP03 v6 routine/movement schema are installed. Direct SELECT on BP02 feature/entity tables remains denied, as intended. The distinct `saltwater-game-runtime` branch was modified only by the separately approved additive BP03 compatibility bridge; its existing schema, 68 movement records, player identity and tick were preserved.
 
 ## 2. Current repository evidence
 
@@ -24,6 +24,8 @@ Default production now has BP02 domain migrations 0001–0010 and BP03 domain mi
 | BP03 v6 | `db/domain-migrations/bp03/0006_bp03_person_routines_and_movement.sql` | Present |
 | BP02 v10 | `db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql` | Present |
 | Routine/movement acceptance | `tests/database/bp03_routines_movement_acceptance.sql` | Present |
+| Legacy runtime compatibility bridge | `db/domain-migrations/bp03-runtime-compat/0001_bp03_legacy_runtime_spatial_bridge.sql` | Installed on live runtime branch; 68/68 movement mappings verified |
+| NPC population adapter | `runtime/postgres_npc_action_population.py` | Schema-aware legacy/current reader; player excluded through authoritative binding; focused tests pass |
 | Current disposable workflow | `.github/workflows/bp03-current-lineage-disposable.yml` | Active; includes BP02 v10 and BP03 v6 |
 | Production migration source commit | `b9692f027232b09c547b76764c84e67df4756dfd` | Guarded production migration and post-install verification succeeded |
 | Prior successful acceptance | Run [52623872599](https://github.com/Joshuaogri/saltwater/actions/runs/52623872599), commit `b24edd112244b95e9eb09394610d1ab805f15f8a` | Historical pass only; predates v6 and current BP02 v10 acceptance |
@@ -40,7 +42,7 @@ BP03 v6 implements:
 - running/player-present guards and paused-state rejection;
 - no world-tick advancement by BP03 writers.
 
-The acceptance SQL exercises replay, conflicting routines, succession, movement endpoint resolution, chronology, immutable history, ACL boundaries, paused-state rejection and unchanged tick. These are repository test definitions, not a successful run result. The latest workflow has not yet been freshly dispatched and passed on the current main head.
+The acceptance SQL exercises replay, conflicting routines, succession, movement endpoint resolution, chronology, immutable history, ACL boundaries, paused-state rejection and unchanged tick. These are repository test definitions, not a successful run result. The latest current-lineage workflow run [52765283289](https://github.com/Joshuaogri/saltwater/actions/runs/52765283289) passed on commit `97687a7ec3ec987a44cdd83b5b7f2acf3871b92f`, including the new legacy/current NPC population-reader unit tests and NPC action supervisor contracts. The focused adapter workflow [52765070662](https://github.com/Joshuaogri/saltwater/actions/runs/52765070662) also passed.
 
 ## 3. Neon production evidence — default branch
 
@@ -76,7 +78,7 @@ A fresh Neon snapshot attempt was rejected because the project snapshot limit ha
 
 The stored Neon production tick is not the live application clock. No attempt was made to synchronize or alter either clock.
 
-### Separate live game runtime branch — read-only inspection
+### Separate live game runtime branch — compatibility bridge installed; gameplay not yet verified
 
 The live runtime is a separate Neon branch, `saltwater-game-runtime` / `br-small-frog-bdu9xqr9`, parented from the production branch. It was not modified by the BP02 v10 / BP03 v6 production installation.
 
@@ -89,12 +91,14 @@ The live runtime is a separate Neon branch, `saltwater-game-runtime` / `br-small
 | Existing movement history | 68 rows |
 | Existing routine rows | 0 |
 | BP02 domain ledger | Versions 1–2 |
+| BP03 runtime compatibility ledger | Version 1 |
 | `sw_geo.resolve_bp02_location(text)` | Absent |
 | BP04 property tables | Absent |
+| Legacy movement rows / spatial mappings | 68 / 68 |
 
-The live runtime branch's existing routine and movement tables use a different legacy column contract from the new production BP03 v6 schema. In particular, its movement history uses `occurred_tick` / `recorded_tick` and has 68 existing records; BP03 v6 uses `effective_tick` and BP02-resolved spatial IDs. The v6 migration intentionally rejects pre-existing routine/movement relations rather than duplicating or overwriting them. **Do not apply BP03 v6 directly to this branch.** A separate additive compatibility migration and regression suite must preserve all 68 existing movement rows and the runtime's tick 68 before any runtime-branch write is considered.
+The live runtime branch retains its legacy `occurred_tick` / `recorded_tick` movement contract. The separately approved additive bridge `bp03-runtime-compat` v1 now adds spatial-identity sidecars, resolver mapping and compatibility views without rewriting legacy movement rows. It is installed and verified: 68 legacy movements, 68 spatial mappings, 68 compatibility-view movements, zero routine rows, migration ledger v1 present, runtime still running, player still present, tick still 68. The disposable compatibility acceptance previously passed in [run 52751410868](https://github.com/Joshuaogri/saltwater/actions/runs/52751410868). **Do not apply BP03 v6 directly to this branch.**
 
-A read-only `status` command through the Saltwater plugin returned bootstrap sign-in HTTP 503. No runtime command or game-state change occurred. Consequently, a live gameplay cycle could not be demonstrated during this audit.
+A read-only `status` command through the Saltwater plugin returned bootstrap sign-in HTTP 503. No runtime command or game-state change occurred. The live branch population reader is now compatible with its actual schema: it finds 9,002 NPC candidates (9,000 civilians and two unbound police personnel) and excludes the one player-bound person. The reader does not invent BP33 employment or shift data because `sw_hr.employment` is absent. The live branch contains only three police personnel records total (two unbound plus the player-bound person), unlike default production's 500 active police-service people. Consequently, an end-to-end live Director cycle cannot yet be certified.
 
 ### BP04 property dependency
 
@@ -114,12 +118,12 @@ Therefore the default-production BP02 geography crosswalk is reconciled and BP03
 
 | Owner | BP03 interface and boundary | Remaining evidence |
 |---|---|---|
-| BP02 geography | BP03 stores stable location references and calls `sw_geo.resolve_bp02_location(text)`; BP02 owns spatial identity and geometry | v10 grant must be installed; current production grant is missing |
+| BP02 geography | BP03 stores stable location references and uses BP02-owned resolver interfaces; BP02 owns spatial identity and geometry | BP02 v10 consumer grant is installed on default production; the live runtime bridge maps all 68 legacy movement endpoints through its existing BP02 identity resolver |
 | BP04 property | BP03 residence references identify allocated source dwelling/property records; BP04 owns sites, buildings, premises, addresses, units and occupancy | Operational BP04 records are not materialised; no operational join can yet be certified |
 | BP33 employment | BP33 owns employment, contracts, shifts and attendance; BP03 uses canonical person IDs and does not duplicate HR | Interface ownership is present; end-to-end Director outcome remains unproven |
 | BP35 events | BP03 uses the shared event foundation and must not create a second event queue/history | Migration/test acceptance on current head remains outstanding |
 | BP37 time/runtime | BP37 owns canonical simulation time and tick; BP03 reads the canonical tick and never advances it | Runtime is stopped in the inspected production state; live cycle not demonstrated |
-| NPC Director | Population reader discovers canonical people and employment/police context; Director owns scheduling/orchestration | Full live cycle through eligibility, handler, domain commit, replay and pause/resume is not proven |
+| NPC Director | Population reader discovers canonical people and evidenced police/employment roles; Director owns scheduling/orchestration | Reader is now compatible with both current and legacy schemas and is covered by focused tests; live cycle through eligibility, handler, domain commit, replay and pause/resume remains unproven. The current activity reader does not yet consume BP03 routine/movement views as behaviour evidence |
 
 Household membership is still not implemented or installed. It must not be inferred from shared addresses or residence rows. If household gameplay is part of the approved BP03 scope, it needs its own BP03-owned model and acceptance tests before readiness can be declared.
 
@@ -137,22 +141,22 @@ The replacement `.github/workflows/bp03-current-lineage-disposable.yml` is activ
 |---|---|
 | Population identity/accounting | READY — production verified |
 | 9,000 resident assignments and BP02 address/parcel crosswalk | READY — production verified |
-| BP03 routine/movement implementation | INSTALLED ON DEFAULT PRODUCTION; disposable acceptance passed; live runtime branch compatibility pending |
+| BP03 routine/movement implementation | INSTALLED ON DEFAULT PRODUCTION; additive live-runtime bridge installed; 68 movement rows mapped; no routines are yet materialised on live runtime |
 | BP02 resolver consumer grant | INSTALLED AND VERIFIED ON DEFAULT PRODUCTION |
 | BP04 operational property join | NOT READY — zero operational records |
 | Household membership | NOT IMPLEMENTED / NOT READY — BP36 household authority and BP04 operational property dependency remain absent |
 | BP33 employment ownership boundary | INTERFACE PRESENT; end-to-end gameplay unproven |
 | BP35/BP37 event and time boundaries | FOUNDATIONS PRESENT; live integration unproven |
-| NPC Director civilian gameplay | NOT PROVEN end-to-end |
+| NPC Director population discovery | SCHEMA-COMPATIBLE AND UNIT-TESTED; live end-to-end gameplay not proven |
 | Overall BP03 gameplay readiness | **NOT READY — default production schema installed, but live runtime compatibility, household/property and NPC gameplay gates remain** |
 
 ## 7. Required completion gates
 
 1. Keep the passing current-lineage disposable workflow wired to BP02/BP03 migration and test changes; rerun it on subsequent changes.
-2. Design and test an additive compatibility migration for the separate live runtime branch. It must preserve all 68 movement rows, retain tick 68, avoid duplicate routine/movement relations, and provide the BP02 resolver interface required by current BP03. Do not apply it to the live branch without separate explicit approval.
+2. Keep the additive live-runtime bridge and its disposable preservation suite under regression; the bridge is installed, and the remaining task is to connect routine/movement evidence to NPC behaviour without taking ownership from BP02, BP33, BP35 or BP37.
 3. Complete BP04 typed materialisation separately, with a measured database-growth estimate and explicit approval. Do not substitute archive presence for operational property rows.
 4. Implement BP03's household membership link against the authoritative BP36 household model and BP04 occupancy/premises records. Never infer household membership from a shared address. Test the exact BP02/BP04 address crosswalk and all 9,000 resident allocations.
-5. Restore Saltwater plugin sign-in (currently HTTP 503), then run a controlled live integration test proving NPC Director population discovery, eligible action selection, BP03/BP33-owned outcome, idempotent replay, pause/resume, and unchanged ownership of BP35 events and BP37 time.
+5. Restore Saltwater plugin sign-in (currently HTTP 503), reconcile the live branch's police-personnel cohort against BP06 without importing or duplicating identities, then run a controlled live integration test proving NPC Director population discovery, eligible action selection, BP03/BP33-owned outcome, idempotent replay, pause/resume, and unchanged ownership of BP35 events and BP37 time.
 6. Publish a final BP03 gameplay-ready certificate only after all required gates pass.
 
-**Current closeout:** BP02 v10 and BP03 v6 are installed and verified on default production; the disposable BP03 acceptance passed. The separate live runtime branch remains active at tick 68 with its own older schema and 68 movement records. BP04 operational property data and household membership remain incomplete, and live NPC Director gameplay is not yet proven. No production population data or clock was changed by the migration.
+**Current closeout:** BP02 v10 and BP03 v6 are installed and verified on default production. The additive live-runtime compatibility bridge is installed; all 68 existing movement rows have spatial mappings and the runtime remains at tick 68 with the player present. The schema-aware population adapter and current-lineage disposable acceptance pass. BP03 is still not gameplay-ready: no routine records exist on the live branch, its police cohort is incomplete versus the 500-person production baseline, BP04 operational property data and household membership remain incomplete, NPC Director activity evidence is not fully connected, and Saltwater sign-in still returns HTTP 503. No population data or simulation clock was altered by this audit or the bridge verification.
