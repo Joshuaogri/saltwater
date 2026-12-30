@@ -28,13 +28,9 @@ class PostgresBP33CivilianRosterReadPort:
                    e.employment_status, e.effective_from_tick, e.occupation_id,
                    e.specialisation, e.career_level, e.skill_ids,
                    e.qualification_refs, e.schedule_template_id, e.weekly_hours,
-                   COALESCE(b.status, o.status) AS employer_status,
-                   COALESCE(e.establishment_id, b.primary_establishment_id) AS establishment_id,
-                   CASE WHEN e.employer_business_id IS NOT NULL
-                        THEN 'business' ELSE 'organisation' END AS employer_kind
+                   o.status AS employer_status, e.establishment_id,
+                   CASE WHEN e.employer_business_id IS NOT NULL THEN 'business' ELSE 'organisation' END AS employer_kind
             FROM sw_hr.employment e
-            LEFT JOIN sw_property.business b
-              ON b.business_id = e.employer_business_id
             LEFT JOIN sw_property.organisation o
               ON o.organisation_id = e.employer_organisation_id
             JOIN sw_people.person p
@@ -44,11 +40,10 @@ class PostgresBP33CivilianRosterReadPort:
               AND (e.effective_to_tick IS NULL OR e.effective_to_tick > %s)
               AND e.occupation_id IS NOT NULL
               AND (
-                (e.employer_business_id IS NOT NULL
-                 AND COALESCE(e.establishment_id, b.primary_establishment_id) IS NOT NULL)
+                (e.employer_business_id IS NOT NULL AND e.establishment_id IS NOT NULL)
                 OR e.employer_organisation_id IS NOT NULL
               )
-              AND COALESCE(b.status, o.status) IS NOT NULL
+              AND (e.employer_business_id IS NOT NULL OR o.status IS NOT NULL)
               AND NOT EXISTS (
                 SELECT 1
                 FROM sw_hr.employment_weekly_shift existing
@@ -92,10 +87,24 @@ class PostgresBP33CivilianRosterReadPort:
         ORDER BY s.effective_from_tick, s.day_of_week, s.start_minute, s.shift_id
     """
 
-    def __init__(self, connect: Callable[[], Any]):
+    def __init__(self, connect: Callable[[], Any], *, bp04_lookup=None, bp04_lookup_provider=None):
         if not callable(connect):
             raise TypeError("connect must be a trusted read-only PostgreSQL connection factory")
+        if bp04_lookup is not None and not callable(getattr(bp04_lookup, "get", None)):
+            raise TypeError("bp04_lookup must expose archive-backed BP04 identity lookup")
+        if bp04_lookup_provider is not None and not callable(bp04_lookup_provider):
+            raise TypeError("bp04_lookup_provider must be callable")
         self._connect = connect
+        self._bp04_lookup = bp04_lookup
+        self._bp04_lookup_provider = bp04_lookup_provider
+
+    def _lookup(self):
+        lookup = self._bp04_lookup
+        if lookup is None and self._bp04_lookup_provider is not None:
+            lookup = self._bp04_lookup_provider()
+        if lookup is None or not callable(getattr(lookup, "business_operating_hours", None)):
+            raise BP33CivilianRosterReadError("BP04 archive-backed business lookup is required for business rosters")
+        return lookup
 
     def __call__(self, *, world_tick: int) -> dict[str, Any] | None:
         if type(world_tick) is not int or world_tick < 0:
@@ -109,16 +118,22 @@ class PostgresBP33CivilianRosterReadPort:
                         return None
                     assignment, employer_status, employer_ref, establishment_ref, employer_kind = self._assignment(row)
                     if employer_kind == "business":
-                        cur.execute(
-                            self._BUSINESS_OPERATING_HOURS_SQL,
-                            (employer_ref, establishment_ref, world_tick, world_tick),
-                        )
+                        lookup = self._lookup()
+                        business = lookup.get("business", employer_ref)
+                        establishment = lookup.get("establishment", establishment_ref)
+                        if (business is None or business.get("business_id") != employer_ref
+                            or establishment is None or establishment.get("business_id") != employer_ref):
+                            raise BP33CivilianRosterReadError("BP04 archive employer/establishment identity is unresolved")
+                        employer_status = business.get("status")
+                        if not isinstance(employer_status, str) or not employer_status.strip():
+                            raise BP33CivilianRosterReadError("BP04 archive business status is missing")
+                        schedule_rows = lookup.business_operating_hours(employer_ref, establishment_ref, world_tick)
                     else:
                         cur.execute(
                             self._ORGANISATION_OPERATING_HOURS_SQL,
                             (employer_ref, world_tick, world_tick),
                         )
-                    schedule_rows = cur.fetchall()
+                        schedule_rows = cur.fetchall()
                     cur.execute(
                         self._EXISTING_SHIFTS_SQL,
                         (int(assignment.person_ref), world_tick, world_tick),
@@ -156,7 +171,8 @@ class PostgresBP33CivilianRosterReadPort:
             or not isinstance(specialisation, str) or not specialisation.strip()
             or not isinstance(career_level, str) or not career_level.strip()
             or not isinstance(template_id, str) or not template_id.strip()
-            or not isinstance(employer_status, str) or not employer_status.strip()
+            or (employer_kind == "organisation" and (not isinstance(employer_status, str) or not employer_status.strip()))
+            or (employer_kind == "business" and employer_status is not None and not isinstance(employer_status, str))
             or employer_kind not in ("business", "organisation")
             or (employer_kind == "business" and (
                 not isinstance(establishment_id, str) or not establishment_id.strip()
@@ -272,6 +288,9 @@ class PostgresBP33CivilianRosterReadPort:
 
 def create_postgres_bp33_civilian_roster_plan_provider(
     connect: Callable[[], Any],
+    *,
+    bp04_lookup=None,
+    bp04_lookup_provider=None,
 ) -> Any:
     """Compose the canonical SQL reader with the existing deterministic planner.
 
@@ -282,5 +301,5 @@ def create_postgres_bp33_civilian_roster_plan_provider(
     from runtime.bp33_civilian_roster_plan_provider import BP33CivilianRosterPlanProvider
 
     return BP33CivilianRosterPlanProvider(
-        next_employment=PostgresBP33CivilianRosterReadPort(connect)
+        next_employment=PostgresBP33CivilianRosterReadPort(connect, bp04_lookup=bp04_lookup, bp04_lookup_provider=bp04_lookup_provider)
     )
