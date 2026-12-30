@@ -61,47 +61,64 @@ class PostgresNPCActionEvidenceReader:
         if requirement == "has_sleep_period":
             if self._activity_evidence is None:
                 return ()
-            evidence = self._activity_evidence(subject.npc_ref, world_tick)
-            if evidence is None:
+            try:
+                active = self._temporal.load_active()
+                configuration = active.configuration
+                local = configuration.to_local(world_tick)
+                if type(local.tick_of_day) is not int or configuration.ticks_per_day < 1:
+                    return ()
+                day_index = configuration.calendar.date_to_day_index(local.date)
+                weekday_name = configuration.calendar.weekday_for_day_index(day_index)
+                weekday_names = tuple(configuration.calendar.weekday_names)
+                weekday_index = weekday_names.index(weekday_name)
+                weekday_code = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[weekday_index]
+                minute_of_day = (local.tick_of_day * 1440) // configuration.ticks_per_day
+                if not 0 <= local.tick_of_day < configuration.ticks_per_day:
+                    return ()
+                evidence = self._activity_evidence(subject.npc_ref, world_tick, day_index)
+            except (AttributeError, IndexError, TypeError, ValueError, ZeroDivisionError):
                 return ()
-            # A wake-up prerequisite is satisfied only after an explicit,
-            # active BP03 sleep routine's scheduled end on the current local
-            # simulation weekday. A routine's mere existence is not evidence
-            # that this NPC has completed the sleep period.
+            if evidence is None or not getattr(evidence, "activity_store_available", False):
+                return ()
             for routine in evidence.routines:
                 if len(routine) < 6 or routine[1] not in {"sleep", "sleep_period"}:
                     continue
-                schedule = routine[3]
-                if not isinstance(schedule, dict):
+                routine_id, _kind, _location, schedule, effective_tick, end_tick = routine
+                if (type(routine_id) is not int or type(effective_tick) is not int
+                        or effective_tick > world_tick
+                        or (end_tick is not None and (type(end_tick) is not int or end_tick <= world_tick))
+                        or not isinstance(schedule, dict)):
                     continue
                 days = schedule.get("days")
+                start = schedule.get("start")
                 end = schedule.get("end")
-                if (not isinstance(days, (list, tuple)) or not days
+                if (not isinstance(days, (list, tuple)) or weekday_code not in days
+                        or not isinstance(start, str) or len(start) != 5 or start[2] != ":"
                         or not isinstance(end, str) or len(end) != 5 or end[2] != ":"):
                     continue
                 try:
+                    start_hour, start_minute = (int(part) for part in start.split(":"))
                     end_hour, end_minute = (int(part) for part in end.split(":"))
-                    if not (0 <= end_hour <= 23 and 0 <= end_minute <= 59):
-                        continue
-                    active = self._temporal.load_active()
-                    configuration = active.configuration
-                    local = configuration.to_local(world_tick)
-                    weekday_index = configuration.calendar.date_to_day_index(local.date)
-                    weekday_name = configuration.calendar.weekday_for_day_index(weekday_index)
-                    weekday_names = tuple(configuration.calendar.weekday_names)
-                    local_weekday_index = weekday_names.index(weekday_name)
-                    weekday_code = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")[local_weekday_index]
-                    tick_of_day = local.tick_of_day
-                    minute_of_day = (tick_of_day * 1440) // configuration.ticks_per_day
-                    if (weekday_code in days and type(tick_of_day) is int
-                            and 0 <= tick_of_day < configuration.ticks_per_day
-                            and minute_of_day >= end_hour * 60 + end_minute):
-                        return (NPCFact(
-                            "has_sleep_period", True, world_tick,
-                            f"bp03:routine:sleep:{routine[0]}:{subject.npc_ref}:tick:{world_tick}",
-                        ),)
-                except (AttributeError, IndexError, TypeError, ValueError):
+                    start_of_sleep = start_hour * 60 + start_minute
+                    end_of_sleep = end_hour * 60 + end_minute
+                except ValueError:
                     continue
+                if (not (0 <= start_hour <= 23 and 0 <= start_minute <= 59
+                         and 0 <= end_hour <= 23 and 0 <= end_minute <= 59)
+                        or start_of_sleep >= end_of_sleep or minute_of_day < end_of_sleep):
+                    continue
+                sleep_start = next((
+                    activity for activity in getattr(evidence, "activities", ())
+                    if isinstance(activity, (tuple, list)) and len(activity) >= 7
+                    and activity[1] == "sleep_start"
+                    and activity[2] == routine_id
+                    and activity[4] == day_index
+                ), None)
+                if sleep_start is not None:
+                    return (NPCFact(
+                        "has_sleep_period", True, world_tick,
+                        f"bp03:activity:sleep_start:{sleep_start[0]}:{subject.npc_ref}",
+                    ),)
             return ()
         if requirement not in {"shift_active", "employment_active"}:
             return ()
