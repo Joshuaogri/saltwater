@@ -46,7 +46,7 @@ class PostgresBP03WakeUpActivityHandler:
 
     def _eligible_sleep_routine(
         self, npc_ref: str, world_tick: int
-    ) -> tuple[int, str, int] | None:
+    ) -> tuple[int, int, str, int] | None:
         if type(world_tick) is not int or world_tick < 0:
             return None
         evidence = self._activity_evidence(npc_ref, world_tick)
@@ -91,7 +91,15 @@ class PostgresBP03WakeUpActivityHandler:
             except ValueError:
                 continue
             if 0 <= hour <= 23 and 0 <= minute <= 59 and local_minute >= hour * 60 + minute:
-                return routine_id, weekday_code, local_minute
+                already_awake = any(
+                    isinstance(activity, (tuple, list)) and len(activity) >= 7
+                    and activity[1] == "wake_up"
+                    and activity[2] == routine_id
+                    and activity[4] == day_index
+                    for activity in getattr(evidence, "activities", ())
+                )
+                if not already_awake:
+                    return routine_id, day_index, weekday_code, local_minute
         return None
 
     def check(self, subject: Any, world_tick: int, requirement: str) -> bool:
@@ -113,14 +121,14 @@ class PostgresBP03WakeUpActivityHandler:
             eligible = self._eligible_sleep_routine(npc_ref, world_tick)
             if eligible is None:
                 return HandlerReceipt(False, error_code="bp03_sleep_schedule_not_complete", retryable=False)
-            routine_id, weekday_code, local_minute = eligible
-            source_ref = f"bp03:npc-wake-up:{person_id}:{world_tick}"
+            routine_id, local_day_index, weekday_code, local_minute = eligible
+            source_ref = f"bp03:npc-wake-up:{person_id}:{routine_id}:{local_day_index}"
             with self._connect() as conn:
                 with conn.cursor() as cur:
                     cur.execute(
-                        "SELECT sw_people.record_person_activity(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                        "SELECT sw_people.record_person_activity(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
                         (
-                            person_id, "wake_up", routine_id, world_tick,
+                            person_id, "wake_up", routine_id, world_tick, local_day_index,
                             weekday_code, local_minute, source_ref, "npc-director",
                             "BP35 dispatched wake-up; BP03 validated active sleep routine",
                         ),
