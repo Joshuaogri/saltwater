@@ -25,11 +25,6 @@ class PostgresBP33CanonicalResolver:
         FROM sw_people.person
         WHERE person_id = %s
     """
-    _BUSINESS_SQL = """
-        SELECT business_id, primary_establishment_id
-        FROM sw_property.business
-        WHERE business_id = %s
-    """
     _ORGANISATION_SQL = """
         SELECT organisation_id, organisation_type
         FROM sw_property.organisation
@@ -85,8 +80,9 @@ class PostgresBP33CanonicalResolver:
             lookup = self._bp04_lookup
             if lookup is None and self._bp04_lookup_provider is not None:
                 lookup = self._bp04_lookup_provider()
-            if lookup is not None:
-                business_record = lookup.get("business", employer_ref)
+            if lookup is None:
+                raise BP33ReferenceResolutionError("BP04 archive-backed employer lookup is required")
+            business_record = lookup.get("business", employer_ref)
                 if business_record is None:
                     business = None
                 else:
@@ -101,13 +97,6 @@ class PostgresBP33CanonicalResolver:
                     business = (business_id, establishment_id)
                 with self._connect() as conn:
                     with conn.cursor() as cur:
-                        cur.execute(self._ORGANISATION_SQL, (employer_ref,))
-                        organisation = cur.fetchone()
-            else:
-                with self._connect() as conn:
-                    with conn.cursor() as cur:
-                        cur.execute(self._BUSINESS_SQL, (employer_ref,))
-                        business = cur.fetchone()
                         cur.execute(self._ORGANISATION_SQL, (employer_ref,))
                         organisation = cur.fetchone()
         except BP33ReferenceResolutionError:
