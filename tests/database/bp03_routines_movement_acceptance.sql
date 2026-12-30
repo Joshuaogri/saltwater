@@ -81,6 +81,91 @@ BEGIN
 END
 $routine$;
 
+-- A BP35-dispatched BP03 wake-up requires a completed, active sleep routine.
+SELECT sw_people.record_person_routine(
+  :'bp03_routine_person_id'::integer,
+  'sleep',
+  'bp02:bp02_landmark:SW-POI-CI-HOME',
+  '{"days":["mon","tue","wed","thu","fri"],"start":"00:00","end":"08:00","timezone":"simulation"}'::jsonb,
+  0,NULL,NULL,
+  'BP03-CI:ROUTINE:SLEEP','bp35-ci',
+  'Sourced sleep routine for wake-up activity acceptance'
+) AS bp03_sleep_routine_id \gset
+
+SELECT sw_people.record_person_activity(
+  :'bp03_routine_person_id'::integer,'wake_up',
+  :'bp03_sleep_routine_id'::bigint,0,'mon',480,
+  'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
+  'BP35 dispatched wake-up; BP03 owner outcome'
+) AS bp03_wake_activity_id \gset
+
+SELECT sw_people.record_person_activity(
+  :'bp03_routine_person_id'::integer,'wake_up',
+  :'bp03_sleep_routine_id'::bigint,0,'mon',480,
+  'BP03-CI:ACTIVITY:WAKE-UP','bp35-ci',
+  'BP35 dispatched wake-up; BP03 owner outcome'
+) AS bp03_wake_activity_replay_id \gset
+
+DO $activity$
+DECLARE v_person integer; v_activity bigint;
+BEGIN
+  SELECT person_id INTO v_person FROM sw_people.person
+   WHERE source_ref='BP03:CI:ROUTINE:PERSON:0001';
+  SELECT activity_id INTO v_activity FROM sw_people.person_activity_event
+   WHERE source_ref='BP03-CI:ACTIVITY:WAKE-UP';
+  IF v_activity IS NULL
+     OR (SELECT count(*) FROM sw_people.person_activity_event
+         WHERE source_ref='BP03-CI:ACTIVITY:WAKE-UP')<>1
+     OR NOT EXISTS (
+       SELECT 1 FROM sw_people.person_activity_event
+        WHERE activity_id=v_activity AND person_id=v_person
+          AND activity_kind='wake_up' AND effective_tick=0
+          AND routine_id=:'bp03_sleep_routine_id'::bigint
+     ) THEN
+    RAISE EXCEPTION 'wake-up activity did not persist exactly once against its BP03 sleep routine';
+  END IF;
+END
+$activity$;
+
+DO $activity_reject$
+DECLARE v_person integer; v_sleep bigint; v_work bigint;
+BEGIN
+  SELECT person_id INTO v_person FROM sw_people.person
+   WHERE source_ref='BP03:CI:ROUTINE:PERSON:0001';
+  SELECT routine_id INTO v_sleep FROM sw_people.person_routine
+   WHERE source_ref='BP03-CI:ROUTINE:SLEEP';
+  SELECT routine_id INTO v_work FROM sw_people.person_routine
+   WHERE source_ref='BP03-CI:ROUTINE:WEEKDAY';
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_sleep,0,'mon',479,
+      'BP03-CI:ACTIVITY:EARLY','bp35-ci','Must reject early wake-up'
+    );
+    RAISE EXCEPTION 'wake-up before scheduled sleep end was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='wake-up before scheduled sleep end was accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_sleep,0,'sat',600,
+      'BP03-CI:ACTIVITY:WRONG-DAY','bp35-ci','Must reject unscheduled weekday'
+    );
+    RAISE EXCEPTION 'wake-up on an unscheduled weekday was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='wake-up on an unscheduled weekday was accepted' THEN RAISE; END IF;
+  END;
+  BEGIN
+    PERFORM sw_people.record_person_activity(
+      v_person,'wake_up',v_work,0,'mon',600,
+      'BP03-CI:ACTIVITY:NOT-SLEEP','bp35-ci','Must reject non-sleep routine'
+    );
+    RAISE EXCEPTION 'wake-up against a non-sleep routine was accepted';
+  EXCEPTION WHEN raise_exception THEN
+    IF SQLERRM='wake-up against a non-sleep routine was accepted' THEN RAISE; END IF;
+  END;
+END
+$activity_reject$;
+
 -- Overlapping time at another location is rejected.
 DO $conflict$
 DECLARE v_person integer;
