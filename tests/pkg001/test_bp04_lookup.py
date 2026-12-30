@@ -136,7 +136,7 @@ class BP04LookupTests(unittest.TestCase):
                     "establishment_id": "SWEST-000001",
                     "day_of_week": "monday",
                     "day_number": 0,
-                    "operating_status": "active",
+                    "operating_status": "open",
                     "is_open_to_customers": True,
                     "staff_shift_pattern": "weekday",
                     "valid_to_tick": None,
