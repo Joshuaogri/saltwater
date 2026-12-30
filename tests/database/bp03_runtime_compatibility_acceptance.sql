@@ -12,7 +12,7 @@ BEGIN
 END $backfill$;
 -- A future legacy insert is bridged automatically without changing the legacy row contract.
 INSERT INTO sw_people.person_movement_event(movement_id,person_id,from_location_ref,to_location_ref,movement_kind,travel_mode,confidence,occurred_tick,recorded_tick,source_ref,actor_ref,reason,event_id)
-VALUES(69,3,'SWN-11-01','SWN-01-01','estimated','walking',0.75,12,68,'legacy-step-12','player:test','future compatibility step',12);
+VALUES(69,3,'SWN-11-01','SWN-01-01','estimated','walking',0.75,12,68,'legacy-step-future-69','player:test','future compatibility step',12);
 DO $future$
 BEGIN
  IF NOT EXISTS (SELECT 1 FROM sw_people.person_movement_event_bp03_compat WHERE movement_id=69 AND from_spatial_id=1011 AND to_spatial_id=1001) THEN RAISE EXCEPTION 'future movement was not spatially bridged'; END IF;
