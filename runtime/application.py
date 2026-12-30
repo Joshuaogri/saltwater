@@ -1331,6 +1331,7 @@ def create_postgres_player_application(
             read_connect=civilian_employment_read_connect,
             command_connect=civilian_employment_command_connect,
             authorize=authorize_bp33_civilian_employment,
+            bp04_lookup=bp04_lookup,
             director_actor_ref="npc-director:main",
         )
         if civilian_roster_plan_provider is not None:
