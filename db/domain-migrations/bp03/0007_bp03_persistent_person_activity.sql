@@ -214,7 +214,7 @@ GRANT EXECUTE ON FUNCTION sw_people.record_person_activity(
 COMMENT ON TABLE sw_people.person_activity_event IS
   'BP03 append-only sourced NPC activity outcomes. A wake-up outcome references the active BP03 sleep routine and is dispatched through BP35; routine plans alone are not completed activities.';
 COMMENT ON FUNCTION sw_people.record_person_activity(
-  integer,text,bigint,bigint,text,integer,text,text,text
+  integer,text,bigint,bigint,bigint,text,integer,text,text,text
 ) IS
   'Records a BP35-dispatched BP03 wake-up outcome for a non-player living person only after the referenced active sleep routine weekday and scheduled end have been validated by the trusted BP37-aware owner handler.';
 
