@@ -1,6 +1,5 @@
 -- BP03-owned append-only activity outcomes. BP35 dispatches the owner handler;
 -- BP37 supplies the local simulation weekday/minute used for schedule validation.
-BEGIN;
 
 DO $preflight$
 BEGIN
@@ -271,4 +270,3 @@ COMMENT ON FUNCTION sw_people.record_person_activity(
 ) IS
   'Records a BP35-dispatched BP03 wake-up outcome for a non-player living person only after the referenced active sleep routine weekday and scheduled end have been validated by the trusted BP37-aware owner handler.';
 
-COMMIT;
