@@ -182,7 +182,7 @@ This follow-up supersedes the BP04 interpretation and parts of the readiness tab
 - The selected BP04 design has a read-only archive reader and lookup path; static property identity rows are not required to be duplicated into the ten permanent typed identity tables. Those tables remain empty, but that fact alone is not a blocker under the archive-backed design.
 - Production `sw_people.person_residence_current` contains 9,000/9,000 permanent current residence rows. Every row has a complete BP04 source crosswalk, 9,000 unique allocation references and dwelling-unit references, and exact provenance to the pinned property-world and BP03 allocation hashes.
 - The BP02 crosswalk resolves all 9,000 address references and all 9,000 parcel references; every address/parcel pair agrees and both referenced identities are active in game.
-- Commit `71152643ba7a1e5143732398aefd4538aaccb15f` added a disposable CI reconciliation of all 9,000 allocation rows against the exact pinned BP04 property-world archive. Its first attempt failed because the historical commit was not in the shallow checkout; the workflow was corrected to fetch the pinned commit explicitly. In run [52786895710](https://github.com/Joshuaogri/saltwater/actions/runs/52786895710), the pinned archive reconciliation passed, as did player command, ChatGPT host-boundary, officer authorization and BP04 lookup/BP02 contract tests. At the latest inspection, the workflow's final BP04-to-BP02 geometry audit was still in progress; the entire workflow is therefore not yet certified green.
+- Commit `71152643ba7a1e5143732398aefd4538aaccb15f` added a disposable CI reconciliation of all 9,000 allocation rows against the exact pinned BP04 property-world archive. Its first attempt failed because the historical commit was not in the shallow checkout; the workflow was corrected to fetch the pinned commit explicitly. Run [52786895710](https://github.com/Joshuaogri/saltwater/actions/runs/52786895710) subsequently passed in full, including the final BP04-to-BP02 geometry audit, player command, ChatGPT host-boundary, officer authorization and BP04 lookup/BP02 contracts.
 - No typed identity import or duplicate property database is recommended. The remaining proof is the full final geometry audit and a separate live-application test that demonstrates the runtime can read the pinned Neon archive through its archive-backed lookup path. The repository test pass is not a live-runtime result.
 
 ### BP33 employment evidence correction
@@ -198,3 +198,40 @@ A read-only production query found 500 rows in `sw_hr.employment`, but all 500 p
 ### Updated decision
 
 BP03 population identity, residence allocation and BP02 geography crosswalk are production-verified. The exact archived BP04 source is present and its 9,000-row BP03 allocation crosswalk passes the new disposable source reconciliation. Empty BP04 typed identity tables are not by themselves a reason to materialise a duplicate. BP03 is **still not gameplay-ready** because household composition/schema, civilian BP33 employment and schedules, persisted BP03 routines/activity, and end-to-end live NPC Director execution remain unproven. Production Neon and the separate live runtime branch were read only in this follow-up; no data, player identity or simulation tick was changed.
+
+## 2026-12-30 follow-up — BP33 employment integration and current owner validation
+
+### Employment system status
+
+BP33 is an existing employment system, not a system that needs to be built from scratch. The production ledger already has BP33 migrations 0001–0016 and contains 500 police employment records. The issue is that civilian employer and candidate source data were not yet connected to the archive-backed BP04 and BP03 contracts.
+
+### Archive-backed employer integration
+
+- Production contains the compressed SW-BUSINESS-REGISTRY-V1 and SW-BUSINESS-OPERATIONS-V1 archives (631,985 and 628,191 compressed bytes respectively). The business operations source contains 70,000 daily schedule rows across 10,000 businesses: 65,800 active, 2,198 temporarily inactive and 2,002 seasonal. Its staff patterns include single_or_split_day, weekday, scheduled, rotating_24_hour, on_call and none.
+- Production sw_property.business and sw_property.establishment each contain zero rows. The previous BP33 vacancy generator and employer writer still queried those typed tables and had foreign keys to them, which was incompatible with the chosen BP04 archive-only model.
+- runtime/bp04_lookup.py now loads the BP04 business-operations archive and exposes bounded, cached employer staffing profiles. runtime/bp33_civilian_vacancy_generator.py, runtime/bp33_civilian_employment_postgres.py and the BP33 composition now use the trusted BP04 archive lookup for employer and establishment resolution. They do not materialise duplicate business or property rows.
+- BP33 migration 0017 (bp33_archive_backed_employer_references) removes the obsolete BP04 typed-business/establishment foreign keys and corresponding SQL lookups while preserving typed organisation foreign keys. The trusted NPC Director application must resolve employer and establishment IDs against BP04 archives before calling the restricted BP33 writers.
+- The BP04 staffing profile method filters to active businesses and active/open, current schedules. It does not treat seasonal or temporarily inactive schedules as current vacancies and leaves unsupported employee bands or shift patterns for BP33 to reject.
+
+### Candidate source and occupation/skill claims
+
+- BP03 migration 0008 now provides the owner-controlled, append-only person-attribute claim contract and a tick-aware person_attribute_claim_current view. It preserves independent conflicting claims and explicit supersession. The BP33 candidate provider now excludes a person with multiple conflicting confirmed occupations rather than treating one matching claim as sufficient.
+- The candidate claim acceptance uses sourced occupation and skill claims. It does not infer a person's occupation or skills from their residence, name or police records.
+- The disposable BP33 hiring integration exercises candidate creation, occupation/skill matching, qualification and experience evidence, deceased-candidate exclusion, superseded evidence handling, requisition fill and duplicate-cycle protection.
+
+### Current disposable verification
+
+- [BP33 owner disposable validation run 52792757560](https://github.com/Joshuaogri/saltwater/actions/runs/52792757560) passed all steps: migrations 0001–0017, employment lifecycle and work/rest acceptance, opening police employment, archive-backed BP04 reference acceptance, candidate/shift contracts, BP04 lookup and BP33 employer unit tests, migration checksum verification, and the end-to-end civilian hiring integration.
+- [BP33 focused verification run 52793067162](https://github.com/Joshuaogri/saltwater/actions/runs/52793067162) passed.
+- [BP03 current-lineage disposable acceptance run 52793229787](https://github.com/Joshuaogri/saltwater/actions/runs/52793229787) passed all steps, including BP03 migrations 0001–0008, person attribute claims, routines/activity, BP02 location resolution, NPC Director adapters, BP35 dispatch, approved opening civilian and dwelling sources, police-source separation and the tick-zero preservation check.
+- The two legacy BP03 acceptance workflows are retired; bp03-current-lineage-disposable.yml is the active owner-led acceptance workflow.
+
+### Production and live-runtime boundary
+
+The above are repository and disposable-PostgreSQL results, not production installation or live gameplay. A fresh read-only check confirms production remains at BP03 migration v6 and BP33 v16; the new BP03 v8 and BP33 v17 migrations are not installed. Production still has 500 police employment rows and zero civilian candidate evidence, civilian requisitions or weekly shifts. No civilian assignments have been generated.
+
+The separate live runtime branch currently has none of sw_property.source_dataset_archive, sw_hr.employment, sw_hr.civilian_requisition, sw_people.bp03_schema_migration or sw_hr.bp33_schema_migration. It therefore cannot yet host the archive-backed BP33 path. The application must have an explicitly verified read path to the production BP04 archive and a separately authorised write/persistence target for live employment; the two Neon branches must not be silently synchronised or treated as the same clock/state.
+
+### Updated decision
+
+The BP33 employment engine and NPC Director hiring path are now disposable-tested against the current owner contracts. The repository-level employer integration no longer depends on duplicate typed BP04 business/property records. BP03 and BP33 still are **not production/gameplay-ready**: migrations 0008 and 0017 require separately authorised production installation, sourced civilian occupation/skill claims and candidate evidence must be populated, and the live runtime branch still lacks the BP03/BP33/BP04 schema and archive path. No production Neon data, player identity, or simulation tick was changed in this follow-up.
