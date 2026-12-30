@@ -67,7 +67,7 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
     def test_bp03_explicit_sleep_routine_is_authoritative_evidence(self):
         connection = FakeConnection([])
         activity = SimpleNamespace(routines=(
-            (7, "sleep", "SWN-1", {"timezone": "simulation"}, 80, None),
+            (7, "sleep", "SWN-1", {"timezone": "simulation", "days": ["mon"], "start": "00:00", "end": "08:00"}, 80, None),
         ), latest_movement=None)
         reader = PostgresNPCActionEvidenceReader(
             lambda: connection, FakeTemporalProvider(),
@@ -79,6 +79,34 @@ class PostgresNPCActionEvidenceReaderTests(unittest.TestCase):
         self.assertEqual(facts[0].observed_tick, 100)
         self.assertIn("bp03:routine:sleep:person:42", facts[0].source_ref)
         self.assertIsNone(connection.cursor_instance.statement)
+
+    def test_bp03_sleep_routine_does_not_enable_wake_before_scheduled_end(self):
+        activity = SimpleNamespace(routines=(
+            (7, "sleep", "SWN-1", {
+                "timezone": "simulation", "days": ["mon"],
+                "start": "00:00", "end": "08:00",
+            }, 80, None),
+        ), latest_movement=None)
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
+            FakeTemporalProvider(tick_of_day=420),
+            activity_evidence_reader=lambda npc_ref, tick: activity,
+        )
+        self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
+
+    def test_bp03_sleep_routine_is_not_wake_evidence_on_an_unscheduled_weekday(self):
+        activity = SimpleNamespace(routines=(
+            (7, "sleep_period", "SWN-1", {
+                "timezone": "simulation", "days": ["mon"],
+                "start": "00:00", "end": "08:00",
+            }, 80, None),
+        ), latest_movement=None)
+        reader = PostgresNPCActionEvidenceReader(
+            lambda: self.fail("BP03 evidence must use the injected read-only adapter"),
+            FakeTemporalProvider(weekday="Tuesday", tick_of_day=600),
+            activity_evidence_reader=lambda npc_ref, tick: activity,
+        )
+        self.assertEqual(tuple(reader(self.subject, 100, "has_sleep_period")), ())
 
     def test_bp03_unknown_or_absent_routine_does_not_invent_sleep_evidence(self):
         for routines in ((), ((8, "rest", "SWN-1", {}, 80, None),)):
