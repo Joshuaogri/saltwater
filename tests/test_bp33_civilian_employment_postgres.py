@@ -69,6 +69,42 @@ class BP33PostgresResolverTests(unittest.TestCase):
         self.assertEqual(len(cursor.calls), 2)
         self.assertTrue(all(call[0].lstrip().upper().startswith("SELECT") for call in cursor.calls))
 
+    def test_resolves_business_and_establishment_from_bp04_archive_without_typed_tables(self):
+        class ArchiveLookup:
+            def get(self, kind, identity):
+                records = {
+                    ("business", "SWBIZ-000001"): {
+                        "business_id": "SWBIZ-000001",
+                        "primary_establishment_id": "SWEST-000001",
+                    },
+                    ("establishment", "SWEST-000001"): {
+                        "establishment_id": "SWEST-000001",
+                        "business_id": "SWBIZ-000001",
+                    },
+                }
+                return records.get((kind, identity))
+        cursor = FakeCursor([None])
+        resolver = PostgresBP33CanonicalResolver(
+            lambda: FakeConnection(cursor), bp04_lookup=ArchiveLookup()
+        )
+        result = resolver.resolve_employer("SWBIZ-000001")
+        self.assertEqual(result.business_id, "SWBIZ-000001")
+        self.assertEqual(result.establishment_id, "SWEST-000001")
+        self.assertEqual(len(cursor.calls), 1)
+        self.assertIn("sw_property.organisation", cursor.calls[0][0])
+        self.assertNotIn("sw_property.business", cursor.calls[0][0])
+
+    def test_rejects_archive_business_with_dangling_establishment(self):
+        class ArchiveLookup:
+            def get(self, kind, identity):
+                if kind == "business":
+                    return {"business_id": identity, "primary_establishment_id": "SWEST-MISSING"}
+                return None
+        resolver = PostgresBP33CanonicalResolver(
+            lambda: FakeConnection(FakeCursor([None])), bp04_lookup=ArchiveLookup()
+        )
+        with self.assertRaises(BP33ReferenceResolutionError):
+            resolver.resolve_employer("SWBIZ-000001")
     def test_resolves_supported_public_organisation_type(self):
         cursor = FakeCursor([None, ("ORG-1", "government_agency")])
         resolver = PostgresBP33CanonicalResolver(lambda: FakeConnection(cursor))
