@@ -149,15 +149,8 @@ def main() -> None:
                 suffix="LIVING",
             )
 
-            cur.execute(
-                """
-                INSERT INTO sw_property.business
-                  (business_id,display_name,sector,status,source_dataset)
-                VALUES
-                  ('BP33-HIRING-EMPLOYER','BP33 Hiring Fixture Employer',
-                   'retail_trade','active','bp33:hiring:fixture')
-                """
-            )
+            # Employer identity is supplied by the BP04 archive lookup below; no typed business row is created.
+
             cur.execute(
                 """
                 SELECT * FROM sw_hr.open_civilian_requisition(
@@ -193,8 +186,23 @@ def main() -> None:
         candidates_for=profiles.candidates_for,
         verify_qualifications=verifier,
     )
+    class ArchiveLookup:
+        def get(self, kind, identity):
+            if kind == "business" and identity == "BP33-HIRING-EMPLOYER":
+                return {
+                    "business_id": identity,
+                    "primary_establishment_id": "BP33-HIRING-ESTABLISHMENT",
+                }
+            if kind == "establishment" and identity == "BP33-HIRING-ESTABLISHMENT":
+                return {
+                    "establishment_id": identity,
+                    "business_id": "BP33-HIRING-EMPLOYER",
+                }
+            return None
+
     employment_service = create_postgres_bp33_civilian_employment_service(
         connect,
+        bp04_lookup=ArchiveLookup(),
         authorize=lambda action, resource, purpose: (
             purpose == "bp33_civilian_hiring"
             and (
