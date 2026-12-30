@@ -515,7 +515,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 lambda: None, profile, npc_deployment_credential="trusted-token"
             )
 
-    def test_factory_opt_in_wires_bp03_wake_up_through_authorised_npc_supervisor(self):
+    def test_factory_opt_in_wires_bp03_sleep_cycle_through_authorised_npc_supervisor(self):
         connect = lambda: None
         profile = PlayerProfile("00000000-0000-4000-8000-000000000001", "Player")
         authorizer = lambda work, spec: True
@@ -534,7 +534,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
         ) as temporal_store_type, patch(
             "runtime.application.PostgresRuntimeTemporalClock"
         ), patch(
-            "runtime.application.PostgresBP03WakeUpActivityHandler"
+            "runtime.application.PostgresBP03SleepCycleActivityHandler"
         ) as wake_handler_type, patch(
             "runtime.application.NPCActionSupervisor"
         ) as supervisor_type:
@@ -543,7 +543,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             supervisor_type.return_value.run_cycle = Mock()
             result = create_postgres_player_application(
                 connect, profile, event_authorizer=authorizer,
-                npc_action_bp03_wake_up_enabled=True,
+                npc_action_bp03_sleep_cycle_enabled=True,
             )
 
         population_reader_type.assert_called_once_with(connect)
