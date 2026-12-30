@@ -237,37 +237,34 @@ def build_npc_action_game_supervisor(
     *,
     max_npcs_per_cycle: int = 25,
     subject_resolver: Any = None,
+    base_action_prerequisite_check: Any = None,
+    base_action_executor: Any = None,
 ):
-    """Wire all 4,000 fictional actions into the shared Simulation Director.
+    """Compose the shared supervisor without inventing base-action outcomes.
 
-    Eligibility is intentionally lightweight for game play: catalogue roles
-    and enabled NPC state gate actions; employment-only actions additionally
-    require the NPC's employed role. The domain router still rejects unknown
-    domains, mismatched handlers and disabled NPCs.
+    The base catalogue is descriptive until trusted owner-domain prerequisite
+    and execution callbacks are supplied. The extension catalogue remains
+    routed only through its registered canonical specialists. An in-memory
+    activity counter is never accepted as proof of a domain outcome.
     """
     from runtime.npc_action_domain_handlers import NPCActionExtensionRouter
     from runtime.npc_action_supervisor import NPCActionSupervisor
 
     if not callable(npc_provider):
         raise TypeError("npc_provider must be callable")
-    executor = NPCActionGameExecutor(store)
+    if (base_action_prerequisite_check is None) != (base_action_executor is None):
+        raise TypeError("base actions require both owner prerequisite and execution callbacks")
+    if base_action_prerequisite_check is not None and (
+        not callable(base_action_prerequisite_check) or not callable(base_action_executor)
+    ):
+        raise TypeError("base action owner callbacks must be callable")
     router = NPCActionExtensionRouter(build_npc_action_game_domain_handlers(store))
-
-    def game_prerequisite(subject: Any, world_tick: int, requirement: str) -> bool:
-        if type(world_tick) is not int or world_tick < 0:
-            return False
-        npc_ref = getattr(subject, "npc_ref", None)
-        if not isinstance(npc_ref, str) or not store.is_actor_enabled(npc_ref):
-            return False
-        if requirement == "employment_active":
-            return "employed" in getattr(subject, "eligible_roles", ())
-        return isinstance(requirement, str) and bool(requirement.strip())
 
     return NPCActionSupervisor(
         event_engine,
         npc_provider,
-        game_prerequisite,
-        executor.execute,
+        base_action_prerequisite_check,
+        base_action_executor,
         max_npcs_per_cycle=max_npcs_per_cycle,
         subject_resolver=subject_resolver,
         extension_action_catalogue=NPC_ACTION_EXTENSIONS,
