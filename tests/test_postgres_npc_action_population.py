@@ -61,12 +61,14 @@ class ActivityEvidenceCursor:
         self.call = 0
         self.statement = ""
         self.statements = []
+        self.params = []
         self.canonical_activity = canonical_activity
 
     def execute(self, statement, params):
         self.call += 1
         self.statement = statement
         self.statements.append(statement)
+        self.params.append(params)
 
     def fetchone(self):
         if self.call == 1:
