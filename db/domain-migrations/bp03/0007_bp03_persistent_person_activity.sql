@@ -47,6 +47,7 @@ CREATE TABLE sw_people.person_activity_event (
   activity_kind text NOT NULL CHECK (activity_kind='wake_up'),
   routine_id bigint NOT NULL REFERENCES sw_people.person_routine(routine_id) ON DELETE RESTRICT,
   effective_tick bigint NOT NULL CHECK (effective_tick>=0),
+  local_day_index bigint NOT NULL,
   local_weekday text NOT NULL CHECK (local_weekday IN ('mon','tue','wed','thu','fri','sat','sun')),
   local_minute integer NOT NULL CHECK (local_minute BETWEEN 0 AND 1439),
   source_ref text NOT NULL UNIQUE CHECK (length(btrim(source_ref)) BETWEEN 1 AND 200),
@@ -57,6 +58,8 @@ CREATE TABLE sw_people.person_activity_event (
 );
 CREATE INDEX person_activity_person_tick_idx
   ON sw_people.person_activity_event(person_id,effective_tick,activity_id);
+CREATE UNIQUE INDEX person_activity_once_per_sleep_day_idx
+  ON sw_people.person_activity_event(person_id,routine_id,activity_kind,local_day_index);
 
 CREATE FUNCTION sw_people.reject_person_activity_mutation()
 RETURNS trigger LANGUAGE plpgsql AS $guard$
@@ -78,6 +81,7 @@ CREATE FUNCTION sw_people.record_person_activity(
   p_activity_kind text,
   p_routine_id bigint,
   p_effective_tick bigint,
+  p_local_day_index bigint,
   p_local_weekday text,
   p_local_minute integer,
   p_source_ref text,
@@ -104,6 +108,7 @@ BEGIN
      OR p_activity_kind IS DISTINCT FROM 'wake_up'
      OR p_routine_id IS NULL OR p_routine_id<=0
      OR p_effective_tick IS NULL OR p_effective_tick<0
+     OR p_local_day_index IS NULL
      OR p_local_weekday IS NULL OR p_local_weekday NOT IN ('mon','tue','wed','thu','fri','sat','sun')
      OR p_local_minute IS NULL OR p_local_minute NOT BETWEEN 0 AND 1439
      OR p_source_ref IS NULL OR length(btrim(p_source_ref)) NOT BETWEEN 1 AND 200
@@ -117,7 +122,7 @@ BEGIN
    WHERE source_ref=p_source_ref;
   IF FOUND THEN
     IF ROW(v_existing.person_id,v_existing.activity_kind,v_existing.routine_id,
-           v_existing.effective_tick,v_existing.local_weekday,v_existing.local_minute,
+           v_existing.effective_tick,v_existing.local_day_index,v_existing.local_weekday,v_existing.local_minute,
            v_existing.actor_ref,v_existing.reason)
        IS DISTINCT FROM
        ROW(p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_weekday,
@@ -180,16 +185,17 @@ BEGIN
   ) VALUES (
     v_event_type,transaction_timestamp(),v_tick,'person',p_person_id,p_source_ref,
     jsonb_build_object('activity_kind',p_activity_kind,'routine_id',p_routine_id,
-      'effective_tick',p_effective_tick,'local_weekday',p_local_weekday,
+      'effective_tick',p_effective_tick,'local_day_index',p_local_day_index,
+      'local_weekday',p_local_weekday,
       'local_minute',p_local_minute,'actor_ref',p_actor_ref,'reason',p_reason),
     'bp03:activity:'||md5(p_source_ref)
   ) RETURNING event_id INTO v_event_id;
 
   INSERT INTO sw_people.person_activity_event(
-    person_id,activity_kind,routine_id,effective_tick,local_weekday,local_minute,
+    person_id,activity_kind,routine_id,effective_tick,local_day_index,local_weekday,local_minute,
     source_ref,actor_ref,reason,event_id
   ) VALUES (
-    p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_weekday,
+    p_person_id,p_activity_kind,p_routine_id,p_effective_tick,p_local_day_index,p_local_weekday,
     p_local_minute,p_source_ref,p_actor_ref,p_reason,v_event_id
   ) RETURNING activity_id INTO v_activity_id;
   RETURN v_activity_id;
@@ -198,7 +204,7 @@ $fn$;
 
 REVOKE ALL ON sw_people.person_activity_event FROM PUBLIC,sw_game_command,sw_game_readonly;
 REVOKE ALL ON FUNCTION sw_people.record_person_activity(
-  integer,text,bigint,bigint,text,integer,text,text,text
+  integer,text,bigint,bigint,bigint,text,integer,text,text,text
 ) FROM PUBLIC;
 GRANT SELECT ON sw_people.person_activity_event TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 GRANT EXECUTE ON FUNCTION sw_people.record_person_activity(
