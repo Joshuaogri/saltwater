@@ -15,6 +15,7 @@ from runtime.bp04_archive_reader import load_dataset
 
 WORLD = "SW-PROPERTY-WORLD-V1"
 BUSINESSES = "SW-BUSINESS-REGISTRY-V1"
+BUSINESS_OPERATIONS = "SW-BUSINESS-OPERATIONS-V1"
 
 # Collection -> entity type -> stable identity field -> fields retained in the
 # process-local lookup index. Full source archives remain untouched.
@@ -51,6 +52,15 @@ COLLECTIONS = {
             "bp02_coordinate_reference", "point_m", "effective_from_tick",
             "effective_to_tick", "canonical_status", "point_status",
             "property_id", "building_id", "premises_id", "unit_id", "access_type", "access_modes",
+        )),
+    },
+    BUSINESS_OPERATIONS: {
+        "daily_schedules": ("business_schedule", "business_schedule_id", (
+            "business_schedule_id", "business_id", "establishment_id", "day_of_week",
+            "day_number", "operating_status", "is_open_to_customers",
+            "customer_open_time", "customer_close_time", "service_window",
+            "staff_shift_pattern", "delivery_window_start", "delivery_window_end",
+            "emergency_contact_route", "valid_from_tick", "valid_to_tick", "source_generator",
         )),
     },
     BUSINESSES: {
@@ -166,6 +176,7 @@ ALIASES = {
     "unit": "unit", "unit_id": "unit",
     "access_point": "access_point", "access_point_id": "access_point",
     "business": "business", "business_id": "business",
+    "business_schedule": "business_schedule", "business_schedule_id": "business_schedule",
     "establishment": "establishment", "establishment_id": "establishment",
     "occupancy": "occupancy", "occupancy_id": "occupancy",
     "security_door": "security_door", "door_id": "security_door",
@@ -295,6 +306,7 @@ class BP04Lookup:
         }
         self._businesses_by_property: dict[str, list[str]] = {}
         self._establishments_by_business: dict[str, list[dict]] = {}
+        self._business_schedules_by_business: dict[str, list[dict]] = {}
         self._buildings_by_property: dict[str, list[dict]] = {}
         self._addresses_by_property: dict[str, dict] = {}
         self._source_counts: dict[str, int] = {}
@@ -483,6 +495,24 @@ class BP04Lookup:
                         f"Establishment {establishment['establishment_id']} "
                         f"references missing {kind} {value}"
                     )
+
+        # Operating schedules are a separate BP04 archive. They must resolve
+        # to the same registered business and establishment; they are not copied
+        # into typed property/business tables.
+        for schedule in self._by_id["business_schedule"].values():
+            business_id = schedule.get("business_id")
+            establishment_id = schedule.get("establishment_id")
+            business = self._by_id["business"].get(business_id)
+            establishment = self._by_id["establishment"].get(establishment_id)
+            if business is None or establishment is None:
+                raise ValueError(
+                    f"Business schedule {schedule['business_schedule_id']} has a dangling business or establishment"
+                )
+            if establishment.get("business_id") != business_id:
+                raise ValueError(
+                    f"Business schedule {schedule['business_schedule_id']} establishment belongs to another business"
+                )
+            self._business_schedules_by_business.setdefault(business_id, []).append(schedule)
 
         # Business registry links are reciprocal: a parent company, registered
         # address and declared primary establishment must resolve to the same
@@ -729,6 +759,50 @@ class BP04Lookup:
                 key=lambda row: str(row.get("access_group_id")),
             ),
         }
+
+    def business_staffing_profiles(self, *, offset: int = 0, limit: int = 100) -> list[dict]:
+        """Return a bounded page of archive-backed BP04 employers and staff patterns.
+
+        Only active businesses with a canonical primary establishment and
+        active, non-seasonal BP04 staff schedules are returned. Unknown employee
+        bands and unsupported shift patterns are preserved for BP33 to reject;
+        this method never invents headcounts, hours or typed business rows.
+        """
+        if type(offset) is not int or offset < 0:
+            raise ValueError("offset must be a non-negative integer")
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("limit must be an integer from 1 to 100")
+
+        profiles = []
+        for business_id, business in sorted(self._by_id["business"].items()):
+            if business.get("status") != "active":
+                continue
+            establishment_id = business.get("primary_establishment_id")
+            if not isinstance(establishment_id, str) or not establishment_id:
+                continue
+            schedules = [
+                row for row in self._business_schedules_by_business.get(business_id, [])
+                if row.get("establishment_id") == establishment_id
+                and row.get("operating_status") == "active"
+                and row.get("valid_to_tick") is None
+                and isinstance(row.get("staff_shift_pattern"), str)
+                and row.get("staff_shift_pattern") != "none"
+            ]
+            patterns = tuple(sorted({row["staff_shift_pattern"] for row in schedules}))
+            if not patterns:
+                continue
+            profiles.append({
+                "business_id": business_id,
+                "sector": business.get("sector"),
+                "primary_activity": business.get("primary_activity"),
+                "business_status": business.get("status"),
+                "establishment_id": establishment_id,
+                "employee_band": business.get("employee_band"),
+                "staff_shift_patterns": patterns,
+                "business_provenance": dict(business.get("provenance") or {}),
+                "schedule_source_dataset": BUSINESS_OPERATIONS,
+            })
+        return profiles[offset:offset + limit]
 
     def facility_dependency_impacts(self, property_id: str) -> dict | None:
         """Read provider-event impacts for facilities attached to one property."""
