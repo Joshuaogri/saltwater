@@ -1,10 +1,11 @@
-name: BP02 reviewed resolver ACL repair prerequisite for BP21
+name: BP02 v10 and BP03 v6 approved production migration
 
 on:
   push:
     branches: [main]
     paths:
-      - "db/domain-migrations/bp02/0009_bp02_restore_police_location_record_resolver_grant.sql"
+      - "db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql"
+      - "db/domain-migrations/bp03/0006_bp03_person_routines_and_movement.sql"
       - ".github/workflows/bp02-resolver-acl-repair.yml"
   workflow_dispatch:
 
@@ -12,27 +13,46 @@ permissions:
   contents: read
 
 concurrency:
-  group: bp02-production-resolver-acl-repair
+  group: saltwater-bp02-v10-bp03-v6-production
   cancel-in-progress: false
 
 jobs:
-  repair:
+  install:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+      BP03_APPROVAL_REFERENCE: "APPROVED:BP02-0010-BP03-0006:USER-2026-12-30"
     steps:
-      - uses: actions/checkout@v4
+      - name: Check out approved main
+        uses: actions/checkout@v4
         with:
           ref: main
-      - uses: actions/setup-python@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
       - name: Install PostgreSQL migration driver
         run: python -m pip install "psycopg[binary]>=3.2,<4"
-      - name: Select direct Neon endpoint
+
+      - name: Require production credentials and exact migration checksums
+        shell: bash
         run: |
+          set -euo pipefail
+          test -n "$DATABASE_URL" || { echo "::error::DATABASE_URL secret is missing"; exit 1; }
+          test -n "$NEON_API_KEY" || { echo "::error::NEON_API_KEY secret is missing"; exit 1; }
+          test "$(sha256sum db/domain-migrations/bp02/0010_bp02_z_bp03_location_resolver_grant.sql | cut -d' ' -f1)" = "d4f0d92fa3c43da15a209f03a78712c4ac0f5f24"
+          test "$(sha256sum db/domain-migrations/bp03/0006_bp03_person_routines_and_movement.sql | cut -d' ' -f1)" = "5572c6d199d7eec456b25ef00d3a8a53c66a33cd"
+          echo "Exact BP02 v10 and BP03 v6 source checksums verified."
+
+      - name: Select direct Neon endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
           python - <<'PY'
           import os
           from urllib.parse import urlsplit, urlunsplit
@@ -49,22 +69,150 @@ jobs:
           else:
               print("DATABASE_URL already uses a direct Neon endpoint.")
           PY
-      - name: Attest exact production Neon target
+
+      - name: Attest exact production target and read-only preflight
+        id: preflight
+        shell: bash
         run: |
+          set -euo pipefail
           python - <<'PY'
-          import os
+          import json, os
+          import psycopg
           from scripts.neon_target_guard import verify_provider_target, verify_database
           target=verify_provider_target(os.environ["DATABASE_URL"],os.environ["NEON_API_KEY"])
           identity=verify_database(os.environ["DATABASE_URL"])
           if target["project_id"] != "misty-breeze-20463094" or target["branch_id"] != "br-still-cloud-bdvaw8u4":
-              raise SystemExit("Unexpected Neon production target")
-          print({**target,**identity})
+              raise SystemExit("Unexpected Neon production project/branch")
+          if identity.get("database") != "neondb":
+              raise SystemExit("Unexpected production database")
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              row=conn.execute("""
+                SELECT
+                  current_database(),
+                  (SELECT max(version) FROM sw_geo.bp02_schema_migration),
+                  (SELECT max(version) FROM sw_people.bp03_schema_migration),
+                  to_regprocedure('sw_geo.resolve_bp02_location(text)') IS NOT NULL,
+                  has_schema_privilege('sw_people_owner','sw_geo','USAGE'),
+                  has_function_privilege('sw_people_owner','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                  has_table_privilege('sw_people_owner','sw_geo.bp02_feature','SELECT'),
+                  has_table_privilege('sw_people_owner','sw_geo.entity','SELECT'),
+                  to_regclass('sw_people.person_routine') IS NULL,
+                  to_regclass('sw_people.person_movement_event') IS NULL,
+                  (SELECT state FROM sw_runtime.state WHERE singleton=1),
+                  (SELECT player_present FROM sw_runtime.state WHERE singleton=1),
+                  (SELECT bootstrap_open FROM sw_runtime.state WHERE singleton=1),
+                  (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                  pg_database_size(current_database())
+              """).fetchone()
+          expected=("neondb",9,5,True,True,False,False,False,True,True,0,False,False,0)
+          if row[:-1] != expected:
+              raise SystemExit("Production preflight mismatch; no migration applied: "+repr(row))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:
+              f.write(f"database_bytes={row[-1]}\n")
+          print(json.dumps({"target":target,"database":identity,"preflight":"PASS","bp02_ledger":9,
+            "bp03_ledger":5,"resolver_exists":True,"resolver_consumer_execute_before":False,
+            "direct_geo_select":False,"bp03_v6_relations_absent":True,
+            "runtime_state":"stopped","player_present":False,"world_tick":0,
+            "database_bytes_before":row[-1]},sort_keys=True))
           PY
-      - name: Apply the checksum-controlled BP02 permission repair
-        run: >-
-          python scripts/migrate_bp02.py --apply --allow-production
-          --expected-database neondb
-      - name: Verify BP02 ledger and resolver permission
-        run: python scripts/migrate_bp02.py --verify --expected-database neondb
-      - name: Re-run the read-only global migration preflight
-        run: python scripts/fresh_migrate.py --preflight --through-version 13
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp03.py --expected-database neondb --through-version 6
+
+      - name: Apply only BP02 domain migration v10
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp02.py --apply --allow-production --expected-database neondb --through-version 10
+
+      - name: Verify BP02 v10 resolver-only permission and growth
+        shell: bash
+        env:
+          DATABASE_BYTES_BEFORE: ${{ steps.preflight.outputs.database_bytes }}
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              row=conn.execute("""
+                SELECT max(version),
+                  has_schema_privilege('sw_people_owner','sw_geo','USAGE'),
+                  has_function_privilege('sw_people_owner','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                  has_table_privilege('sw_people_owner','sw_geo.bp02_feature','SELECT'),
+                  has_table_privilege('sw_people_owner','sw_geo.entity','SELECT'),
+                  pg_database_size(current_database())
+                FROM sw_geo.bp02_schema_migration
+              """).fetchone()
+          if row[:5] != (10,True,True,False,False):
+              raise SystemExit("BP02 v10 resolver-only ACL verification failed: "+repr(row))
+          growth=row[5]-int(os.environ["DATABASE_BYTES_BEFORE"])
+          if growth < 0 or growth > 1048576:
+              raise SystemExit(f"BP02 v10 growth outside 0..1 MiB guard: {growth}")
+          print({"bp02_version":row[0],"resolver_execute":row[2],"direct_geometry_select":False,
+                 "growth_bytes":growth,"max_growth_bytes":1048576})
+          PY
+
+      - name: Apply only BP03 domain migration v6
+        shell: bash
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp03.py --expected-database neondb --apply --allow-production --approval-reference "$BP03_APPROVAL_REFERENCE" --through-version 6
+
+      - name: Verify BP02 v10, BP03 v6, ACLs, tick integrity and database growth
+        shell: bash
+        env:
+          DATABASE_BYTES_BEFORE: ${{ steps.preflight.outputs.database_bytes }}
+        run: |
+          set -euo pipefail
+          python scripts/migrate_bp02.py --verify --expected-database neondb
+          python scripts/migrate_bp03.py --expected-database neondb --through-version 6
+          python - <<'PY'
+          import os, json, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              row=conn.execute("""
+                SELECT
+                  (SELECT max(version) FROM sw_geo.bp02_schema_migration),
+                  (SELECT max(version) FROM sw_people.bp03_schema_migration),
+                  to_regclass('sw_people.person_routine') IS NOT NULL,
+                  to_regclass('sw_people.person_movement_event') IS NOT NULL,
+                  to_regclass('sw_people.person_routine_current') IS NOT NULL,
+                  to_regclass('sw_people.person_movement_summary') IS NOT NULL,
+                  has_function_privilege('sw_people_owner','sw_geo.resolve_bp02_location(text)','EXECUTE'),
+                  has_table_privilege('sw_people_owner','sw_geo.bp02_feature','SELECT'),
+                  has_table_privilege('sw_people_owner','sw_geo.entity','SELECT'),
+                  has_function_privilege('sw_game_command','sw_people.record_person_routine(integer,text,text,jsonb,bigint,bigint,bigint,text,text,text)','EXECUTE'),
+                  has_function_privilege('sw_game_command','sw_people.record_person_movement(integer,text,text,text,text,numeric,bigint,text,text,text)','EXECUTE'),
+                  (SELECT state FROM sw_runtime.state WHERE singleton=1),
+                  (SELECT player_present FROM sw_runtime.state WHERE singleton=1),
+                  (SELECT bootstrap_open FROM sw_runtime.state WHERE singleton=1),
+                  (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                  pg_database_size(current_database())
+              """).fetchone()
+          expected=(10,6,True,True,True,True,True,False,False,True,True,0,False,False,0)
+          if row[:-1] != expected:
+              raise SystemExit("BP02/BP03 production verification failed: "+repr(row))
+          growth=row[-1]-int(os.environ["DATABASE_BYTES_BEFORE"])
+          if growth < 0 or growth > 5242880:
+              raise SystemExit(f"Combined BP02/BP03 migration growth outside 0..5 MiB guard: {growth}")
+          print(json.dumps({"bp02_version":row[0],"bp03_version":row[1],
+            "routine_table":row[2],"movement_table":row[3],"current_views":row[4:6],
+            "resolver_execute":row[6],"direct_geometry_select":False,
+            "routine_writer":row[9],"movement_writer":row[10],
+            "runtime_state":"stopped","player_present":False,"world_tick":0,
+            "database_bytes_after":row[-1],"growth_bytes":growth,"max_growth_bytes":5242880,
+            "production_data_imported":False},sort_keys=True))
+          PY
+
+      - name: Publish production migration result
+        if: always()
+        run: |
+          {
+            echo "## BP02 v10 + BP03 v6 production migration"
+            echo
+            echo "- Exact target: Neon project misty-breeze-20463094 / production br-still-cloud-bdvaw8u4 / neondb"
+            echo "- Exact source checksums were pinned before execution."
+            echo "- Scope: BP02 domain migration 10 and BP03 domain migration 6 only."
+            echo "- No global migration stream, BP04 import, population change, player change, or simulation tick change."
+            echo "- Vercel and Render were not used."
+            echo "- Fresh snapshot attempt was blocked by the Neon snapshots limit; the pre-existing 2026-12-20 snapshot was left untouched."
+          } >> "$GITHUB_STEP_SUMMARY"
