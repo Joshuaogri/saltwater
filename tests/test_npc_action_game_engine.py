@@ -8,7 +8,7 @@ from runtime.npc_action_game_engine import (
     validate_all_npc_game_action_ids,
 )
 from runtime.npc_action_supervisor import NPCActionSubject
-from runtime.event_engine import EventEngine, InMemoryEventWorkStore
+from runtime.event_engine import EventEngine, HandlerReceipt, InMemoryEventWorkStore
 from runtime.kernel import InMemoryRuntimeStore, Lifecycle, RuntimeKernel
 
 
@@ -114,16 +114,43 @@ class NPCActionGameEngineTests(unittest.TestCase):
         self.assertEqual(receipt.error_code, "npc_action_canonical_owner_unavailable")
         self.assertIsNone(self.store.snapshot("person:13"))
 
-    def test_factory_wires_both_catalogues_into_the_event_engine(self):
+    def test_factory_fails_closed_for_base_actions_without_owner_callbacks(self):
         kernel = RuntimeKernel(InMemoryRuntimeStore())
         kernel.transition(Lifecycle.READY)
         kernel.close_bootstrap()
         kernel.transition(Lifecycle.RUNNING, player_present=True)
         event_store = InMemoryEventWorkStore()
         engine = EventEngine(kernel, event_store, lambda work, spec: True)
-        subjects = (NPCActionSubject("person:factory-test", "teacher"),)
+        subjects = (NPCActionSubject("person:factory-test", "resident"),)
         supervisor = build_npc_action_game_supervisor(
             engine, lambda tick: subjects, self.store,
+        )
+        queued = supervisor.run_cycle(world_tick=0)
+        self.assertEqual(queued.actions_queued, 0)
+        self.assertIsNone(self.store.snapshot("person:factory-test"))
+        self.assertIsNone(engine.dispatch_one())
+
+    def test_factory_uses_only_injected_owner_callbacks_for_base_actions(self):
+        kernel = RuntimeKernel(InMemoryRuntimeStore())
+        kernel.transition(Lifecycle.READY)
+        kernel.close_bootstrap()
+        kernel.transition(Lifecycle.RUNNING, player_present=True)
+        event_store = InMemoryEventWorkStore()
+        engine = EventEngine(kernel, event_store, lambda work, spec: True)
+        subject = NPCActionSubject("person:factory-owner-test", "resident")
+        executed = []
+
+        def owner_prerequisite(candidate, tick, requirement):
+            return candidate.npc_ref == subject.npc_ref and requirement == "has_sleep_period"
+
+        def owner_executor(npc_ref, action, tick):
+            executed.append((npc_ref, action.action_id, tick))
+            return HandlerReceipt(True, outcome_ref=f"bp03-owner-outcome:{npc_ref}:{action.action_id}:{tick}")
+
+        supervisor = build_npc_action_game_supervisor(
+            engine, lambda tick: (subject,), self.store,
+            base_action_prerequisite_check=owner_prerequisite,
+            base_action_executor=owner_executor,
         )
         queued = supervisor.run_cycle(world_tick=0)
         self.assertEqual(queued.actions_queued, 1)
@@ -132,7 +159,8 @@ class NPCActionGameEngineTests(unittest.TestCase):
             kernel.advance_tick()
         result = engine.dispatch_one()
         self.assertEqual(result.status, "completed")
-        self.assertEqual(self.store.snapshot("person:factory-test")["total_actions"], 1)
+        self.assertEqual(len(executed), 1)
+        self.assertIsNone(self.store.snapshot(subject.npc_ref))
 
     def test_unknown_action_domain_is_rejected(self):
         with self.assertRaises(ValueError):
