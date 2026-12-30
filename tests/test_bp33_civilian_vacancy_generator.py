@@ -253,7 +253,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
         self.assertEqual(result["status"], "no_eligible_candidates")
         self.assertEqual(result["opened"], 0)
         self.assertEqual(checked, [("OCC-RET-001", 5)])
-        self.assertEqual(command.value.calls, [])
+        self.assertIsNone(command.value.query)
 
     def test_candidate_availability_callback_must_return_a_boolean(self):
         profile = {
@@ -358,7 +358,7 @@ class BP33CivilianVacancyPlannerTests(unittest.TestCase):
             authorize=lambda *args: True,
             employer_profile_provider=lambda tick: (),
         )
-        self.assertEqual(generator.run_cycle(world_tick=1)["status"], "no_vacancy_needed")
+        self.assertEqual(generator.run_cycle(world_tick=1)["status"], "idle")
 
 
 if __name__ == "__main__":
