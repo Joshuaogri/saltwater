@@ -1,5 +1,6 @@
 """PKG-005 authenticated player context and command runtime tests."""
 import unittest
+from types import SimpleNamespace
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock, patch
@@ -181,6 +182,50 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         )
         gateway.execute.assert_called_once_with("opaque-credential", "profile")
 
+
+    def test_runtime_enables_bp03_sleep_cycle_with_registered_event_and_npc_actor_guards(self):
+        gateway = Mock()
+        gateway.execute.return_value = CommandResult(True, "profile")
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            return_value=object(),
+        ) as create_app, patch(
+            "runtime.player_command_runtime.bind_authorized_player_commands",
+            return_value=gateway,
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization
+            )
+            result = runtime.execute("opaque-credential", "profile")
+
+        self.assertTrue(result.ok)
+        kwargs = create_app.call_args.kwargs
+        self.assertTrue(kwargs["npc_action_bp03_sleep_cycle_enabled"])
+        authorize_event = kwargs["event_authorizer"]
+        self.assertTrue(callable(authorize_event))
+        spec = SimpleNamespace(
+            owner_domain="npc_actions",
+            handler_key="npc.actions.execute",
+            handler_version=1,
+            event_codes=frozenset({"NPC_ACTION_REQUESTED"}),
+            schema_versions=frozenset({1}),
+        )
+        work = SimpleNamespace(
+            owner_domain="npc_actions",
+            handler_key="npc.actions.execute",
+            handler_version=1,
+            event_code="NPC_ACTION_REQUESTED",
+            schema_version=1,
+            actor_ref="person:42",
+            source_division="npc_action_catalogue",
+        )
+        self.assertTrue(authorize_event(work, spec))
+        self.assertFalse(authorize_event(
+            replace(work, actor_ref="player:42"), spec
+        ))
+        self.assertFalse(authorize_event(
+            replace(work, event_code="UNREGISTERED_EVENT"), spec
+        ))
 
     def test_authenticated_player_credential_is_scoped_into_bp36_bp12_adapters(self):
         gateway = Mock()
