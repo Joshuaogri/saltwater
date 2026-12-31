@@ -1,4 +1,5 @@
 name: BP03 live-runtime compatibility disposable acceptance
+# Covers the legacy spatial bridge and additive BP03 sleep-cycle activity owner.
 run-name: BP03 runtime bridge acceptance — ${{ github.sha }}
 on:
   push:
