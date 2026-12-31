@@ -52,7 +52,8 @@ CREATE TABLE sw_core.simulation_event(
  event_type_id smallint NOT NULL REFERENCES sw_core.event_type(event_type_id),
  occurred_at timestamptz NOT NULL,world_tick bigint NOT NULL,
  subject_kind text NOT NULL,subject_id integer NOT NULL,source_ref text NOT NULL,
- attributes jsonb NOT NULL,idempotency_key text NOT NULL UNIQUE
+ attributes jsonb NOT NULL,idempotency_key text NOT NULL UNIQUE,
+ causation_event_id bigint,correlation_id uuid
 );
 ALTER TABLE sw_core.simulation_event OWNER TO sw_core_owner;
 GRANT USAGE ON SCHEMA sw_core TO sw_people_owner;
