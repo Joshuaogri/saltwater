@@ -12,6 +12,15 @@ on:
       - 'runtime/building_access_*.py'
       - 'runtime/physical_asset_inventory_generator.py'
       - 'data/geography/saltwater-geography-v1.json'
+      - 'data/geography/saltwater-geography-v1-identity-map.json'
+      - 'data/property/saltwater-property-world-v1.json.gz'
+      - 'runtime/bp04_geography_reconciliation.py'
+      - 'runtime/bp02_fictional_geography_release.py'
+      - 'runtime/bp02_address_frontage_exception_resolution.py'
+      - 'runtime/bp02_no_building_site_reconciliation.py'
+      - 'runtime/bp02_runtime_spatial_identity_reconciliation.py'
+      - 'tests/pkg001/test_bp02_domain_migration.py'
+      - 'tests/database/bp02_game_runtime_compatibility_acceptance.sql'
 
 permissions:
   contents: read
