@@ -6,6 +6,8 @@ on:
       - main
     paths:
       - "runtime/application.py"
+      - "runtime/player_command_runtime.py"
+      - "tests/pkg001/test_player_command_runtime.py"
       - "runtime/simulation_director.py"
       - "runtime/bp04_business_lifecycle.py"
       - "runtime/bp04_business_lifecycle_store.py"
@@ -35,9 +37,11 @@ jobs:
           python-version: "3.12"
       - name: Compile BP04 lifecycle and application composition
         run: |
-          python -m compileall -q runtime/application.py runtime/simulation_director.py runtime/bp04_business_lifecycle.py runtime/bp04_business_lifecycle_store.py runtime/bp04_business_lifecycle_supervisor.py
+          python -m compileall -q runtime/application.py runtime/player_command_runtime.py runtime/simulation_director.py runtime/bp04_business_lifecycle.py runtime/bp04_business_lifecycle_store.py runtime/bp04_business_lifecycle_supervisor.py
       - name: Run lifecycle planner, writer and supervisor tests
         run: |
           python -m unittest tests.test_bp04_business_lifecycle tests.test_bp04_business_lifecycle_store tests.test_bp04_business_lifecycle_supervisor -v
+      - name: Run authenticated player-runtime integration tests
+        run: python -m unittest tests.pkg001.test_player_command_runtime -v
       - name: Run shared Simulation Director integration tests
         run: python -m unittest tests.pkg001.test_simulation_director -v
