@@ -23,6 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
+      PYTHONPATH: .
       SALTWATER_NEON_GAME_RUNTIME_URL: ${{ secrets.SALTWATER_NEON_GAME_RUNTIME_URL }}
     steps:
       - uses: actions/checkout@v4
