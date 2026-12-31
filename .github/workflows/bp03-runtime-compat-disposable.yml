@@ -7,6 +7,7 @@ on:
     paths:
       - "db/domain-migrations/bp03-runtime-compat/**"
       - "tests/database/bp03_runtime_compatibility_activity_acceptance.sql"
+      - "tests/database/bp03_runtime_compatibility_bulk_storage_acceptance.sql"
       - "tests/database/bp03_runtime_compatibility_fixture.sql"
       - "tests/database/bp03_runtime_compatibility_acceptance.sql"
       - "runtime/postgres_npc_action_population.py"
@@ -52,3 +53,5 @@ jobs:
         run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_acceptance.sql
       - name: Verify BP03 sleep-start and wake-up owner, replay, player exclusion and tick invariance
         run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_activity_acceptance.sql
+      - name: Measure 9000-resident BP03 routine and audit storage growth
+        run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_bulk_storage_acceptance.sql
