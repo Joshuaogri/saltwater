@@ -345,7 +345,7 @@ class PostgresPlayerCommandRuntime:
                 bp44_control=self.bp44_control,
                 event_authorizer=_authorize_registered_runtime_event,
                 npc_action_bp03_sleep_cycle_enabled=True,
-                npc_action_max_npcs_per_cycle=1,
+                npc_action_max_npcs_per_cycle=25,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id
