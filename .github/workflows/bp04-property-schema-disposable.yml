@@ -201,6 +201,7 @@ jobs:
         run: psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-bridge-before.txt
       - name: Compile and import compact business identities and schedules
         run: |
+          set -euo pipefail
           python -m py_compile runtime/bp04_business_operational_bridge.py
           python runtime/bp04_business_operational_bridge.py --dsn "$DATABASE_URL" --expected-database saltwater_test | tee /tmp/bp04-bridge-first.json
       - name: Verify business identity, schedule provenance, and lifecycle writer
