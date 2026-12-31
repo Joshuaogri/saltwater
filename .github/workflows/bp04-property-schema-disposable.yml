@@ -21,7 +21,7 @@ on:
       bp02_run_id:
         description: "Successful BP02 operational-geography package workflow run ID"
         required: true
-        default: "46014610799"
+        default: "52865172439"
         type: string
 
 permissions:
@@ -74,7 +74,7 @@ jobs:
           name: bp02-operational-geography-v1-package
           github-token: ${{ secrets.GITHUB_TOKEN }}
           repository: ${{ github.repository }}
-          run-id: ${{ inputs.bp02_run_id || '46014610799' }}
+          run-id: ${{ inputs.bp02_run_id || '52865172439' }}
           path: build
           merge-multiple: true
       - name: Verify downloaded BP02 package and manifest before import
