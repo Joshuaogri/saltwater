@@ -134,6 +134,7 @@ class PostgresPlayerCommandRuntime:
         context_resolver: Any | None = None,
         case_selection_store: Any | None = None,
         bp14_crime_candidate_provider: Callable[[int], Any] | None = None,
+        bp04_business_economy_signal_provider: Callable[..., Any] | None = None,
     ):
         if not callable(connect):
             raise TypeError("connect must be a trusted PostgreSQL connection factory")
@@ -185,7 +186,14 @@ class PostgresPlayerCommandRuntime:
         )
         if bp14_crime_candidate_provider is not None and not callable(bp14_crime_candidate_provider):
             raise TypeError("BP14 crime candidate provider must be callable")
+        if bp04_business_economy_signal_provider is not None and not callable(bp04_business_economy_signal_provider):
+            raise TypeError("BP04 business economy signal provider must be callable")
         self._bp14_crime_candidate_provider = bp14_crime_candidate_provider
+        # Until a canonical business-economy signal source is configured, the
+        # Director still runs the BP04 lifecycle supervisor as a safe no-op.
+        self._bp04_business_economy_signal_provider = (
+            bp04_business_economy_signal_provider or self._no_verified_business_economy_signal
+        )
         self._npc_investigation_proposal_provider = npc_investigation_proposal_provider
         self._npc_investigation_context_provider = npc_investigation_context_provider
         self._npc_investigation_task_action_provider = npc_investigation_task_action_provider
@@ -282,6 +290,8 @@ class PostgresPlayerCommandRuntime:
                 npc_source_authorizer=self._npc_source_authorizer,
                 training_record_store=self._bp32_training_record_store,
                 bp14_crime_candidate_provider=self._bp14_crime_candidate_provider,
+                bp04_business_economy_signal_provider=self._bp04_business_economy_signal_provider,
+                bp04_business_command_connect=self._bp04_business_command_connect,
                 bp36_credential_for_player=bp36_credential_for_player,
                 bp12_incident_authorization=self._authorization,
                 bp12_incident_principal_id=session.principal_id,
