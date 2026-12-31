@@ -37,6 +37,7 @@ class DirectorCycleResult:
     civilian_roster_supervision_result: object | None = None
     npc_action_supervision_result: object | None = None
     crime_generation_supervision_result: object | None = None
+    business_lifecycle_supervision_result: object | None = None
 
     @property
     def activities_dispatched(self) -> int:
@@ -69,6 +70,7 @@ class SimulationDirector:
         civilian_roster_supervisor: object | None = None,
         npc_action_supervisor: object | None = None,
         crime_generation_supervisor: object | None = None,
+        business_lifecycle_supervisor: object | None = None,
         bp41_mailbox: Any | None = None,
         bp41_reports: Any | None = None,
     ) -> None:
@@ -132,6 +134,13 @@ class SimulationDirector:
                 "crime_generation_supervisor must provide run_cycle(world_tick=...)"
             )
         self.crime_generation_supervisor = crime_generation_supervisor
+        if business_lifecycle_supervisor is not None and not callable(
+            getattr(business_lifecycle_supervisor, "run_cycle", None)
+        ):
+            raise SimulationDirectorError(
+                "business_lifecycle_supervisor must provide run_cycle(world_tick=...)"
+            )
+        self.business_lifecycle_supervisor = business_lifecycle_supervisor
         if bp41_mailbox is not None and not callable(getattr(bp41_mailbox, "receive_from_npc", None)):
             raise SimulationDirectorError("bp41_mailbox must expose receive_from_npc")
         self.bp41_mailbox = bp41_mailbox
@@ -194,6 +203,12 @@ class SimulationDirector:
                     "npc.employment.process",
                     "npc/simulation/civilian_employment",
                     "simulation_cycle",
+                ),
+                GameGrant(
+                    GameActorKind.NPC_DIRECTOR,
+                    "npc.business.lifecycle.persist",
+                    "business:*",
+                    "bp04_business_lifecycle",
                 ),
                 GameGrant(
                     GameActorKind.NPC_DIRECTOR,
@@ -877,6 +892,20 @@ class SimulationDirector:
                 )
             )
 
+        business_lifecycle_supervision_result = None
+        if self.business_lifecycle_supervisor is not None:
+            self.game_access_policy.require(
+                self.director_actor,
+                action="npc.business.lifecycle.persist",
+                resource="business:*",
+                purpose="bp04_business_lifecycle",
+            )
+            business_lifecycle_supervision_result = (
+                self.business_lifecycle_supervisor.run_cycle(
+                    world_tick=state.world_tick
+                )
+            )
+
         npc_action_supervision_result = None
         if self.npc_action_supervisor is not None:
             self.game_access_policy.require(
@@ -931,4 +960,5 @@ class SimulationDirector:
             civilian_roster_supervision_result=civilian_roster_supervision_result,
             npc_action_supervision_result=npc_action_supervision_result,
             crime_generation_supervision_result=crime_generation_supervision_result,
+            business_lifecycle_supervision_result=business_lifecycle_supervision_result,
         )
