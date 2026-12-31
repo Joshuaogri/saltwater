@@ -35,6 +35,31 @@ INSERT INTO sw_property.establishment(
  ('SWD36-EST-MARITIME','SWD36-BUS-MARITIME','SWD36-SITE','SWD36-PREM','SWD36-UNIT','D36 Maritime Establishment','primary','active','bp04_d36_acceptance'),
  ('SWD36-EST-CREATIVE','SWD36-BUS-CREATIVE','SWD36-SITE','SWD36-PREM','SWD36-UNIT','D36 Creative Establishment','primary','active','bp04_d36_acceptance');
 
+-- The operational identity bridge supplies the composite FK without typed archive expansion.
+INSERT INTO sw_property.business_operational_identity(
+ business_id,establishment_id,source_release_id,registry_source_sha256,operations_source_sha256
+)
+SELECT b.business_id,e.establishment_id,src.release_id,src.registry_sha256,src.operations_sha256
+FROM sw_property.business b
+JOIN sw_property.establishment e USING (business_id)
+CROSS JOIN LATERAL (
+ SELECT r.release_id,reg.source_sha256 AS registry_sha256,ops.source_sha256 AS operations_sha256
+ FROM (
+   SELECT d.release_id,d.source_sha256 FROM sw_property.import_dataset d
+   JOIN sw_property.import_release r USING(release_id)
+   WHERE d.dataset_id='SW-BUSINESS-REGISTRY-V1'
+   ORDER BY r.imported_at DESC,d.release_id DESC LIMIT 1
+ ) reg
+ JOIN (
+   SELECT d.release_id,d.source_sha256 FROM sw_property.import_dataset d
+   JOIN sw_property.import_release r USING(release_id)
+   WHERE d.dataset_id='SW-BUSINESS-OPERATIONS-V1'
+   ORDER BY r.imported_at DESC,d.release_id DESC LIMIT 1
+ ) ops USING(release_id)
+ JOIN sw_property.import_release r ON r.release_id=reg.release_id
+) src
+WHERE b.business_id LIKE 'SWD36-BUS-%';
+
 INSERT INTO sw_property.business_daily_schedule(
  business_schedule_id,business_id,establishment_id,day_of_week,day_number,
  operating_status,is_open_to_customers,customer_open_time,customer_close_time,
