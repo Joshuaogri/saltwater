@@ -15,6 +15,7 @@ CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
 CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
 CREATE SCHEMA sw_player;
 CREATE TABLE sw_runtime.state(singleton smallint PRIMARY KEY DEFAULT 1 CHECK(singleton=1),world_tick bigint NOT NULL,state integer NOT NULL,player_present boolean NOT NULL,bootstrap_open boolean NOT NULL);
+ALTER TABLE sw_runtime.state OWNER TO sw_runtime_owner;
 INSERT INTO sw_runtime.state VALUES(1,68,2,true,false);
 
 CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
