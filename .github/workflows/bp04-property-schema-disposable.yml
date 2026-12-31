@@ -203,6 +203,27 @@ jobs:
         run: python tests/pkg001/bp04_business_search_performance.py
       - name: Store all 14 compressed source datasets without typed-row expansion
         run: python runtime/bp04_property_stack_importer.py --root . --dsn "$DATABASE_URL" --archive-only
+      - name: Measure archive-only database before compact business bridge
+        run: psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-bridge-before.txt
+      - name: Compile and import compact business identities and schedules
+        run: |
+          python -m py_compile runtime/bp04_business_operational_bridge.py
+          python runtime/bp04_business_operational_bridge.py --dsn "$DATABASE_URL" --expected-database saltwater_test | tee /tmp/bp04-bridge-first.json
+      - name: Verify business identity, schedule provenance, and lifecycle writer
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_business_operational_bridge_acceptance.sql
+      - name: Measure actual compact bridge storage growth
+        run: |
+          after=$(psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())")
+          before=$(cat /tmp/bp04-bridge-before.txt)
+          echo "BP04 compact bridge storage growth: $((after-before)) bytes"
+          psql "$DATABASE_URL" -c "SELECT relname,pg_total_relation_size(relid) AS total_bytes FROM pg_stat_user_tables WHERE schemaname='sw_property' ORDER BY total_bytes DESC LIMIT 12"
+      - name: Prove repeat import is idempotent and storage-stable
+        run: |
+          psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-bridge-repeat-before.txt
+          python runtime/bp04_business_operational_bridge.py --dsn "$DATABASE_URL" --expected-database saltwater_test
+          psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-bridge-repeat-after.txt
+          diff -u /tmp/bp04-bridge-repeat-before.txt /tmp/bp04-bridge-repeat-after.txt
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_business_operational_bridge_acceptance.sql
       - name: Verify archive-only storage and complete provenance
         run: psql -v ON_ERROR_STOP=1 -f tests/pkg001/bp04_archive_only_acceptance.sql
       - name: Verify gameplay lookup against the actual imported BP04 archives
