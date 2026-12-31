@@ -29,6 +29,25 @@ BEGIN
  VALUES('SWE06-BUS','E06 Business','professional_services','active','bp04_e06_acceptance');
  INSERT INTO sw_property.establishment(establishment_id,business_id,property_id,premises_id,unit_id,display_name,establishment_type,status,source_dataset)
  VALUES('SWE06-EST','SWE06-BUS','SWE06-PROP','SWE06-PREM','SWE06-UNIT','E06 Establishment','primary','active','bp04_e06_acceptance');
+ INSERT INTO sw_property.business_operational_identity(
+  business_id,establishment_id,source_release_id,registry_source_sha256,operations_source_sha256
+ )
+ SELECT 'SWE06-BUS','SWE06-EST',src.release_id,src.registry_sha256,src.operations_sha256
+ FROM (
+  SELECT reg.release_id,reg.source_sha256 AS registry_sha256,ops.source_sha256 AS operations_sha256
+  FROM (
+   SELECT d.release_id,d.source_sha256 FROM sw_property.import_dataset d
+   JOIN sw_property.import_release r USING(release_id)
+   WHERE d.dataset_id='SW-BUSINESS-REGISTRY-V1'
+   ORDER BY r.imported_at DESC,d.release_id DESC LIMIT 1
+  ) reg
+  JOIN (
+   SELECT d.release_id,d.source_sha256 FROM sw_property.import_dataset d
+   JOIN sw_property.import_release r USING(release_id)
+   WHERE d.dataset_id='SW-BUSINESS-OPERATIONS-V1'
+   ORDER BY r.imported_at DESC,d.release_id DESC LIMIT 1
+  ) ops USING(release_id)
+ ) src;
  INSERT INTO sw_property.business_operational_event(
  business_id,establishment_id,event_type,effective_tick,recorded_tick,actor_ref,source_ref,idempotency_key,event_payload,reason,evidence_class)
  VALUES('SWE06-BUS','SWE06-EST','business_temporarily_closed',110,112,'npc:business-manager',
