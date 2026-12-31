@@ -11,7 +11,7 @@ from runtime.bp38_record_store import InMemoryRecordStore
 from runtime.bp41_mailbox import BP41MailboxService
 from runtime.bp41_notifications_reporting import NotificationReportService
 from runtime.bp42_game_access import (
-    GameAccessError, GameAccessPolicy, GameActor, GameActorKind, InMemoryGameAccessAudit,
+    GameAccessError, GameAccessPolicy, GameActor, GameActorKind, GameGrant, InMemoryGameAccessAudit,
 )
 from runtime.scheduling import (
     InMemoryScheduleStore, ScheduleDefinition, ScheduleExecutionResult, TickScheduler,
