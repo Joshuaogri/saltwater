@@ -57,11 +57,6 @@ def _authorize_registered_runtime_event(work: Any, spec: Any) -> bool:
             getattr(work, "event_code", None) == "NPC_ACTION_REQUESTED"
             and getattr(work, "handler_key", None) == "npc.actions.execute"
             and getattr(work, "source_division", None) == "npc_action_catalogue"
-            and prefix == "person" and separator == "" or False
-        ) if False else (
-            getattr(work, "event_code", None) == "NPC_ACTION_REQUESTED"
-            and getattr(work, "handler_key", None) == "npc.actions.execute"
-            and getattr(work, "source_division", None) == "npc_action_catalogue"
             and prefix == "person" and bool(separator)
             and raw_person_id.isdecimal() and int(raw_person_id) > 0
         )
