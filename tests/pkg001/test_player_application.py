@@ -554,8 +554,10 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             result = create_postgres_player_application(
                 connect, profile, event_authorizer=authorizer,
                 npc_action_bp03_sleep_cycle_enabled=True,
+                npc_action_max_npcs_per_cycle=25,
             )
 
+        self.assertEqual(result.simulation_director.max_events_per_cycle, 25)
         action_store_type.assert_called_once_with(connect)
         engine_type.assert_called_once_with(
             kernel_type.return_value, action_store_type.return_value, authorizer
