@@ -425,11 +425,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-live-repeat-before.txt
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              before=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+          with open("/tmp/bp04-live-repeat-before.txt","w") as f: f.write(str(before))
+          PY
           python runtime/bp04_business_operational_bridge.py --dsn "$DATABASE_URL" --expected-database neondb --allow-production \
             --expected-registry-sha256 "$EXPECTED_REGISTRY_SHA256" \
             --expected-operations-sha256 "$EXPECTED_OPERATIONS_SHA256"
-          psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-live-repeat-after.txt
+          python - <<'PY'
+          import os,psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              after=conn.execute("SELECT pg_database_size(current_database())").fetchone()[0]
+          with open("/tmp/bp04-live-repeat-after.txt","w") as f: f.write(str(after))
+          PY
           diff -u /tmp/bp04-live-repeat-before.txt /tmp/bp04-live-repeat-after.txt
 
       - name: Publish live bridge evidence
