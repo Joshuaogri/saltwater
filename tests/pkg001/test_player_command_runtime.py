@@ -221,10 +221,10 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         )
         self.assertTrue(authorize_event(work, spec))
         self.assertFalse(authorize_event(
-            replace(work, actor_ref="player:42"), spec
+            SimpleNamespace(**{**work.__dict__, "actor_ref": "player:42"}), spec
         ))
         self.assertFalse(authorize_event(
-            replace(work, event_code="UNREGISTERED_EVENT"), spec
+            SimpleNamespace(**{**work.__dict__, "event_code": "UNREGISTERED_EVENT"}), spec
         ))
 
     def test_authenticated_player_credential_is_scoped_into_bp36_bp12_adapters(self):
