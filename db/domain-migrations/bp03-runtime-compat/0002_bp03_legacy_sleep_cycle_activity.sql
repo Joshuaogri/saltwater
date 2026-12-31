@@ -283,8 +283,7 @@ DO $claim_preflight$
 BEGIN
   IF to_regclass('sw_runtime.event_work') IS NULL
      OR to_regclass('sw_runtime.event_work_attempt') IS NULL
-     OR to_regclass('sw_runtime.event_work_prerequisite') IS NULL
-     OR to_regprocedure('sw_runtime.claim_due_event_work()') IS NULL THEN
+     OR to_regclass('sw_runtime.event_work_prerequisite') IS NULL THEN
     RAISE EXCEPTION 'BP03 isolated dispatch requires the existing durable event-work queue';
   END IF;
   IF to_regprocedure('sw_runtime.claim_due_bp03_npc_action_work()') IS NOT NULL THEN
