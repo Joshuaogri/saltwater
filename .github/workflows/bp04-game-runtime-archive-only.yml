@@ -18,9 +18,19 @@ on:
         type: string
         default: "132939776"
       approval_reference:
-        description: User approval reference for this archive-only runtime installation
+        description: User approval reference for this runtime operation
         required: true
         type: string
+      confirm_business_bridge:
+        description: Confirm the separately reviewed compact BP04 business lifecycle bridge on game-runtime only
+        required: true
+        type: boolean
+        default: false
+      max_growth_bytes:
+        description: Maximum approved database growth for the compact business bridge
+        required: false
+        type: string
+        default: "40000000"
 
 permissions:
   contents: read
@@ -190,5 +200,254 @@ jobs:
               echo
               echo "### Import report"
               cat bp04-runtime-archive-import.json
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  install-bp04-business-bridge:
+    if: inputs.confirm_business_bridge == true && inputs.confirm_runtime_install != true
+    name: Install compact BP04 business lifecycle bridge on game-runtime
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      DATABASE_URL: ${{ secrets.SALTWATER_NEON_GAME_RUNTIME_URL }}
+      CONFIGURED_BRANCH_ID: ${{ secrets.SALTWATER_NEON_GAME_RUNTIME_BRANCH_ID }}
+      EXPECTED_BRANCH_ID: ${{ inputs.expected_branch_id }}
+      EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
+      MAX_GROWTH_BYTES: ${{ inputs.max_growth_bytes }}
+      APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
+      EXPECTED_REGISTRY_SHA256: "17770b043d8b8af76d9bdc4fdf20b1e91dc03b2487ef3a946b1f643a364fcbe9"
+      EXPECTED_OPERATIONS_SHA256: "8bb336060ce6f61878020775ac96a220b4724d1b8908d42dfd6aa5a01df0c93f"
+    steps:
+      - name: Check out validated main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PostgreSQL driver
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
+
+      - name: Validate exact game-runtime target and approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${DATABASE_URL:-}" || { echo "::error::Missing SALTWATER_NEON_GAME_RUNTIME_URL."; exit 1; }
+          test -n "${CONFIGURED_BRANCH_ID:-}" || { echo "::error::Missing SALTWATER_NEON_GAME_RUNTIME_BRANCH_ID."; exit 1; }
+          [[ "${EXPECTED_BRANCH_ID}" == "br-small-frog-bdu9xqr9" && "${CONFIGURED_BRANCH_ID}" == "${EXPECTED_BRANCH_ID}" ]] || { echo "::error::Bridge is restricted to the exact saltwater-game-runtime branch."; exit 1; }
+          [[ "${EXPECTED_DATABASE_BYTES}" == "133054464" ]] || { echo "::error::Fresh reviewed database baseline mismatch."; exit 1; }
+          [[ "${MAX_GROWTH_BYTES}" == "40000000" ]] || { echo "::error::Bridge growth ceiling must remain exactly 40,000,000 bytes."; exit 1; }
+          [[ "${APPROVAL_REFERENCE}" == "CHAT-AUTHORIZATION-2026-12-31-BP04-GAME-RUNTIME-BUSINESS-BRIDGE-001" ]] || { echo "::error::Exact business bridge approval reference mismatch."; exit 1; }
+          [[ "${EXPECTED_REGISTRY_SHA256}" == "17770b043d8b8af76d9bdc4fdf20b1e91dc03b2487ef3a946b1f643a364fcbe9" ]]
+          [[ "${EXPECTED_OPERATIONS_SHA256}" == "8bb336060ce6f61878020775ac96a220b4724d1b8908d42dfd6aa5a01df0c93f" ]]
+
+      - name: Read-only preflight — runtime clock, population, BP04 ledger and archive identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, os, sys, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  row = conn.execute("""
+                    SELECT current_database(),pg_database_size(current_database()),
+                      (SELECT state FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT player_present FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                      (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                      (SELECT count(*) FROM sw_property.source_dataset_archive),
+                      (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
+                      (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1),
+                      (SELECT count(*) FROM sw_property.import_dataset WHERE release_id=
+                        (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset WHERE release_id=
+                        (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT count(*) FROM sw_property.source_dataset_collection WHERE release_id=
+                        (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT source_sha256 FROM sw_property.import_dataset WHERE dataset_id='SW-BUSINESS-REGISTRY-V1'
+                        AND release_id=(SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT source_sha256 FROM sw_property.import_dataset WHERE dataset_id='SW-BUSINESS-OPERATIONS-V1'
+                        AND release_id=(SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT count(*) FROM sw_property.business),
+                      (SELECT count(*) FROM sw_property.establishment),
+                      (SELECT count(*) FROM sw_property.business_daily_schedule),
+                      (SELECT count(*) FROM sw_property.business_weekly_profile),
+                      (SELECT count(*) FROM sw_property.business_operational_event),
+                      to_regclass('sw_property.business_operational_identity') IS NULL,
+                      to_regrole('sw_property_owner') IS NOT NULL,
+                      pg_has_role(current_user,'sw_property_owner','SET'),
+                      (SELECT count(*) FROM sw_people.person),
+                      (SELECT count(*) FROM sw_people.person_movement_event),
+                      (SELECT count(*) FROM sw_people.person_movement_spatial_identity),
+                      (SELECT count(*) FROM sw_core.simulation_event)
+                  """).fetchone()
+          report = {
+            "database":row[0],"database_bytes":row[1],"runtime_state":row[2],
+            "player_present":row[3],"world_tick":row[4],"last_event_id":row[5],
+            "bp04_migrations":row[6],"bp04_max_version":row[7],
+            "archive_count":row[8],"archive_bytes":row[9],"latest_release":row[10],
+            "latest_manifests":row[11],"latest_source_records":row[12],
+            "latest_collections":row[13],"registry_sha256":row[14],
+            "operations_sha256":row[15],"typed_businesses":row[16],
+            "typed_establishments":row[17],"daily_schedules":row[18],
+            "weekly_profiles":row[19],"operational_events":row[20],
+            "bridge_table_absent":row[21],"owner_role_exists":row[22],
+            "owner_role_membership":row[23],"people":row[24],
+            "movement_events":row[25],"movement_spatial_identities":row[26],
+            "simulation_events":row[27]
+          }
+          print(json.dumps(report,sort_keys=True,default=str))
+          checks = {
+            "database_is_neondb":row[0]=="neondb",
+            "exact_database_size":row[1]==int(os.environ["EXPECTED_DATABASE_BYTES"]),
+            "runtime_running_player_present_tick68":(row[2],row[3],row[4])==(2,True,68),
+            "world_event_watermark_unchanged":row[5]==39263,
+            "bp04_migrations_40":(row[6],row[7])==(40,40),
+            "archive_set_intact":(row[8],row[9])==(14,30994340),
+            "latest_archive_release_complete":(row[11],row[12],row[13])==(14,1978514,109),
+            "exact_registry_archive":row[14]==os.environ["EXPECTED_REGISTRY_SHA256"],
+            "exact_operations_archive":row[15]==os.environ["EXPECTED_OPERATIONS_SHA256"],
+            "business_tables_empty":(row[16],row[17],row[18],row[19],row[20])==(0,0,0,0,0),
+            "bridge_not_yet_installed":row[21] is True,
+            "owner_role_ready":row[22] is True and row[23] is True,
+            "population_unchanged":row[24]==9003,
+            "movement_history_unchanged":(row[25],row[26],row[27])==(68,68,39261)
+          }
+          for key,value in checks.items(): print(f"{key}: {'PASS' if value else 'FAIL'}")
+          if not all(checks.values()): sys.exit("Preflight failed; no game-runtime write was started.")
+          PY
+
+      - name: Verify current BP04 migration lineage
+        run: python scripts/migrate_bp04.py --expected-database neondb
+
+      - name: Apply BP04 migration 0041 under the dedicated runtime owner
+        run: python scripts/migrate_bp04.py --apply --allow-production --expected-database neondb
+
+      - name: Import only the verified business identity and schedule bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m py_compile runtime/bp04_business_operational_bridge.py
+          python runtime/bp04_business_operational_bridge.py --dsn "$DATABASE_URL" --expected-database neondb --allow-production \
+            --expected-registry-sha256 "$EXPECTED_REGISTRY_SHA256" \
+            --expected-operations-sha256 "$EXPECTED_OPERATIONS_SHA256" | tee bp04-business-bridge-import.json
+
+      - name: Verify bridge storage growth and live gameplay invariants
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,os,sys,psycopg
+          baseline=int(os.environ["EXPECTED_DATABASE_BYTES"])
+          ceiling=int(os.environ["MAX_GROWTH_BYTES"])
+          with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+              with conn.transaction():
+                  conn.execute("SET TRANSACTION READ ONLY")
+                  row=conn.execute("""
+                    SELECT pg_database_size(current_database()),
+                      (SELECT count(*) FROM sw_property.bp04_schema_migration),
+                      (SELECT max(version) FROM sw_property.bp04_schema_migration),
+                      (SELECT count(*) FROM sw_property.business_operational_identity),
+                      (SELECT count(*) FROM sw_property.business_weekly_profile),
+                      (SELECT count(*) FROM sw_property.business_daily_schedule),
+                      (SELECT count(*) FROM sw_property.business),
+                      (SELECT count(*) FROM sw_property.establishment),
+                      (SELECT count(*) FROM sw_property.business_operational_event),
+                      (SELECT count(*) FROM sw_property.source_dataset_archive),
+                      (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
+                      (SELECT count(*) FROM sw_property.import_dataset WHERE release_id=
+                        (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset WHERE release_id=
+                        (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT count(*) FROM sw_property.source_dataset_collection WHERE release_id=
+                        (SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT count(*) FROM sw_property.business_operational_identity
+                       WHERE registry_source_sha256<>%s OR operations_source_sha256<>%s
+                         OR source_release_id<>(SELECT release_id FROM sw_property.import_release ORDER BY imported_at DESC,release_id DESC LIMIT 1)),
+                      (SELECT count(*) FROM sw_property.business_daily_schedule s
+                       LEFT JOIN sw_property.business_operational_identity i USING(business_id,establishment_id)
+                       WHERE i.business_id IS NULL),
+                      (SELECT count(*) FROM sw_property.business_weekly_profile p
+                       LEFT JOIN sw_property.business_operational_identity i USING(business_id,establishment_id)
+                       WHERE i.business_id IS NULL),
+                      (SELECT state FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT player_present FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT world_tick FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT last_event_id FROM sw_runtime.state WHERE singleton=1),
+                      (SELECT count(*) FROM sw_people.person),
+                      (SELECT count(*) FROM sw_people.person_movement_event),
+                      (SELECT count(*) FROM sw_people.person_movement_spatial_identity),
+                      (SELECT count(*) FROM sw_core.simulation_event),
+                      has_table_privilege('sw_game_command','sw_property.business_operational_identity','SELECT'),
+                      has_table_privilege('sw_game_readonly','sw_property.business_operational_identity','SELECT'),
+                      has_function_privilege('sw_game_command','sw_property.record_business_operational_event(text,text,text,bigint,bigint,text,text,text,jsonb)','EXECUTE'),
+                      has_function_privilege('sw_game_readonly','sw_property.record_business_operational_event(text,text,text,bigint,bigint,text,text,text,jsonb)','EXECUTE'),
+                      has_function_privilege('public','sw_property.record_business_operational_event(text,text,text,bigint,bigint,text,text,text,jsonb)','EXECUTE')
+                  """,(os.environ["EXPECTED_REGISTRY_SHA256"],os.environ["EXPECTED_OPERATIONS_SHA256"])).fetchone()
+          growth=row[0]-baseline
+          report={"database_bytes":row[0],"growth_bytes":growth,"growth_mib":round(growth/1048576,2),
+                  "bp04_migrations":row[1],"bp04_max_version":row[2],"identity_rows":row[3],
+                  "weekly_profiles":row[4],"daily_schedules":row[5],"typed_businesses":row[6],
+                  "typed_establishments":row[7],"operational_events":row[8],"archives":row[9],
+                  "archive_bytes":row[10],"latest_manifests":row[11],"latest_source_records":row[12],
+                  "latest_collections":row[13],"provenance_mismatches":row[14],
+                  "daily_orphans":row[15],"weekly_orphans":row[16],"runtime_state":row[17],
+                  "player_present":row[18],"world_tick":row[19],"last_event_id":row[20],
+                  "people":row[21],"movement_events":row[22],"movement_spatial_identities":row[23],
+                  "simulation_events":row[24],"command_identity_select":row[25],
+                  "readonly_identity_select":row[26],"command_event_execute":row[27],
+                  "readonly_event_execute":row[28],"public_event_execute":row[29]}
+          print(json.dumps(report,sort_keys=True,default=str))
+          checks={
+            "growth_within_40mb":0<=growth<=ceiling,
+            "bp04_migration_41":(row[1],row[2])==(41,41),
+            "exact_bridge_counts":(row[3],row[4],row[5])==(10000,10000,70000),
+            "typed_business_materialisation_absent":(row[6],row[7])==(0,0),
+            "no_gameplay_events_written":row[8]==0,
+            "archives_preserved":(row[9],row[10],row[11],row[12],row[13])==(14,30994340,14,1978514,109),
+            "provenance_complete":row[14]==0 and row[15]==0 and row[16]==0,
+            "runtime_clock_and_player_unchanged":(row[17],row[18],row[19],row[20])==(2,True,68,39263),
+            "population_and_movement_unchanged":(row[21],row[22],row[23],row[24])==(9003,68,68,39261),
+            "least_privilege_identity_reader":row[25] is True and row[26] is True,
+            "least_privilege_lifecycle_writer":row[27] is True and row[28] is False and row[29] is False
+          }
+          for key,value in checks.items(): print(f"{key}: {'PASS' if value else 'FAIL'}")
+          if not all(checks.values()): sys.exit("Live BP04 business bridge postflight failed.")
+          PY
+
+      - name: Prove production repeat import is idempotent and storage-stable
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-live-repeat-before.txt
+          python runtime/bp04_business_operational_bridge.py --dsn "$DATABASE_URL" --expected-database neondb --allow-production \
+            --expected-registry-sha256 "$EXPECTED_REGISTRY_SHA256" \
+            --expected-operations-sha256 "$EXPECTED_OPERATIONS_SHA256"
+          psql "$DATABASE_URL" -Atc "SELECT pg_database_size(current_database())" > /tmp/bp04-live-repeat-after.txt
+          diff -u /tmp/bp04-live-repeat-before.txt /tmp/bp04-live-repeat-after.txt
+
+      - name: Publish live bridge evidence
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## BP04 compact business lifecycle bridge"
+            echo
+            echo "- Target: dedicated saltwater-game-runtime branch only."
+            echo "- Approval reference: ${APPROVAL_REFERENCE}"
+            echo "- Exact reviewed source archive SHA-256 values were enforced."
+            echo "- 10,000 identities, 10,000 weekly profiles and 70,000 daily schedules."
+            echo "- Typed business and establishment rows remain zero."
+            echo "- No business events, player movement or simulation clock changes were written."
+            if [[ -f bp04-business-bridge-import.json ]]; then
+              echo
+              echo "### Import report"
+              cat bp04-business-bridge-import.json
             fi
           } >> "$GITHUB_STEP_SUMMARY"
