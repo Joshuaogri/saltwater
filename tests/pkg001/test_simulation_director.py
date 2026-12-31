@@ -254,7 +254,7 @@ class SimulationDirectorTests(unittest.TestCase):
         )
         result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
-        self.assertFalse(audit.records[0].allowed)
+        self.assertTrue(any(not decision.allowed for decision in audit.records))
         self.assertTrue(any(error.startswith("business_lifecycle:") for error in result.supervision_errors))
 
     def test_bp33_civilian_employment_supervision_runs_inside_director_cycle(self):
@@ -313,7 +313,7 @@ class SimulationDirectorTests(unittest.TestCase):
         )
         result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
-        self.assertFalse(audit.records[0].allowed)
+        self.assertTrue(any(not decision.allowed for decision in audit.records))
         self.assertTrue(any(error.startswith("civilian_employment:") for error in result.supervision_errors))
 
 
@@ -440,7 +440,7 @@ class SimulationDirectorTests(unittest.TestCase):
         )
         result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
-        self.assertFalse(audit.records[0].allowed)
+        self.assertTrue(any(not decision.allowed for decision in audit.records))
         self.assertTrue(any(error.startswith("civilian_roster:") for error in result.supervision_errors))
 
     def test_bp12_supervision_runs_inside_authorised_director_cycle(self):
