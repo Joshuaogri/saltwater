@@ -48,10 +48,9 @@ GRANT USAGE ON SCHEMA sw_runtime TO sw_people_owner;
 GRANT SELECT ON sw_runtime.state TO sw_people_owner;
 RESET ROLE;
 
-SET LOCAL ROLE sw_player_owner;
 GRANT USAGE ON SCHEMA sw_player TO sw_people_owner;
 GRANT SELECT ON sw_player.identity_binding TO sw_people_owner;
-RESET ROLE;
+GRANT INSERT,SELECT ON sw_people.bp03_runtime_compatibility_migration TO sw_people_owner;
 
 SET LOCAL ROLE sw_people_owner;
 
