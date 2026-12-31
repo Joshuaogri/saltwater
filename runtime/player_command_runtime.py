@@ -205,6 +205,21 @@ class PostgresPlayerCommandRuntime:
         self._allow_test_principals = allow_test_principals
         self._resolver = context_resolver or PostgresPlayerContextResolver(connect)
 
+    @staticmethod
+    def _no_verified_business_economy_signal(*, world_tick: int):
+        """Do not infer economic conditions from schedules or missing records."""
+        return None
+
+    def _bp04_business_command_connect(self):
+        """Open the dedicated, least-privilege BP04 lifecycle writer role."""
+        conn = self._connect()
+        try:
+            conn.execute("SET ROLE sw_game_command")
+            return conn
+        except Exception:
+            conn.close()
+            raise
+
     def _execute_standalone_player(self, credential: str, session, command_text: str) -> CommandResult:
         """Run pre-recruit commands without resolving or creating a canonical person."""
         with self._connect() as conn:
