@@ -243,7 +243,9 @@ class SimulationDirectorTests(unittest.TestCase):
             def run_cycle(self, *, world_tick): self.calls += 1; return {}
         supervisor = Supervisor()
         audit = InMemoryGameAccessAudit()
-        deny_all = GameAccessPolicy((), audit, policy_version="bp42-deny-bp04")
+        deny_all = GameAccessPolicy((GameGrant(
+            GameActorKind.NPC_DIRECTOR, "npc.act", "npc/simulation/activity", "simulation_cycle"
+        ),), audit, policy_version="bp42-deny-bp04")
         director = SimulationDirector(
             self.kernel, self.scheduler, self.events,
             game_access_policy=deny_all,
@@ -300,7 +302,9 @@ class SimulationDirectorTests(unittest.TestCase):
             def run_cycle(self, *, world_tick): self.calls += 1; return {}
         supervisor = Supervisor()
         audit = InMemoryGameAccessAudit()
-        deny_all = GameAccessPolicy((), audit, policy_version="bp42-deny-bp33")
+        deny_all = GameAccessPolicy((GameGrant(
+            GameActorKind.NPC_DIRECTOR, "npc.act", "npc/simulation/activity", "simulation_cycle"
+        ),), audit, policy_version="bp42-deny-bp33")
         director = SimulationDirector(
             self.kernel, self.scheduler, self.events,
             game_access_policy=deny_all,
@@ -425,7 +429,9 @@ class SimulationDirectorTests(unittest.TestCase):
             def run_cycle(self, *, world_tick): self.calls += 1; return {}
         supervisor = Supervisor()
         audit = InMemoryGameAccessAudit()
-        deny_all = GameAccessPolicy((), audit, policy_version="bp42-deny-bp33-roster")
+        deny_all = GameAccessPolicy((GameGrant(
+            GameActorKind.NPC_DIRECTOR, "npc.act", "npc/simulation/activity", "simulation_cycle"
+        ),), audit, policy_version="bp42-deny-bp33-roster")
         director = SimulationDirector(
             self.kernel, self.scheduler, self.events,
             game_access_policy=deny_all,
