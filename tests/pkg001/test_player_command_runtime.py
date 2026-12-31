@@ -183,7 +183,7 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         gateway.execute.assert_called_once_with("opaque-credential", "profile")
 
 
-    def test_runtime_enables_bp03_sleep_cycle_with_registered_event_and_npc_actor_guards(self):
+    def test_runtime_keeps_bp03_sleep_cycle_disabled_during_design_with_registered_event_guards(self):
         gateway = Mock()
         gateway.execute.return_value = CommandResult(True, "profile")
         with patch(
@@ -200,7 +200,7 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
 
         self.assertTrue(result.ok)
         kwargs = create_app.call_args.kwargs
-        self.assertTrue(kwargs["npc_action_bp03_sleep_cycle_enabled"])
+        self.assertFalse(kwargs["npc_action_bp03_sleep_cycle_enabled"])
         self.assertEqual(kwargs["npc_action_max_npcs_per_cycle"], 25)
         authorize_event = kwargs["event_authorizer"]
         self.assertTrue(callable(authorize_event))
