@@ -26,12 +26,18 @@ class FictionalCanonRoutineSourceTests(unittest.TestCase):
         self.assertEqual([item["person_id"] for item in first], [2, 5, 8])
         self.assertNotIn(999, [item["person_id"] for item in first])
 
-    def test_sleep_plans_are_varied_and_fit_bp03_same_day_schedule_contract(self):
-        plans = self.build(range(1, 1001), player_person_id=1001)
+    def test_full_opening_civilian_cohort_plans_are_varied_and_fit_same_day_contract(self):
+        # Synthetic 9,000-ID coverage matches the opening resident cohort size;
+        # it does not select or materialise any live Neon identities.
+        plans = self.build(range(1, 9001), player_person_id=9001)
+        self.assertEqual(len(plans), 9000)
+        self.assertEqual({item["person_id"] for item in plans}, set(range(1, 9001)))
+        self.assertNotIn(9001, {item["person_id"] for item in plans})
         starts = {item["schedule"]["start"] for item in plans}
         ends = {item["schedule"]["end"] for item in plans}
         self.assertGreater(len(starts), 100)
         self.assertGreater(len(ends), 100)
+        self.assertTrue(all(item["schedule"]["start"] < item["schedule"]["end"] for item in plans))
         for item in plans:
             schedule = item["schedule"]
             self.assertEqual(schedule["timezone"], "simulation")
