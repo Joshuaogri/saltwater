@@ -258,6 +258,7 @@ REVOKE ALL ON sw_people.person_activity_event FROM PUBLIC,sw_game_command,sw_gam
 REVOKE ALL ON FUNCTION sw_people.record_person_activity(
   integer,text,bigint,bigint,bigint,text,integer,text,text,text
 ) FROM PUBLIC;
+GRANT USAGE ON SCHEMA sw_people TO sw_schema_verifier;
 GRANT SELECT ON sw_people.person_activity_event TO sw_game_command,sw_game_readonly,sw_schema_verifier;
 GRANT EXECUTE ON FUNCTION sw_people.record_person_activity(
   integer,text,bigint,bigint,bigint,text,integer,text,text,text
