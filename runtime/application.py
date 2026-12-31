@@ -1421,18 +1421,6 @@ def create_postgres_player_application(
             persistence=crime_persistence,
         )
 
-    bp04_business_lifecycle_supervisor = None
-    if bp04_business_economy_signal_provider is not None:
-        bp04_lifecycle_service = BP04BusinessLifecycleService(
-            writer=PostgresBusinessLifecycleWriter(bp04_business_command_connect),
-            authorize=authorize_bp04_business_lifecycle,
-        )
-        bp04_business_lifecycle_supervisor = BP04BusinessLifecycleSupervisor(
-            lifecycle_service=bp04_lifecycle_service,
-            next_business_inputs=bp04_business_economy_signal_provider,
-            director_actor_ref="npc-director:main",
-        )
-
     def authorize_bp04_business_lifecycle(action: str, resource: str, purpose: str) -> bool:
         director = simulation_director_holder["director"]
         if director is None:
@@ -1444,6 +1432,18 @@ def create_postgres_player_application(
             return True
         except Exception:
             return False
+
+    bp04_business_lifecycle_supervisor = None
+    if bp04_business_economy_signal_provider is not None:
+        bp04_lifecycle_service = BP04BusinessLifecycleService(
+            writer=PostgresBusinessLifecycleWriter(bp04_business_command_connect),
+            authorize=authorize_bp04_business_lifecycle,
+        )
+        bp04_business_lifecycle_supervisor = BP04BusinessLifecycleSupervisor(
+            lifecycle_service=bp04_lifecycle_service,
+            next_business_inputs=bp04_business_economy_signal_provider,
+            director_actor_ref="npc-director:main",
+        )
 
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
