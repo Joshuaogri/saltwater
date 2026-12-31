@@ -48,6 +48,10 @@ class BP02NPCAccessValidationTests(unittest.TestCase):
         self.assertEqual(len({
             row["access_point_id"] for row in self.report["records"]
         }), 2948)
+        self.assertGreater(
+            self.report["geometry_review_passed_frontage_candidates"], 0,
+            "Valid frontage candidates must not all be rejected by the NPC precheck",
+        )
 
     def test_no_candidate_is_misrepresented_as_a_verified_entrance(self):
         self.assertEqual(self.report["entrances_verified"], 0)
