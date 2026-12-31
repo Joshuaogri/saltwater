@@ -322,7 +322,10 @@ BEGIN
  WHERE ew.owner_domain='npc_actions'
    AND ew.handler_key='npc.actions.execute'
    AND ew.source_division='npc_action_catalogue'
-   AND ew.actor_ref ~ '^person:[1-9][0-9]*
+   AND ew.actor_ref LIKE 'person:%'
+   AND substring(ew.actor_ref FROM 8) <> ''
+   AND substring(ew.actor_ref FROM 8) !~ '[^0-9]'
+   AND substring(ew.actor_ref FROM 8) !~ '^0'
    AND ew.due_tick<=runtime_row.world_tick
    AND ew.retry_after_tick<=runtime_row.world_tick
    AND NOT EXISTS (
