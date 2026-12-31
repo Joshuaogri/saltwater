@@ -13,7 +13,8 @@ const WORKFLOWS = {
   "bp41-production-preflight.yml": "RUN_BP41_PRODUCTION_PREFLIGHT",
   "bp41-production-install.yml": "DISPATCH_BP41_PRODUCTION_INSTALL",
   "neon-production-migration-apply.yml": "RUN_NEON_PRODUCTION_MIGRATION",
-  "bp03-bp33-production-neon-install.yml": "DISPATCH_BP03_BP33_PRODUCTION_INSTALL"
+  "bp03-bp33-production-neon-install.yml": "DISPATCH_BP03_BP33_PRODUCTION_INSTALL",
+  "bp04-game-runtime-archive-only.yml": "DISPATCH_BP04_GAME_RUNTIME_ARCHIVE_ONLY"
 } as const;
 
 const READABLE_WORKFLOWS = new Set([
@@ -47,7 +48,8 @@ export type WorkflowId = "bp08-production-install.yml"
   | "bp41-production-preflight.yml"
   | "bp41-production-install.yml"
   | "neon-production-migration-apply.yml"
-  | "bp03-bp33-production-neon-install.yml";
+  | "bp03-bp33-production-neon-install.yml"
+  | "bp04-game-runtime-archive-only.yml";
 export type ReadableWorkflowId = WorkflowId
   | "bp27-production-install.yml"
   | "bp05-production-neon-install.yml"
@@ -122,7 +124,8 @@ export async function dispatchWorkflow(
   maxGrowthBytes?: string,
   mode?: "preflight" | "apply",
   throughVersion?: string,
-  expectedPlanSha256?: string
+  expectedPlanSha256?: string,
+  expectedBranchId?: string
 ): Promise<{ ok: true; workflow: string; ref: string; message: string }> {
   if (!isDispatchableWorkflow(workflow)) throw new Error("Workflow is not dispatchable.");
   if (confirmation !== confirmationFor(workflow)) {
@@ -152,6 +155,27 @@ export async function dispatchWorkflow(
       throw new Error(`GitHub workflow dispatch failed (${response.status}): ${detail}`);
     }
     return { ok: true, workflow, ref: BRANCH, message: "GitHub accepted the migration preflight/apply dispatch. Retrieve the run from workflow status shortly." };
+  }
+  if (workflow === "bp04-game-runtime-archive-only.yml") {
+    if (expectedBranchId !== "br-small-frog-bdu9xqr9") throw new Error("BP04 archive-only install is restricted to the exact saltwater-game-runtime Neon branch.");
+    if (expectedDatabaseBytes !== "96591872") throw new Error("BP04 archive-only install requires the freshly verified game-runtime database baseline of 96591872 bytes.");
+    if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-31-BP04-GAME-RUNTIME-ARCHIVE-ONLY-001") throw new Error("BP04 archive-only install requires the exact chat authorization reference.");
+    const token = configuredToken(tokenValue);
+    const inputs: Record<string, string> = {
+      confirm_runtime_install: "true",
+      expected_branch_id: expectedBranchId,
+      expected_database_bytes: expectedDatabaseBytes,
+      approval_reference: approvalReference
+    };
+    const response = await fetch(
+      `https://api.github.com/repos/${OWNER}/${REPO}/actions/workflows/${workflow}/dispatches`,
+      { method: "POST", headers: { ...headers(token), "Content-Type": "application/json" }, body: JSON.stringify({ ref: BRANCH, inputs }) }
+    );
+    if (response.status !== 204) {
+      const detail = (await response.text()).slice(0, 500);
+      throw new Error(`GitHub BP04 game-runtime archive dispatch failed (${response.status}): ${detail}`);
+    }
+    return { ok: true, workflow, ref: BRANCH, message: "GitHub accepted the guarded BP04 game-runtime archive-only installation dispatch." };
   }
   if (!approvalReference?.trim() || approvalReference.length > 120) throw new Error("A specific approval reference is required.");
   const inputs: Record<string, string> = { approval_reference: approvalReference.trim() };
