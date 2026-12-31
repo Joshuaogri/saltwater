@@ -276,4 +276,100 @@ COMMENT ON FUNCTION sw_people.record_person_activity(
   'Records a BP35-dispatched BP03 sleep-start or wake-up outcome for a living non-player person after validating the active routine and BP37 local schedule.';
 
 RESET ROLE;
+
+-- The general event queue already contains unrelated BP10 police work.
+-- BP03 uses a dedicated claim function so its Director cannot claim those rows.
+DO $claim_preflight$
+BEGIN
+  IF to_regclass('sw_runtime.event_work') IS NULL
+     OR to_regclass('sw_runtime.event_work_attempt') IS NULL
+     OR to_regclass('sw_runtime.event_work_prerequisite') IS NULL
+     OR to_regprocedure('sw_runtime.claim_due_event_work()') IS NULL THEN
+    RAISE EXCEPTION 'BP03 isolated dispatch requires the existing durable event-work queue';
+  END IF;
+  IF to_regprocedure('sw_runtime.claim_due_bp03_npc_action_work()') IS NOT NULL THEN
+    RAISE EXCEPTION 'BP03 isolated event claim function already exists; reconcile rather than duplicate';
+  END IF;
+END
+$claim_preflight$;
+
+CREATE FUNCTION sw_runtime.claim_due_bp03_npc_action_work()
+RETURNS TABLE(
+ event_id bigint,event_code text,owner_domain text,handler_key text,
+ handler_version integer,schema_version integer,due_tick bigint,priority integer,
+ attempt_count integer,claim_token uuid,idempotency_key text,actor_ref text,
+ source_division text,source_ref text,causation_event_id bigint,
+ correlation_id uuid,visibility_class text,prerequisite_event_ids bigint[],
+ max_attempts integer
+)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path=pg_catalog,sw_runtime,sw_core
+AS $claim$
+DECLARE
+ runtime_row sw_runtime.state%ROWTYPE;
+ selected sw_runtime.event_work%ROWTYPE;
+ selected_code text;
+ token uuid;
+ prerequisites bigint[];
+BEGIN
+ SELECT * INTO runtime_row FROM sw_runtime.state
+  WHERE singleton=1 FOR UPDATE;
+ IF NOT FOUND OR runtime_row.state<>2 OR NOT runtime_row.player_present THEN
+  RETURN;
+ END IF;
+
+ SELECT ew.* INTO selected
+ FROM sw_runtime.event_work ew
+ WHERE ew.owner_domain='npc_actions'
+   AND ew.handler_key='npc.actions.execute'
+   AND ew.status IN ('pending','failed')
+   AND ew.due_tick<=runtime_row.world_tick
+   AND ew.retry_after_tick<=runtime_row.world_tick
+   AND NOT EXISTS (
+     SELECT 1 FROM sw_runtime.event_work_prerequisite dep
+     JOIN sw_runtime.event_work parent ON parent.event_id=dep.prerequisite_event_id
+     WHERE dep.event_id=ew.event_id AND parent.status<>'completed'
+   )
+ ORDER BY ew.due_tick ASC,ew.priority DESC,ew.event_id ASC
+ LIMIT 1 FOR UPDATE SKIP LOCKED;
+ IF NOT FOUND THEN
+  RETURN;
+ END IF;
+
+ SELECT et.event_code INTO selected_code
+ FROM sw_core.simulation_event se
+ JOIN sw_core.event_type et USING(event_type_id)
+ WHERE se.event_id=selected.event_id;
+ SELECT COALESCE(
+   array_agg(dep.prerequisite_event_id ORDER BY dep.prerequisite_event_id),
+   ARRAY[]::bigint[]
+ ) INTO prerequisites
+ FROM sw_runtime.event_work_prerequisite dep
+ WHERE dep.event_id=selected.event_id;
+
+ token:=gen_random_uuid();
+ UPDATE sw_runtime.event_work ew
+ SET status='claimed',claim_token=token,attempt_count=ew.attempt_count+1
+ WHERE ew.event_id=selected.event_id;
+ INSERT INTO sw_runtime.event_work_attempt(
+   event_id,attempt_no,attempt_status,world_tick
+ ) VALUES (
+   selected.event_id,selected.attempt_count+1,'claimed',runtime_row.world_tick
+ );
+
+ RETURN QUERY
+ SELECT selected.event_id,selected_code,selected.owner_domain,
+   selected.handler_key,selected.handler_version,selected.schema_version,
+   selected.due_tick,selected.priority,selected.attempt_count+1,token,
+   selected.idempotency_key,selected.actor_ref,selected.source_division,
+   selected.source_ref,se.causation_event_id,se.correlation_id,
+   selected.visibility_class,prerequisites,selected.max_attempts::integer
+ FROM sw_core.simulation_event se
+ WHERE se.event_id=selected.event_id;
+END
+$claim$;
+
+REVOKE ALL ON FUNCTION sw_runtime.claim_due_bp03_npc_action_work() FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION sw_runtime.claim_due_bp03_npc_action_work() TO sw_game_command;
+
 COMMIT;
