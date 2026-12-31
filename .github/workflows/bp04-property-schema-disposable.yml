@@ -124,6 +124,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          GRANT sw_auth_owner TO saltwater_test;
           CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
           SET ROLE sw_auth_owner;
           CREATE TABLE sw_auth.principal (
