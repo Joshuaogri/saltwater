@@ -76,12 +76,14 @@ CREATE TABLE sw_people.person_movement_event(
  recorded_tick bigint NOT NULL,source_ref text NOT NULL UNIQUE,actor_ref text NOT NULL,reason text NOT NULL,
  event_id bigint NOT NULL,recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
+ALTER TABLE sw_people.person_movement_event OWNER TO sw_people_owner;
 CREATE TABLE sw_people.person_routine(
  routine_id bigint PRIMARY KEY,person_id integer NOT NULL,routine_code text NOT NULL,location_ref text NOT NULL,
  schedule_spec jsonb NOT NULL,valid_from_tick bigint NOT NULL,valid_to_tick bigint,
  supersedes_routine_id bigint,source_ref text NOT NULL UNIQUE,actor_ref text NOT NULL,reason text NOT NULL,
  event_id bigint NOT NULL,recorded_tick bigint NOT NULL,recorded_at timestamptz NOT NULL DEFAULT transaction_timestamp()
 );
+ALTER TABLE sw_people.person_routine OWNER TO sw_people_owner;
 CREATE FUNCTION sw_people.reject_legacy_mutation() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'immutable'; END $$;
 CREATE TRIGGER person_movement_event_immutable BEFORE UPDATE OR DELETE ON sw_people.person_movement_event FOR EACH ROW EXECUTE FUNCTION sw_people.reject_legacy_mutation();
 CREATE TRIGGER person_routine_immutable BEFORE UPDATE OR DELETE ON sw_people.person_routine FOR EACH ROW EXECUTE FUNCTION sw_people.reject_legacy_mutation();
