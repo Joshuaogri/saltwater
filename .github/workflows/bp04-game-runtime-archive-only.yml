@@ -16,7 +16,7 @@ on:
         description: Exact runtime database byte baseline from a fresh read-only preflight
         required: true
         type: string
-        default: "132907008"
+        default: "132939776"
       approval_reference:
         description: User approval reference for this archive-only runtime installation
         required: true
@@ -67,7 +67,7 @@ jobs:
           [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]{7,15}$ ]] || { echo "::error::Invalid database byte baseline."; exit 1; }
           [[ "${EXPECTED_PACKAGE_SHA256}" == "c777c28eca12c6e68c44c27f4cd0347d5d95518e4fcd71397d30d110d12f4f11" ]] || exit 1
 
-      - name: Read-only preflight — runtime database, empty BP04 schema, and population
+      - name: Read-only preflight — installed BP04 schema, archives, and population
         shell: bash
         run: |
           set -euo pipefail
@@ -158,7 +158,7 @@ jobs:
             "source_records": bp04[6], "typed_rows_loaded": bp04[7],
             "matching_package_release": bp04[8], "people_count": people
           }
-          print(json.dumps(report, sort_keys=True))
+          print(json.dumps(report, sort_keys=True, default=int))
           checks = {
             "all_40_migrations": bp04[0] == 40 and bp04[1] == 40,
             "all_14_archives": bp04[2] == 14 and bp04[4] == 14,
