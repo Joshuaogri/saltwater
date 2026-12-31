@@ -119,7 +119,7 @@ DECLARE
   v_end_minute integer;
 BEGIN
   IF p_person_id IS NULL OR p_person_id<=0
-     OR p_activity_kind NOT IN ('sleep_start','wake_up')
+     OR p_activity_kind IS NULL OR p_activity_kind NOT IN ('sleep_start','wake_up')
      OR p_routine_id IS NULL OR p_routine_id<=0
      OR p_effective_tick IS NULL OR p_effective_tick<0
      OR p_local_day_index IS NULL OR p_local_day_index<0
