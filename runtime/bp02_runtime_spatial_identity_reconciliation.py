@@ -46,7 +46,7 @@ def load_specs() -> list[dict]:
         specs.append({
             "entity_code": root["entity_code"], "kind": root["entity_kind"],
             "name": root["display_name"], "parent_code": None,
-            "source_ref": f"SW-GEO-V1:root:{root['entity_code']}",
+            "source_ref": None,
             "root": True, "entity_type": "ROOT",
         })
     for entry in identity_map["entries"]:
@@ -120,6 +120,8 @@ def reconcile(conn, expected_database: str, allow_game_runtime_lineage: bool) ->
             (spec["entity_code"],),
         ).fetchone()
         if entity is None:
+            if spec["root"]:
+                raise RuntimeError(f"Required sovereign/city root identity is absent: {spec['entity_code']}")
             missing_before.append(spec["entity_code"])
         elif entity[1] != spec["kind"]:
             raise ValueError(f"Spatial entity kind conflicts with canonical source map: {spec['entity_code']}")
@@ -170,7 +172,11 @@ def reconcile(conn, expected_database: str, allow_game_runtime_lineage: bool) ->
             ).fetchall()
             expected_v1 = (1, 0, parent_id, spec["name"], True, spec["source_ref"], 1)
             if versions:
-                if versions[0] != expected_v1:
+                if spec["root"]:
+                    root_version = versions[0]
+                    if (root_version[0], root_version[1], root_version[2], root_version[3], root_version[4], root_version[6]) != (1, 0, None, spec["name"], True, 1) or not root_version[5]:
+                        raise ValueError(f"Existing sovereign/city root version conflicts with canonical root: {spec['entity_code']}")
+                elif versions[0] != expected_v1:
                     raise ValueError(f"Existing immutable version conflicts with source map: {spec['entity_code']}")
                 continue
             conn.execute(
@@ -193,9 +199,13 @@ def reconcile(conn, expected_database: str, allow_game_runtime_lineage: bool) ->
                    FROM sw_geo.version WHERE spatial_id=%s AND version_no=1""",
                 (spatial_id,),
             ).fetchone()
-            if kind != spec["kind"] or version != (
-                1, 0, parent_id, spec["name"], True, spec["source_ref"], 1
-            ):
+            if spec["root"]:
+                valid_version = bool(version and version[0] == 1 and version[1] == 0
+                    and version[2] is None and version[3] == spec["name"]
+                    and version[4] is True and version[5] and version[6] == 1)
+            else:
+                valid_version = version == (1, 0, parent_id, spec["name"], True, spec["source_ref"], 1)
+            if kind != spec["kind"] or not valid_version:
                 raise ValueError(f"Post-write identity verification failed: {spec['entity_code']}")
         if len(ids) != 102:
             raise ValueError("Expected 102 total root and non-root spatial identities")
