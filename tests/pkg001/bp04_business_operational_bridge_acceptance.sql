@@ -1,4 +1,6 @@
 -- BP04 compact business identity/schedule bridge acceptance.
+BEGIN;
+SET LOCAL ROLE sw_game_command;
 DO $bridge$
 DECLARE
   v_identity bigint; v_weekly bigint; v_daily bigint; v_bad bigint;
@@ -52,3 +54,4 @@ BEGIN
   RAISE NOTICE 'BP04 bridge acceptance passed: identities %, weekly %, daily %, typed rows 0, lifecycle writer idempotent',v_identity,v_weekly,v_daily;
 END
 $bridge$;
+ROLLBACK;
