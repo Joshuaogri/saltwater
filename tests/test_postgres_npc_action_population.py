@@ -85,7 +85,10 @@ class ActivityEvidenceCursor:
         if self.call == 4:
             return [(5, "workday", "SWN-1", {"weekday": [1, 2, 3]}, 60, None)]
         if self.call == 6 and self.canonical_activity:
-            return [(9, "wake_up", 5, 68, 0, "mon", 480)]
+            return [
+                (8, "sleep_start", 5, 62, 0, "mon", 1320),
+                (9, "wake_up", 5, 68, 0, "mon", 480),
+            ]
         return []
 
     def __enter__(self):
@@ -220,10 +223,14 @@ class PostgresNPCActionPopulationReaderTests(unittest.TestCase):
         evidence = reader.read_activity_evidence("person:11", 68, 0)
         self.assertEqual(
             evidence.activities,
-            ((9, "wake_up", 5, 68, 0, "mon", 480),),
+            (
+                (8, "sleep_start", 5, 62, 0, "mon", 1320),
+                (9, "wake_up", 5, 68, 0, "mon", 480),
+            ),
         )
         self.assertTrue(evidence.activity_store_available)
         self.assertIn("sw_people.person_activity_event", connection.cursor_instance.statement)
+        self.assertIn("activity_kind IN ('sleep_start','wake_up')", connection.cursor_instance.statement)
         self.assertIn("local_day_index=%s", connection.cursor_instance.statement)
         self.assertEqual(connection.cursor_instance.params[-1], (11, 0, 68))
 
