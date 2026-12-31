@@ -368,8 +368,9 @@ class PostgresPlayerRoadTravelService:
                     current = str(last["to_node_ref"])
                     processed += 1
                 note = (
-                    "A due simulation task needs attention before the next road step. "
-                    "The last committed junction and its clock tick have been preserved."
+                    f"Road step {step['index']} could not be confirmed. "
+                    "The last committed junction and its clock tick have been preserved; "
+                    "the underlying error is recorded in the runtime log."
                 )
                 break
 
