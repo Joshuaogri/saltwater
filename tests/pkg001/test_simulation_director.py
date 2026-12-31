@@ -114,6 +114,26 @@ class SimulationDirectorTests(unittest.TestCase):
             report,
         )
 
+    def test_failed_supervisor_does_not_block_other_director_channels(self):
+        self.start()
+        schedule_id = self.scheduler.register(ScheduleDefinition(
+            "world", "independent-work", 0, "world:independent-work"
+        ))
+        class BrokenSupervisor:
+            def run_cycle(self, *, world_tick):
+                raise RuntimeError("fixture failure")
+        director = SimulationDirector(
+            self.kernel, self.scheduler, self.events,
+            business_lifecycle_supervisor=BrokenSupervisor(),
+        )
+
+        result = director.run_cycle()
+
+        self.assertEqual(result.schedules_dispatched, 1)
+        self.assertEqual(result.schedule_results, (True,))
+        self.assertEqual(self.schedule_store.inspect(schedule_id)["status"], "completed")
+        self.assertEqual(result.supervision_errors, ("business_lifecycle:RuntimeError",))
+
     def test_one_director_cycle_runs_both_blueprint_activity_channels(self):
         self.start()
         schedule_id = self.scheduler.register(ScheduleDefinition(
@@ -230,10 +250,10 @@ class SimulationDirectorTests(unittest.TestCase):
             director_actor=GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR),
             business_lifecycle_supervisor=supervisor,
         )
-        with self.assertRaises(GameAccessError):
-            director.run_cycle()
+        result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
         self.assertFalse(audit.records[0].allowed)
+        self.assertTrue(any(error.startswith("business_lifecycle:") for error in result.supervision_errors))
 
     def test_bp33_civilian_employment_supervision_runs_inside_director_cycle(self):
         self.start()
@@ -287,10 +307,10 @@ class SimulationDirectorTests(unittest.TestCase):
             director_actor=GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR),
             civilian_employment_supervisor=supervisor,
         )
-        with self.assertRaises(GameAccessError):
-            director.run_cycle()
+        result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
         self.assertFalse(audit.records[0].allowed)
+        self.assertTrue(any(error.startswith("civilian_employment:") for error in result.supervision_errors))
 
 
     def test_bp33_postgres_provider_pipeline_runs_through_director_and_bp42(self):
@@ -412,10 +432,10 @@ class SimulationDirectorTests(unittest.TestCase):
             director_actor=GameActor("npc-director:main", GameActorKind.NPC_DIRECTOR),
             civilian_roster_supervisor=supervisor,
         )
-        with self.assertRaises(GameAccessError):
-            director.run_cycle()
+        result = director.run_cycle()
         self.assertEqual(supervisor.calls, 0)
         self.assertFalse(audit.records[0].allowed)
+        self.assertTrue(any(error.startswith("civilian_roster:") for error in result.supervision_errors))
 
     def test_bp12_supervision_runs_inside_authorised_director_cycle(self):
         self.start()
