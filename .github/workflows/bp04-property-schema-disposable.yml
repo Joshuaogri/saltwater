@@ -9,6 +9,7 @@ on:
     paths:
       - "tests/pkg001/bp04_third_party_cross_domain_acceptance.sql"
       - "tests/pkg001/bp04_business_operational_state_acceptance.sql"
+      - "tests/pkg001/bp04_lifecycle_attribution_acceptance.sql"
       - ".github/workflows/bp04-property-schema-disposable.yml"
       - "db/domain-migrations/bp01/**"
       - "db/domain-migrations/bp02/**"
