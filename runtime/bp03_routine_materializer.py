@@ -87,20 +87,62 @@ class PostgresBP03RoutineMaterializer:
 
                 cursor.execute(
                     """
-                    SELECT p.person_id, r.address_source_id,
-                           a.spatial_id, a.operational_status
-                    FROM sw_people.population_state p
-                    JOIN sw_people.person_residence_current r
-                      ON r.person_id=p.person_id
-                    LEFT JOIN sw_geo.bp02_address a
-                      ON a.source_id=r.address_source_id
-                    WHERE p.life_status=1
-                      AND NOT p.active_police_service
-                      AND p.person_id<>%s
-                    ORDER BY p.person_id
-                    """,
-                    (player_person_id,),
+                    SELECT
+                      to_regclass('sw_people.person_residence_current') IS NOT NULL,
+                      to_regclass('sw_people.person_residence') IS NOT NULL,
+                      to_regprocedure('sw_people.resolve_bp03_runtime_location(text)') IS NOT NULL
+                    """
                 )
+                schema = cursor.fetchone()
+                if not isinstance(schema, (tuple, list)) or len(schema) != 3:
+                    raise RuntimeError("BP03 residence schema capabilities could not be determined")
+                current_residence, legacy_residence, legacy_location_resolver = schema
+                if current_residence:
+                    cursor.execute(
+                        """
+                        SELECT p.person_id, r.address_source_id,
+                               a.spatial_id, a.operational_status
+                        FROM sw_people.population_state p
+                        JOIN sw_people.person_residence_current r
+                          ON r.person_id=p.person_id
+                        LEFT JOIN sw_geo.bp02_address a
+                          ON a.source_id=r.address_source_id
+                        WHERE p.life_status=1
+                          AND NOT p.active_police_service
+                          AND p.person_id<>%s
+                        ORDER BY p.person_id
+                        """,
+                        (player_person_id,),
+                    )
+                    location_prefix = ""
+                elif legacy_residence and legacy_location_resolver:
+                    cursor.execute(
+                        """
+                        SELECT p.person_id,
+                               'bp02:bp02_address:' || r.address_source_id,
+                               sw_people.resolve_bp03_runtime_location(
+                                 'bp02:bp02_address:' || r.address_source_id
+                               ),
+                               a.operational_status
+                        FROM sw_people.population_state p
+                        JOIN sw_people.person_residence r
+                          ON r.person_id=p.person_id
+                        JOIN sw_geo.bp02_address a
+                          ON a.source_id=r.address_source_id
+                        WHERE p.life_status=1
+                          AND p.usual_resident IS TRUE
+                          AND NOT p.active_police_service
+                          AND p.person_id<>%s
+                          AND r.residence_status='current'
+                        ORDER BY p.person_id
+                        """,
+                        (player_person_id,),
+                    )
+                    location_prefix = "legacy"
+                else:
+                    raise RuntimeError(
+                        "BP03 requires either current residence records or the installed legacy BP02 location resolver"
+                    )
                 rows = cursor.fetchall()
                 locations: dict[int, str] = {}
                 for row in rows:
