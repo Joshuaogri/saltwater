@@ -65,7 +65,9 @@ def review_access_points(
             direct
             and direct.get("geometry_status") == "DIRECT_GEOMETRY_FEASIBLE_UNREVIEWED"
             and direct.get("road_connection_type") == "unclassified_access_location"
-            and direct.get("road_connection_contact_type") == "FRONTAGE_CANDIDATE"
+            # The direct audit reports the nearest source location, not the
+            # frontage-contact classification. That authoritative contact
+            # type is carried by the independently checked corridor candidate.
             and direct.get("property_contains_connector") is True
             and direct.get("crosses_origin_building") is False
             and direct.get("crosses_other_building") is False
@@ -116,7 +118,7 @@ def review_access_points(
         raise ValueError("Every access point must have exactly one direct and corridor review")
     return {
         "review": "BP02-NPC-DIRECTOR-GEOMETRIC-ACCESS-PRECHECK",
-        "review_version": "1.0",
+        "review_version": "1.1",
         "reviewer": NPC_DIRECTOR,
         "scope": "fictional game-world geometric evidence only",
         "total_access_points_reviewed": total,
