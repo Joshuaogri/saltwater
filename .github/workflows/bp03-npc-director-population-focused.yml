@@ -17,6 +17,7 @@ on:
       - "tests/test_bp03_npc_wake_up_activity.py"
       - "tests/pkg001/test_player_command_runtime.py"
       - "tests/pkg001/test_player_application.py"
+      - "tests/test_bp03_isolated_event_store.py"
       - "tests/test_npc_action_game_engine.py"
       - ".github/workflows/bp03-npc-director-population-focused.yml"
   workflow_dispatch:
@@ -43,6 +44,8 @@ jobs:
         run: python -m unittest tests.pkg001.test_player_command_runtime -v
       - name: Test BP03 application uses isolated NPC event dispatch
         run: python -m unittest tests.pkg001.test_player_application -v
+      - name: Test BP03 event store cannot claim unrelated event work
+        run: python -m unittest tests.test_bp03_isolated_event_store -v
       - name: Test legacy and current BP03 population schema adapters
         run: python -m unittest tests.test_postgres_npc_action_population -v
       - name: Test BP03 routine and BP33 roster evidence adapters
