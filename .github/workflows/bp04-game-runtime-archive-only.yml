@@ -16,7 +16,7 @@ on:
         description: Exact runtime database byte baseline from a fresh read-only preflight
         required: true
         type: string
-        default: "132939776"
+        default: "132947968"
       approval_reference:
         description: User approval reference for this archive-only runtime installation
         required: true
