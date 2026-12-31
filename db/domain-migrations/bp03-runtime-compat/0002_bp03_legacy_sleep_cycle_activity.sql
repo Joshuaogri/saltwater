@@ -50,6 +50,9 @@ RESET ROLE;
 
 GRANT USAGE ON SCHEMA sw_player TO sw_people_owner;
 GRANT SELECT ON sw_player.identity_binding TO sw_people_owner;
+GRANT USAGE,CREATE ON SCHEMA sw_people TO sw_people_owner;
+GRANT SELECT,REFERENCES ON sw_people.person,sw_people.person_routine TO sw_people_owner;
+GRANT SELECT ON sw_people.population_state TO sw_people_owner;
 GRANT INSERT,SELECT ON sw_people.bp03_runtime_compatibility_migration TO sw_people_owner;
 
 SET LOCAL ROLE sw_people_owner;
