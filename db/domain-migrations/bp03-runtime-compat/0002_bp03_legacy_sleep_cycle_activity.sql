@@ -337,6 +337,7 @@ BEGIN
      WHERE se.event_id=ew.event_id
        AND et.event_code='NPC_ACTION_REQUESTED'
    )
+   AND ew.status IN ('pending','failed')
    AND ew.due_tick<=runtime_row.world_tick
    AND ew.retry_after_tick<=runtime_row.world_tick
    AND NOT EXISTS (
