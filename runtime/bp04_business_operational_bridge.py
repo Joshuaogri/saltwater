@@ -94,6 +94,18 @@ def import_bridge(conn) -> dict:
                _clock(r.get("delivery_window_start")),_clock(r.get("delivery_window_end")),
                r["emergency_contact_route"],r["valid_from_tick"],r.get("valid_to_tick"),
                r["source_generator"],operations_sha,operations_release) for r in schedules])
+        provenance_mismatches = conn.execute("""
+          SELECT
+            (SELECT count(*) FROM sw_property.business_operational_identity
+             WHERE registry_source_sha256<>%s OR operations_source_sha256<>%s OR source_release_id<>%s) +
+            (SELECT count(*) FROM sw_property.business_weekly_profile
+             WHERE source_archive_sha256<>%s OR source_release_id<>%s) +
+            (SELECT count(*) FROM sw_property.business_daily_schedule
+             WHERE source_archive_sha256<>%s OR source_release_id<>%s)
+        """, (registry_sha,operations_sha,registry_release,operations_sha,operations_release,
+              operations_sha,operations_release)).fetchone()[0]
+        if provenance_mismatches:
+            raise RuntimeError(f"Existing bridge rows do not match the currently accepted source archive: {provenance_mismatches}")
         counts = {
           "registry_businesses": len(businesses), "establishment_identities": len(pairs),
           "weekly_profiles": len(profiles), "daily_schedules": len(schedules),
