@@ -116,7 +116,9 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
           CREATE ROLE sw_hr_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE ROLE sw_comms_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
           GRANT sw_hr_owner TO saltwater_test;
+          GRANT sw_comms_owner TO saltwater_test;
           SQL
       - name: Compile and apply BP03-owned SW-UNS person verifier in disposable PostgreSQL
         run: |
