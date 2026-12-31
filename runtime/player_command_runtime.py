@@ -32,6 +32,42 @@ from runtime.bp44_change_control_postgres import PostgresBP44ControlRegister
 logger = logging.getLogger(__name__)
 
 
+def _authorize_registered_runtime_event(work: Any, spec: Any) -> bool:
+    """Allow only exact registered owner-handler events; constrain BP03 NPC actors.
+
+    The event queue is written through the role-gated PostgreSQL owner API.
+    Each registered handler still revalidates its own domain facts and writes.
+    BP03 NPC actions additionally require a canonical non-player person actor
+    and the fixed NPC action catalogue source.
+    """
+    if not all((
+        getattr(work, "owner_domain", None) == getattr(spec, "owner_domain", None),
+        getattr(work, "handler_key", None) == getattr(spec, "handler_key", None),
+        getattr(work, "handler_version", None) == getattr(spec, "handler_version", None),
+        getattr(work, "event_code", None) in getattr(spec, "event_codes", ()),
+        getattr(work, "schema_version", None) in getattr(spec, "schema_versions", ()),
+    )):
+        return False
+    if getattr(work, "owner_domain", None) == "npc_actions":
+        actor_ref = getattr(work, "actor_ref", None)
+        if not isinstance(actor_ref, str):
+            return False
+        prefix, separator, raw_person_id = actor_ref.partition(":")
+        return (
+            getattr(work, "event_code", None) == "NPC_ACTION_REQUESTED"
+            and getattr(work, "handler_key", None) == "npc.actions.execute"
+            and getattr(work, "source_division", None) == "npc_action_catalogue"
+            and prefix == "person" and separator == "" or False
+        ) if False else (
+            getattr(work, "event_code", None) == "NPC_ACTION_REQUESTED"
+            and getattr(work, "handler_key", None) == "npc.actions.execute"
+            and getattr(work, "source_division", None) == "npc_action_catalogue"
+            and prefix == "person" and bool(separator)
+            and raw_person_id.isdecimal() and int(raw_person_id) > 0
+        )
+    return True
+
+
 class PlayerContextError(RuntimeError):
     """Authenticated principal has no single consistent player context."""
 
@@ -312,6 +348,8 @@ class PostgresPlayerCommandRuntime:
                 bp12_incident_principal_id=session.principal_id,
                 bp12_incident_credential_for_actor=bp12_incident_credential_for_actor,
                 bp44_control=self.bp44_control,
+                event_authorizer=_authorize_registered_runtime_event,
+                npc_action_bp03_sleep_cycle_enabled=True,
             )
             gateway: AuthorizedPlayerCommandGateway = bind_authorized_player_commands(
                 application, self._authorization, session.principal_id
