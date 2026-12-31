@@ -38,7 +38,9 @@ VALUES
  ('PERSON_ACTIVITY_RECORDED',
   'A BP03 owner-validated sleep-cycle activity outcome was committed for a canonical non-player person'),
  ('NPC_ACTION_REQUESTED',
-  'A trusted NPC Director requested a due NPC action through the isolated BP03 action queue')
+  'A trusted NPC Director requested a due NPC action through the isolated BP03 action queue'),
+ ('PERSON_ROUTINE_RECORDED',
+  'A BP03 owner-scoped routine plan was recorded for a canonical person')
 ON CONFLICT(event_code) DO NOTHING;
 GRANT USAGE ON SCHEMA sw_core TO sw_people_owner;
 GRANT SELECT ON sw_core.event_type TO sw_people_owner;
