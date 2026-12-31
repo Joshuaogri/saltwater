@@ -1458,6 +1458,10 @@ def create_postgres_player_application(
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
+        max_events_per_cycle=(
+            npc_action_max_npcs_per_cycle
+            if npc_action_bp03_sleep_cycle_enabled else 1
+        ),
         incident_supervisor=incident_supervisor,
         investigation_supervisor=npc_investigation_supervisor,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
