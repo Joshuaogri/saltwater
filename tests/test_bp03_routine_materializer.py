@@ -92,7 +92,7 @@ class BP03RoutineMaterializerTests(unittest.TestCase):
             sql for sql, _ in cursor.statements
             if "FROM sw_people.population_state p" in sql
         )
-        self.assertIn("FROM sw_people.person_residence r", residence_sql)
+        self.assertIn("JOIN sw_people.person_residence r", residence_sql)
         self.assertIn("sw_people.resolve_bp03_runtime_location", residence_sql)
         self.assertIn("r.residence_status='current'", residence_sql)
 
