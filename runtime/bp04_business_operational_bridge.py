@@ -40,6 +40,10 @@ def _clock(v):
     if v is None or isinstance(v, time): return v
     return time.fromisoformat(str(v))
 
+def _insert_many(conn, sql: str, rows: list[tuple]) -> None:
+    with conn.cursor() as cur:
+        cur.executemany(sql, rows)
+
 def import_bridge(conn) -> dict:
     with conn.transaction():
         conn.execute("SET LOCAL ROLE sw_property_owner")
@@ -66,12 +70,12 @@ def import_bridge(conn) -> dict:
             raise RuntimeError("Weekly profiles contain duplicate business identities")
         if len({(r["business_id"],r["day_number"]) for r in schedules}) != len(schedules):
             raise RuntimeError("Daily schedules contain duplicate business/day identities")
-        conn.executemany("""
+        _insert_many(conn,"""
           INSERT INTO sw_property.business_operational_identity
           (business_id,establishment_id,source_release_id,registry_source_sha256,operations_source_sha256)
           VALUES (%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING
         """, [(b,e,registry_release,registry_sha,operations_sha) for b,e in pairs])
-        conn.executemany("""
+        _insert_many(conn,"""
           INSERT INTO sw_property.business_weekly_profile
           (business_id,establishment_id,weekly_open_days,weekly_closed_days,has_continuous_service,
            has_appointment_service,valid_from_tick,source_dataset,source_archive_sha256,source_release_id)
@@ -80,7 +84,7 @@ def import_bridge(conn) -> dict:
         """, [(r["business_id"],r["establishment_id"],r["weekly_open_days"],r["weekly_closed_days"],
                r["has_continuous_service"],r["has_appointment_service"],r["valid_from_tick"],
                operations_sha,operations_release) for r in profiles])
-        conn.executemany("""
+        _insert_many(conn,"""
           INSERT INTO sw_property.business_daily_schedule
           (business_schedule_id,business_id,establishment_id,day_of_week,day_number,operating_status,
            is_open_to_customers,customer_open_time,customer_close_time,service_window,staff_shift_pattern,
