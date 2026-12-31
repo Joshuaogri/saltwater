@@ -53,3 +53,8 @@ The health endpoint reveals only Worker availability and does not test or expose
 - Player commands are limited to 256 characters and remain subject to the existing Saltwater API authorization and audit controls.
 - Upstream credentials and session tokens are never returned to the MCP client.
 - No scheduled keep-alive requests are used.
+
+
+## BP04 game-runtime archive controller
+
+The controller allowlists `bp04-game-runtime-archive-only.yml` for the dedicated game-runtime branch only. Dispatch is pinned to the reviewed database byte baseline, exact branch ID, archive package workflow and explicit approval reference. It installs the BP04 migration stream and compressed archives only; typed property/business rows remain prohibited.
