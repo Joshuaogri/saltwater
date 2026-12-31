@@ -148,7 +148,8 @@ jobs:
       (contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP27]') ||
        contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP28_32]') ||
        contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP34_40]') ||
-       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP41]'))
+       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP41]') ||
+       contains(github.event.head_commit.message, '[DEPLOY_SALTWATER_MCP_BP04_RUNTIME_ARCHIVE]'))
     permissions:
       contents: read
     defaults:
