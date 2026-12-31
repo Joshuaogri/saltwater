@@ -313,17 +313,26 @@ class RetirementTickCoordinator:
             if any(not success for success in cycle.schedule_results):
                 failed = self.scheduler.last_failed_dispatch_schedule
                 result = self.scheduler.last_failed_dispatch_result
-                detail = (
-                    f"schedule={failed.schedule_id},owner={failed.owner_domain},"
-                    f"subject={failed.subject_ref},due_tick={failed.due_tick},"
-                    f"error={result.error_code if result else 'unknown'}"
-                    if failed is not None else "schedule=unknown"
-                )
-                raise RuntimeError(
-                    "mandatory retirement or another due NPC schedule failed; "
-                    f"{detail}; world time is held at this tick for retry"
-                )
+                # Only the exact-boundary BP07 retirement queue is allowed to
+                # hold the shared clock. Ordinary police/NPC work is isolated:
+                # its failed row is durably marked failed with a retry tick,
+                # while unrelated player activity continues.
+                if failed is not None and failed.priority >= 1000:
+                    detail = (
+                        f"schedule={failed.schedule_id},owner={failed.owner_domain},"
+                        f"subject={failed.subject_ref},due_tick={failed.due_tick},"
+                        f"error={result.error_code if result else 'unknown'}"
+                    )
+                    raise RuntimeError(
+                        "mandatory retirement failed at its exact boundary; "
+                        f"{detail}; world time is held at this tick for safe retry"
+                    )
+                # Failed non-critical work is already recorded by BP37. Continue
+                # dispatching other due tasks rather than coupling their outcome.
+                continue
             if cycle.schedules_dispatched == 0:
                 return
             if attempts >= 1000:
-                raise RuntimeError("due NPC schedule batch exceeded 1,000 executions; world time is held")
+                # Leave excess due work queued for a later Director cycle. A
+                # busy NPC queue must never freeze the player's world clock.
+                return
