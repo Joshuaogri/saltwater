@@ -153,8 +153,10 @@ BEGIN
     OR (SELECT count(*) FROM sw_runtime.event_work_attempt WHERE event_id=v_bp10_event)<>0 THEN
   RAISE EXCEPTION 'BP03 isolated claim wrote an unrelated event attempt';
  END IF;
- IF (SELECT count(*) FROM sw_runtime.claim_due_bp03_npc_action_work())<>0 THEN
-  RAISE EXCEPTION 'BP03 isolated claim returned work after its only eligible item was claimed';
+ SELECT * INTO v_claimed FROM sw_runtime.claim_due_bp03_npc_action_work();
+ IF FOUND THEN
+  RAISE EXCEPTION 'BP03 isolated claim returned unexpected work after first claim: event %, owner %, handler %, code %',
+   v_claimed.event_id,v_claimed.owner_domain,v_claimed.handler_key,v_claimed.event_code;
  END IF;
  IF (SELECT world_tick FROM sw_runtime.state WHERE singleton=1)<>68 THEN
   RAISE EXCEPTION 'BP03 isolated claim changed the shared simulation tick';
