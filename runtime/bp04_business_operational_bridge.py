@@ -44,13 +44,17 @@ def _insert_many(conn, sql: str, rows: list[tuple]) -> None:
     with conn.cursor() as cur:
         cur.executemany(sql, rows)
 
-def import_bridge(conn) -> dict:
+def import_bridge(conn, expected_registry_sha256: str | None = None, expected_operations_sha256: str | None = None) -> dict:
     with conn.transaction():
         conn.execute("SET LOCAL ROLE sw_property_owner")
         registry, registry_sha, registry_release = _load(conn, DATASETS[0])
         operations, operations_sha, operations_release = _load(conn, DATASETS[1])
         if registry_release != operations_release:
             raise RuntimeError("Registry and operations archives must belong to the same accepted release")
+        if expected_registry_sha256 and registry_sha != expected_registry_sha256:
+            raise RuntimeError("Registry archive SHA-256 differs from the approved BP04 runtime package")
+        if expected_operations_sha256 and operations_sha != expected_operations_sha256:
+            raise RuntimeError("Operations archive SHA-256 differs from the approved BP04 runtime package")
         businesses = _rows(registry, "businesses")
         establishments = _rows(registry, "establishments")
         profiles = _rows(operations, "weekly_profiles")
@@ -62,8 +66,8 @@ def import_bridge(conn) -> dict:
         if any(b not in business_ids for b,_ in pairs):
             raise RuntimeError("An establishment references a missing business identity")
         pairset=set(pairs)
-        if len(profiles) != len(businesses) or len(schedules) != len(businesses)*7:
-            raise RuntimeError(f"Unexpected schedule cardinality: businesses={len(businesses)}, profiles={len(profiles)}, daily={len(schedules)}")
+        if (len(businesses),len(pairs),len(profiles),len(schedules)) != (10000,10000,10000,70000):
+            raise RuntimeError(f"Unexpected approved BP04 bridge cardinality: businesses={len(businesses)}, identities={len(pairs)}, weekly={len(profiles)}, daily={len(schedules)}")
         if any((r["business_id"],r["establishment_id"]) not in pairset for r in profiles+schedules):
             raise RuntimeError("A schedule references an unregistered business-establishment pair")
         if len({r["business_id"] for r in profiles}) != len(profiles):
@@ -141,9 +145,20 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--dsn", required=True)
     parser.add_argument("--expected-database", default="saltwater_test")
+    parser.add_argument("--allow-production", action="store_true")
+    parser.add_argument("--expected-registry-sha256")
+    parser.add_argument("--expected-operations-sha256")
     args=parser.parse_args()
+    if args.expected_database == "neondb" and not args.allow_production:
+        raise RuntimeError("Production BP04 bridge import requires --allow-production after explicit approval")
+    if args.expected_database != "neondb" and args.allow_production:
+        raise RuntimeError("--allow-production is valid only for neondb")
+    if args.expected_database == "neondb":
+        for label,digest in (("registry",args.expected_registry_sha256),("operations",args.expected_operations_sha256)):
+            if not digest or len(digest)!=64 or any(ch not in "0123456789abcdef" for ch in digest):
+                raise RuntimeError(f"Production BP04 bridge import requires the exact reviewed {label} archive SHA-256")
     with psycopg.connect(args.dsn, autocommit=True) as conn:
         if conn.info.dbname != args.expected_database:
             raise RuntimeError(f"Connected database {conn.info.dbname!r}; expected {args.expected_database!r}")
-        print(json.dumps(import_bridge(conn),sort_keys=True,default=str))
+        print(json.dumps(import_bridge(conn,args.expected_registry_sha256,args.expected_operations_sha256),sort_keys=True,default=str))
 if __name__=="__main__": main()
