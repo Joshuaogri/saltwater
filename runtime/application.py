@@ -33,6 +33,10 @@ from runtime.chief_appointment import PostgresChiefAppointmentService
 from runtime.bp16_player_service import PostgresBP16PlayerService
 from runtime.bp38_record_store import PostgresRecordStore
 from runtime.bp34_finance_postgres import PostgresFinanceStore
+from runtime.bp04_business_lifecycle_store import (
+    BP04BusinessLifecycleService, PostgresBusinessLifecycleWriter,
+)
+from runtime.bp04_business_lifecycle_supervisor import BP04BusinessLifecycleSupervisor
 from runtime.academy_recruitment import AcademyRecruitmentWorkflow, Bp32AcademyStaffDirectory
 from runtime.postgres_academy_recruitment import (
     PostgresAcademyRecruitmentRepository, PostgresAcademyRecruitAppointment,
@@ -241,6 +245,7 @@ class PostgresPlayerApplication:
     npc_investigation_task_service: PostgresBP16NPCTaskResultService | None = None
     academy_recruitment_supervisor: Any | None = None
     civilian_employment_supervisor: Any | None = None
+    bp04_business_lifecycle_supervisor: BP04BusinessLifecycleSupervisor | None = None
     npc_action_population_reader: PostgresNPCActionPopulationReader | None = None
     npc_action_game_state_store: InMemoryNPCActionGameStateStore | None = None
     social_context: BP36CanonicalRecordWriter | None = None
@@ -608,6 +613,8 @@ def create_postgres_player_application(
     bp26_placement_requirements_resolver: Callable[[str], dict] | None = None,
     bp26_handover_decision_resolver: Callable[[Any, str, str, int], Any] | None = None,
     bp44_control: PostgresBP44ControlRegister | None = None,
+    bp04_business_economy_signal_provider: Callable[..., Mapping[str, Any] | None] | None = None,
+    bp04_business_command_connect: Callable[[], Any] | None = None,
 ) -> PostgresPlayerApplication:
     """Build the durable application using one trusted connection factory.
 
@@ -618,6 +625,15 @@ def create_postgres_player_application(
     """
     if not callable(connect):
         raise TypeError("connect must be a trusted PostgreSQL connection factory")
+    if (bp04_business_economy_signal_provider is None) != (bp04_business_command_connect is None):
+        raise ValueError(
+            "BP04 business lifecycle requires both a verified economy-signal provider "
+            "and a dedicated sw_game_command connection factory"
+        )
+    if bp04_business_economy_signal_provider is not None and not callable(bp04_business_economy_signal_provider):
+        raise TypeError("bp04_business_economy_signal_provider must be callable")
+    if bp04_business_command_connect is not None and not callable(bp04_business_command_connect):
+        raise TypeError("bp04_business_command_connect must be callable")
     if not isinstance(profile, PlayerProfile):
         raise TypeError("profile must be a PlayerProfile")
     if (mailbox_recipient_exists is None) != (mailbox_npc_exists is None):
@@ -1405,6 +1421,30 @@ def create_postgres_player_application(
             persistence=crime_persistence,
         )
 
+    bp04_business_lifecycle_supervisor = None
+    if bp04_business_economy_signal_provider is not None:
+        bp04_lifecycle_service = BP04BusinessLifecycleService(
+            writer=PostgresBusinessLifecycleWriter(bp04_business_command_connect),
+            authorize=authorize_bp04_business_lifecycle,
+        )
+        bp04_business_lifecycle_supervisor = BP04BusinessLifecycleSupervisor(
+            lifecycle_service=bp04_lifecycle_service,
+            next_business_inputs=bp04_business_economy_signal_provider,
+            director_actor_ref="npc-director:main",
+        )
+
+    def authorize_bp04_business_lifecycle(action: str, resource: str, purpose: str) -> bool:
+        director = simulation_director_holder["director"]
+        if director is None:
+            return False
+        try:
+            director.game_access_policy.require(
+                director.director_actor, action=action, resource=resource, purpose=purpose,
+            )
+            return True
+        except Exception:
+            return False
+
     simulation_director = SimulationDirector(
         kernel, scheduler, event_engine,
         max_schedules_per_cycle=100,
@@ -1415,6 +1455,7 @@ def create_postgres_player_application(
         civilian_roster_supervisor=civilian_roster_supervisor,
         npc_action_supervisor=npc_action_supervisor,
         crime_generation_supervisor=crime_generation_supervisor,
+        business_lifecycle_supervisor=bp04_business_lifecycle_supervisor,
         bp41_mailbox=bp41_mailbox,
         bp41_reports=bp41_reports,
         game_access_audit=PostgresGameAccessAuditSink(
@@ -1487,6 +1528,7 @@ def create_postgres_player_application(
         npc_investigation_task_service=npc_investigation_task_service,
         academy_recruitment_supervisor=academy_recruitment_supervisor,
         civilian_employment_supervisor=civilian_employment_supervisor,
+        bp04_business_lifecycle_supervisor=bp04_business_lifecycle_supervisor,
         npc_action_population_reader=population_reader,
         npc_action_game_state_store=npc_action_game_state_store,
         social_context=social_context,
