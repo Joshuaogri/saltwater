@@ -1,0 +1,43 @@
+name: BP04 business lifecycle Director integration
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "runtime/application.py"
+      - "runtime/simulation_director.py"
+      - "runtime/bp04_business_lifecycle.py"
+      - "runtime/bp04_business_lifecycle_store.py"
+      - "runtime/bp04_business_lifecycle_supervisor.py"
+      - "tests/pkg001/test_simulation_director.py"
+      - "tests/test_bp04_business_lifecycle.py"
+      - "tests/test_bp04_business_lifecycle_store.py"
+      - "tests/test_bp04_business_lifecycle_supervisor.py"
+      - ".github/workflows/bp04-business-lifecycle-director-focused.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp04-business-lifecycle-director-main
+  cancel-in-progress: false
+
+jobs:
+  director-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BP04 lifecycle and application composition
+        run: |
+          python -m compileall -q runtime/application.py runtime/simulation_director.py runtime/bp04_business_lifecycle.py runtime/bp04_business_lifecycle_store.py runtime/bp04_business_lifecycle_supervisor.py
+      - name: Run lifecycle planner, writer and supervisor tests
+        run: |
+          python -m unittest tests.test_bp04_business_lifecycle tests.test_bp04_business_lifecycle_store tests.test_bp04_business_lifecycle_supervisor -v
+      - name: Run shared Simulation Director integration tests
+        run: python -m unittest tests.pkg001.test_simulation_director -v
