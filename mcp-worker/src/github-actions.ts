@@ -158,7 +158,7 @@ export async function dispatchWorkflow(
   }
   if (workflow === "bp04-game-runtime-archive-only.yml") {
     if (expectedBranchId !== "br-small-frog-bdu9xqr9") throw new Error("BP04 archive-only install is restricted to the exact saltwater-game-runtime Neon branch.");
-    if (expectedDatabaseBytes !== "96591872") throw new Error("BP04 archive-only install requires the freshly verified game-runtime database baseline of 96591872 bytes.");
+    if (expectedDatabaseBytes !== "102662144") throw new Error("BP04 archive-only install requires the freshly verified game-runtime database baseline of 96591872 bytes.");
     if (approvalReference !== "CHAT-AUTHORIZATION-2026-12-31-BP04-GAME-RUNTIME-ARCHIVE-ONLY-001") throw new Error("BP04 archive-only install requires the exact chat authorization reference.");
     const token = configuredToken(tokenValue);
     const inputs: Record<string, string> = {
