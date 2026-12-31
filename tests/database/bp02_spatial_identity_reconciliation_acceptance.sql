@@ -31,19 +31,20 @@ BEGIN
     FROM sw_geo.bp02_road
   ),
   checked AS (
-    SELECT x.*,e.spatial_id,e.kind,
+    SELECT x.source_id,x.kind expected_kind,x.name expected_name,x.source_ref expected_source_ref,
+           x.parent_id,e.spatial_id,e.kind actual_kind,
            v.version_no,v.effective_from_tick,v.parent_id actual_parent_id,
-           v.name version_name,v.active,v.source_ref,v.reason_code
+           v.name version_name,v.active,v.source_ref actual_source_ref,v.reason_code
     FROM expected x
     LEFT JOIN sw_geo.entity e ON e.entity_code=x.source_id
     LEFT JOIN sw_geo.version v ON v.spatial_id=e.spatial_id AND v.version_no=1
   )
   SELECT count(*),count(*) FILTER(WHERE spatial_id IS NOT NULL),
-         count(*) FILTER(WHERE spatial_id IS NULL OR kind<>checked.kind
+         count(*) FILTER(WHERE spatial_id IS NULL OR actual_kind<>expected_kind
            OR version_no<>1 OR effective_from_tick<>0
            OR actual_parent_id IS DISTINCT FROM parent_id
-           OR version_name<>checked.name OR active IS DISTINCT FROM true
-           OR source_ref<>checked.source_ref OR reason_code<>1)
+           OR version_name<>expected_name OR active IS DISTINCT FROM true
+           OR actual_source_ref<>expected_source_ref OR reason_code<>1)
   INTO v_total,v_mapped,v_invalid FROM checked;
 
   IF v_total<>100 OR v_mapped<>100 OR v_invalid<>0 THEN
