@@ -38,6 +38,8 @@ class DirectorCycleResult:
     npc_action_supervision_result: object | None = None
     crime_generation_supervision_result: object | None = None
     business_lifecycle_supervision_result: object | None = None
+    supervision_errors: tuple[str, ...] = ()
+    event_errors: tuple[str, ...] = ()
 
     @property
     def activities_dispatched(self) -> int:
@@ -836,89 +838,92 @@ class SimulationDirector:
             purpose="simulation_cycle",
         )
 
-        crime_generation_supervision_result = None
-        if self.crime_generation_supervisor is not None:
-            crime_generation_supervision_result = self.crime_generation_supervisor.run_cycle(
+        supervision_errors = []
+
+        def supervise(name, operation):
+            try:
+                return operation()
+            except Exception as exc:
+                # Each supervisor owns its own durable domain writes. A failed
+                # supervisor is reported without aborting unrelated game work.
+                supervision_errors.append(f"{name}:{type(exc).__name__}")
+                return None
+
+        crime_generation_supervision_result = (
+            supervise("crime_generation", lambda: self.crime_generation_supervisor.run_cycle(
                 world_tick=state.world_tick
-            )
-
-        incident_supervision_result = None
-        if self.incident_supervisor is not None:
-            incident_supervision_result = self.incident_supervisor.run_cycle(
+            )) if self.crime_generation_supervisor is not None else None
+        )
+        incident_supervision_result = (
+            supervise("incident", lambda: self.incident_supervisor.run_cycle(
                 world_tick=state.world_tick
-            )
-
-        investigation_supervision_result = None
-        if self.investigation_supervisor is not None:
-            investigation_supervision_result = self.investigation_supervisor.run_cycle(
+            )) if self.incident_supervisor is not None else None
+        )
+        investigation_supervision_result = (
+            supervise("investigation", lambda: self.investigation_supervisor.run_cycle(
                 world_tick=state.world_tick
-            )
-
-        academy_recruitment_supervision_result = None
-        if self.academy_recruitment_supervisor is not None:
-            # The Academy supervisor owns durable task discovery and workflow
-            # transitions; the Director only schedules its bounded cycle.
-            academy_recruitment_supervision_result = (
-                self.academy_recruitment_supervisor.run_cycle(
-                    world_tick=state.world_tick
-                )
-            )
-
-        civilian_employment_supervision_result = None
-        if self.civilian_employment_supervisor is not None:
-            self.game_access_policy.require(
-                self.director_actor,
-                action="npc.employment.process",
-                resource="npc/simulation/civilian_employment",
-                purpose="simulation_cycle",
-            )
-            civilian_employment_supervision_result = (
+            )) if self.investigation_supervisor is not None else None
+        )
+        academy_recruitment_supervision_result = (
+            supervise("academy_recruitment", lambda: self.academy_recruitment_supervisor.run_cycle(
+                world_tick=state.world_tick
+            )) if self.academy_recruitment_supervisor is not None else None
+        )
+        civilian_employment_supervision_result = (
+            supervise("civilian_employment", lambda: (
+                self.game_access_policy.require(
+                    self.director_actor,
+                    action="npc.employment.process",
+                    resource="npc/simulation/civilian_employment",
+                    purpose="simulation_cycle",
+                ),
                 self.civilian_employment_supervisor.run_cycle(
                     world_tick=state.world_tick
-                )
-            )
-
-        civilian_roster_supervision_result = None
-        if self.civilian_roster_supervisor is not None:
-            self.game_access_policy.require(
-                self.director_actor,
-                action="npc.employment.process",
-                resource="npc/simulation/civilian_employment",
-                purpose="simulation_cycle",
-            )
-            civilian_roster_supervision_result = (
+                ),
+            )[1]) if self.civilian_employment_supervisor is not None else None
+        )
+        civilian_roster_supervision_result = (
+            supervise("civilian_roster", lambda: (
+                self.game_access_policy.require(
+                    self.director_actor,
+                    action="npc.employment.process",
+                    resource="npc/simulation/civilian_employment",
+                    purpose="simulation_cycle",
+                ),
                 self.civilian_roster_supervisor.run_cycle(
                     world_tick=state.world_tick
-                )
-            )
-
-        business_lifecycle_supervision_result = None
-        if self.business_lifecycle_supervisor is not None:
-            self.game_access_policy.require(
-                self.director_actor,
-                action="npc.business.lifecycle.persist",
-                resource="business:*",
-                purpose="bp04_business_lifecycle",
-            )
-            business_lifecycle_supervision_result = (
+                ),
+            )[1]) if self.civilian_roster_supervisor is not None else None
+        )
+        business_lifecycle_supervision_result = (
+            supervise("business_lifecycle", lambda: (
+                self.game_access_policy.require(
+                    self.director_actor,
+                    action="npc.business.lifecycle.persist",
+                    resource="business:*",
+                    purpose="bp04_business_lifecycle",
+                ),
                 self.business_lifecycle_supervisor.run_cycle(
                     world_tick=state.world_tick
-                )
-            )
-
-        npc_action_supervision_result = None
-        if self.npc_action_supervisor is not None:
-            self.game_access_policy.require(
-                self.director_actor,
-                action="npc.act",
-                resource="npc/simulation/activity",
-                purpose="simulation_cycle",
-            )
-            npc_action_supervision_result = self.npc_action_supervisor.run_cycle(
-                world_tick=state.world_tick
-            )
+                ),
+            )[1]) if self.business_lifecycle_supervisor is not None else None
+        )
+        npc_action_supervision_result = (
+            supervise("npc_action", lambda: (
+                self.game_access_policy.require(
+                    self.director_actor,
+                    action="npc.act",
+                    resource="npc/simulation/activity",
+                    purpose="simulation_cycle",
+                ),
+                self.npc_action_supervisor.run_cycle(
+                    world_tick=state.world_tick
+                ),
+            )[1]) if self.npc_action_supervisor is not None else None
+        )
 
         event_results = []
+        event_errors = []
         schedules_dispatched = 0
         schedule_results = []
 
@@ -930,7 +935,11 @@ class SimulationDirector:
                 state = self.kernel.status()
                 if state.lifecycle != Lifecycle.RUNNING or not state.player_present:
                     break
-                result = self.event_engine.dispatch_one()
+                try:
+                    result = self.event_engine.dispatch_one()
+                except Exception as exc:
+                    event_errors.append(type(exc).__name__)
+                    break
                 if result is None:
                     break
                 event_results.append(result)
@@ -966,4 +975,6 @@ class SimulationDirector:
             npc_action_supervision_result=npc_action_supervision_result,
             crime_generation_supervision_result=crime_generation_supervision_result,
             business_lifecycle_supervision_result=business_lifecycle_supervision_result,
+            supervision_errors=tuple(supervision_errors),
+            event_errors=tuple(event_errors),
         )
