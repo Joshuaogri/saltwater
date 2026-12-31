@@ -942,7 +942,12 @@ class SimulationDirector:
             if not self.scheduler.dispatch_one():
                 break
             schedules_dispatched += 1
-            schedule_results.append(self.scheduler.last_dispatch_succeeded is True)
+            succeeded = self.scheduler.last_dispatch_succeeded is True
+            schedule_results.append(succeeded)
+            # A failed owner task ends this bounded batch. The coordinator can
+            # then isolate that task and continue with unrelated due work.
+            if not succeeded:
+                break
 
         final_state = self.kernel.status()
         return DirectorCycleResult(
