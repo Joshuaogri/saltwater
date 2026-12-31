@@ -16,7 +16,7 @@ on:
         description: Exact runtime database byte baseline from a fresh read-only preflight
         required: true
         type: string
-        default: "102662144"
+        default: "132907008"
       approval_reference:
         description: User approval reference for this archive-only runtime installation
         required: true
@@ -41,7 +41,7 @@ jobs:
       EXPECTED_BRANCH_ID: ${{ inputs.expected_branch_id }}
       EXPECTED_DATABASE_BYTES: ${{ inputs.expected_database_bytes }}
       APPROVAL_REFERENCE: ${{ inputs.approval_reference }}
-      EXPECTED_PACKAGE_SHA256: "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f"
+      EXPECTED_PACKAGE_SHA256: "c777c28eca12c6e68c44c27f4cd0347d5d95518e4fcd71397d30d110d12f4f11"
     steps:
       - name: Check out validated main
         uses: actions/checkout@v4
@@ -65,7 +65,7 @@ jobs:
           test -n "${APPROVAL_REFERENCE:-}" || { echo "::error::Approval reference is required."; exit 1; }
           [[ "${EXPECTED_BRANCH_ID}" == "${CONFIGURED_BRANCH_ID}" ]] || { echo "::error::Branch ID does not match the dedicated runtime credential."; exit 1; }
           [[ "${EXPECTED_DATABASE_BYTES}" =~ ^[0-9]{7,15}$ ]] || { echo "::error::Invalid database byte baseline."; exit 1; }
-          [[ "${EXPECTED_PACKAGE_SHA256}" == "2c61a10214bd721fdbd2dfc7c4a470b535573f5d24d631ca3ddbfac543ce7b8f" ]] || exit 1
+          [[ "${EXPECTED_PACKAGE_SHA256}" == "c777c28eca12c6e68c44c27f4cd0347d5d95518e4fcd71397d30d110d12f4f11" ]] || exit 1
 
       - name: Read-only preflight — runtime database, empty BP04 schema, and population
         shell: bash
@@ -99,11 +99,11 @@ jobs:
             "property_owner_exists": row[7], "can_set_property_owner": row[8],
             "comms_owner_exists": row[9], "people_count": row[10]
           }
-          print(json.dumps(report, sort_keys=True))
+          print(json.dumps(report, sort_keys=True, default=int))
           checks = {
             "database_is_neondb": row[0] == "neondb",
             "database_size_matches_reviewed_baseline": row[1] == int(os.environ["EXPECTED_DATABASE_BYTES"]),
-            "bp04_schema_is_resumable_at_39_of_40": row[3] and row[5] == 39 and row[6] == 39 and row[4] >= 100,
+            "bp04_schema_is_installed_at_40_of_40": row[3] and row[5] == 40 and row[6] == 40 and row[4] >= 100,
             "owner_role_ready": row[7] and row[8],
             "comms_owner_role_ready": row[9],
             "expected_population_present": row[10] == 9003
@@ -114,7 +114,7 @@ jobs:
               sys.exit("Runtime preflight failed; no BP04 write was started.")
           PY
 
-      - name: Verify the already-installed 39-migration BP04 baseline
+      - name: Verify the already-installed 40-migration BP04 baseline
         run: python scripts/migrate_bp04.py --expected-database neondb
 
       - name: Resume BP04 migration stream with checksum and schema-fingerprint ledger
@@ -137,11 +137,18 @@ jobs:
                        (SELECT count(*) FROM sw_property.source_dataset_archive),
                        (SELECT COALESCE(sum(compressed_bytes),0) FROM sw_property.source_dataset_archive),
                        (SELECT count(DISTINCT dataset_id) FROM sw_property.source_dataset_archive),
-                       (SELECT count(*) FROM sw_property.import_dataset),
-                       (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset),
-                       (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset),
-                       (SELECT count(*) FROM sw_property.import_release WHERE package_sha256=%s)
-              """, (os.environ["EXPECTED_PACKAGE_SHA256"],)).fetchone()
+                       (SELECT count(*) FROM sw_property.import_dataset
+                         WHERE release_id=(SELECT release_id FROM sw_property.import_release
+                                           WHERE package_sha256=%s ORDER BY imported_at DESC LIMIT 1)),
+                       (SELECT COALESCE(sum(source_record_count),0) FROM sw_property.import_dataset
+                         WHERE release_id=(SELECT release_id FROM sw_property.import_release
+                                           WHERE package_sha256=%s ORDER BY imported_at DESC LIMIT 1)),
+                       (SELECT COALESCE(sum(loaded_record_count),0) FROM sw_property.import_dataset
+                         WHERE release_id=(SELECT release_id FROM sw_property.import_release
+                                           WHERE package_sha256=%s ORDER BY imported_at DESC LIMIT 1)),
+                       (SELECT EXISTS(SELECT 1 FROM sw_property.import_release WHERE package_sha256=%s))
+              """, (os.environ["EXPECTED_PACKAGE_SHA256"],os.environ["EXPECTED_PACKAGE_SHA256"],
+                    os.environ["EXPECTED_PACKAGE_SHA256"],os.environ["EXPECTED_PACKAGE_SHA256"])).fetchone()
               conn.execute("RESET ROLE")
               people = conn.execute("SELECT count(*) FROM sw_people.person").fetchone()[0]
           report = {
@@ -155,7 +162,7 @@ jobs:
           checks = {
             "all_40_migrations": bp04[0] == 40 and bp04[1] == 40,
             "all_14_archives": bp04[2] == 14 and bp04[4] == 14,
-            "expected_compressed_payload_bytes": bp04[3] == 30994433,
+            "expected_compressed_payload_bytes": bp04[3] == 30994340,
             "all_14_manifests": bp04[5] == 14 and bp04[6] == 1978514,
             "archive_only_no_typed_rows": bp04[7] == 0,
             "package_hash_verified": bp04[8] == 1,
