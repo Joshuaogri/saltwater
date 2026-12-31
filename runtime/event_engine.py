@@ -250,8 +250,17 @@ class InMemoryEventWorkStore:
 class PostgresEventWorkStore:
     """PostgreSQL adapter for proposal 0007; no schema creation or migration."""
 
-    def __init__(self, connect: Callable[[], object]):
+    def __init__(
+        self, connect: Callable[[], object], *,
+        claim_function: str = "sw_runtime.claim_due_event_work",
+    ):
+        if claim_function not in {
+            "sw_runtime.claim_due_event_work",
+            "sw_runtime.claim_due_bp03_npc_action_work",
+        }:
+            raise ValueError("event claim function must be an approved fixed database interface")
         self._connect = connect
+        self._claim_function = claim_function
 
     def submit(self, definition: EventWorkDefinition, current_tick: int) -> int:
         definition.validate(current_tick)
@@ -281,7 +290,7 @@ class PostgresEventWorkStore:
         try:
             with conn:
                 with conn.cursor() as cur:
-                    cur.execute("SELECT * FROM sw_runtime.claim_due_event_work()")
+                    cur.execute(f"SELECT * FROM {self._claim_function}()")
                     row = cur.fetchone()
                     if row is None:
                         return None
@@ -305,6 +314,16 @@ class PostgresEventWorkStore:
                     return cur.fetchone()[0]
         finally:
             conn.close()
+
+
+class PostgresBP03NPCActionEventWorkStore(PostgresEventWorkStore):
+    """Event store that can claim only BP03 NPC action work, never other domains."""
+
+    def __init__(self, connect: Callable[[], object]):
+        super().__init__(
+            connect,
+            claim_function="sw_runtime.claim_due_bp03_npc_action_work",
+        )
 
 
 class EventEngine:
