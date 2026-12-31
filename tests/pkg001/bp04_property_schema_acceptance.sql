@@ -7,8 +7,8 @@ BEGIN
   FROM information_schema.tables
   WHERE table_schema='sw_property' AND table_type='BASE TABLE'
     AND table_name<>'bp04_schema_migration';
-  IF v_count <> 116 THEN
-    RAISE EXCEPTION 'expected 116 BP04 tables including agreement events, subletting, occupancy handover/disputes, title transfer, consent, third-party occupancy, staff/finance links, facility service profiles and letting authority, found %', v_count;
+  IF v_count <> 117 THEN
+    RAISE EXCEPTION 'expected 117 BP04 tables including agreement events, subletting, occupancy handover/disputes, title transfer, consent, third-party occupancy, staff/finance links, facility service profiles and letting authority, found %', v_count;
   END IF;
 
   IF (SELECT pg_get_userbyid(nspowner) FROM pg_namespace WHERE nspname='sw_property') <> 'sw_property_owner'
