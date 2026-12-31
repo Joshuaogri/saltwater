@@ -139,7 +139,10 @@ from runtime.bp12_incident_supervision import (
     PostgresIncidentAssessmentWriter, PostgresIncidentDecisionWriter,
 )
 from runtime.bp13_classification_service import PostgresBP13ClassificationService
-from runtime.event_engine import EventEngine, HandlerSpec, PostgresEventWorkStore
+from runtime.event_engine import (
+    EventEngine, HandlerSpec, PostgresEventWorkStore,
+    PostgresBP03NPCActionEventWorkStore,
+)
 from runtime.bp10_field_activity_operations_read import (PostgresAuthorisedFieldActivityOperationsReader, PostgresFieldActivityOperationsReadPort)
 from runtime.bp10_field_activity_read import (PostgresAuthorisedFieldActivityReader, PostgresFieldActivityReadPort,
     PostgresAuthorisedFieldActivityMovementReader, PostgresFieldActivityMovementReadPort,
@@ -1292,8 +1295,15 @@ def create_postgres_player_application(
         bp44_control = PostgresBP44ControlRegister(connect)
     elif not isinstance(bp44_control, PostgresBP44ControlRegister):
         raise TypeError("bp44_control must be a PostgresBP44ControlRegister")
+    if npc_action_bp03_sleep_cycle_enabled and event_authorizer is None:
+        raise ValueError("BP03 sleep-cycle runtime requires the trusted event authorizer")
+    event_work_store = (
+        PostgresBP03NPCActionEventWorkStore(connect)
+        if npc_action_bp03_sleep_cycle_enabled
+        else PostgresEventWorkStore(connect)
+    )
     event_engine = (
-        EventEngine(kernel, PostgresEventWorkStore(connect), event_authorizer)
+        EventEngine(kernel, event_work_store, event_authorizer)
         if event_authorizer is not None else None
     )
     if event_engine is not None:
