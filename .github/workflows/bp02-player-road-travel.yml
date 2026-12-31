@@ -22,6 +22,7 @@ on:
       - "tests/pkg001/test_player_application.py"
       - "tests/pkg001/test_runtime_kernel.py"
       - "tests/pkg001/test_bp07_retirement_scheduler.py"
+      - "tests/pkg001/test_simulation_director.py"
       - "db/proposals/0284_bp02_player_road_travel_event_contract.sql"
       - ".github/workflows/bp02-player-road-travel.yml"
   workflow_dispatch:
@@ -67,4 +68,5 @@ jobs:
           tests.pkg001.test_player_application
           tests.pkg001.test_runtime_kernel
           tests.pkg001.test_bp07_retirement_scheduler
+          tests.pkg001.test_simulation_director
           -v
