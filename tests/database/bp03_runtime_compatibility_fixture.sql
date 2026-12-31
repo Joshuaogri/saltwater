@@ -31,6 +31,30 @@ INSERT INTO sw_people.person(person_id) VALUES(3),(4);
 INSERT INTO sw_people.population_state
  VALUES(3,1,1,0,true,true,false),(4,1,1,0,true,true,false);
 
+CREATE TABLE sw_runtime.event_work(
+ event_id bigint PRIMARY KEY REFERENCES sw_core.simulation_event(event_id),
+ owner_domain text NOT NULL,handler_key text NOT NULL,handler_version integer NOT NULL,
+ schema_version integer NOT NULL,due_tick bigint NOT NULL,priority integer NOT NULL DEFAULT 0,
+ idempotency_key text NOT NULL UNIQUE,actor_ref text,source_division text NOT NULL,
+ source_ref text,visibility_class text NOT NULL,max_attempts smallint NOT NULL DEFAULT 3,
+ status text NOT NULL DEFAULT 'pending',attempt_count smallint NOT NULL DEFAULT 0,
+ retry_after_tick bigint NOT NULL DEFAULT 0,claim_token uuid,outcome_ref text,
+ last_error_code text,created_tick bigint NOT NULL,created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE sw_runtime.event_work_attempt(
+ attempt_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ event_id bigint NOT NULL REFERENCES sw_runtime.event_work(event_id),
+ attempt_no smallint NOT NULL,attempt_status text NOT NULL,world_tick bigint NOT NULL,
+ error_code text,outcome_ref text,created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE sw_runtime.event_work_prerequisite(
+ event_id bigint NOT NULL REFERENCES sw_runtime.event_work(event_id),
+ prerequisite_event_id bigint NOT NULL REFERENCES sw_runtime.event_work(event_id),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(event_id,prerequisite_event_id)
+);
+GRANT USAGE ON SCHEMA sw_runtime TO sw_game_command;
+
 CREATE TABLE sw_player.identity_binding(
  binding_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
  principal_id uuid NOT NULL,player_id uuid NOT NULL,person_id integer NOT NULL,
