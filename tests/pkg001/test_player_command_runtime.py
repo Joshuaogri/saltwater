@@ -278,6 +278,42 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         )
         gateway.execute.assert_called_once_with("opaque-credential", "bingo")
 
+    def test_bp04_business_lifecycle_safe_provider_and_command_role_reach_application(self):
+        gateway = Mock()
+        gateway.execute.return_value = CommandResult(True, "profile")
+        with patch(
+            "runtime.player_command_runtime.create_postgres_player_application",
+            return_value=object(),
+        ) as create_app, patch(
+            "runtime.player_command_runtime.bind_authorized_player_commands",
+            return_value=gateway,
+        ):
+            runtime = PostgresPlayerCommandRuntime(
+                self.connect, self.verifier, self.authorization,
+            )
+            runtime.execute("opaque-credential", "profile")
+        kwargs = create_app.call_args.kwargs
+        self.assertTrue(callable(kwargs["bp04_business_economy_signal_provider"]))
+        self.assertIsNone(kwargs["bp04_business_economy_signal_provider"](world_tick=68))
+        self.assertTrue(callable(kwargs["bp04_business_command_connect"]))
+
+    def test_bp04_business_writer_connection_uses_only_game_command_role(self):
+        class RoleConnection:
+            def __init__(self):
+                self.commands = []
+                self.closed = False
+            def execute(self, sql):
+                self.commands.append(sql)
+            def close(self):
+                self.closed = True
+        connection = RoleConnection()
+        runtime = PostgresPlayerCommandRuntime(
+            lambda: connection, self.verifier, self.authorization,
+        )
+        self.assertIs(runtime._bp04_business_command_connect(), connection)
+        self.assertEqual(connection.commands, ["SET ROLE sw_game_command"])
+        self.assertFalse(connection.closed)
+
     def test_trusted_npc_director_providers_reach_composed_player_application(self):
         proposal_provider = lambda tick: None
         context_provider = lambda investigation_id, npc_ref, tick: {}
