@@ -259,6 +259,42 @@ class RetirementScheduleTests(unittest.TestCase):
         coordinator.advance_one_tick()
         self.assertEqual(calls,["register","register"])
 
+    def test_failed_noncritical_npc_schedule_does_not_hold_player_clock(self):
+        calls = []
+        def handler(schedule, *, world_tick):
+            calls.append((schedule.subject_ref, world_tick))
+            if schedule.subject_ref == "npc-patrol-decision":
+                return ScheduleExecutionResult(
+                    False, "npc_task_failed", world_tick + 1
+                )
+            return ScheduleExecutionResult(True)
+        self.scheduler.handlers["police"] = handler
+        from runtime.scheduling import ScheduleDefinition
+        self.scheduler.register(ScheduleDefinition(
+            "police", "npc-patrol-decision", 1, "npc-patrol:tick-1",
+            priority=80,
+        ))
+        self.scheduler.register(ScheduleDefinition(
+            "police", "bp08-roster-planner", 1, "bp08-roster:tick-1",
+            priority=70,
+        ))
+        class Registrar:
+            def schedule_active_workforce(self):
+                return None
+        coordinator = RetirementTickCoordinator(
+            self.kernel, self.scheduler, Registrar()
+        )
+
+        state = coordinator.advance_one_tick()
+
+        self.assertEqual(state.world_tick, 1)
+        self.assertEqual(
+            calls,
+            [("npc-patrol-decision", 1), ("bp08-roster-planner", 1)],
+        )
+        self.assertEqual(self.store.inspect(1)["status"], "failed")
+        self.assertEqual(self.store.inspect(2)["status"], "completed")
+
     def test_failed_retirement_holds_world_tick_for_same_tick_retry(self):
         calls = []
         def handler(schedule, *, world_tick):
