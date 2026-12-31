@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install PostgreSQL driver used by the application composition
+        run: python -m pip install "psycopg[binary]>=3.2,<4"
       - name: Compile BP04 lifecycle and application composition
         run: |
           python -m compileall -q runtime/application.py runtime/player_command_runtime.py runtime/simulation_director.py runtime/bp04_business_lifecycle.py runtime/bp04_business_lifecycle_store.py runtime/bp04_business_lifecycle_supervisor.py
