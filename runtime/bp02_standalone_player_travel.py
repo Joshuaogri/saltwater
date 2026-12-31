@@ -335,8 +335,9 @@ class PostgresStandalonePlayerRoadTravelService:
                     current = str(last["to_node_ref"])
                 else:
                     note = (
-                        "A due simulation task needs attention before the next road step. "
-                        "The last committed junction and its clock tick have been preserved."
+                        f"Road step {step['index']} could not be confirmed. "
+                        "The last committed junction and its clock tick have been preserved; "
+                        "the underlying error is recorded in the runtime log."
                     )
                     latest = refreshed or snapshot
                     count = int(last.get("step_index", -1)) + 1 if last else completed
