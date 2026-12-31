@@ -210,8 +210,11 @@ def run_full_bp02_acceptance_audit() -> dict:
             canonical_geography["identity_register_operational_approval"]
             and canonical_geography["identity_register_release_status"] == "RELEASED_FOR_GAMEPLAY"
         ),
-        "operational_access_points_approved": canonical_geography["building_access_point_count"] > 0
-            and canonical_geography["bridge_connector_count"] == 4,
+        "operational_access_points_approved": (
+            canonical_geography["building_access_point_count"] > 0
+            and npc_access_review["geometry_review_passed_frontage_candidates"] > 0
+            and canonical_geography["bridge_connector_count"] == 4
+        ),
         "all_four_bridge_approaches_match_engineering_assessments": (
             bridge_engineering_register["assessment_count"] == 4
             and bridge_engineering_register["approach_count"] == 4
