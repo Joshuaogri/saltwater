@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "db/domain-migrations/bp03-runtime-compat/**"
+      - "tests/database/bp03_runtime_compatibility_activity_acceptance.sql"
       - "tests/database/bp03_runtime_compatibility_fixture.sql"
       - "tests/database/bp03_runtime_compatibility_acceptance.sql"
       - "runtime/postgres_npc_action_population.py"
@@ -40,9 +41,13 @@ jobs:
           ref: main
       - name: Create legacy live-runtime contract fixture
         run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_fixture.sql
-      - name: Apply additive BP03 compatibility migration
+      - name: Apply additive BP03 spatial compatibility migration
         run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03-runtime-compat/0001_bp03_legacy_runtime_spatial_bridge.sql
+      - name: Apply additive BP03 sleep-cycle activity compatibility migration
+        run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f db/domain-migrations/bp03-runtime-compat/0002_bp03_legacy_sleep_cycle_activity.sql
       - name: Verify BP03 NPC population adapter across legacy and current schemas
         run: python -m unittest tests.test_postgres_npc_action_population -v
       - name: Verify history preservation, future inserts, routine mapping and tick invariance
         run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_acceptance.sql
+      - name: Verify BP03 sleep-start and wake-up owner, replay, player exclusion and tick invariance
+        run: psql postgresql://saltwater_test:disposable-only@127.0.0.1:5432/saltwater_test -X -v ON_ERROR_STOP=1 -f tests/database/bp03_runtime_compatibility_activity_acceptance.sql
