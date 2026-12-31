@@ -1,7 +1,4 @@
 \set ON_ERROR_STOP on
-CREATE TEMP TABLE bp03_bulk_size_before AS
-SELECT pg_database_size(current_database())::bigint AS bytes;
-
 INSERT INTO sw_people.person(person_id)
 SELECT 10000+g FROM generate_series(1,9000) g;
 INSERT INTO sw_people.population_state(
@@ -9,6 +6,9 @@ INSERT INTO sw_people.population_state(
  physically_present,active_police_service
 )
 SELECT 10000+g,1,1,68,true,true,false FROM generate_series(1,9000) g;
+
+CREATE TEMP TABLE bp03_bulk_size_before AS
+SELECT pg_database_size(current_database())::bigint AS bytes;
 
 INSERT INTO sw_core.event_type(event_code,description)
 VALUES ('PERSON_ROUTINE_RECORDED','Disposable BP03 routine storage sizing event')
