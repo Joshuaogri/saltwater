@@ -114,7 +114,6 @@ class PostgresBP03RoutineMaterializer:
                         """,
                         (player_person_id,),
                     )
-                    location_prefix = ""
                 elif legacy_residence and legacy_location_resolver:
                     cursor.execute(
                         """
@@ -138,7 +137,6 @@ class PostgresBP03RoutineMaterializer:
                         """,
                         (player_person_id,),
                     )
-                    location_prefix = "legacy"
                 else:
                     raise RuntimeError(
                         "BP03 requires either current residence records or the installed legacy BP02 location resolver"
