@@ -99,7 +99,8 @@ DECLARE v_count integer;
 BEGIN
   SELECT count(*) INTO v_count
   FROM sw_property.business_operational_state
-  WHERE scheduled_open_to_customers IS TRUE
+  WHERE business_id LIKE 'SWD36-BUS-%'
+    AND scheduled_open_to_customers IS TRUE
     AND scheduled_customer_open_time='08:00'
     AND scheduled_customer_close_time='17:00'
     AND actual_operating_status='unknown'
