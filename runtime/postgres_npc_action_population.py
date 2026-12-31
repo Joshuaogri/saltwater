@@ -359,7 +359,7 @@ class PostgresNPCActionPopulationReader:
                             SELECT activity_id,activity_kind,routine_id,effective_tick,
                                    local_day_index,local_weekday,local_minute
                             FROM sw_people.person_activity_event
-                            WHERE person_id=%s AND activity_kind='wake_up'
+                            WHERE person_id=%s AND activity_kind IN ('sleep_start','wake_up')
                               AND local_day_index=%s AND effective_tick<=%s
                             ORDER BY effective_tick DESC,activity_id DESC
                         """, (person_id, local_day_index, world_tick))
