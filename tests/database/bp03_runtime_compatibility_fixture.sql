@@ -2,12 +2,61 @@
 -- Disposable fixture mirrors the live branch's 68-step road-movement history.
 DROP SCHEMA IF EXISTS sw_people CASCADE;
 DROP SCHEMA IF EXISTS sw_runtime CASCADE;
-CREATE SCHEMA sw_people;
-CREATE SCHEMA sw_runtime;
+DROP SCHEMA IF EXISTS sw_core CASCADE;
+DROP SCHEMA IF EXISTS sw_player CASCADE;
+CREATE ROLE sw_people_owner NOLOGIN;
+CREATE ROLE sw_runtime_owner NOLOGIN;
+CREATE ROLE sw_core_owner NOLOGIN;
 CREATE ROLE sw_game_readonly NOLOGIN;
 CREATE ROLE sw_game_command NOLOGIN;
+CREATE ROLE sw_schema_verifier NOLOGIN;
+CREATE SCHEMA sw_people AUTHORIZATION sw_people_owner;
+CREATE SCHEMA sw_runtime AUTHORIZATION sw_runtime_owner;
+CREATE SCHEMA sw_core AUTHORIZATION sw_core_owner;
+CREATE SCHEMA sw_player;
 CREATE TABLE sw_runtime.state(singleton smallint PRIMARY KEY DEFAULT 1 CHECK(singleton=1),world_tick bigint NOT NULL,state integer NOT NULL,player_present boolean NOT NULL,bootstrap_open boolean NOT NULL);
 INSERT INTO sw_runtime.state VALUES(1,68,2,true,false);
+
+CREATE TABLE sw_people.person(person_id integer PRIMARY KEY);
+ALTER TABLE sw_people.person OWNER TO sw_people_owner;
+CREATE TABLE sw_people.population_state(
+ person_id integer PRIMARY KEY REFERENCES sw_people.person(person_id),
+ life_status smallint NOT NULL,scope_status smallint NOT NULL,
+ effective_tick bigint NOT NULL,usual_resident boolean NOT NULL,
+ physically_present boolean NOT NULL,active_police_service boolean NOT NULL
+);
+ALTER TABLE sw_people.population_state OWNER TO sw_people_owner;
+INSERT INTO sw_people.person(person_id) VALUES(3),(4);
+INSERT INTO sw_people.population_state
+ VALUES(3,1,1,0,true,true,false),(4,1,1,0,true,true,false);
+
+CREATE TABLE sw_player.identity_binding(
+ binding_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ principal_id uuid NOT NULL,player_id uuid NOT NULL,person_id integer NOT NULL,
+ bound_at timestamptz NOT NULL DEFAULT transaction_timestamp(),source_code text NOT NULL
+);
+INSERT INTO sw_player.identity_binding(principal_id,player_id,person_id,source_code)
+ VALUES('00000000-0000-0000-0000-000000000003',
+        '00000000-0000-0000-0000-000000000003',3,'fixture');
+GRANT USAGE ON SCHEMA sw_player TO sw_people_owner;
+GRANT SELECT ON sw_player.identity_binding TO sw_people_owner;
+
+CREATE TABLE sw_core.event_type(
+ event_type_id smallint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ event_code text NOT NULL UNIQUE,description text NOT NULL
+);
+ALTER TABLE sw_core.event_type OWNER TO sw_core_owner;
+CREATE TABLE sw_core.simulation_event(
+ event_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ event_type_id smallint NOT NULL REFERENCES sw_core.event_type(event_type_id),
+ occurred_at timestamptz NOT NULL,world_tick bigint NOT NULL,
+ subject_kind text NOT NULL,subject_id integer NOT NULL,source_ref text NOT NULL,
+ attributes jsonb NOT NULL,idempotency_key text NOT NULL UNIQUE
+);
+ALTER TABLE sw_core.simulation_event OWNER TO sw_core_owner;
+GRANT USAGE ON SCHEMA sw_core TO sw_people_owner;
+GRANT USAGE ON SCHEMA sw_runtime TO sw_people_owner;
+
 CREATE TABLE sw_runtime.bp02_identity_map(bp02_table text NOT NULL,bp02_source_id text NOT NULL,spatial_id integer NOT NULL UNIQUE,PRIMARY KEY(bp02_table,bp02_source_id));
 INSERT INTO sw_runtime.bp02_identity_map
 SELECT 'bp02_node','SWN-'||lpad(g::text,2,'0')||'-01',g+1000 FROM generate_series(1,11) g;
