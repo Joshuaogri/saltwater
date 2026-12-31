@@ -296,7 +296,7 @@ class PlayerRoadTravelTests(unittest.TestCase):
             journey_id=JOURNEY_ID,
         )
         self.assertIn("Current position: NODE-1", result)
-        self.assertIn("Road step 0 could not be confirmed", result)
+        self.assertIn("Road step 0 was committed, but a follow-up operation failed", result)
         self.assertEqual(kernel.world_tick, 1)
         self.assertEqual(reader.latest_position(3)[0], "NODE-1")
         self.assertEqual(reader.journey(3, JOURNEY_ID).state, "active")
