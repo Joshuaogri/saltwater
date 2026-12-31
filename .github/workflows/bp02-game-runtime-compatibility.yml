@@ -9,6 +9,8 @@ on:
       - "db/domain-migrations/bp02/**"
       - "runtime/bp02_operational_geography_package.py"
       - "runtime/bp02_operational_geography_importer.py"
+      - "runtime/bp02_runtime_spatial_identity_reconciliation.py"
+      - "tests/database/bp02_spatial_identity_reconciliation_acceptance.sql"
       - "tests/database/bp02_game_runtime_compatibility_acceptance.sql"
       - "tests/database/test_migrate_bp02.py"
       - "tests/pkg001/test_bp02_domain_migration.py"
@@ -86,9 +88,10 @@ jobs:
             state smallint NOT NULL,
             player_present boolean NOT NULL,
             bootstrap_open boolean NOT NULL,
-            world_tick bigint NOT NULL
+            world_tick bigint NOT NULL,
+            last_event_id bigint NOT NULL DEFAULT 39263
           );
-          INSERT INTO sw_runtime.state VALUES (1,2,true,false,68);
+          INSERT INTO sw_runtime.state VALUES (1,2,true,false,68,39263);
           -- Reproduce the known game-runtime v1/v2 lineage without rewriting its ledger later.
           UPDATE sw_geo.bp02_schema_migration
           SET checksum_sha256=CASE version
@@ -112,6 +115,53 @@ jobs:
         run: python scripts/migrate_bp02.py --verify --expected-database saltwater_test --allow-game-runtime-lineage
       - name: Run database-level compatibility acceptance
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/bp02_game_runtime_compatibility_acceptance.sql
+      - name: Simulate the 26 missing runtime-only BP02 source identities
+        run: |
+          psql -X -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TEMP TABLE bp02_missing_identity_codes ON COMMIT PRESERVE ROWS AS
+          SELECT source_id FROM sw_geo.bp02_route
+          UNION
+          SELECT source_id FROM sw_geo.bp02_feature
+          WHERE entity_type IN ('landmark','terrain_feature','harbour_water','constructed_water');
+          CREATE TEMP TABLE bp02_missing_identity_ids ON COMMIT PRESERVE ROWS AS
+          SELECT e.spatial_id FROM sw_geo.entity e
+          JOIN bp02_missing_identity_codes m ON m.source_id=e.entity_code;
+          DO $assert$
+          BEGIN
+            IF (SELECT count(*) FROM bp02_missing_identity_codes)<>26
+               OR (SELECT count(*) FROM bp02_missing_identity_ids)<>26 THEN
+              RAISE EXCEPTION 'Disposable fixture did not contain exactly 26 existing identity rows to remove';
+            END IF;
+          END
+          $assert$;
+          ALTER TABLE sw_geo.version DISABLE TRIGGER spatial_version_immutable;
+          ALTER TABLE sw_names.name_event DISABLE TRIGGER USER;
+          DELETE FROM sw_names.name_event
+          WHERE reservation_id IN (
+            SELECT r.reservation_id FROM sw_names.name_reservation r
+            JOIN bp02_missing_identity_ids m ON m.spatial_id=r.entity_id
+            WHERE r.entity_type='GEOGRAPHY'
+          );
+          DELETE FROM sw_names.name_reservation
+          WHERE entity_type='GEOGRAPHY'
+            AND entity_id IN (SELECT spatial_id FROM bp02_missing_identity_ids);
+          DELETE FROM sw_geo.version WHERE spatial_id IN (SELECT spatial_id FROM bp02_missing_identity_ids);
+          DELETE FROM sw_geo.entity WHERE spatial_id IN (SELECT spatial_id FROM bp02_missing_identity_ids);
+          ALTER TABLE sw_names.name_event ENABLE TRIGGER USER;
+          ALTER TABLE sw_geo.version ENABLE TRIGGER spatial_version_immutable;
+          SQL
+      - name: Reconcile missing identities with runtime-local generated IDs
+        run: python -m runtime.bp02_runtime_spatial_identity_reconciliation --apply --expected-database saltwater_test --allow-game-runtime-lineage
+      - name: Verify all 100 BP02 source identities and unchanged gameplay data
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/bp02_spatial_identity_reconciliation_acceptance.sql
+      - name: Prove BP02 identity reconciliation is idempotent
+        run: |
+          before=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          python -m runtime.bp02_runtime_spatial_identity_reconciliation --apply --expected-database saltwater_test --allow-game-runtime-lineage
+          after=$(psql -X -v ON_ERROR_STOP=1 -Atc "SELECT pg_database_size(current_database());")
+          echo "database_bytes_before_repeat=$before"
+          echo "database_bytes_after_repeat=$after"
+          test "$before" = "$after"
       - name: Run BP02 migration unit and contract tests
         run: python -m unittest tests.database.test_migrate_bp02 tests.pkg001.test_bp02_domain_migration -v
       - name: Prove repeat application is idempotent
