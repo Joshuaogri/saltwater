@@ -102,14 +102,14 @@ def reconcile(conn, expected_database: str, allow_game_runtime_lineage: bool) ->
     conn.execute("SET ROLE sw_geo_owner")
     specs = load_specs()
     release = conn.execute("""
-        SELECT source_dataset, gameplay_release_accepted, production_seed_approved
+        SELECT source_dataset, gameplay_release_accepted, production_seed_approved,
+               package_sha256, source_hashes, record_counts, imported_at
         FROM sw_geo.bp02_release WHERE release_id=%s
     """, (EXPECTED_RELEASE,)).fetchone()
     if release is None or release[0] != "SW-GEO-V1" or release[1] is not True:
         raise RuntimeError("Accepted BP02 V1 gameplay geography release is absent")
-    # This identity-only repair does not require or confer production seed authority.
-    if release[2] is not False:
-        raise RuntimeError("Unexpected BP02 production-seed authority; refusing identity-only runtime repair")
+    # Preserve the pre-existing authority value verbatim. This identity-only repair
+    # neither grants nor revokes production-seed authority and never rewrites release metadata.
 
     missing_before = []
     for spec in specs:
@@ -210,6 +210,14 @@ def reconcile(conn, expected_database: str, allow_game_runtime_lineage: bool) ->
         if len(ids) != 102:
             raise ValueError("Expected 102 total root and non-root spatial identities")
 
+    release_after = conn.execute("""
+        SELECT source_dataset, gameplay_release_accepted, production_seed_approved,
+               package_sha256, source_hashes, record_counts, imported_at
+        FROM sw_geo.bp02_release WHERE release_id=%s
+    """, (EXPECTED_RELEASE,)).fetchone()
+    if release_after != release:
+        raise RuntimeError("BP02 release metadata or authority changed during identity-only reconciliation")
+
     return {
         "status": "reconciled" if missing_before else "already_complete",
         "source_identity_count": 100,
@@ -220,6 +228,7 @@ def reconcile(conn, expected_database: str, allow_game_runtime_lineage: bool) ->
         "inserted_version_rows": inserted_versions,
         "spatial_ids_are_runtime_local": True,
         "release_metadata_changed": False,
+        "production_seed_approved_preserved": release[2],
         "runtime_state_preserved": runtime_state,
     }
 
