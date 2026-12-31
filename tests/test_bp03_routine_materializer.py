@@ -7,8 +7,9 @@ from runtime.bp03_routine_materializer import (
 
 
 class FakeCursor:
-    def __init__(self, *, state=(2, True, False, 17), residents=None):
+    def __init__(self, *, state=(2, True, False, 17), schema=(True, False, False), residents=None):
         self.state = state
+        self.schema = schema
         self.residents = residents if residents is not None else [
             (1, "BP02:ADDRESS:1", 101, "ACTIVE_IN_GAME"),
             (2, "BP02:ADDRESS:2", 102, "ACTIVE_IN_GAME"),
@@ -28,6 +29,8 @@ class FakeCursor:
         self.statements.append((statement, params))
         if statement.startswith("SELECT state,player_present"):
             self.row = self.state
+        elif "to_regclass('sw_people.person_residence_current')" in statement:
+            self.row = self.schema
         elif "FROM sw_people.population_state p" in statement:
             self.rows = self.residents
         elif statement == ROUTINE_WRITER_SQL:
@@ -72,6 +75,26 @@ class BP03RoutineMaterializerTests(unittest.TestCase):
         self.assertEqual(result.routine_ids, ())
         self.assertEqual(cursor.write_count, 0)
         self.assertFalse(any(sql == ROUTINE_WRITER_SQL for sql, _ in cursor.statements))
+
+    def test_legacy_runtime_residences_resolve_through_bp02_compatibility_bridge(self):
+        cursor = FakeCursor(
+            schema=(False, True, True),
+            residents=[
+                (11, "bp02:bp02_address:SWA-ONE", 3367, "ACTIVE_IN_GAME"),
+                (12, "bp02:bp02_address:SWA-TWO", 3368, "ACTIVE_IN_GAME"),
+            ],
+        )
+        materializer, cursor = self.build(cursor)
+        result = materializer.materialize(player_person_id=12)
+        self.assertEqual(result.planned_count, 1)
+        self.assertFalse(result.applied)
+        residence_sql = next(
+            sql for sql, _ in cursor.statements
+            if "FROM sw_people.population_state p" in sql
+        )
+        self.assertIn("FROM sw_people.person_residence r", residence_sql)
+        self.assertIn("sw_people.resolve_bp03_runtime_location", residence_sql)
+        self.assertIn("r.residence_status='current'", residence_sql)
 
     def test_apply_requires_separate_approval_and_exact_record_count(self):
         materializer, cursor = self.build(FakeCursor())
