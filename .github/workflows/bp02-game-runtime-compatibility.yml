@@ -134,8 +134,10 @@ jobs:
             END IF;
           END
           $assert$;
-          ALTER TABLE sw_geo.version DISABLE TRIGGER spatial_version_immutable;
+          ALTER TABLE sw_geo.version DISABLE TRIGGER USER;
+          ALTER TABLE sw_geo.entity DISABLE TRIGGER USER;
           ALTER TABLE sw_names.name_event DISABLE TRIGGER USER;
+          ALTER TABLE sw_names.name_reservation DISABLE TRIGGER USER;
           DELETE FROM sw_names.name_event
           WHERE reservation_id IN (
             SELECT r.reservation_id FROM sw_names.name_reservation r
@@ -147,8 +149,10 @@ jobs:
             AND entity_id IN (SELECT spatial_id FROM bp02_missing_identity_ids);
           DELETE FROM sw_geo.version WHERE spatial_id IN (SELECT spatial_id FROM bp02_missing_identity_ids);
           DELETE FROM sw_geo.entity WHERE spatial_id IN (SELECT spatial_id FROM bp02_missing_identity_ids);
+          ALTER TABLE sw_names.name_reservation ENABLE TRIGGER USER;
           ALTER TABLE sw_names.name_event ENABLE TRIGGER USER;
-          ALTER TABLE sw_geo.version ENABLE TRIGGER spatial_version_immutable;
+          ALTER TABLE sw_geo.entity ENABLE TRIGGER USER;
+          ALTER TABLE sw_geo.version ENABLE TRIGGER USER;
           SQL
       - name: Reconcile missing identities with runtime-local generated IDs
         run: python -m runtime.bp02_runtime_spatial_identity_reconciliation --apply --expected-database saltwater_test --allow-game-runtime-lineage
