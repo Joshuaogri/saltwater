@@ -329,6 +329,12 @@ BEGIN
    AND substring(ew.actor_ref FROM 8) <> ''
    AND substring(ew.actor_ref FROM 8) !~ '[^0-9]'
    AND substring(ew.actor_ref FROM 8) !~ '^0'
+   AND EXISTS (
+     SELECT 1 FROM sw_core.simulation_event se
+     JOIN sw_core.event_type et USING(event_type_id)
+     WHERE se.event_id=ew.event_id
+       AND et.event_code='NPC_ACTION_REQUESTED'
+   )
    AND ew.due_tick<=runtime_row.world_tick
    AND ew.retry_after_tick<=runtime_row.world_tick
    AND NOT EXISTS (
