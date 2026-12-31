@@ -367,11 +367,16 @@ class PostgresPlayerRoadTravelService:
                 if last and int(last.get("step_index", -1)) >= int(step["index"]):
                     current = str(last["to_node_ref"])
                     processed += 1
-                note = (
-                    f"Road step {step['index']} could not be confirmed. "
-                    "The last committed junction and its clock tick have been preserved; "
-                    "the underlying error is recorded in the runtime log."
-                )
+                    note = (
+                        f"Road step {step['index']} was committed, but a follow-up operation failed. "
+                        "The saved position and clock tick are preserved; the error is in the runtime log."
+                    )
+                else:
+                    note = (
+                        f"Road step {step['index']} failed before it was committed. "
+                        "The last committed junction and clock tick are preserved; "
+                        "the error is in the runtime log."
+                    )
                 break
 
         completed = int(snapshot.last_movement.get("step_index", -1)) + 1 if snapshot.last_movement else 0
