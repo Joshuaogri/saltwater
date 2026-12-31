@@ -1,0 +1,35 @@
+name: BP03 game-runtime routine preflight (read-only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "runtime/bp03_routine_materializer.py"
+      - "runtime/bp03_fictional_canon_routine_source.py"
+      - "scripts/preflight_bp03_game_runtime_routines.py"
+      - ".github/workflows/bp03-game-runtime-routine-preflight.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bp03-game-runtime-routine-preflight
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SALTWATER_NEON_GAME_RUNTIME_URL: ${{ secrets.SALTWATER_NEON_GAME_RUNTIME_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PostgreSQL driver
+        run: python -m pip install 'psycopg[binary]>=3.2,<4'
+      - name: Run read-only BP03 routine plan preflight
+        run: python scripts/preflight_bp03_game_runtime_routines.py
