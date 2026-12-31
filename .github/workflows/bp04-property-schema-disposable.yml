@@ -120,6 +120,31 @@ jobs:
           GRANT sw_hr_owner TO saltwater_test;
           GRANT sw_comms_owner TO saltwater_test;
           SQL
+      - name: Provision disposable BP42 player-binding interface contract
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE sw_auth_owner NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS;
+          CREATE SCHEMA sw_auth AUTHORIZATION sw_auth_owner;
+          SET ROLE sw_auth_owner;
+          CREATE TABLE sw_auth.principal (
+            principal_id uuid PRIMARY KEY,
+            principal_kind text NOT NULL,
+            person_id integer
+          );
+          CREATE FUNCTION sw_auth.is_player_person_bound(p_person_id integer)
+          RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER
+          SET search_path=pg_catalog,sw_auth
+          AS $function$
+            SELECT EXISTS (
+              SELECT 1 FROM sw_auth.principal p
+              WHERE p.person_id=p_person_id AND p.principal_kind='player'
+            )
+          $function$;
+          REVOKE ALL ON FUNCTION sw_auth.is_player_person_bound(integer) FROM PUBLIC;
+          GRANT USAGE ON SCHEMA sw_auth TO sw_people_owner;
+          GRANT EXECUTE ON FUNCTION sw_auth.is_player_person_bound(integer) TO sw_people_owner;
+          RESET ROLE;
+          SQL
       - name: Compile and apply BP03-owned SW-UNS person verifier in disposable PostgreSQL
         run: |
           python -m py_compile scripts/migrate_bp03.py
