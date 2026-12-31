@@ -16,7 +16,7 @@ on:
         description: Exact runtime database byte baseline from a fresh read-only preflight
         required: true
         type: string
-        default: "119800000"
+        default: "102662144"
       approval_reference:
         description: User approval reference for this archive-only runtime installation
         required: true
@@ -83,23 +83,30 @@ jobs:
                       CASE WHEN to_regnamespace('sw_property') IS NULL THEN 0 ELSE
                         (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                          WHERE n.nspname='sw_property' AND c.relkind IN ('r','p','v','m','S')) END,
+                      CASE WHEN to_regclass('sw_property.bp04_schema_migration') IS NULL THEN 0
+                           ELSE (SELECT count(*) FROM sw_property.bp04_schema_migration) END,
+                      CASE WHEN to_regclass('sw_property.bp04_schema_migration') IS NULL THEN 0
+                           ELSE (SELECT COALESCE(max(version),0) FROM sw_property.bp04_schema_migration) END,
                       to_regrole('sw_property_owner') IS NOT NULL,
                       pg_has_role(current_user,'sw_property_owner','SET'),
+                      to_regrole('sw_comms_owner') IS NOT NULL,
                       (SELECT count(*) FROM sw_people.person)
                   """).fetchone()
           report = {
             "database": row[0], "database_bytes": row[1], "property_schema_exists": row[2],
             "bp04_ledger_exists": row[3], "property_objects": row[4],
-            "property_owner_exists": row[5], "can_set_property_owner": row[6],
-            "people_count": row[7]
+            "bp04_migration_count": row[5], "bp04_migration_max": row[6],
+            "property_owner_exists": row[7], "can_set_property_owner": row[8],
+            "comms_owner_exists": row[9], "people_count": row[10]
           }
           print(json.dumps(report, sort_keys=True))
           checks = {
             "database_is_neondb": row[0] == "neondb",
             "database_size_matches_reviewed_baseline": row[1] == int(os.environ["EXPECTED_DATABASE_BYTES"]),
-            "bp04_schema_is_empty_or_absent": not row[3] and row[4] == 0,
-            "owner_role_ready": row[5] and row[6],
-            "expected_population_present": row[7] == 9003
+            "bp04_schema_is_resumable_at_39_of_40": row[3] and row[5] == 39 and row[6] == 39 and row[4] >= 100,
+            "owner_role_ready": row[7] and row[8],
+            "comms_owner_role_ready": row[9],
+            "expected_population_present": row[10] == 9003
           }
           for key, value in checks.items():
               print(f"{key}: {'PASS' if value else 'FAIL'}")
@@ -107,7 +114,10 @@ jobs:
               sys.exit("Runtime preflight failed; no BP04 write was started.")
           PY
 
-      - name: Apply the complete BP04 migration stream with checksum and schema-fingerprint ledger
+      - name: Verify the already-installed 39-migration BP04 baseline
+        run: python scripts/migrate_bp04.py --expected-database neondb
+
+      - name: Resume BP04 migration stream with checksum and schema-fingerprint ledger
         run: python scripts/migrate_bp04.py --apply --allow-production --expected-database neondb
 
       - name: Import the 14 canonical datasets in compressed archive-only mode
@@ -143,7 +153,7 @@ jobs:
           }
           print(json.dumps(report, sort_keys=True))
           checks = {
-            "all_39_migrations": bp04[0] == 39 and bp04[1] == 39,
+            "all_40_migrations": bp04[0] == 40 and bp04[1] == 40,
             "all_14_archives": bp04[2] == 14 and bp04[4] == 14,
             "expected_compressed_payload_bytes": bp04[3] == 30994433,
             "all_14_manifests": bp04[5] == 14 and bp04[6] == 1978514,
