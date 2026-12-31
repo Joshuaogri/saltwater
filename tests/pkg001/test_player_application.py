@@ -535,7 +535,7 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
             "runtime.application.PlayerCommandInterface"
         ), patch("runtime.application.PostgresSessionLifecycle"), patch(
             "runtime.application.PostgresPlayerActivationService"
-        ), patch("runtime.application.PostgresEventWorkStore"), patch(
+        ), patch("runtime.application.PostgresBP03NPCActionEventWorkStore") as action_store_type, patch(
             "runtime.application.EventEngine"
         ) as engine_type, patch(
             "runtime.application.PostgresNPCActionPopulationReader"
@@ -556,6 +556,10 @@ class PostgresPlayerApplicationTests(unittest.TestCase):
                 npc_action_bp03_sleep_cycle_enabled=True,
             )
 
+        action_store_type.assert_called_once_with(connect)
+        engine_type.assert_called_once_with(
+            kernel_type.return_value, action_store_type.return_value, authorizer
+        )
         population_reader_type.assert_called_once_with(connect)
         temporal_store_type.assert_called_once_with(connect)
         wake_handler_type.assert_called_once_with(
