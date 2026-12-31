@@ -201,6 +201,7 @@ class PlayerCommandRuntimeTests(unittest.TestCase):
         self.assertTrue(result.ok)
         kwargs = create_app.call_args.kwargs
         self.assertTrue(kwargs["npc_action_bp03_sleep_cycle_enabled"])
+        self.assertEqual(kwargs["npc_action_max_npcs_per_cycle"], 1)
         authorize_event = kwargs["event_authorizer"]
         self.assertTrue(callable(authorize_event))
         spec = SimpleNamespace(
